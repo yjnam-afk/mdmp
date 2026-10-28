@@ -1,0 +1,36 @@
+// Wiring a generated prototype screen to real data without touching its markup.
+//   wire(Gen, (self, v) => ({ …overrides of the render values, $el, $t }))
+// self = the component: self.context = the screen context (src/data/ctx.js: task, sub, store, nav, …), self.state /
+// self.setState as in the prototype. The returned object is merged over the prototype's own renderVals() result.
+import { ScreenCtx } from '../data/ctx.js';
+
+export function wire(Gen, fn, init) {
+  class Wired extends Gen {
+    constructor(props, context) {
+      super(props, context);
+      this.context = context; // the prototype constructors call super(props) only — keep the context for init
+      if (init) this.state = { ...this.state, ...init(this, props, context) };
+    }
+    renderVals() {
+      const base = super.renderVals() || {};
+      const over = fn(this, base) || {};
+      return { ...base, ...over };
+    }
+  }
+  Wired.contextType = ScreenCtx;
+  Wired.displayName = 'Wired' + (Gen.displayName || Gen.name);
+  Wired.defaultProps = Gen.defaultProps;
+  return Wired;
+}
+
+// element props for a text field bound to a value: <input> / <textarea> (controlled, prototype placeholder kept)
+export const field = (value, onChange, ro) => ({
+  value: value ?? '',
+  defaultValue: undefined,
+  readOnly: !!ro,
+  onChange: (e) => { if (!ro) onChange(e.target.value); }
+});
+// $el from a plain map of key → props (functions get the loop index array)
+export const els = (map) => (key, idx) => { const x = map[key]; return typeof x === 'function' ? x(idx || []) : x; };
+// $t from a plain map of text key → replacement (functions get the loop index array)
+export const texts = (map) => (key, idx) => { const x = map[key]; return typeof x === 'function' ? x(idx || []) : x; };

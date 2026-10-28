@@ -1,0 +1,118 @@
+// SQLite (node:sqlite) — one file DB under MDMP_DATA_DIR (default server/data).
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const DATA_DIR = process.env.MDMP_DATA_DIR || path.join(here, '..', 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+export const DB_PATH = path.join(DATA_DIR, 'mdmp.sqlite');
+export const db = new DatabaseSync(DB_PATH);
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY, serial TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('student','instructor')), pw TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL);
+-- a training task (과제) and its scenario (훈련 시나리오 · 상급부대 계획·명령 · 작전지역 · 적 상황)
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, title TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('atk','def')),
+  school TEXT NOT NULL, unit TEXT NOT NULL, minutes INTEGER NOT NULL,
+  scenario TEXT NOT NULL, hq_order_no TEXT NOT NULL, area TEXT NOT NULL,
+  hq_order TEXT NOT NULL, enemy_info TEXT NOT NULL, current_eval TEXT NOT NULL,
+  rubric TEXT NOT NULL,            -- JSON {areas:[{name,w,desc}], fatal:[…]} — 루브릭 편집
+  open_at TEXT, created_at TEXT NOT NULL
+);
+-- one student's answer to a task: all step inputs (JSON per step key), times, submission
+CREATE TABLE IF NOT EXISTS submissions (
+  id INTEGER PRIMARY KEY, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES users(id), code TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted')),
+  steps TEXT NOT NULL DEFAULT '{}', step_times TEXT NOT NULL DEFAULT '{}', history TEXT NOT NULL DEFAULT '[]',
+  started_at TEXT NOT NULL, updated_at TEXT NOT NULL, submitted_at TEXT,
+  UNIQUE (task_id, student_id)
+);
+-- 도/서식 versions: pen strokes on the operation map (760×640 map coordinates)
+CREATE TABLE IF NOT EXISTS overlays (
+  id INTEGER PRIMARY KEY, submission_id INTEGER NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  layer TEXT NOT NULL, coa TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '',
+  strokes TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL,
+  UNIQUE (submission_id, layer, coa, version)
+);
+-- 전투편성 versions (units + command lines)
+CREATE TABLE IF NOT EXISTS orgs (
+  id INTEGER PRIMARY KEY, submission_id INTEGER NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  coa TEXT NOT NULL, version INTEGER NOT NULL, units TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL,
+  UNIQUE (submission_id, coa, version)
+);
+-- grading (1차 · 2차): area grades, common indicators, fatal tags, comment, annotations (instructor pen layer)
+CREATE TABLE IF NOT EXISTS grades (
+  id INTEGER PRIMARY KEY, submission_id INTEGER NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  grader_id INTEGER NOT NULL REFERENCES users(id), kind TEXT NOT NULL DEFAULT 'first' CHECK (kind IN ('first','second')),
+  scores TEXT NOT NULL DEFAULT '{}', common TEXT NOT NULL DEFAULT '{}', tags TEXT NOT NULL DEFAULT '[]', comment TEXT NOT NULL DEFAULT '',
+  annotations TEXT NOT NULL DEFAULT '{}', candidate INTEGER NOT NULL DEFAULT 0, second_req INTEGER NOT NULL DEFAULT 0,
+  done INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
+  UNIQUE (submission_id, kind)
+);
+-- 학습자료 큐레이션 (per task): candidates, A/B comparison, tags, commentary, publication settings
+CREATE TABLE IF NOT EXISTS learn (
+  task_id INTEGER PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+  data TEXT NOT NULL DEFAULT '{}', registered_by INTEGER REFERENCES users(id), registered_at TEXT, updated_at TEXT NOT NULL
+);
+`);
+
+// v2: task lifecycle (출제 → 공개 → 마감 → 결과 공개), targets, release settings; 교관에게 질문
+const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+const addCol = (t, c, def) => { if (!cols(t).includes(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
+addCol('tasks', 'status', "TEXT NOT NULL DEFAULT 'open'");   // draft | scheduled | open | closed | released
+addCol('tasks', 'close_at', 'TEXT');
+addCol('tasks', 'targets', "TEXT NOT NULL DEFAULT '[]'");     // student ids; [] = every student
+addCol('tasks', 'release', "TEXT NOT NULL DEFAULT '{}'");     // {items:{grade, areas, common, comment, ann, learn}, missing:'exclude'|'wait'}
+addCol('tasks', 'released_at', 'TEXT');
+addCol('tasks', 'created_by', 'INTEGER');
+// 상급부대 계획 (oplan-bundle/1 JSON from the planning tool): the bundle, its summary, and the 투명도 sheets shown to students
+addCol('tasks', 'hq_bundle', 'TEXT');
+// 도/서식 on the geo map (overlay editor ported from ../참고/app): format 'geo' rows keep shapes [lng,lat] + editor layers;
+// 'svg' rows are the older pixel strokes. auto = 자동 저장 version that later edits keep updating until 「새 버전으로 저장」
+addCol('overlays', 'format', "TEXT NOT NULL DEFAULT 'svg'");
+addCol('overlays', 'shapes', 'TEXT');
+addCol('overlays', 'layers', 'TEXT');
+addCol('overlays', 'auto', 'INTEGER NOT NULL DEFAULT 0');
+addCol('tasks', 'hq_meta', 'TEXT');
+addCol('tasks', 'hq_show', "TEXT NOT NULL DEFAULT '[]'");
+// 답안지 (평가용 · 학생 비공개): the instructor's model order, same oplan-bundle form (imported or written in the editor)
+addCol('tasks', 'key_bundle', 'TEXT');
+addCol('tasks', 'key_meta', 'TEXT');
+// 과제 출제 (InstAuthor prototype): 교관 전용 메모 (출제 의도 · 모범 답안 요지 — 답안 평가 화면에 함께) and the step settings
+// { outputs:{'stage-item':bool}, refs:{i:bool}, layers:[bool×8], opts:{i:bool}, sample:n, openAt?:'MM-DD HH:MM' }
+addCol('tasks', 'inst_note', "TEXT NOT NULL DEFAULT ''");
+addCol('tasks', 'config', "TEXT NOT NULL DEFAULT '{}'");
+// 답안지 (교관 모범답안): a submission of the task written in the student screens — never counted, listed or graded
+addCol('submissions', 'is_key', 'INTEGER NOT NULL DEFAULT 0');
+// AI 비교 (답안 평가 › 「AI 비교」): the 답안지 ↔ 학생 답안 item verdicts and the suggested 등급 per rubric area —
+// { at, model, items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, reason}}, skipped:[tab…] }. 교관 전용 (never sent to students);
+// the instructor's own scores are never overwritten by it
+addCol('grades', 'ai', 'TEXT');
+// 문제지 핵심 항목 (학생 1단계): { enemy, friendly, mission, intent, ours, oursUnit, coord, units: [{ unit, text }] }
+addCol('tasks', 'brief', "TEXT NOT NULL DEFAULT '{}'");
+db.exec(`
+CREATE TABLE IF NOT EXISTS questions (
+  id INTEGER PRIMARY KEY, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES users(id), stage INTEGER NOT NULL, text TEXT NOT NULL,
+  answer TEXT, answered_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL, answered_at TEXT
+);
+`);
+
+export const now = () => new Date().toISOString();
+export const J = (v) => JSON.stringify(v ?? null);
+export const P = (s, fb) => { try { return s == null ? fb : JSON.parse(s); } catch { return fb; } };
+export const one = (sql, ...a) => db.prepare(sql).get(...a);
+export const all = (sql, ...a) => db.prepare(sql).all(...a);
+export const run = (sql, ...a) => db.prepare(sql).run(...a);
+export function tx(fn) {
+  db.exec('BEGIN');
+  try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+}

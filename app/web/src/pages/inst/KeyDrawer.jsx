@@ -1,0 +1,70 @@
+// 답안지 (모범답안) 서랍 — 과제 출제 3단계 산출물에서 학생 화면으로 가지 않고 그 자리에서 쓴다 (교관 2026-10-28 「학생화면 다녀오는 수밖에 없네」).
+// 저장 모양은 학생 답안지와 똑같다 (is_key 제출의 steps.<rcv|msn|coa|war|dec|ord> — shared/mdmp.js answerItems 가 읽는 칸): 글 칸은 여기서,
+// 표 · 지도 꼴 (과업 목록 · 전투력 비교 · 작전의 틀 · 기록표 · 평가요소 · 부록 도/서식) 은 「학생 화면에서 쓰기」로.
+// 저장: PUT /submissions/:id/steps { key, data } (칸을 벗어날 때 · 0.8 s 뒤) → onSaved(progress) 로 진행 n/m 갱신
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../../data/api.js';
+import { C } from '../ui.jsx';
+
+const COAS = ['1', '2', '3'];
+// 단계 → 저장 키 · 글 칸 [경로, 이름, 꼴] · 학생 화면에서만 쓰는 항목
+const FIELDS = {
+  1: { key: 'rcv', items: [['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 명령 수령 시각', 'short'], ['tH', 'H시 (작전 개시 · 방어 준비 완료)', 'short'], ['wnoMission', '준비명령 · 임무', 'short'], ['wnoOrder', '준비명령 · 지시 사항', 'text']] },
+  2: { key: 'msn', items: [['who', '재기술 임무 · 누가', 'short'], ['when', '언제', 'short'], ['where', '어디서', 'short'], ['what', '무엇을', 'short'], ['why', '왜', 'short'], ['problem', '문제규정', 'text'], ['must', '제한사항 · 준수', 'text'], ['mustNot', '제한사항 · 금지', 'text'], ['facts', '사실 · 가정', 'text'], ['intent', '최초 지휘관 의도', 'text'], ['guide2', '계획지침', 'text'], ['ccir', 'CCIR · EEFI', 'text']], only: ['과업 목록 (명시 · 묵시 · 필수)'] },
+  3: { key: 'coa', items: COAS.map((k) => [`concept.${k}`, `방책 ${k} 작전개념`, 'text']), only: ['상대적 전투력 비교', '작전의 틀', '도/서식'] },
+  4: { key: 'war', items: COAS.map((k) => [`revised.${k}`, `보완된 방책 ${k}`, 'text']), only: ['행동–대응–역대응 기록표', '통합전투력운용도표'] },
+  5: { key: 'dec', items: [...COAS.flatMap((k) => [[`pros.${k}.pro`, `방책 ${k} 장점`, 'text'], [`pros.${k}.con`, `방책 ${k} 단점`, 'text']]), ['recommend', '건의 방책 · 근거', 'text']], only: ['평가요소 · 가중치 비교표'] },
+  6: { key: 'dec', items: [['decision', '지휘관 결심', 'text'], ['adjust', '조정 · 보완된 방책 사항', 'text']] },
+  7: { key: 'ord', items: [['situation', '1. 상황', 'text'], ['mission', '2. 임무', 'text'], ['intent', '지휘관 의도 · 목적', 'text'], ['keytasks', '핵심과업', 'text'], ['endstate', '최종상태', 'text'], ['concept.0', '3.가 작전개념 1)', 'text'], ['concept.1', '3.가 작전개념 2)', 'text'], ['concept.2', '3.가 작전개념 3)', 'text'], ['subTasks', '3.나 예하부대 과업', 'text'], ['coord', '3.다 협조지시', 'text'], ['sustain', '4. 지속지원', 'text'], ['c2', '5. 지휘통신', 'text']], only: ['부록 (도/서식 · 전투편성)'] }
+};
+const get = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
+const set = (o, path, v) => {
+  const ks = path.split('.'); const out = Array.isArray(o) ? [...o] : { ...(o || {}) };
+  let cur = out;
+  for (let i = 0; i < ks.length - 1; i++) { const k = ks[i], nk = ks[i + 1]; const next = cur[k]; cur[k] = Array.isArray(next) ? [...next] : next && typeof next === 'object' ? { ...next } : /^\d+$/.test(nk) ? [] : {}; cur = cur[k]; }
+  cur[ks[ks.length - 1]] = v;
+  return out;
+};
+const inp = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 6, border: `1px solid ${C.input}`, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', color: C.ink, lineHeight: 1.5 };
+
+export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
+  const f = FIELDS[stage];
+  const [sub, setSub] = useState(null);
+  const [data, setData] = useState(null);   // steps[f.key]
+  const [state, setState] = useState('');
+  const timer = useRef(0), dirty = useRef(false);
+  useEffect(() => { let on = true; api.get(`/tasks/${task.id}/keysub`).then((r) => { if (!on) return; setSub(r.submission); setData((r.submission?.steps || {})[f.key] || {}); }).catch((e) => setState(e.message)); return () => { on = false; }; }, [task.id, f.key]);
+  const save = async (d) => {
+    if (!sub || !dirty.current) return;
+    dirty.current = false; setState('저장 중…');
+    try { const r = await api.put(`/submissions/${sub.id}/steps`, { key: f.key, data: d }); setState('저장됨'); onSaved?.(r.progress); } catch (e) { setState('저장 실패 · ' + e.message); dirty.current = true; }
+  };
+  const change = (path, v) => { setData((d) => { const n = set(d, path, v); dirty.current = true; clearTimeout(timer.current); timer.current = setTimeout(() => save(n), 800); return n; }); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const name = ['', '계획·명령수령', '임무분석', '방책수립', '방책분석', '방책비교', '방책승인', '명령완성·하달'][stage];
+  return (
+    <div role="dialog" aria-label={`${stage}단계 답안지`} style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(560px, 100vw)', background: '#FFFFFF', boxShadow: '-8px 0 24px rgba(0,0,0,0.18)', zIndex: 60, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: `1px solid ${C.line}`, flex: 'none' }}>
+        <b style={{ fontSize: 16, flex: 1 }}>{stage}단계 {name} · 답안지 (모범답안)</b>
+        <span role="status" style={{ fontSize: 12, color: /실패/.test(state) ? '#8C1D17' : C.sub }}>{state}</span>
+        <button type="button" aria-label="닫기" onClick={() => { clearTimeout(timer.current); save(data).finally(onClose); }} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <span style={{ fontSize: 12, color: C.sub }}>학생 답안지와 같은 칸입니다 · 학생에게는 보이지 않고 AI 비교의 기준이 됩니다 · 칸을 벗어나면 저장</span>
+        {!data ? <span style={{ fontSize: 13, color: C.sub }}>불러오는 중…</span> : f.items.map(([path, label, kind]) => (
+          <label key={path} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub }}>{label}
+            {kind === 'short'
+              ? <input value={get(data, path) ?? ''} onChange={(e) => change(path, e.target.value)} onBlur={() => { clearTimeout(timer.current); save(data); }} style={{ ...inp, height: 40 }} />
+              : <textarea rows={3} value={get(data, path) ?? ''} onChange={(e) => change(path, e.target.value)} onBlur={() => { clearTimeout(timer.current); save(data); }} style={{ ...inp, resize: 'vertical' }} />}
+          </label>
+        ))}
+        {f.only?.length > 0 && (
+          <div style={{ marginTop: 4, padding: '10px 12px', borderRadius: 8, background: '#F4F5F2', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 13, flex: 1, minWidth: 160 }}>표 · 지도 항목 — {f.only.join(' · ')}</span>
+            <button type="button" onClick={onScreen} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #4A6B2F', background: '#F1F5EC', color: '#2A3F1A', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학생 화면에서 쓰기</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

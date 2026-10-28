@@ -1,0 +1,136 @@
+div#1
+header#2
+div#3
+span#4
+text 교관 모드 · 과제 [A-03] 대대 공격
+h1#5
+text 답안 평가
+a:답안 목록
+text 답안 목록
+a:답안 평가
+text 답안 평가~2
+a:학습자료
+text 학습자료
+main#6
+section:답안 이동
+button:이전 답안
+text ‹
+div#7
+span#8
+span#9
+span#10
+span#11
+button:다음 답안
+text ›
+section#12
+div#13
+button#14
+span#15
+text 학생 원본은 수정되지 않음
+div#16
+div#17
+span#18
+text 겹쳐 보기
+button#19
+div#20
+span#21
+text 교관 펜
+button#22
+span#23
+button#24
+div#25
+div#26
+dc-import#27
+svg#28
+ellipse#29
+path#30
+path#31
+rect#32
+text#33
+text 의도와 불일치?
+circle#34
+text#35
+text 2
+div#36
+div#37
+button:확대
+text +
+button:축소
+text −
+button:오른쪽으로 15도 회전
+text ↻
+button:화면에 맞춤
+text 맞춤
+span#38
+div#39
+span#40
+text 학생 답안 · 읽기 전용 — 펜으로 밑줄·동그라미를 그리면 교관 주석으로 따로 저장됩니다
+div#41
+span#42
+span#43
+div#44
+div#45
+span#46
+button:작성 과정 재생
+text 작성 과정 재생
+div#47
+div#48
+text 1
+div#49
+text 2 임무분석
+div#50
+text 3 방책수립
+div#51
+text 4
+div#52
+text 5·6
+div#53
+text 7 명령
+section:루브릭
+div#54
+h2#55
+text 단계별 평가 루브릭
+span#56
+text · 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)
+span#57
+span#58
+span#59
+text / 100
+span#60
+div#61
+div#62
+span#63
+span#64
+button:답안 보기
+text 답안 보기
+div#65
+div#66
+button#67
+span#68
+div#69
+span#70
+text 공통 지표
+span#71
+text · 가중치 없음 · 누르면 양호 → 보완
+button#72
+div#73
+span#74
+text 치명적 오류
+span#75
+text · 선택 시 최고 B-
+button#76
+label#77
+text 종합 코멘트
+span#78
+text (펜 필기 가능 · 학습 자료에 인용될 수 있습니다)
+textarea:잘한 점 · 보완할 점
+footer#79
+button#80
+span#81
+text 학습자료 후보
+button#82
+span#83
+text 2차 채점 요청
+span#84
+button:평가 저장 · 다음 답안
+text 평가 저장 · 다음 답안

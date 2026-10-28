@@ -1,0 +1,74 @@
+div#1
+header#2
+div#3
+span#4
+text 교관 모드 · 과제 [D-02] 대대 방어
+h1#5
+text 답안 목록 · 진행 현황
+a:답안 목록
+text 답안 목록
+a:답안 평가
+text 답안 평가
+a:학습자료
+text 학습자료
+main#6
+section:진행 현황
+div#7
+span#8
+span#9
+div#10
+button#11
+button#12
+span#13
+text 블라인드 채점
+section:제출 답안 목록
+div#14
+span#15
+text 답안
+span#16
+text 제출
+span#17
+text 소요(분)
+span#18
+text 단계별 필수 산출물 (1~7)
+span#19
+text 상태
+span#20
+text 점수
+button#21
+span#22
+span#23
+span#24
+span#25
+span#26
+span#27
+span#28
+span#29
+span#30
+div#31
+section#32
+div#33
+h2#34
+text 점수 분포 (채점 완료 12)
+span#35
+div#36
+div#37
+span#38
+div#39
+span#40
+section#41
+div#42
+h2#43
+text 선택 답안 미리보기
+span#44
+div#45
+dc-import#46
+a:평가 시작
+text 평가 시작
+footer#47
+button:루브릭 편집
+text 루브릭 편집
+span#48
+text 2차 채점 표본 3건 · 평가자 간 일치도 계산에 사용
+a:다음 미채점 답안
+text 다음 미채점 답안

@@ -1,0 +1,71 @@
+div#1
+header#2
+div#3
+span#4
+text 학생장교 모드 · 00기 1반 · 학생 03
+h1#5
+text 내 과제
+a:내 과제
+text 내 과제~2
+a:평가 결과
+text 평가 결과
+a:학습자료
+text 학습자료
+a:도/서식 보관함
+text 도/서식 보관함
+div#6
+span#7
+text 08:53
+span#8
+span#9
+text 동기화됨
+main#10
+section:요약
+div#11
+span#12
+span#13
+section:과제 진행 흐름
+div#14
+h2#15
+span#16
+text 선택한 과제 기준
+div#17
+div#18
+span#19
+span#20
+span#21
+div#22
+button#23
+span#24
+text 과제를 누르면 흐름과 안내가 바뀝니다
+section:과제 목록
+div#25
+div#26
+span#27
+span#28
+h2#29
+span#30
+div#31
+div#32
+span#33
+span#34
+div#35
+div#36
+div#37
+span#38
+div#39
+span#40
+a#41
+section:교관 공지
+div#42
+h2#43
+text 교관 공지 · 알림
+span#44
+text 읽지 않음 2
+div#45
+span#46
+span#47
+span#48
+footer#49
+span#50
+a#51

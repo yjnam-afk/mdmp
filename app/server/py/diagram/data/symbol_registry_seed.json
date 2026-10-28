@@ -1,0 +1,3564 @@
+{
+ "meta": {
+  "generated": "2026-07-10",
+  "provenance": "Esri joint-military-symbology-xml (아카이브 2024-09, Apache-2.0) instance/Land_Unit.xml entity 전수 + app sidc_reference.py 한글 라벨 병합. custom/enabled 판정: docs/architecture/sidc-code-audit.md (과도기 (c) 결정 2026-07-08) + 재현 글리프 spec 14종 등재(7/9 사용자 확정, alembic 033)",
+  "counts": {
+   "total": 195,
+   "custom": 23,
+   "enabled": 55,
+   "library": 172
+  }
+ },
+ "symbols": [
+  {
+   "code": "000000",
+   "name_ko": null,
+   "name_en": "Unspecified",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Unspecified",
+   "remarks": "미지정 폴백 — 글리프 없음"
+  },
+  {
+   "code": "110000",
+   "name_ko": null,
+   "name_en": "Command and Control",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control",
+   "remarks": null
+  },
+  {
+   "code": "110100",
+   "name_ko": null,
+   "name_en": "Broadcast Transmitter Antennae",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Broadcast Transmitter Antennae",
+   "remarks": null
+  },
+  {
+   "code": "110300",
+   "name_ko": null,
+   "name_en": "Civil-Military Cooperation",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Civil-Military Cooperation",
+   "remarks": null
+  },
+  {
+   "code": "110400",
+   "name_ko": null,
+   "name_en": "Information Operations",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Information Operations",
+   "remarks": null
+  },
+  {
+   "code": "110500",
+   "name_ko": null,
+   "name_en": "Liaison",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Liaison",
+   "remarks": null
+  },
+  {
+   "code": "110601",
+   "name_ko": null,
+   "name_en": "Broadcast Transmitter Antennae",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Military Information Support Operations (MISO) > Broadcast Transmitter Antennae",
+   "remarks": null
+  },
+  {
+   "code": "110700",
+   "name_ko": null,
+   "name_en": "Radio",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Radio",
+   "remarks": null
+  },
+  {
+   "code": "110800",
+   "name_ko": null,
+   "name_en": "Radio Relay",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Radio Relay",
+   "remarks": null
+  },
+  {
+   "code": "110900",
+   "name_ko": null,
+   "name_en": "Radio Teletype Center",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Radio Teletype Center",
+   "remarks": null
+  },
+  {
+   "code": "111001",
+   "name_ko": null,
+   "name_en": "Radio",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Signal > Radio",
+   "remarks": null
+  },
+  {
+   "code": "111002",
+   "name_ko": null,
+   "name_en": "Radio Relay",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Signal > Radio Relay",
+   "remarks": null
+  },
+  {
+   "code": "111003",
+   "name_ko": null,
+   "name_en": "Teletype",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Signal > Teletype",
+   "remarks": null
+  },
+  {
+   "code": "111004",
+   "name_ko": null,
+   "name_en": "Tactical Satellite",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Signal > Tactical Satellite",
+   "remarks": null
+  },
+  {
+   "code": "111005",
+   "name_ko": null,
+   "name_en": "Video Imagery (Combat Camera)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Signal > Video Imagery (Combat Camera)",
+   "remarks": null
+  },
+  {
+   "code": "111100",
+   "name_ko": null,
+   "name_en": "Tactical Satellite",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Tactical Satellite",
+   "remarks": null
+  },
+  {
+   "code": "111200",
+   "name_ko": null,
+   "name_en": "Video Imagery (Combat Camera)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Command and Control > Video Imagery (Combat Camera)",
+   "remarks": null
+  },
+  {
+   "code": "120000",
+   "name_ko": null,
+   "name_en": "Movement and Maneuver",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver",
+   "remarks": "카테고리 헤더 — 글리프 없음(프레임만)"
+  },
+  {
+   "code": "120100",
+   "name_ko": null,
+   "name_en": "Air Assault with Organic Lift",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Air Assault with Organic Lift",
+   "remarks": null
+  },
+  {
+   "code": "120200",
+   "name_ko": null,
+   "name_en": "Air Traffic Services/Airfield Operations",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Air Traffic Services/Airfield Operations",
+   "remarks": null
+  },
+  {
+   "code": "120300",
+   "name_ko": null,
+   "name_en": "Amphibious",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Amphibious",
+   "remarks": null
+  },
+  {
+   "code": "120400",
+   "name_ko": "대전차",
+   "name_en": "Antitank/Antiarmor",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Antitank/Antiarmor",
+   "remarks": null,
+   "meaning": {
+    "branch": "anti_armor",
+    "mobility": "wheeled",
+    "enemy_type": "보병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "combat",
+     "fire_kind:at"
+    ]
+   }
+  },
+  {
+   "code": "120401",
+   "name_ko": null,
+   "name_en": "Armored",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Antitank/Antiarmor > Armored",
+   "remarks": null
+  },
+  {
+   "code": "120402",
+   "name_ko": null,
+   "name_en": "Motorized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Antitank/Antiarmor > Motorized",
+   "remarks": null
+  },
+  {
+   "code": "120500",
+   "name_ko": "전차",
+   "name_en": "Armor/Armored/Mechanized/Self-Propelled/Tracked",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Armor/Armored/Mechanized/Self-Propelled/Tracked",
+   "remarks": null,
+   "meaning": {
+    "branch": "armor",
+    "mobility": "tracked",
+    "enemy_type": "기갑",
+    "traits": [
+     "combat",
+     "maneuver"
+    ]
+   }
+  },
+  {
+   "code": "120501",
+   "name_ko": null,
+   "name_en": "Reconnaissance/Cavalry/Scout",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Armor/Armored/Mechanized/Self-Propelled/Tracked > Reconnaissance/Cavalry/Scout",
+   "remarks": null
+  },
+  {
+   "code": "120502",
+   "name_ko": null,
+   "name_en": "Amphibious",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Armor/Armored/Mechanized/Self-Propelled/Tracked > Amphibious",
+   "remarks": null
+  },
+  {
+   "code": "121102",
+   "name_ko": "기계화",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 120600→121102 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Movement and Maneuver > Army Aviation/Aviation Rotary Wing. 재매핑 제안 121102 Infantry>Armored/Mechanized (※스왑: 헬기가 이 코드로 옴) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "mech_infantry",
+    "mobility": "tracked",
+    "enemy_type": "기계화",
+    "traits": [
+     "infantry",
+     "combat",
+     "maneuver"
+    ]
+   }
+  },
+  {
+   "code": "120601",
+   "name_ko": null,
+   "name_en": "Reconnaissance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Army Aviation/Aviation Rotary Wing > Reconnaissance",
+   "remarks": null
+  },
+  {
+   "code": "990400",
+   "name_ko": "TOD/GSR",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 120700→990400 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Movement and Maneuver > Aviation Composite. 표준 대응 없음(복합 장비팀) — 커스텀 권고 (B군) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "T/G",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "task_group",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "120800",
+   "name_ko": null,
+   "name_en": "Aviation Fixed Wing",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Aviation Fixed Wing",
+   "remarks": null
+  },
+  {
+   "code": "120801",
+   "name_ko": null,
+   "name_en": "Reconnaissance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Aviation Fixed Wing > Reconnaissance",
+   "remarks": null
+  },
+  {
+   "code": "120900",
+   "name_ko": null,
+   "name_en": "Combat",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Combat",
+   "remarks": null
+  },
+  {
+   "code": "121000",
+   "name_ko": null,
+   "name_en": "Combined Arms",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Combined Arms",
+   "remarks": null
+  },
+  {
+   "code": "121100",
+   "name_ko": "보병",
+   "name_en": "Infantry",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Infantry",
+   "remarks": null,
+   "meaning": {
+    "branch": "infantry",
+    "mobility": "infantry",
+    "enemy_type": "보병",
+    "traits": [
+     "infantry",
+     "combat",
+     "maneuver"
+    ]
+   }
+  },
+  {
+   "code": "121101",
+   "name_ko": null,
+   "name_en": "Amphibious",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Infantry > Amphibious",
+   "remarks": null
+  },
+  {
+   "code": "121103",
+   "name_ko": null,
+   "name_en": "Main Gun System",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Infantry > Main Gun System",
+   "remarks": null
+  },
+  {
+   "code": "121104",
+   "name_ko": null,
+   "name_en": "Motorized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Infantry > Motorized",
+   "remarks": null
+  },
+  {
+   "code": "121105",
+   "name_ko": null,
+   "name_en": "Infantry Fighting Vehicle",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Infantry > Infantry Fighting Vehicle",
+   "remarks": null
+  },
+  {
+   "code": "121700",
+   "name_ko": "특수",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 121200→121700 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Movement and Maneuver > Observer. 재매핑 제안 121700 Special Forces 또는 121800 SOF ('특' 글리프는 커스텀 유지 가능) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "path",
+     "d": "M25,50 L73.33,82.22 M126.67,117.78 L175,150 M25,150 L73.33,117.78 M126.67,82.22 L175,50",
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "text",
+     "text": "특",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 36,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "special",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "121300",
+   "name_ko": "정찰",
+   "name_en": "Reconnaissance/Cavalry/Scout",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Reconnaissance/Cavalry/Scout",
+   "remarks": null,
+   "meaning": {
+    "branch": "recon",
+    "mobility": "infantry",
+    "enemy_type": "보병",
+    "traits": [
+     "value_target",
+     "combat",
+     "sensor"
+    ]
+   }
+  },
+  {
+   "code": "121301",
+   "name_ko": null,
+   "name_en": "Reconnaissance and Surveillance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Reconnaissance/Cavalry/Scout > Reconnaissance and Surveillance",
+   "remarks": null
+  },
+  {
+   "code": "121302",
+   "name_ko": null,
+   "name_en": "Marine",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Reconnaissance/Cavalry/Scout > Marine",
+   "remarks": null
+  },
+  {
+   "code": "121303",
+   "name_ko": null,
+   "name_en": "Motorized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Reconnaissance/Cavalry/Scout > Motorized",
+   "remarks": null
+  },
+  {
+   "code": "990500",
+   "name_ko": "군사정찰",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 121400→990500 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Movement and Maneuver > Sea Air Land (SEAL). 개념 정의 후 결정, 근사 121301 Recon and Surveillance (B군) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "정찰",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "mil_recon",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "121500",
+   "name_ko": null,
+   "name_en": "Sniper",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Sniper",
+   "remarks": null
+  },
+  {
+   "code": "141700",
+   "name_ko": "경비",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 121600→141700 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Movement and Maneuver > Surveillance. 재매핑 제안 141700 Protection>Security — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "security",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "121800",
+   "name_ko": null,
+   "name_en": "Special Operations Forces (SOF)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Special Operations Forces (SOF)",
+   "remarks": null
+  },
+  {
+   "code": "121801",
+   "name_ko": null,
+   "name_en": "Fixed Wing MISO",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Special Operations Forces (SOF) > Fixed Wing MISO",
+   "remarks": null
+  },
+  {
+   "code": "121802",
+   "name_ko": null,
+   "name_en": "Ground",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Special Operations Forces (SOF) > Ground",
+   "remarks": null
+  },
+  {
+   "code": "121803",
+   "name_ko": null,
+   "name_en": "Special Boat",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Special Operations Forces (SOF) > Special Boat",
+   "remarks": null
+  },
+  {
+   "code": "121804",
+   "name_ko": null,
+   "name_en": "Special SSNR",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Special Operations Forces (SOF) > Special SSNR",
+   "remarks": null
+  },
+  {
+   "code": "121805",
+   "name_ko": null,
+   "name_en": "Underwater Demolition Team",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Special Operations Forces (SOF) > Underwater Demolition Team",
+   "remarks": null
+  },
+  {
+   "code": "121900",
+   "name_ko": "드론",
+   "name_en": "Unmanned Aerial Systems",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Movement and Maneuver > Unmanned Aerial Systems",
+   "remarks": null,
+   "meaning": {
+    "branch": "uav",
+    "mobility": "uav",
+    "enemy_type": "UAS",
+    "traits": [
+     "combat",
+     "sensor"
+    ]
+   }
+  },
+  {
+   "code": "990600",
+   "name_ko": "UAV",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 122000→990600 (2026-07-16) | 과도기 커스텀(오할당). 2525D 표준에 없는 코드. 121900 드론과 통합 권고 (2525D에 없음, 2525E에선 Ranger) (B군) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "UAV",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "uav_text",
+    "mobility": "uav",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "130000",
+   "name_ko": null,
+   "name_en": "Fires",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires",
+   "remarks": "카테고리 헤더 — 글리프 없음(프레임만)"
+  },
+  {
+   "code": "130300:4100",
+   "name_ko": "다연장로켓",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 130100→130300:4100 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Fires > Air Defense. 재매핑 제안 130300:4100 FA+MRL (※스왑: 방공이 이 코드로 옴) · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "mrl",
+    "mobility": "wheeled",
+    "enemy_type": "포병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "artillery",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "130102",
+   "name_ko": null,
+   "name_en": "Missile",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Air Defense > Missile",
+   "remarks": null
+  },
+  {
+   "code": "130100",
+   "name_ko": "방공",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 130200→130100 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Fires > Air/Land Naval Gunfire Liaison. 재매핑 제안 130100 Air Defense · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "air_defense",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "value_target",
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "130101",
+   "name_ko": "대공화기",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 130201→130101 (2026-07-16) | 과도기 커스텀(오할당). 2525D 표준에 없는 코드. 재매핑 제안 130101 Air Defense>Main Gun System — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "path",
+     "d": "M41.67,150 C41.67,109.66 158.33,109.66 158.33,150",
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "path",
+     "d": "M73.75,109.66 L73.75,85.52 M100,109.66 L100,68.28 M126.25,109.66 L126.25,85.52",
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    }
+   ],
+   "meaning": {
+    "branch": "ad_gun",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "130300",
+   "name_ko": "포병",
+   "name_en": "Field Artillery",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Fires > Field Artillery",
+   "remarks": null,
+   "meaning": {
+    "branch": "artillery",
+    "mobility": "wheeled",
+    "enemy_type": "포병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "artillery",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "130300:0051",
+   "name_ko": "차량화 포병",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 130300:0047→130300:0051 (2026-07-16) | 과도기 커스텀(오할당). 2525D 표준에 없는 코드. 재매핑 제안 130300:0051 FA+Wheeled (47=Towed 견인, 의도와 정반대) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "circle",
+     "cx": 100,
+     "cy": 87.57,
+     "r": 12.36,
+     "fill": "black",
+     "stroke": false
+    },
+    {
+     "type": "path",
+     "d": "M54.65,120.69 L145.35,120.69",
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "circle",
+     "cx": 54.67,
+     "cy": 125.25,
+     "r": 8.94,
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "circle",
+     "cx": 145.33,
+     "cy": 125.25,
+     "r": 8.94,
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    }
+   ],
+   "meaning": {
+    "branch": "motorized_arty",
+    "mobility": "wheeled",
+    "enemy_type": "포병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "artillery",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "130300:4151",
+   "name_ko": "차량화 다연장로켓",
+   "name_en": "Field Artillery + Multiple Rocket Launcher (mod1 41)",
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 130300:4100→130300:4151 (2026-07-16) | 표준 MRL 조합. '차량화' 명시는 130300:4151(+Wheeled) — 기획 결정 대기(부분 정합). 7/9 사용자 확정: 코드 정합이나 현행 글리프 유지(재현)",
+   "spec": [
+    {
+     "type": "path",
+     "d": "M60.35,87.57 L100,58.62 L139.65,87.57 M60.35,102.08 L100,73.1 L139.65,102.08",
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "circle",
+     "cx": 100,
+     "cy": 108.26,
+     "r": 8.83,
+     "fill": "black",
+     "stroke": false
+    },
+    {
+     "type": "path",
+     "d": "M54.65,128.95 L145.35,128.95",
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "circle",
+     "cx": 54.67,
+     "cy": 133.51,
+     "r": 8.94,
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    },
+    {
+     "type": "circle",
+     "cx": 145.33,
+     "cy": 133.51,
+     "r": 8.94,
+     "fill": false,
+     "stroke": "black",
+     "strokewidth": 4,
+     "linecap": "round"
+    }
+   ],
+   "meaning": {
+    "branch": "motorized_mlrs",
+    "mobility": "wheeled",
+    "enemy_type": "포병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "artillery",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "130302",
+   "name_ko": null,
+   "name_en": "Target Acquisition",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Field Artillery > Target Acquisition",
+   "remarks": null
+  },
+  {
+   "code": "130400",
+   "name_ko": null,
+   "name_en": "Field Artillery Observer",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Field Artillery Observer",
+   "remarks": null
+  },
+  {
+   "code": "130500",
+   "name_ko": null,
+   "name_en": "Joint Fire Support",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Joint Fire Support",
+   "remarks": null
+  },
+  {
+   "code": "130600",
+   "name_ko": null,
+   "name_en": "Meteorological",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Meteorological",
+   "remarks": null
+  },
+  {
+   "code": "130700",
+   "name_ko": null,
+   "name_en": "Missile",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Missile",
+   "remarks": null
+  },
+  {
+   "code": "130800",
+   "name_ko": "박격포병",
+   "name_en": "Mortar",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Fires > Mortar",
+   "remarks": null,
+   "meaning": {
+    "branch": "mortar",
+    "mobility": "infantry",
+    "enemy_type": "보병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "combat",
+     "fire_kind:mortar"
+    ]
+   }
+  },
+  {
+   "code": "130801",
+   "name_ko": null,
+   "name_en": "Armored/Mechanized/Tracked",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Mortar > Armored/Mechanized/Tracked",
+   "remarks": null
+  },
+  {
+   "code": "130802",
+   "name_ko": "차량화 박격포",
+   "name_en": "Self-Propelled Wheeled",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Fires > Mortar > Self-Propelled Wheeled",
+   "remarks": null,
+   "meaning": {
+    "branch": "motorized_mortar",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "combat",
+     "fire_kind:mortar"
+    ]
+   }
+  },
+  {
+   "code": "130803",
+   "name_ko": null,
+   "name_en": "Towed",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Fires > Mortar > Towed",
+   "remarks": null
+  },
+  {
+   "code": "130301",
+   "name_ko": "자주포",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 130900→130301 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Fires > Survey. 재매핑 제안 130301 Field Artillery>Self-propelled · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "artillery",
+    "mobility": "tracked",
+    "enemy_type": "포병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "artillery",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "140200",
+   "name_ko": "전투지원",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140000→140200 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection. 재매핑 제안 140200 Combat Support(ME) (※스왑: 통신 자리). 원 코드는 카테고리 헤더 — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "combat_support",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "140101",
+   "name_ko": null,
+   "name_en": "Mechanized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Chemical Biological Radiological Nuclear Defense > Mechanized",
+   "remarks": null
+  },
+  {
+   "code": "140102",
+   "name_ko": null,
+   "name_en": "Motorized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Chemical Biological Radiological Nuclear Defense > Motorized",
+   "remarks": null
+  },
+  {
+   "code": "140103",
+   "name_ko": null,
+   "name_en": "Reconnaissance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Chemical Biological Radiological Nuclear Defense > Reconnaissance",
+   "remarks": null
+  },
+  {
+   "code": "140104",
+   "name_ko": null,
+   "name_en": "Reconnaissance Armored",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Chemical Biological Radiological Nuclear Defense > Reconnaissance Armored",
+   "remarks": null
+  },
+  {
+   "code": "140105",
+   "name_ko": null,
+   "name_en": "Reconnaissance Equipped",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Chemical Biological Radiological Nuclear Defense > Reconnaissance Equipped",
+   "remarks": null
+  },
+  {
+   "code": "111000",
+   "name_ko": "통신",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140200→111000 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Combat Support (Maneuver Enhancement). 재매핑 제안 111000 Signal · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "signal",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "140100",
+   "name_ko": "화생방",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140300→140100 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Criminal Investigation Division. 재매핑 제안 140100 CBRN Defense · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "cbrn",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "150504",
+   "name_ko": "전자전공격",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140400→150504 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Diving. 재매핑 제안 150504 EW>Jamming (대안 150500) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "EA",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "ea",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "150500",
+   "name_ko": "전자전지원",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140500→150500 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Dog. 재매핑 제안 150500 Electronic Warfare — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "ES",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "es",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "151000",
+   "name_ko": "정보",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140600→151000 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Drilling. 재매핑 제안 151000 Military Intelligence · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "milint",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "140700",
+   "name_ko": "공병",
+   "name_en": "Engineer",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Protection > Engineer",
+   "remarks": null,
+   "meaning": {
+    "branch": "engineer",
+    "mobility": "infantry",
+    "enemy_type": "보병",
+    "traits": [
+     "value_target",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "140700:0900",
+   "name_ko": "전투공병",
+   "name_en": "Engineer + Combat (mod1 09)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": null,
+   "meaning": {
+    "branch": "combat_engineer",
+    "mobility": "infantry",
+    "enemy_type": "보병",
+    "traits": [
+     "value_target",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "140701",
+   "name_ko": null,
+   "name_en": "Mechanized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Engineer > Mechanized",
+   "remarks": null
+  },
+  {
+   "code": "140702",
+   "name_ko": null,
+   "name_en": "Motorized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Engineer > Motorized",
+   "remarks": null
+  },
+  {
+   "code": "140703",
+   "name_ko": null,
+   "name_en": "Reconnaissance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Engineer > Reconnaissance",
+   "remarks": null
+  },
+  {
+   "code": "140700:0600",
+   "name_ko": "도하",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140800→140700:0600 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Explosive Ordnance Disposal (EOD). 재매핑 제안 140700:0600 Engineer+Bridging — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "bridge",
+    "mobility": "wheeled",
+    "enemy_type": "보병",
+    "traits": [
+     "value_target",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "990100",
+   "name_ko": "전술항공통제",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 140900→990100 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Field Camp Construction. 표준 대응 없음 — 커스텀 코드 이전 권고 (B군) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "TACP",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "tacp",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "990200",
+   "name_ko": "열상장비",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 141000→990200 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Fire Fighting/Fire Protection. 커스텀 권고, 근사 151200 Sensor (B군) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "TOD",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "tod",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "990300",
+   "name_ko": "지상감시레이더",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 141100→990300 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Protection > Geospatial Support/Geospatial Information Support. 커스텀 권고, 근사 151200:5000 Sensor+Radar (B군) — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "GSR",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "gsr",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "141300",
+   "name_ko": null,
+   "name_en": "Mine",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Mine",
+   "remarks": null
+  },
+  {
+   "code": "141400",
+   "name_ko": null,
+   "name_en": "Mine Clearing",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Mine Clearing",
+   "remarks": null
+  },
+  {
+   "code": "141500",
+   "name_ko": null,
+   "name_en": "Mine Launching",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Mine Launching",
+   "remarks": null
+  },
+  {
+   "code": "141600",
+   "name_ko": null,
+   "name_en": "Mine Laying",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Mine Laying",
+   "remarks": null
+  },
+  {
+   "code": "141701",
+   "name_ko": null,
+   "name_en": "Mechanized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Security > Mechanized",
+   "remarks": null
+  },
+  {
+   "code": "141702",
+   "name_ko": null,
+   "name_en": "Motorized",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Security > Motorized",
+   "remarks": null
+  },
+  {
+   "code": "141800",
+   "name_ko": null,
+   "name_en": "Search and Rescue",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Search and Rescue",
+   "remarks": null
+  },
+  {
+   "code": "141900",
+   "name_ko": null,
+   "name_en": "Security Police (Air)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Security Police (Air)",
+   "remarks": null
+  },
+  {
+   "code": "142000",
+   "name_ko": null,
+   "name_en": "Shore Patrol",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Shore Patrol",
+   "remarks": null
+  },
+  {
+   "code": "142100",
+   "name_ko": null,
+   "name_en": "Topographic",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Protection > Topographic",
+   "remarks": null
+  },
+  {
+   "code": "150000",
+   "name_ko": null,
+   "name_en": "Intelligence",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence",
+   "remarks": "카테고리 헤더 — 글리프 없음(프레임만)"
+  },
+  {
+   "code": "120600",
+   "name_ko": "헬기",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 150100→120600 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Intelligence > Analysis. 재매핑 제안 120600 Army Aviation/Rotary Wing (※스왑: 기보 자리) · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "aviation",
+    "mobility": "uav",
+    "enemy_type": null,
+    "traits": [
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "120600:0300",
+   "name_ko": "공격헬기",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 150200→120600:0300 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Intelligence > Counterintelligence. 재매핑 제안 120600:0300 Rotary Wing+Attack · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "avn_attack",
+    "mobility": "uav",
+    "enemy_type": "헬기",
+    "traits": [
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "150300",
+   "name_ko": null,
+   "name_en": "Direction Finding",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Direction Finding",
+   "remarks": null
+  },
+  {
+   "code": "150400",
+   "name_ko": null,
+   "name_en": "Electronic Ranging",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Electronic Ranging",
+   "remarks": null
+  },
+  {
+   "code": "150501",
+   "name_ko": null,
+   "name_en": "Analysis",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Electronic Warfare > Analysis",
+   "remarks": null
+  },
+  {
+   "code": "150502",
+   "name_ko": null,
+   "name_en": "Direction Finding",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Electronic Warfare > Direction Finding",
+   "remarks": null
+  },
+  {
+   "code": "150503",
+   "name_ko": null,
+   "name_en": "Intercept",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Electronic Warfare > Intercept",
+   "remarks": null
+  },
+  {
+   "code": "150505",
+   "name_ko": null,
+   "name_en": "Search",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Electronic Warfare > Search",
+   "remarks": null
+  },
+  {
+   "code": "150600",
+   "name_ko": null,
+   "name_en": "Intercept (Search and Recording)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Intercept (Search and Recording)",
+   "remarks": null
+  },
+  {
+   "code": "150700",
+   "name_ko": null,
+   "name_en": "Interrogation",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Interrogation",
+   "remarks": null
+  },
+  {
+   "code": "150800",
+   "name_ko": null,
+   "name_en": "Jamming",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Jamming",
+   "remarks": null
+  },
+  {
+   "code": "150900",
+   "name_ko": null,
+   "name_en": "Joint Intelligence Center",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Joint Intelligence Center",
+   "remarks": null
+  },
+  {
+   "code": "151100",
+   "name_ko": null,
+   "name_en": "Search",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Search",
+   "remarks": null
+  },
+  {
+   "code": "151200",
+   "name_ko": null,
+   "name_en": "Sensor",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Intelligence > Sensor",
+   "remarks": null
+  },
+  {
+   "code": "160000",
+   "name_ko": null,
+   "name_en": "Sustainment",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment",
+   "remarks": null
+  },
+  {
+   "code": "160900",
+   "name_ko": "근로",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 160100→160900 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Administrative. 재매핑 제안 160900 Labor (※스왑: 의무 자리) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "labor",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "141200",
+   "name_ko": "헌병",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 160200→141200 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > All Classes of Supply. 재매핑 제안 141200 Military Police — docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "헌병",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "mil_police",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "110200",
+   "name_ko": "민사",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 160300→110200 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Airport of Debarkation/Airport of Embarkation. 재매핑 제안 110200 Civil Affairs — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "civil_affairs",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "160400",
+   "name_ko": "탄약",
+   "name_en": "Ammunition",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Ammunition",
+   "remarks": null,
+   "meaning": {
+    "branch": "ammo",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "160500",
+   "name_ko": null,
+   "name_en": "Band",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Band",
+   "remarks": null
+  },
+  {
+   "code": "160600",
+   "name_ko": "전투근무지원",
+   "name_en": "Combat Service Support",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Combat Service Support",
+   "remarks": null,
+   "meaning": {
+    "branch": "css",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "160700",
+   "name_ko": null,
+   "name_en": "Finance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Finance",
+   "remarks": null
+  },
+  {
+   "code": "161100",
+   "name_ko": "정비",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 160800→161100 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Judge Advocate General. 재매핑 제안 161100 Maintenance · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "maintenance",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "161300",
+   "name_ko": "의무",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 160900→161300 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Labor. 재매핑 제안 161300 Medical (※스왑: 근로가 이 코드로 옴) · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "medical",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "161300:7500",
+   "name_ko": "의무후송",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 161000→161300:7500 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Laundry/Bath. 재매핑 제안 161300:7500 Medical+Medevac — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "medevac",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "161200",
+   "name_ko": null,
+   "name_en": "Material",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Material",
+   "remarks": null
+  },
+  {
+   "code": "161400",
+   "name_ko": null,
+   "name_en": "Medical Treatment Facility",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Medical Treatment Facility",
+   "remarks": null
+  },
+  {
+   "code": "163200",
+   "name_ko": "보충",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 161500→163200 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Morale Welfare and Recreation. 재매핑 제안 163200 Replacement Holding Unit — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "replacement",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "161600",
+   "name_ko": null,
+   "name_en": "Mortuary Affairs/Graves Registration",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Mortuary Affairs/Graves Registration",
+   "remarks": null
+  },
+  {
+   "code": "163600",
+   "name_ko": "수송",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 161700→163600 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > Multiple Classes of Supply. 재매핑 제안 163600 Transportation · 7/9 확정: 과도기 표시 별칭 — 재매핑 타깃 아이콘으로 표시(프론트 displayMap, 단계 9에 제거) — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "transport",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "110600",
+   "name_ko": "심리전",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "046 재매핑 161800→110600 (2026-07-16) | 과도기 커스텀(오할당). 이 코드의 2525D 원 의미: Sustainment > NATO Supply Class I. 재매핑 제안 110600 MISO — docs/architecture/sidc-code-audit.md",
+   "meaning": {
+    "branch": "psyop",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "161900",
+   "name_ko": null,
+   "name_en": "NATO Supply Class II",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > NATO Supply Class II",
+   "remarks": null
+  },
+  {
+   "code": "162000",
+   "name_ko": null,
+   "name_en": "NATO Supply Class III",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > NATO Supply Class III",
+   "remarks": null
+  },
+  {
+   "code": "162100",
+   "name_ko": null,
+   "name_en": "NATO Supply Class IV",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > NATO Supply Class IV",
+   "remarks": null
+  },
+  {
+   "code": "162200",
+   "name_ko": null,
+   "name_en": "NATO Supply Class V",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > NATO Supply Class V",
+   "remarks": null
+  },
+  {
+   "code": "162300",
+   "name_ko": null,
+   "name_en": "Ordnance",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Ordnance",
+   "remarks": null
+  },
+  {
+   "code": "162400",
+   "name_ko": null,
+   "name_en": "Personnel Services",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Personnel Services",
+   "remarks": null
+  },
+  {
+   "code": "162500",
+   "name_ko": null,
+   "name_en": "Petroleum Oil and Lubricants",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Petroleum Oil and Lubricants",
+   "remarks": null
+  },
+  {
+   "code": "162600",
+   "name_ko": null,
+   "name_en": "Pipeline",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Pipeline",
+   "remarks": null
+  },
+  {
+   "code": "162700",
+   "name_ko": null,
+   "name_en": "Postal",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Postal",
+   "remarks": null
+  },
+  {
+   "code": "162800",
+   "name_ko": null,
+   "name_en": "Public Affairs/Public Information",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Public Affairs/Public Information",
+   "remarks": null
+  },
+  {
+   "code": "162900",
+   "name_ko": null,
+   "name_en": "Quartermaster",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Quartermaster",
+   "remarks": null
+  },
+  {
+   "code": "163000",
+   "name_ko": null,
+   "name_en": "Railhead",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Railhead",
+   "remarks": null
+  },
+  {
+   "code": "163100",
+   "name_ko": null,
+   "name_en": "Religious Support",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Religious Support",
+   "remarks": null
+  },
+  {
+   "code": "163300",
+   "name_ko": null,
+   "name_en": "Sea Port of Debarkation/Sea Port of Embarkation",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Sea Port of Debarkation/Sea Port of Embarkation",
+   "remarks": null
+  },
+  {
+   "code": "163400",
+   "name_ko": "보급",
+   "name_en": "Supply",
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Supply",
+   "remarks": "7/9 사용자 확정: 코드 정합이나 현행 글리프 유지(재현)",
+   "spec": [
+    {
+     "type": "text",
+     "text": "S",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 40,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "logistics",
+    "mobility": "wheeled",
+    "enemy_type": null,
+    "traits": [
+     "support"
+    ]
+   }
+  },
+  {
+   "code": "163500",
+   "name_ko": null,
+   "name_en": "Joint Information Bureau",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Joint Information Bureau",
+   "remarks": null
+  },
+  {
+   "code": "163700",
+   "name_ko": null,
+   "name_en": "US Supply Class I",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class I",
+   "remarks": null
+  },
+  {
+   "code": "163800",
+   "name_ko": null,
+   "name_en": "US Supply Class II",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class II",
+   "remarks": null
+  },
+  {
+   "code": "163900",
+   "name_ko": null,
+   "name_en": "US Supply Class III",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class III",
+   "remarks": null
+  },
+  {
+   "code": "164000",
+   "name_ko": null,
+   "name_en": "US Supply Class IV",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class IV",
+   "remarks": null
+  },
+  {
+   "code": "164100",
+   "name_ko": null,
+   "name_en": "US Supply Class V",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class V",
+   "remarks": null
+  },
+  {
+   "code": "164200",
+   "name_ko": null,
+   "name_en": "US Supply Class VI",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class VI",
+   "remarks": null
+  },
+  {
+   "code": "164300",
+   "name_ko": null,
+   "name_en": "US Supply Class VII",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class VII",
+   "remarks": null
+  },
+  {
+   "code": "164400",
+   "name_ko": null,
+   "name_en": "US Supply Class VIII",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class VIII",
+   "remarks": null
+  },
+  {
+   "code": "164500",
+   "name_ko": null,
+   "name_en": "US Supply Class IX",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class IX",
+   "remarks": null
+  },
+  {
+   "code": "164600",
+   "name_ko": null,
+   "name_en": "US Supply Class X",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > US Supply Class X",
+   "remarks": null
+  },
+  {
+   "code": "164700",
+   "name_ko": null,
+   "name_en": "Water",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Water",
+   "remarks": null
+  },
+  {
+   "code": "164800",
+   "name_ko": null,
+   "name_en": "Water Purification",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Water Purification",
+   "remarks": null
+  },
+  {
+   "code": "164900",
+   "name_ko": null,
+   "name_en": "Broadcast",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Sustainment > Broadcast",
+   "remarks": null
+  },
+  {
+   "code": "170000",
+   "name_ko": null,
+   "name_en": "Naval",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Naval",
+   "remarks": "카테고리 헤더 — 글리프 없음(프레임만)"
+  },
+  {
+   "code": "170100",
+   "name_ko": null,
+   "name_en": "Naval",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Naval > Naval",
+   "remarks": null
+  },
+  {
+   "code": "180000",
+   "name_ko": null,
+   "name_en": "Named Headquarters",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Named Headquarters",
+   "remarks": "카테고리 헤더 — 글리프 없음(프레임만)"
+  },
+  {
+   "code": "180100",
+   "name_ko": null,
+   "name_en": "Allied Command Europe Rapid Reaction Corps (ARRC)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Named Headquarters > Allied Command Europe Rapid Reaction Corps (ARRC)",
+   "remarks": null
+  },
+  {
+   "code": "180200",
+   "name_ko": null,
+   "name_en": "Allied Command Operations",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Named Headquarters > Allied Command Operations",
+   "remarks": null
+  },
+  {
+   "code": "180300",
+   "name_ko": null,
+   "name_en": "International Security Assistance Force (ISAF)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Named Headquarters > International Security Assistance Force (ISAF)",
+   "remarks": null
+  },
+  {
+   "code": "180400",
+   "name_ko": null,
+   "name_en": "Multinational (MN)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Named Headquarters > Multinational (MN)",
+   "remarks": null
+  },
+  {
+   "code": "190000",
+   "name_ko": null,
+   "name_en": "Emergency Operation",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Emergency Operation",
+   "remarks": null
+  },
+  {
+   "code": "200000",
+   "name_ko": null,
+   "name_en": "Law Enforcement",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement",
+   "remarks": null
+  },
+  {
+   "code": "200100",
+   "name_ko": null,
+   "name_en": "Bureau of Alcohol Tobacco Firearms and Explosives (ATF) (Department of Justice)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Bureau of Alcohol Tobacco Firearms and Explosives (ATF) (Department of Justice)",
+   "remarks": null
+  },
+  {
+   "code": "200200",
+   "name_ko": null,
+   "name_en": "Border Patrol",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Border Patrol",
+   "remarks": null
+  },
+  {
+   "code": "200300",
+   "name_ko": null,
+   "name_en": "Customs Service",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Customs Service",
+   "remarks": null
+  },
+  {
+   "code": "200400",
+   "name_ko": null,
+   "name_en": "Drug Enforcement Administration (DEA)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Drug Enforcement Administration (DEA)",
+   "remarks": null
+  },
+  {
+   "code": "200500",
+   "name_ko": null,
+   "name_en": "Department of Justice (DOJ)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Department of Justice (DOJ)",
+   "remarks": null
+  },
+  {
+   "code": "200600",
+   "name_ko": null,
+   "name_en": "Federal Bureau of Investigation (FBI)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Federal Bureau of Investigation (FBI)",
+   "remarks": null
+  },
+  {
+   "code": "200700",
+   "name_ko": null,
+   "name_en": "Police",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Police",
+   "remarks": null
+  },
+  {
+   "code": "200800",
+   "name_ko": null,
+   "name_en": "Prison",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Prison",
+   "remarks": null
+  },
+  {
+   "code": "200900",
+   "name_ko": null,
+   "name_en": "United States Secret Service (USSS)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > United States Secret Service (USSS)",
+   "remarks": null
+  },
+  {
+   "code": "201000",
+   "name_ko": null,
+   "name_en": "Transportation Security Administration (TSA)",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Transportation Security Administration (TSA)",
+   "remarks": null
+  },
+  {
+   "code": "201100",
+   "name_ko": null,
+   "name_en": "Coast Guard",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Coast Guard",
+   "remarks": null
+  },
+  {
+   "code": "201200",
+   "name_ko": null,
+   "name_en": "US Marshals Service",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > US Marshals Service",
+   "remarks": null
+  },
+  {
+   "code": "201300",
+   "name_ko": null,
+   "name_en": "Internal Security Force",
+   "category": "unit",
+   "render_source": "library",
+   "custom": false,
+   "enabled": false,
+   "standard_ref": null,
+   "hierarchy": "Law Enforcement > Internal Security Force",
+   "remarks": null
+  },
+  {
+   "code": "990700",
+   "name_ko": "미상",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "신규 커스텀 병과 (2026-07-21) — 99 시드 채널(990100~994999). 텍스트 글리프(모양 없음). 표준 2525D 대응 없음(미상). DESIGN §2A-4 커스텀 코드 규칙 · alembic 056",
+   "spec": [
+    {
+     "type": "text",
+     "text": "미상",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "unspecified",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "990800",
+   "name_ko": "로봇",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "신규 커스텀 병과 (2026-07-21) — 99 시드 채널(990100~994999). 텍스트 글리프(모양 없음). 표준 2525D 대응 없음(로봇). DESIGN §2A-4 커스텀 코드 규칙 · alembic 056",
+   "spec": [
+    {
+     "type": "text",
+     "text": "로봇",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "robot",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": []
+   }
+  },
+  {
+   "code": "990900",
+   "name_ko": "공격드론",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "신규 커스텀 병과 (2026-07-21) — 99 시드 채널(990100~994999). 텍스트 글리프(모양 없음). 121900 드론·990600 UAV 와 별도(§2A-4 중복 통합 안 함). DESIGN §2A-4 커스텀 코드 규칙 · alembic 056",
+   "spec": [
+    {
+     "type": "text",
+     "text": "공격드론",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "attack_drone",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "991000",
+   "name_ko": "기관총",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "커스텀 신규(2026-07-21) — 2525D 지상부대에 기관총/기관포 부대부호 없음(장비 취급). 지상화기 부대 구분용, 방공 오용 대체. docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "MG",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "machine_gun",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "fire_support",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "991100",
+   "name_ko": "기관포",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "커스텀 신규(2026-07-21) — 2525D 지상부대에 기관총/기관포 부대부호 없음(장비 취급). 지상화기 부대 구분용, 방공 오용 대체. docs/architecture/sidc-code-audit.md",
+   "spec": [
+    {
+     "type": "text",
+     "text": "AC",
+     "x": 100,
+     "y": 101.8,
+     "textanchor": "middle",
+     "alignmentBaseline": "middle",
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "stroke": false,
+     "fill": "black"
+    }
+   ],
+   "meaning": {
+    "branch": "autocannon",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "fire_support",
+     "combat"
+    ]
+   }
+  },
+  {
+   "code": "992000",
+   "name_ko": "포병종심정찰대",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "커스텀 신규(2026-09-03) — 적 작전예상도(부록 나 별지 2) 표기 '포종'. 2525D 지상부대에 포병 종심정찰 부대부호 없음(130302 Target Acquisition 은 표적획득이라 의미가 다름). 텍스트 글리프.",
+   "spec": [
+    {
+     "x": 100,
+     "y": 101.8,
+     "fill": "black",
+     "text": "포종",
+     "type": "text",
+     "stroke": false,
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "textanchor": "middle",
+     "alignmentBaseline": "middle"
+    }
+   ],
+   "meaning": {
+    "branch": "arty_recon",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "value_target"
+    ]
+   }
+  },
+  {
+   "code": "992100",
+   "name_ko": "경보병",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "커스텀 신규(2026-09-03) — 적 작전예상도 표기 '경보'. 보병(121100)과 구분되는 경보병 부대. 텍스트 글리프.",
+   "spec": [
+    {
+     "x": 100,
+     "y": 101.8,
+     "fill": "black",
+     "text": "경보",
+     "type": "text",
+     "stroke": false,
+     "fontsize": 32,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "textanchor": "middle",
+     "alignmentBaseline": "middle"
+    }
+   ],
+   "meaning": {
+    "branch": "light_infantry",
+    "mobility": "infantry",
+    "enemy_type": null,
+    "traits": [
+     "infantry",
+     "infiltration"
+    ]
+   }
+  },
+  {
+   "code": "992200",
+   "name_ko": "지상감시",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "커스텀(2026-09-14 로컬 부호 관리 화면 런타임 등록 → 2026-10-11 시드·alembic 144 로 정식 등재, FP-079 ⑥) — '지상감시' 텍스트 글리프. spec 은 로컬 현재 revision v2(4자 글자 크기 20→28) 그대로.",
+   "spec": [
+    {
+     "x": 100,
+     "y": 101.8,
+     "fill": "black",
+     "text": "지상감시",
+     "type": "text",
+     "stroke": false,
+     "fontsize": 28,
+     "fontfamily": "Arial",
+     "fontweight": "bold",
+     "textanchor": "middle",
+     "alignmentBaseline": "middle"
+    }
+   ]
+  },
+  {
+   "code": "992300",
+   "name_ko": "방사포",
+   "name_en": null,
+   "category": "unit",
+   "render_source": "spec",
+   "custom": true,
+   "enabled": true,
+   "standard_ref": null,
+   "hierarchy": null,
+   "remarks": "커스텀 신규(2026-09-15) — 적 방사포(북한군 다연장로켓) 부대. 표준 MRL 조합(130300:4100/4151)은 2525D 로켓 글리프라 적 도면 표기(발사대 상자+위 막대+받침다리)와 다르다. 경로 글리프 좌표는 운용자 제공 원본 방사포.svg(마름모 149.66 박스, 중심 74.83) 를 milsymbol 중심(100,100)으로 +25.17 평행이동한 값 그대로. 992200 은 로컬 런타임 등록분(지상감시)이라 건너뜀.",
+   "spec": [
+    {
+     "d": "M100,60.11 L100,80.62",
+     "fill": false,
+     "type": "path",
+     "stroke": "black",
+     "strokewidth": 4
+    },
+    {
+     "d": "M67.4,80.63 L132.59,80.63 L132.59,115.28 L67.4,115.28 Z",
+     "fill": false,
+     "type": "path",
+     "stroke": "black",
+     "strokewidth": 4
+    },
+    {
+     "d": "M91.12,115.27 L75.19,134.33 M108.88,115.97 L124.81,135.03",
+     "fill": false,
+     "type": "path",
+     "stroke": "black",
+     "strokewidth": 4
+    }
+   ],
+   "meaning": {
+    "branch": "mrl",
+    "mobility": "wheeled",
+    "enemy_type": "포병",
+    "traits": [
+     "fire_support",
+     "emplaced_fire",
+     "hvt",
+     "artillery",
+     "combat"
+    ]
+   }
+  }
+ ],
+ "symbol_traits": [
+  {
+   "trait": "value_target",
+   "description": "교리상 고가치 표적 병과(정찰·방공·공병) — HQ 와 함께 HVT 후보 자격(unit_classification.VALUE_BRANCHES)"
+  },
+  {
+   "trait": "fire_support",
+   "description": "화력지원 편성 — 기동 제파(돌파)에 넣지 않는다(FIRE_SUPPORT_BRANCHES)"
+  },
+  {
+   "trait": "emplaced_fire",
+   "description": "진지 고수 화력 — 소속 부대가 전진해도 진지에 남는다(EMPLACED_FIRE_BRANCHES, 수반화기 제외)"
+  },
+  {
+   "trait": "hvt",
+   "description": "고가치표적 — 표적 선정용(HVT_BRANCHES)"
+  },
+  {
+   "trait": "artillery",
+   "description": "포병(곡사·자주포·방사포) — 전투력비 합산에서 뺀다(ARTILLERY_BRANCHES)"
+  },
+  {
+   "trait": "infantry",
+   "description": "보병(보병·경보병·기계화보병) — 전투력비 주 비율의 모집단(INFANTRY_BRANCHES)"
+  },
+  {
+   "trait": "combat",
+   "description": "전투 병과(COMBAT_BRANCHES)"
+  },
+  {
+   "trait": "support",
+   "description": "비전투(전투지원·전투근무지원) 병과 — 별도 구획(SUPPORT_BRANCHES)"
+  },
+  {
+   "trait": "sensor",
+   "description": "관측 센서 부대 — 안개 관측자·기동 점수 제외(infra/sensors.py 등 사본, W4 에서 이 표지로)"
+  },
+  {
+   "trait": "infiltration",
+   "description": "침투 부대 — 주공 자격·침투 부대유형(coa/assign.py, W4 에서 이 표지로)"
+  },
+  {
+   "trait": "fire_kind",
+   "description": "화기 몫 종류 fire_kind:<mortar|at> — 도면 화력 부호 ↔ FireUnit.kind(drawn_units.FIRE_KIND_BY_BRANCH4)"
+  },
+  {
+   "trait": "maneuver",
+   "description": "기동부대(보병·기계화보병·기갑) — 접근로 출발점(1제파)·기동 소대 판정(프론트 approachOrigin.isManeuverSidc)"
+  }
+ ],
+ "branch_words": [
+  {
+   "branch": "infantry",
+   "code": "121100"
+  },
+  {
+   "branch": "light_infantry",
+   "code": "992100"
+  },
+  {
+   "branch": "arty_recon",
+   "code": "992000"
+  },
+  {
+   "branch": "mrl",
+   "code": "992300"
+  },
+  {
+   "branch": "anti_armor",
+   "code": "120400"
+  },
+  {
+   "branch": "armor",
+   "code": "120500"
+  },
+  {
+   "branch": "recon",
+   "code": "121300"
+  },
+  {
+   "branch": "uav",
+   "code": "121900"
+  },
+  {
+   "branch": "artillery",
+   "code": "130300"
+  },
+  {
+   "branch": "air_defense",
+   "code": "130100"
+  },
+  {
+   "branch": "mortar",
+   "code": "130800"
+  },
+  {
+   "branch": "engineer",
+   "code": "140700"
+  },
+  {
+   "branch": "ammo",
+   "code": "160400"
+  },
+  {
+   "branch": "transport",
+   "code": "163600"
+  },
+  {
+   "branch": "logistics",
+   "code": "163400"
+  },
+  {
+   "branch": "security",
+   "code": "141700"
+  },
+  {
+   "branch": "avn_attack",
+   "code": "120600:0300"
+  },
+  {
+   "branch": "mil_police",
+   "code": "141200"
+  },
+  {
+   "branch": "labor",
+   "code": "160900"
+  },
+  {
+   "branch": "mech_infantry",
+   "code": "121102"
+  },
+  {
+   "branch": "aviation",
+   "code": "120600"
+  },
+  {
+   "branch": "bridge",
+   "code": "140700:0600"
+  },
+  {
+   "branch": "civil_affairs",
+   "code": "110200"
+  },
+  {
+   "branch": "replacement",
+   "code": "163200"
+  },
+  {
+   "branch": "psyop",
+   "code": "110600"
+  },
+  {
+   "branch": "medical",
+   "code": "161300"
+  },
+  {
+   "branch": "medevac",
+   "code": "161300:7500"
+  },
+  {
+   "branch": "combat_support",
+   "code": "140200"
+  },
+  {
+   "branch": "milint",
+   "code": "151000"
+  },
+  {
+   "branch": "maintenance",
+   "code": "161100"
+  },
+  {
+   "branch": "signal",
+   "code": "111000"
+  },
+  {
+   "branch": "cbrn",
+   "code": "140100"
+  },
+  {
+   "branch": "ea",
+   "code": "150504"
+  },
+  {
+   "branch": "es",
+   "code": "150500"
+  },
+  {
+   "branch": "tacp",
+   "code": "990100"
+  },
+  {
+   "branch": "task_group",
+   "code": "990400"
+  },
+  {
+   "branch": "uav_text",
+   "code": "990600"
+  },
+  {
+   "branch": "mil_recon",
+   "code": "990500"
+  },
+  {
+   "branch": "special",
+   "code": "121700"
+  },
+  {
+   "branch": "tod",
+   "code": "990200"
+  },
+  {
+   "branch": "gsr",
+   "code": "990300"
+  },
+  {
+   "branch": "css",
+   "code": "160600"
+  },
+  {
+   "branch": "motorized_mortar",
+   "code": "130802"
+  },
+  {
+   "branch": "motorized_mlrs",
+   "code": "130300:4151"
+  },
+  {
+   "branch": "motorized_arty",
+   "code": "130300:0051"
+  },
+  {
+   "branch": "combat_engineer",
+   "code": "140700:0900"
+  },
+  {
+   "branch": "ad_gun",
+   "code": "130101"
+  },
+  {
+   "branch": "machine_gun",
+   "code": "991000"
+  },
+  {
+   "branch": "autocannon",
+   "code": "991100"
+  },
+  {
+   "branch": "unspecified",
+   "code": "990700"
+  },
+  {
+   "branch": "robot",
+   "code": "990800"
+  },
+  {
+   "branch": "attack_drone",
+   "code": "990900"
+  }
+ ],
+ "echelons": [
+  {
+   "code": "11",
+   "word": "team",
+   "name_ko": "팀",
+   "rank": 10
+  },
+  {
+   "code": "12",
+   "word": "squad",
+   "name_ko": "분대",
+   "rank": 20
+  },
+  {
+   "code": "13",
+   "word": "section",
+   "name_ko": "반",
+   "rank": 30
+  },
+  {
+   "code": "14",
+   "word": "platoon",
+   "name_ko": "소대",
+   "rank": 40
+  },
+  {
+   "code": "15",
+   "word": "company",
+   "name_ko": "중대",
+   "rank": 50
+  },
+  {
+   "code": "19",
+   "word": "dae",
+   "name_ko": "대",
+   "rank": 55
+  },
+  {
+   "code": "16",
+   "word": "battalion",
+   "name_ko": "대대",
+   "rank": 60
+  },
+  {
+   "code": "17",
+   "word": "regiment",
+   "name_ko": "연대",
+   "rank": 70
+  },
+  {
+   "code": "18",
+   "word": "brigade",
+   "name_ko": "여단",
+   "rank": 80
+  },
+  {
+   "code": "21",
+   "word": "division",
+   "name_ko": "사단",
+   "rank": 90
+  },
+  {
+   "code": "22",
+   "word": "corps",
+   "name_ko": "군단",
+   "rank": 100
+  }
+ ]
+}

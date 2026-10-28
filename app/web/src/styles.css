@@ -1,0 +1,116 @@
+/* helmet styles shared by the prototype screens */
+body { margin: 0; background: #DADFD6; }
+a { color: #3E5A27; }
+a:hover { color: #2A3F1A; }
+input, textarea, button, select { font-family: inherit; }
+::placeholder { color: #6B736D; }
+/* 태블릿 세로(800×1280) · 가로(1280×800) 모두: the prototype screens (drawn at a fixed 800×1280) fill the device —
+   width follows the screen, height is the viewport (zoomed page: main.jsx fit()); header / footer stay, the body scrolls */
+.screen { width: 100%; margin: 0 auto; }
+.screen > div:first-child { width: 100% !important; height: calc(100vh / var(--z, 1)) !important; height: calc(100dvh / var(--z, 1)) !important; }
+.screen nav[aria-label="MDMP 단계"] { width: 100% !important; }
+/* the prototype screens are fixed 800×1280 with the page body clipped; in the app the body area scrolls when content
+   grows (expanded panels, long answers) */
+.screen main { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* a screen whose content was made taller than the prototype (larger map box): rows keep their height, the body scrolls */
+.screen main.noshrink > * { flex-shrink: 0; }
+/* a prototype element hidden by the wiring ($el hidden) — its inline display must not show it */
+.screen [hidden] { display: none !important; }
+/* 과제 출제 (screens/InstAuthor.jsx): the step's section fills the screen · the map grows with it · 요구 산출물 grid:
+   4 columns in landscape, scrolls inside if it still does not fit */
+.screen .ia-fill { flex: 1 1 auto !important; min-height: 0; }
+.screen .ia-grow { flex: 1 1 auto !important; height: auto !important; min-height: 200px; }
+.screen .ia-grid { overflow-y: auto !important; }
+@media (orientation: landscape) { .screen .ia-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+/* 작성 요구 도/서식: one row in landscape so the 단계별 요구 산출물 cards above show whole */
+@media (orientation: landscape) { .screen .ia-layers { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; } .screen .ia-layers > button { font-size: 12px !important; line-height: 1.25; text-align: left; padding: 0 8px !important; } }
+/* 과제 출제 › 문제지 (pages/inst/ProblemSheet.jsx): two columns in landscape, stacked in portrait */
+/* 문제지 head: 시나리오명 · 문서 ▾ on one row, the tabs under (portrait) — tabs · 시나리오명 · 문서 ▾ in one row (landscape) */
+.pb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pb-head > .pb-scn { flex: 1 1 220px; }
+.pb-head > .pb-tabs { flex: 1 0 100%; }
+@media (orientation: landscape) {
+  .pb-head > .pb-tabs { order: -1; flex: 1 1 560px; }
+  .pb-head > .pb-scn { flex: 0 1 260px; }
+}
+/* 작전지역 지도 row: portrait has the height — the chips get the whole width, 도엽 · buttons go under */
+@media (orientation: portrait) {
+  .pb-ao-row { flex-wrap: wrap; }
+  .pb-ao-row > .pb-ao-chips { flex: 1 0 100%; }
+  .pb-ao-row > .pb-ao-area { flex: 1 1 170px !important; }
+}
+/* 문제지 maps are previews: no toolbar · tool rail (지도 크게 보기 has them) — the map gets the height */
+.pb-mini .ov-bar, .pb-mini .rail { display: none !important; }
+.pb-split { display: flex; gap: 10px; }
+@media (orientation: portrait) { .pb-split { flex-direction: column; } }
+/* 문제지 › 상급부대 계획 · 명령: 목록-상세 — 가로: items 32 % | the picked one · 세로: items as chips on top | the picked one below */
+.pb-md { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.pb-md-list { flex: 0 0 32%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.pb-md-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pb-md-it { min-height: 56px; padding: 8px 12px; border-radius: 10px; text-align: left; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 3px; }
+.pb-md-sub { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-enemy-txt { flex: 1; }
+@media (orientation: portrait) {
+  .pb-md { flex-direction: column; }
+  .pb-md-list { flex: none; flex-direction: row; flex-wrap: wrap; overflow: visible; }
+  .pb-md-list > div:first-child { flex: 1 0 100%; }
+  .pb-md-it { min-height: 44px; flex: 1 1 30%; justify-content: center; }
+  .pb-md-sub { display: none; }
+  .pb-enemy-txt { flex: 0.67; }
+}
+/* 과제 출제 › 기본 정보: the 대상 학생 block takes the rest of the section */
+.screen .ia-col { flex: 1 1 auto !important; min-height: 0; display: flex !important; flex-direction: column; }
+/* 가로 태블릿: the prototype step screens (drawn as one portrait column) flow their blocks into two balanced columns — the
+   first block (단계 제목 줄 · 현황 줄) spans both, a block never splits. The body grows to the balanced height and the screen
+   scrolls instead (a fixed-height multi-column box would push the rest into columns off to the right); the 단계 바 / header
+   and the footer stay put (sticky). */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .screen.l2 > div:first-child { overflow-y: auto !important; }
+  .screen.l2 > div:first-child > :first-child { position: sticky; top: 0; z-index: 30; }
+  .screen.l2 > div:first-child > footer { position: sticky; bottom: 0; z-index: 30; }
+  .screen.l2 main { display: block !important; flex: 1 0 auto !important; overflow: visible !important; column-count: 2; column-gap: 12px; }
+  .screen.l2 main > * { break-inside: avoid; margin-bottom: 12px; }
+  .screen.l2 main > :first-child { column-span: all; }
+}
+/* 반 가르기 (App.jsx StudentPage · pages/student/ProblemPane.jsx): 문제지 반쪽 + 그 단계 화면 — 가로: 왼쪽 44 % | 오른쪽 · 세로: 위 42 % /
+   아래, 문제지를 접으면 한 줄. 단계 화면은 제 반쪽을 꽉 채우고 (머리 · 단계 바 · 꼬리는 그대로) 몸통이 안에서 스크롤 */
+.screen.split { display: flex; height: calc(100vh / var(--z, 1)); height: calc(100dvh / var(--z, 1)); overflow: hidden; }
+.screen.split > .pp { flex: 0 0 44%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; border-right: 1px solid #C2C9BF; }
+.screen.split > .pp .pp-fold { display: none; }
+.screen.split > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.screen.split > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
+@media (orientation: portrait) {
+  .screen.split { flex-direction: column; }
+  .screen.split > .pp { flex: 0 0 42%; border-right: none; border-bottom: 1px solid #C2C9BF; }
+  .screen.split > .pp.folded { flex: 0 0 auto; }
+  .screen.split > .pp .pp-fold { display: inline-block; }
+}
+/* 첫 화면 (내 과제 · 과제 현황): task cards two per row in landscape */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .home-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+/* 과제 출제 › 평가: the 출제 의도 메모 keeps four lines, the 루브릭 gets the rest */
+.screen .ia-memo { flex: none !important; }
+.screen .ia-memo textarea { flex: none !important; height: 96px; min-height: 96px !important; }
+/* the same two-column flow for the pages built on Frame (평가 결과 · 학습자료 · 결과 공개 · 질문 …) */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .l2f { overflow-y: auto !important; }
+  .l2f > header { position: sticky; top: 0; z-index: 30; }
+  .l2f > footer { position: sticky; bottom: 0; z-index: 30; }
+  .l2f > main { display: block !important; flex: 1 0 auto !important; overflow: visible !important; column-count: 2; column-gap: 12px; }
+  .l2f > main > * { break-inside: avoid; margin-bottom: 12px; }
+  .l2f > main > :first-child { column-span: all; }
+  /* 도/서식 보관함: more tiles per row */
+  .screen .lib-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+@media (orientation: landscape) { .screen .ia-memo textarea { height: 44px; min-height: 44px !important; } }
+/* 지도에 맞추기 (pages/inst/GeoRef.jsx): picture | map in landscape, picture over map in portrait */
+@media (orientation: portrait) { .georef-split { flex-direction: column; } }
+
+/* 부록 도면 (작전명령 편집기) — portrait tablet: the title stays whole, the long hint goes */
+@media (orientation: portrait) { .odr-hint { display: none; } .odr-title { width: 180px !important; } }
+
+/* 작전명령 편집기 (OpordHost): the editor fills the column under the 표제 so its 목차 stays and only the document scrolls */
+.oed-col > .oed-work { flex: 1 1 auto; min-height: 320px; }
+@media (orientation: portrait) { .ia-steps button { padding: 0 9px !important; font-size: 13px !important; } }
+@media (orientation: portrait) { .ia-clock { display: none !important; } .ia-steps button { padding: 0 7px !important; } }

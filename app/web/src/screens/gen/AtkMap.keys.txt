@@ -1,0 +1,139 @@
+div#1
+svg:공격작전 지역 지도와 겹쳐진 레이어
+defs#2
+marker#3
+path#4
+marker#5
+path#6
+marker#7
+path#8
+marker#9
+path#10
+clipPath#11
+rect#12
+rect#13
+g#14
+path#15
+g#16
+ellipse#17
+ellipse#18
+path#19
+path#20
+path#21
+path#22
+path#23
+text#24
+text PL 1
+path#25
+text#26
+text LD · 공격개시선
+text#27
+text [도엽명 A · 공격 지역] · 1:25,000
+g#28
+rect#29
+g#30
+path#31
+text#32
+text 지뢰지대 (적)
+path#33
+text#34
+text 대전차호
+path#35
+text#36
+text 철조망
+rect#37
+text#38
+text 개척 B1
+g#39
+path#40
+text#41
+text 사격지원협조선 (FSCL)
+ellipse#42
+g#43
+circle#44
+circle#45
+circle#46
+path#47
+g#48
+text#49
+text AB1001
+text#50
+text AB1002
+text#51
+text AB1003
+rect#52
+circle#53
+text#54
+text 포병 진지
+g#55
+path#56
+text#57
+text 적 방어선
+polygon#58
+path#59
+text#60
+text 적 [ ]중대
+polygon#61
+text#62
+text 적 예비
+path#63
+text#64
+text 예상 역습
+g#65
+ellipse#66
+text#67
+text 목표 1
+path#68
+path#69
+g#70
+rect#71
+rect#72
+rect#73
+path#74
+g#75
+text#76
+text 1중대 (조공)
+text#77
+text 2중대 (주공)
+text#78
+text 3중대 (예비)
+g#79
+polygon#80
+text#81
+text OP 1
+circle#82
+text#83
+text NAI 1
+path#84
+text#85
+text 정찰 경로
+ellipse#86
+text#87
+text 감시 구역
+g#88
+rect#89
+path#90
+text#91
+text ASP
+path#92
+text#93
+text MSR
+rect#94
+path#95
+text#96
+text 구급소
+g#97
+rect#98
+path#99
+text#100
+text 대대 CP
+rect#101
+text#102
+text TAC CP
+path#103
+path#104
+text#105
+text 통신 중계
+path#106
+text#107
+text 지휘통신 축선

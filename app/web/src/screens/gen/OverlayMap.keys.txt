@@ -1,0 +1,179 @@
+div#1
+svg:작전지역 지도와 겹쳐진 레이어
+defs#2
+marker#3
+path#4
+marker#5
+path#6
+clipPath#7
+rect#8
+rect#9
+g#10
+path#11
+g#12
+ellipse#13
+ellipse#14
+path#15
+path#16
+path#17
+path#18
+g#19
+path#20
+text#21
+text PL 1
+path#22
+text#23
+text LD · 공격개시선
+text#24
+text [도엽명] · 1:25,000
+g#25
+rect#26
+g#27
+path#28
+text#29
+text 지뢰지대 (적)
+path#30
+text#31
+text 대전차호
+path#32
+text#33
+text 철조망
+rect#34
+text#35
+text 개척 B1
+g#36
+path#37
+text#38
+text 사격지원협조선 (FSCL)
+ellipse#39
+g#40
+circle#41
+circle#42
+circle#43
+path#44
+g#45
+text#46
+text AB1001
+text#47
+text AB1002
+text#48
+text AB1003
+rect#49
+circle#50
+text#51
+text 포병 진지
+g#52
+path#53
+text#54
+text 적 방어선
+polygon#55
+path#56
+text#57
+text 적 [ ]중대
+polygon#58
+text#59
+text 적 예비
+path#60
+text#61
+text 예상 역습
+g#62
+ellipse#63
+text#64
+text 목표 1
+path#65
+path#66
+g#67
+rect#68
+rect#69
+rect#70
+path#71
+g#72
+text#73
+text 1중대 (조공)
+text#74
+text 2중대 (주공)
+text#75
+text 3중대 (예비)
+g#76
+clipPath#77
+rect#78
+path#79
+text#80
+text 대전차지대
+rect#81
+g#82
+path#83
+text#84
+text 지뢰지대
+path#85
+text#86
+text 철조망~2
+path#87
+text#88
+text 도로차단
+g#89
+path#90
+text#91
+text DF 1 저지사격
+ellipse#92
+text#93
+text EA 1 (사격구역)
+g#94
+circle#95
+circle#96
+circle#97
+path#98
+g#99
+text#100
+text TRP1
+text#101
+text TRP2
+text#102
+text TRP3
+rect#103
+circle#104
+text#105
+text 포병 진지~2
+g#106
+path#107
+path#108
+path#109
+polygon#110
+path#111
+text#112
+text 적 [ ]대대 (주공)
+polygon#113
+text#114
+text 적 조공
+polygon#115
+text#116
+text 적 2제대
+g#117
+path#118
+text#119
+text 전초선 (경계부대)
+path#120
+text#121
+text FEBA · 주저항선
+path#122
+g#123
+rect#124
+rect#125
+rect#126
+rect#127
+rect#128
+path#129
+g#130
+text#131
+text 1중대 BP1
+text#132
+text 2중대 BP2
+text#133
+text 3중대 BP3
+text#134
+text 예비 (화기중대)
+text#135
+text 대대 CP
+path#136
+text#137
+text 역습 축선

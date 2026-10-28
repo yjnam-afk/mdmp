@@ -1,0 +1,81 @@
+// AI 비교 (답안 평가): the task's 답안지 (교관 모범답안 — the is_key submission written in the student 1~7단계 screens, or the
+// imported 답안지 문서 tasks.key_bundle as the 7단계 text) compared with one student's answer item by item (shared answerItems:
+// the same labelled items both are read into), by the company's vLLM (figureRead.js와 같은 서버 · 모델 — MDMP_LLM_URL '' = 끔).
+// One call per rubric tab (1 · 2 · 3 · 4 · 5~6 · 7단계 — at most 6), in parallel; each returns the items' verdicts
+// (일치 · 부분 · 누락 · 상이 + what is missing or wrong, ≤120자) and a suggested 등급 for that rubric area with a one-line reason.
+// The result is a suggestion the instructor confirms ([확인]) — it never writes the grade itself.
+import { GRADES, answerItems } from '../../shared/mdmp.js';
+
+const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
+const MODEL = process.env.MDMP_LLM_MODEL || 'gemma-4-26b';
+export const compareEnabled = !!LLM;
+
+export const VERDICTS = ['일치', '부분', '누락', '상이'];
+const TAB_NAME = ['1단계 계획·명령수령', '2단계 임무분석', '3단계 방책수립', '4단계 방책분석', '5·6단계 방책비교·승인', '7단계 명령완성'];
+const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 채점 보조다. 교관이 쓴 답안지(모범답안)와 학생장교의 답안을 항목별로 비교해 교관이 확인할 초안을 만든다. '
+  + '표현이 달라도 핵심 내용(부대 · 시간 · 장소 · 과업 · 목적 · 수치)이 같으면 일치, 일부만 같거나 빠진 요소가 있으면 부분, 학생이 쓰지 않았거나 (미기재)이면 누락, '
+  + '썼지만 답안지와 다른 내용 · 틀린 내용이면 상이. note에는 무엇이 빠졌는지 · 무엇이 다른지만 120자 이내로 쓰고 일치면 빈 문자열. '
+  + '답안지에 (미기재)인 항목은 학생 답안의 타당성만 보고 판정한다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).';
+
+const clip = (t, n) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
+// {task, area, areaIndex, items:[{label, key:text, stu:text}]} → prompt text
+function userPrompt(ctx, tab, items) {
+  const a = ctx.area;
+  const lines = items.map((x, i) => `${i + 1}. [${x.label}]\n  답안지: ${clip(x.ref, 1500) || '(미기재)'}\n  학생: ${clip(x.stu, 1200) || '(미기재)'}`).join('\n');
+  return `과제: [${ctx.code}] ${ctx.title} (${ctx.type === 'def' ? '방어' : '공격'})\n`
+    + `비교 단계: ${TAB_NAME[tab]}\n평가 영역: ${a.name} (가중치 ${a.w}) — ${a.desc || ''}\n`
+    + `등급: ${GRADES.map((g) => g[0]).join(' ')} (A+ 최고 · B- 이상 합격 · F 최저)\n\n항목:\n${lines}\n\n`
+    + `출력 형식 (JSON만):\n{"items":[{"item":"항목 이름(위 [ ] 안 그대로)","verdict":"일치|부분|누락|상이","note":"빠진 것 · 다른 것 (120자 이내, 일치면 \\"\\")"}],`
+    + `"area":{"grade":"등급 하나","reason":"이 영역 등급을 제안한 이유 한 줄 (80자 이내)"}}\n항목 ${items.length}개 모두 포함한다.`;
+}
+async function chat(system, user) {
+  const r = await fetch(LLM + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
+    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: 2500, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+  if (!r.ok) throw new Error('사내 AI 응답 오류 (' + r.status + ')');
+  return (await r.json()).choices?.[0]?.message?.content || '';
+}
+// the model's text → the JSON object in it (code fences · leading prose tolerated)
+function parseJSON(t) {
+  const s = String(t).replace(/```(?:json)?/gi, '');
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('AI 응답을 읽을 수 없습니다');
+  return JSON.parse(s.slice(a, b + 1));
+}
+const gradeIndex = (g) => { const x = String(g || '').trim().toUpperCase().replace(/\s/g, ''); const i = GRADES.findIndex((G) => G[0] === x); return i >= 0 ? i : null; };
+const norm = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
+
+// steps (student) · keySteps (답안지, student form) · keyText (답안지 문서 — the 7단계 reference when the form is empty)
+// → { items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, reason}}, skipped:[tab…], calls }
+export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCoas, keyText }) {
+  if (!LLM) throw new Error('사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
+  const def = task.type === 'def';
+  const stu = answerItems(steps, coas, def);
+  const key = keySteps ? answerItems(keySteps, keyCoas || coas, def) : [];
+  const keyBy = new Map(key.map((x) => [x.label, x.text]));
+  const ctx = { code: task.code, title: task.title, type: task.type };
+  const tabs = [0, 1, 2, 3, 4, 5].filter((tab) => rubric.areas[tab]);
+  const items = [], areas = {}, skipped = [], errors = [];
+  await Promise.all(tabs.map(async (tab) => {
+    const mine = stu.filter((x) => x.tab === tab);
+    // 7단계: the 답안지 문서's order text stands for every item when the form has nothing for it
+    const list = mine.map((x) => ({ label: x.label, key: x.key, stu: x.text, ref: keyBy.get(x.label) || (tab === 5 && keyText ? '(답안지 문서 전문 참조) ' + keyText : '') }));
+    if (!list.some((x) => x.ref)) { skipped.push(tab); return; }
+    try {
+      const j = parseJSON(await chat(SYSTEM, userPrompt({ ...ctx, area: rubric.areas[tab] }, tab, list)));
+      const got = Array.isArray(j.items) ? j.items : [];
+      list.forEach((x, i) => {
+        // by name (「1. [지휘관 최초 계획지침]」 · spacing tolerated), else by position when the model answered every item in order
+        const nl = norm(x.label);
+        const m = got.find((g) => g && norm(g.item) === nl) || got.find((g) => g && nl && norm(g.item).includes(nl)) || (got.length === list.length ? got[i] : null);
+        const v = m && VERDICTS.includes(String(m.verdict || '').trim()) ? String(m.verdict).trim() : (x.stu ? null : '누락');
+        if (v) items.push({ tab, key: x.key, item: x.label, verdict: v, note: v === '일치' ? '' : clip(m?.note, 120) });
+      });
+      if (!items.some((x) => x.tab === tab)) errors.push(`${TAB_NAME[tab]}: 항목을 읽지 못함 (${got.length}개 응답)`);
+      const gi = gradeIndex(j.area?.grade);
+      if (gi !== null) areas[tab] = { grade: GRADES[gi][0], gradeIndex: gi, reason: clip(j.area?.reason, 120) };
+    } catch (e) { errors.push(`${TAB_NAME[tab]}: ${e.message}`); }
+  }));
+  if (!items.length && errors.length) throw new Error(errors[0]);
+  items.sort((a, b) => a.tab - b.tab);
+  return { items, areas, skipped: skipped.sort(), errors, calls: tabs.length - skipped.length, model: MODEL };
+}

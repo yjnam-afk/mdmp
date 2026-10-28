@@ -1,0 +1,152 @@
+div#1
+svg:방어작전 지역 지도와 겹쳐진 레이어
+defs#2
+marker#3
+path#4
+marker#5
+path#6
+marker#7
+path#8
+marker#9
+path#10
+clipPath#11
+rect#12
+rect#13
+g#14
+path#15
+g#16
+ellipse#17
+ellipse#18
+ellipse#19
+g#20
+ellipse#21
+ellipse#22
+ellipse#23
+path#24
+path#25
+g#26
+rect#27
+rect#28
+rect#29
+rect#30
+text#31
+text [마을]
+text#32
+text [도엽명 B · 방어 지역] · 1:25,000
+g#33
+path#34
+text#35
+text 대전차지대
+rect#36
+g#37
+path#38
+text#39
+text 지뢰지대
+path#40
+text#41
+text 철조망
+path#42
+text#43
+text 도로차단
+g#44
+path#45
+text#46
+text DF 1 저지사격
+ellipse#47
+text#48
+text EA 1 (사격구역)
+g#49
+circle#50
+circle#51
+circle#52
+path#53
+g#54
+text#55
+text TRP1
+text#56
+text TRP2
+text#57
+text TRP3
+rect#58
+circle#59
+text#60
+text 포병 진지
+g#61
+path#62
+path#63
+path#64
+polygon#65
+path#66
+text#67
+text 적 [ ]대대 (주공)
+polygon#68
+text#69
+text 적 조공
+polygon#70
+text#71
+text 적 2제대
+g#72
+path#73
+text#74
+text 전초선 (경계부대)
+path#75
+text#76
+text FEBA · 주저항선
+path#77
+g#78
+rect#79
+rect#80
+rect#81
+rect#82
+rect#83
+path#84
+g#85
+text#86
+text 1중대 BP1
+text#87
+text 2중대 BP2
+text#88
+text 3중대 BP3
+text#89
+text 예비 (화기중대)
+text#90
+text 대대 CP
+path#91
+text#92
+text 역습 축선
+g#93
+polygon#94
+text#95
+text OP 1
+circle#96
+text#97
+text NAI 1
+circle#98
+text#99
+text NAI 2
+ellipse#100
+text#101
+text 감시 구역
+g#102
+rect#103
+path#104
+text#105
+text ASP
+path#106
+text#107
+text MSR
+rect#108
+path#109
+text#110
+text 구급소
+g#111
+rect#112
+text#113
+text ACP(대체 CP)
+path#114
+path#115
+text#116
+text 통신 중계
+path#117
+text#118
+text 지휘통신 축선

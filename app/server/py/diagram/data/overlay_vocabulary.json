@@ -1,0 +1,59 @@
+{
+  "$schema_version": 1,
+  "_doc": "Controlled vocabulary shared by VLM extractor (OPORD → overlay) and overlay-editor. Mirrors frontend constants in OverlayEditor.tsx (ECHELON_OPTIONS, BRANCH_OPTIONS) and lib/overlay/presets/index.ts (PRESET_META). SIDC assembly lives in app/services/infra/sidc_code.py (frontend lib/sidc/sidcCode.ts). When the frontend lists are updated, this file must follow.",
+  "sides": {
+    "blue": {
+      "label": "아군",
+      "aliases": ["아군", "우군", "blue", "BLUE", "B"]
+    },
+    "red": {
+      "label": "적군",
+      "aliases": ["적군", "적", "red", "RED", "R", "OPFOR", "opfor"]
+    }
+  },
+  "echelons": {
+    "12": { "label": "분대", "aliases": ["분대"] },
+    "13": { "label": "반",   "aliases": ["반"] },
+    "14": { "label": "소대", "aliases": ["소대", "PLT"] },
+    "15": { "label": "중대", "aliases": ["중대", "CO"] },
+    "19": { "label": "대",   "aliases": ["DAE"] },
+    "16": { "label": "대대", "aliases": ["대대", "BN"] },
+    "17": { "label": "연대", "aliases": ["연대", "REGT"] },
+    "18": { "label": "여단", "aliases": ["여단", "BDE"] },
+    "21": { "label": "사단", "aliases": ["사단", "DIV"] },
+    "22": { "label": "군단", "aliases": ["군단", "CORPS"] }
+  },
+  "branches": {
+    "121100": { "label": "보병",     "aliases": ["보병", "INF", "infantry"] },
+    "120500": { "label": "전차",     "aliases": ["기갑", "전차", "ARMOR", "TK", "armor"] },
+    "121300": { "label": "정찰",     "aliases": ["정찰", "수색", "RCN", "recon"] },
+    "120400": { "label": "대전차",   "aliases": ["대전차", "AT", "antitank"] },
+    "130300": { "label": "포병",     "aliases": ["포병", "ARTY", "artillery"] },
+    "130800": { "label": "박격포병", "aliases": ["박격포", "박격포병", "MORT", "mortar"] },
+    "140700": { "label": "공병",     "aliases": ["공병", "ENG", "engineer"] },
+    "163400": { "label": "보급",     "aliases": ["보급", "병참", "SUP", "supply"] },
+    "121900": { "label": "드론",     "aliases": ["드론", "무인기", "UAV", "drone"] },
+    "111000": { "label": "통신",     "aliases": ["통신", "SIG", "signal"] },
+    "130100": { "label": "방공",     "aliases": ["방공", "대공", "AD", "air defense"] },
+    "140100": { "label": "화생방",   "aliases": ["화생방", "화학", "CBRN", "chemical"] }
+  },
+  "presets": {
+    "obj":            { "label": "OBJ",        "min_points": 2, "max_points": 2,  "aliases": ["OBJ", "목표", "공격목표"] },
+    "ea":             { "label": "EA",         "min_points": 3, "max_points": 64, "aliases": ["EA", "교전지역", "engagement area"] },
+    "fire_mark":      { "label": "전탄",       "min_points": 1, "max_points": 1,  "aliases": ["전탄", "탄착점", "사격표적"] },
+    "combat_outpost": { "label": "전투초",     "min_points": 1, "max_points": 1,  "aliases": ["전투초", "전투초소", "COP"] },
+    "nai":            { "label": "NAI",        "min_points": 4, "max_points": 4,  "aliases": ["NAI", "정보관심지역"] },
+    "tai":            { "label": "TAI",        "min_points": 4, "max_points": 4,  "aliases": ["TAI", "표적관심지역"] },
+    "aa":             { "label": "AA",         "min_points": 3, "max_points": 64, "aliases": ["AA", "집결지", "공격대기지점", "assembly area"] },
+    "checkpoint":     { "label": "검문소",     "min_points": 1, "max_points": 1,  "aliases": ["검문소", "CP", "checkpoint"] },
+    "strongpoint":    { "label": "강점",       "min_points": 1, "max_points": 1,  "aliases": ["강점", "거점"] },
+    "frl":            { "label": "화력참조선", "min_points": 2, "max_points": 2,  "aliases": ["FRL", "화력참조선", "fire reference line"] },
+    "dp":             { "label": "DP",         "min_points": 4, "max_points": 4,  "aliases": ["DP", "결정적지점", "decisive point"] }
+  },
+  "non_preset_control_measures": {
+    "_doc": "Lines/axes that are NOT presets but are common OPORD entities. shape_type tells the adapter which OverlayShape.type to emit.",
+    "LD":       { "label": "출발선",     "shape_type": "boundary",      "min_points": 2, "max_points": 64, "aliases": ["LD", "출발선", "line of departure"] },
+    "PL":       { "label": "단계선",     "shape_type": "boundary",      "min_points": 2, "max_points": 64, "aliases": ["PL", "단계선", "전진통제선", "phase line"] },
+    "LOA":      { "label": "공격한계선", "shape_type": "boundary",      "min_points": 2, "max_points": 64, "aliases": ["LOA", "공격한계선", "limit of advance"] }
+  }
+}

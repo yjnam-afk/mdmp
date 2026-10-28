@@ -1,0 +1,109 @@
+div#1
+dc-import#2
+main#3
+div#4
+h1#5
+text 4단계 · 방책분석
+span#6
+text COA Analysis
+div#7
+button#8
+section#9
+div#10
+span#11
+text 방책
+div#12
+button:1
+text 1
+button:2
+text 2
+button:3
+text 3
+div#13
+span#14
+text 방법
+div#15
+button#16
+div#17
+span#18
+text 적 방책
+div#19
+button:최유력
+text 최유력
+button:최위험
+text 최위험
+section#20
+div#21
+dc-import#22
+div#23
+span#24
+text 참조 도/서식 · 적 방책(최유력) + 방어 방책 1
+span#25
+text 저장된 버전을 겹쳐 보며 작성합니다. 수정은 편집기에서 합니다.
+a:지도 열기
+text 지도 열기
+section#26
+h2#27
+text 아군 행동 – 적 대응 – 아군 역대응 기록표
+div#28
+span#29
+text #
+span#30
+text 시간 · 사건
+span#31
+text 아군 행동
+span#32
+text 적 대응
+span#33
+text 아군 역대응 · 결과
+span#34
+text 결정적
+div#35
+span#36
+textarea:시간 및 사건
+textarea:아군 행동
+textarea:적 대응
+textarea:아군 역대응 및 결과
+label#37
+input:결정적 지점
+button:+ 사건 추가
+text + 사건 추가
+section#38
+div#39
+h2#40
+text 통합전투력운용도표
+span#41
+text 워게임 결과물
+a#42
+span#43
+div#44
+span#45
+text 기능
+span#46
+text 적 접근
+span#47
+text 전초 · 저지
+span#48
+text 주전투 교전
+span#49
+text 역습 · 재편성
+div#50
+span#51
+input:적 접근
+input:전초 · 저지
+input:주전투 교전
+input:역습 · 재편성
+section#52
+div#53
+h2#54
+text 보완된 방책
+a:방책수립 도/서식에 반영
+text 방책수립 도/서식에 반영
+textarea:보완된 방책
+footer#55
+a:이전 · 방책수립
+text 이전 · 방책수립
+span#56
+text 방책 1 워게임 · 3개 사건 기록
+a:다음 · 방책비교
+text 다음 · 방책비교

@@ -1,0 +1,518 @@
+/* Ported from AURON (㈜인피닉) — selectors scoped under .geo-root */
+/* 작전 투명도 편집기 좌측 옆칸 — 목업 auron(3).html 의 `.pane` 규격.
+   --well #0b0f17 = 이 저장소의 --bg-header · --surf #171a21 = --bg-card-dark. */
+
+/* 지도를 밀어내는 flex 열로 세운다(운용자 지시 2026-09-07). 겹쳐 두면 지도 사방의
+   눈금자 띠(방안 번호)를 덮어 좌표를 읽을 수 없다 — 그게 지도의 가장자리 정보라
+   가릴 수 없다. 폭이 바뀌면 캔버스의 ResizeObserver 가 map.resize() 로 따라간다. */
+.geo-root .ov-pane {
+  --pane-w: 248px;
+  position: relative; z-index: 15;
+  flex: 0 0 var(--pane-w); width: var(--pane-w);
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--bg-header); border-right: 1px solid var(--line);
+  box-shadow: 6px 0 18px rgba(0,0,0,.35);
+}
+/* 오른쪽에 서는 옆칸 — 값 칸과 드롭다운이 늘어서므로 왼쪽보다 넓게 잡는다(목업). */
+.geo-root .ov-pane.at-right {
+  --pane-w: 308px;
+  border-right: 0; border-left: 1px solid var(--line);
+  box-shadow: -6px 0 18px rgba(0,0,0,.35);
+}
+.geo-root .ov-pane-hd {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 10px 9px; margin-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+.geo-root .ov-pane-ti { flex: 1; font-size: 13px; font-weight: 700; color: var(--text-strong); }
+.geo-root .ov-pane-ti b { margin-left: 5px; color: var(--accent); font-weight: 700; }
+.geo-root .ov-pane-en { font-size: 11px; font-weight: 600; color: var(--text-faint); }
+.geo-root .ov-pane-x {
+  width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-mute); font-size: 15px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.geo-root .ov-pane-x:hover { background: var(--white-soft-06); color: var(--text); }
+.geo-root .ov-pane-list {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 10px 12px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+}
+.geo-root .ov-pane-list > * { flex: none; width: calc(var(--pane-w) - 20px); }
+/* 트리 가지 안의 카드는 들여쓴 만큼 좁아진다(고정 폭을 물려받으면 오른쪽이 잘린다). */
+.geo-root .ov-tree-kids > * { width: auto; }
+.geo-root .ov-pane-none { padding: 6px 2px; color: var(--text-mute); font-size: 12px; }
+.geo-root .ov-pane-q {
+  align-self: center; margin: 0 0 10px; width: calc(var(--pane-w) - 20px); padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--white-soft);
+  color: var(--text); font-size: 12.5px; font-family: inherit; outline: none;
+}
+.geo-root .ov-pane-q:focus { border-color: var(--accent); }
+
+/* 불투명도 — 목업 auron.html 의 `.pane-op` / `.pane-op-in`(숫자 칸 + %). 다이얼(슬라이더)은
+   값을 눈으로만 어림잡아 여러 레이어·그룹을 같은 값으로 맞추기 어렵다(운용자 지시). */
+.geo-root .ov-pane-op {
+  align-self: center; width: calc(var(--pane-w) - 20px); margin: 0 0 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.geo-root .ov-pane-op > label { font-size: 12px; color: var(--text-slate); white-space: nowrap; }
+.geo-root .ov-pane-op-in {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 5px 9px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--white-soft);
+}
+.geo-root .ov-pane-op-in:focus-within { border-color: var(--accent); }
+.geo-root .ov-pane-op-in input {
+  width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text);
+  font-size: 12.5px; font-family: inherit; font-variant-numeric: tabular-nums; outline: none;
+  -moz-appearance: textfield; appearance: textfield;
+}
+/* 기본 숫자 화살표는 밝은 브라우저 위젯이라 감춘다 (값은 그대로 치거나 붙여 넣는다) */
+.geo-root .ov-pane-op-in input::-webkit-outer-spin-button,
+.geo-root .ov-pane-op-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.geo-root .ov-pane-op-in i { font-style: normal; font-size: 11.5px; color: var(--text-mute); }
+
+.geo-root .ov-lay-it {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  border: 1px solid transparent; border-radius: 8px; background: var(--bg-card-dark);
+  cursor: pointer; transition: border-color .15s, background .15s;
+  user-select: none;
+}
+.geo-root .ov-lay-it:hover { border-color: var(--line-2); background: var(--bg-hub); }
+.geo-root .ov-lay-it.is-on { border-color: var(--accent); background: var(--accent-wash); }
+.geo-root .ov-grp-wrap.is-drop {
+  outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-wash);
+}
+.geo-root .ov-pane-list.is-drop,
+.geo-root .ov-tree-kids.is-drop { outline: 2px dashed var(--line-2); outline-offset: -2px; }
+.geo-root .ov-lay-nm {
+  flex: 1; min-width: 0; font-size: 12px; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.geo-root .ov-lay-eye {
+  width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 0;
+  border-radius: 6px; background: transparent; color: var(--text-mute); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.geo-root .ov-lay-eye:hover { background: var(--white-soft-08); color: var(--text); }
+.geo-root .ov-lay-eye.is-off { color: var(--text-faint); }
+.geo-root .ov-lay-eye svg { width: 14px; height: 14px; }
+/* 즐겨찾기 ☆ — 눈과 같은 크기의 줄 단추(.ov-lay-eye 를 같이 쓴다). 보관함에 담아 둔
+   것만 노랗게 찬다(도구 서랍 .ov-tool-star 와 같은 색). */
+.geo-root .ov-lay-star.is-on,
+.geo-root .ov-lay-star.is-on:hover { color: var(--etc-star); }
+/* 줄 왼쪽 썸네일 칸 — 목업 .lay-th. 그림칸(.ov-lay-th·.ov-grp-ic·.ov-tool-th·.ov-prop-th)은
+   흰 획으로 그리므로 바탕을 어두운 리터럴(#23272e = --bg-card 값)로 못박는다 — OPLAN 편집기
+   카드의 라이트(.oed-light) 안에서 반투명 흰 바탕이 흰 카드에 녹아 도형이 안 보였다(2026-09-11). */
+.geo-root .ov-lay-th {
+  width: 34px; height: 22px; flex: none; display: grid; place-items: center;
+  border-radius: 6px; background: #23272e; color: #fff; overflow: hidden;
+}
+/* 레이어 칸의 그룹 머리 — 목업 `.lay-grp-hd`(이름 + 눈 한 줄). 두 줄 카드(.ov-grp-it)는
+   그룹 옆칸 전용이다. */
+.geo-root .ov-lay-grp-hd {
+  display: flex; align-items: center; gap: 8px; padding: 8px 9px;
+  cursor: pointer; transition: background .15s;
+}
+.geo-root .ov-lay-grp-hd:hover { background: var(--bg-hub); }
+.geo-root .ov-lay-grp-nm {
+  flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.geo-root .ov-lay-grp-nm i { font-style: normal; font-weight: 400; color: var(--text-mute); }
+
+/* 그룹 한 칸 = 상자 하나. 이름 → 구분선 → 세부 오브젝트가 차례로 들어간다(목업 .grp-wrap) */
+.geo-root .ov-grp-wrap {
+  display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg-card-dark); overflow: hidden; transition: border-color .15s;
+}
+/* 고른 그룹 — 상자 전체를 죽인 파랑으로 두른다(목업 .grp-wrap.is-on). 레이어 목록
+   안에서는 오브젝트 줄과 같은 파란 표시를 쓴다(목업 #ov-layer-list 규칙). */
+.geo-root .ov-grp-wrap.is-on { border-color: var(--accent-border); }
+.geo-root .ov-pane-list.is-layers .ov-grp-wrap.is-on { border-color: var(--accent); background: var(--accent-wash); }
+.geo-root .ov-grp-sep { height: 1px; background: var(--line); }
+.geo-root .ov-grp-mem { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+/* 상자 안 줄은 따로 파랗게 하지 않는다 — 고른 표시는 상자 테두리가 맡는다(목업). */
+.geo-root .ov-grp-mem .ov-lay-it { background: var(--white-soft); }
+.geo-root .ov-grp-mem .ov-lay-it:hover { background: var(--bg-hub); }
+.geo-root .ov-grp-mem .ov-lay-it.is-on { border-color: transparent; background: var(--white-soft-08); }
+
+/* 그룹 옆칸의 상자 머리 — 격자 아이콘 · 이름 · '몇 개 오브젝트'(목업 .grp-it).
+   누르면 세부 오브젝트가 펴진다. 파란색은 쓰지 않는다 — 고른 표시는 상자 테두리가 맡는다. */
+.geo-root .ov-grp-it {
+  display: flex; align-items: center; gap: 9px; padding: 8px 9px; background: transparent;
+  cursor: pointer; transition: background .15s;
+}
+.geo-root .ov-grp-it:hover { background: var(--bg-hub); }
+.geo-root .ov-grp-ic {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 6px;
+  background: #23272e; color: #fff;
+}
+.geo-root .ov-grp-ic svg { width: 15px; height: 15px; }
+.geo-root .ov-grp-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.geo-root .ov-grp-nm {
+  min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 카드 오른쪽에 붙는 것(복사·눈) — 첫 단추만 왼쪽 여백을 밀어 줄들의 눈과 같은 세로줄에
+   선다(목업 .grp-star). 둘 이상이면 그 뒤로 나란히 붙는다. */
+.geo-root .ov-grp-it > .ov-lay-eye:first-of-type { margin-left: auto; }
+/* 이름 고치기 — 카드 제목 자리에 그대로 선다(레이어 옆칸 .ov-tree-nm.is-edit 와 같은 결). */
+.geo-root .ov-grp-nm.is-edit {
+  width: 100%; padding: 1px 4px; border: 1px solid var(--line-2); border-radius: 4px;
+  background: transparent; font-family: inherit;
+}
+.geo-root .ov-grp-nm.is-edit:focus { outline: none; border-color: var(--accent); background: var(--white-soft); }
+.geo-root .ov-grp-sub {
+  font-size: 11px; color: var(--text-mute);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 계획 레이어 — 상위 줄과 그 아래 도형 목록 */
+.geo-root .ov-lay-add {
+  flex: none; padding: 3px 8px; border: 1px solid var(--accent); border-radius: 6px;
+  background: transparent; color: var(--accent); font-size: 11px; font-weight: 600;
+  font-family: inherit; cursor: pointer; transition: background .15s;
+}
+.geo-root .ov-lay-add:hover { background: var(--accent-wash); }
+
+/* 계획 레이어 트리 — 레이어 ▸ 그룹 ▸ 도형(운용자 결정 2026-09-08 "트리처럼 안에 묶일 수
+   있어야 정배"). 계층은 상자 중첩이 아니라 들여쓰기 + 왼쪽 안내선으로 보인다 — 상자를
+   겹치면 테두리가 세 겹이 돼 목록이 무거워진다. */
+.geo-root .ov-tree { display: flex; flex-direction: column; }
+.geo-root .ov-tree-hd {
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px; border-radius: 6px;
+  cursor: pointer; transition: background .15s;
+}
+.geo-root .ov-tree-hd:hover { background: var(--white-soft-06); }
+/* 지금 그리는 레이어 — 왼쪽 강조색 띠로 알린다(옆의 파랑은 '고른 것'이라 색을 겹치지 않는다). */
+.geo-root .ov-tree.is-on > .ov-tree-hd { box-shadow: inset 2px 0 0 var(--accent); }
+.geo-root .ov-tree-caret-btn {
+  width: 16px; height: 16px; flex: none; display: grid; place-items: center; border: 0;
+  border-radius: 4px; background: transparent; cursor: pointer;
+}
+.geo-root .ov-tree-caret-btn:hover { background: var(--white-soft-08); }
+.geo-root .ov-tree-caret { font-size: 8px; color: var(--text-mute); line-height: 1; transition: transform .15s; }
+.geo-root .ov-tree-caret.is-open { transform: rotate(90deg); }
+.geo-root .ov-tree-nm {
+  flex: 1; min-width: 36px; padding: 2px 4px; border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: var(--text); font-size: 12px; font-weight: 600; font-family: inherit;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.geo-root .ov-tree-nm.is-edit:focus { outline: none; border-color: var(--accent); background: var(--white-soft); }
+.geo-root .ov-tree-n { flex: none; font-size: 11px; color: var(--text-mute); font-variant-numeric: tabular-nums; }
+/* 가지 — 한 단 들여쓰고 왼쪽에 안내선을 세운다 */
+.geo-root .ov-tree-kids {
+  margin: 4px 0 4px 7px; padding: 0 0 0 9px; border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+/* 지금 그리는 레이어에 걸리는 것들 — 불투명도 · 삭제 */
+.geo-root .ov-lay-ctl { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px 10px; }
+.geo-root .ov-lay-ctl .ov-pane-op { flex: 1; width: auto; margin: 0; }
+
+.geo-root .ov-lay-add {
+  flex: none; padding: 3px 8px; border: 1px solid var(--accent); border-radius: 6px;
+  background: transparent; color: var(--accent); font-size: 11px; font-weight: 600;
+  font-family: inherit; cursor: pointer; transition: background .15s;
+}
+.geo-root .ov-lay-add:hover { background: var(--accent-wash); }
+.geo-root .ov-plan-x {
+  width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 0;
+  border-radius: 6px; background: transparent; color: var(--text-mute); font-size: 12px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.geo-root .ov-plan-x:hover { background: rgba(239,68,68,.16); color: var(--red); }
+
+/* 도구·보관함 한 칸 — 목업 .tool-it / .arch-it 규격(썸네일 · 이름+갈래+별 · 영문명) */
+.geo-root .ov-tool-it {
+  display: flex; flex-direction: column; padding: 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg-card-dark);
+  text-align: left; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.geo-root .ov-tool-it:hover { border-color: var(--line-2); background: var(--bg-hub); }
+.geo-root .ov-tool-it.is-on { border-color: var(--accent); background: var(--accent-wash); }
+/* 카드 그림칸 — 한 화면에 더 들어오도록 낮춘다(운용자 지시 2026-09-09 "세로도 맞춰라").
+   목업은 56 이지만 선·화살표를 한 서랍으로 합쳐 항목이 늘었고, 방책 축소판은 칸 높이가
+   더 짧다. 그림은 칸 안에서 줄어든다(아래 max-height). */
+.geo-root .ov-tool-th {
+  height: 40px; margin-bottom: 6px; display: grid; place-items: center;
+  border-radius: 6px; background: #23272e; color: #fff; overflow: hidden;
+}
+.geo-root .ov-tool-th canvas,
+.geo-root .ov-tool-th svg { max-height: 100%; }
+.geo-root .ov-tool-nmrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.geo-root .ov-tool-nm {
+  flex: none; font-size: 12.5px; font-weight: 600; color: var(--text);
+  white-space: nowrap;
+}
+.geo-root .ov-tool-tag {
+  /* 목업은 반투명 파랑 — 불투명 토큰(--accent-wash)을 쓰면 카드 바탕이 비치지 않는다. */
+  flex: none; padding: 1px 7px; border-radius: 999px; background: rgba(36, 138, 255, .15);
+  color: var(--accent); font-size: 10px; font-weight: 700; white-space: nowrap;
+}
+/* 영문명 — 이름 옆에 붙는다(줄을 따로 쓰지 않는다). 좁아지면 이름부터 지키고 이것이 준다. */
+.geo-root .ov-tool-en {
+  min-width: 0; font-size: 10.5px; color: var(--text-mute);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 보관함의 갈래 제목 — '위치 있는 것' / '자주 쓰는 것'(기능 보고서 4항의 두 종류) */
+.geo-root .ov-pane-sec {
+  padding: 0 2px; font-size: 10.5px; font-weight: 700; color: var(--text-faint);
+}
+.geo-root .ov-pane-sec + .ov-tool-it { margin-top: -2px; }
+.geo-root .ov-tool-it + .ov-pane-sec { margin-top: 6px; }
+
+/* 즐겨찾기 별 — 켜면 노란 별로 찬다(목업 .tool-star) */
+.geo-root .ov-tool-star {
+  margin-left: auto; width: 22px; height: 22px; flex: none; display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-mute);
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.geo-root .ov-tool-star:hover { background: var(--white-soft-08); color: var(--text); }
+.geo-root .ov-tool-star svg { width: 15px; height: 15px; }
+.geo-root .ov-tool-star.is-on { color: var(--etc-star); }
+
+/* 오른쪽 단추 메뉴 — 목업 .ctx 규격. 바탕·호버·비활성은 테마 토큰을 따른다 — 바탕만 어둡게
+   못박으면 OPLAN 카드 라이트(.oed-light)에서 글자 토큰만 어두워져 활성/비활성이 뒤집혔다(2026-10-11). */
+.geo-root .ov-ctx {
+  position: fixed; z-index: 70; min-width: 152px; padding: 5px;
+  border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg-card-dark);
+  box-shadow: 0 10px 26px rgba(0,0,0,.5);
+}
+.geo-root .ov-ctx button {
+  display: flex; width: 100%; align-items: center; gap: 8px; padding: 7px 9px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-slate);
+  font-size: 12.5px; font-family: inherit; text-align: left; cursor: pointer;
+}
+.geo-root .ov-ctx button:hover { background: var(--white-soft-08); color: var(--text); }
+.geo-root .ov-ctx button[disabled] { color: var(--text-label); background: transparent; cursor: not-allowed; }
+.geo-root .ov-ctx-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+/* 메뉴 안 작은 제목 — 뒤따르는 항목이 무엇을 고르는 것인지 말한다(레이어로 보내기). */
+.geo-root .ov-ctx-hd { padding: 4px 9px 2px; color: var(--text-mute); font-size: 10.5px; font-weight: 700; }
+
+/* 세부 속성 칸 — 목업 .prop-* 규격 */
+.geo-root .ov-prop-hd { padding: 0 10px 14px; }
+.geo-root .ov-prop-th {
+  width: 100%; height: 96px; display: grid; place-items: center;
+  border-radius: 8px; background: #23272e; color: #fff; overflow: hidden;
+}
+.geo-root .ov-prop-nmrow { margin-top: 11px; display: flex; align-items: center; gap: 8px; }
+.geo-root .ov-prop-nm { font-size: 15px; font-weight: 700; color: var(--text-strong); }
+/* 삭제 — 이름줄 오른쪽 끝에 ✕ 하나. 붉은 기운은 hover 때만 낸다(늘 붉으면 칸이 시끄럽다). */
+.geo-root .ov-prop-del {
+  margin-left: auto; width: 24px; height: 24px; flex: none; display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-mute);
+  font-size: 13px; font-family: inherit; cursor: pointer; transition: background .15s, color .15s;
+}
+.geo-root .ov-prop-del:hover { background: rgba(239,68,68,.16); color: var(--red); }
+.geo-root .ov-prop-sub { margin-top: 5px; display: flex; align-items: center; gap: 8px; }
+.geo-root .ov-prop-en { font-size: 11.5px; color: var(--text-mute); }
+.geo-root .ov-prop-tag {
+  padding: 2px 8px; border-radius: 999px; background: rgba(36, 138, 255, .15);
+  color: var(--accent); font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.geo-root .ov-prop-body {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 0 10px 16px; display: flex; flex-direction: column; gap: 15px;
+}
+.geo-root .ov-prop-f { display: flex; flex-direction: column; gap: 5px; }
+.geo-root .ov-prop-f > label { font-size: 12.5px; color: var(--text-slate); }
+/* 값 칸 — 시안처럼 밑줄만 있는 입력 */
+.geo-root .ov-prop-in {
+  padding: 5px 2px; border: 0; border-bottom: 1px solid var(--line-2); background: transparent;
+  color: var(--text); font-size: 12.5px; font-family: inherit; outline: none;
+  transition: border-color .15s;
+}
+.geo-root .ov-prop-in:focus { border-bottom-color: var(--accent); }
+.geo-root .ov-prop-sel {
+  appearance: none; -webkit-appearance: none;
+  padding: 7px 30px 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--white-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
+  background-size: 13px;
+  color: var(--text); font-size: 12.5px; font-family: inherit; cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.geo-root .ov-prop-sel:hover { border-color: var(--line-2); }
+.geo-root .ov-prop-sel:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(36,138,255,.15); }
+.geo-root .ov-prop-sel option,
+.geo-root .ov-prop-sel optgroup { background: var(--bg-card-dark); color: var(--text); }
+/* 정점 번호 칩 — 지도 손잡이 옆 번호와 같은 수. 고른 칩은 지도 활성 손잡이와 같은 뜻으로 강조색 채움. */
+.geo-root .ov-vtx-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.geo-root .ov-vtx-chip {
+  min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--white-soft);
+  color: var(--text); font-size: 11px; font-weight: 700; font-family: inherit; cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.geo-root .ov-vtx-chip:hover { border-color: var(--line-2); background: var(--white-soft-2); }
+.geo-root .ov-vtx-chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 고른 점 한 줄 — 번호 · 격자 좌표 · 앞/뒤 추가 · 삭제 */
+.geo-root .ov-vtx-row { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: 11.5px; }
+.geo-root .ov-vtx-row.is-empty { color: var(--text-mute); }
+.geo-root .ov-vtx-no { font-weight: 700; color: var(--text-strong); white-space: nowrap; }
+.geo-root .ov-vtx-mgrs { flex: 1; min-width: 0; color: var(--text); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geo-root .ov-vtx-btn {
+  flex: none; height: 22px; padding: 0 6px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 6px; background: transparent;
+  color: var(--text); font-size: 11px; font-family: inherit; cursor: pointer;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.geo-root .ov-vtx-btn:hover { border-color: var(--line-2); background: var(--white-soft-08); }
+.geo-root .ov-vtx-btn:disabled { color: var(--text-mute); cursor: not-allowed; }
+.geo-root .ov-vtx-btn:disabled:hover { border-color: var(--line); background: transparent; }
+.geo-root .ov-vtx-btn.is-del:not(:disabled):hover { background: rgba(239,68,68,.16); border-color: var(--red); color: var(--red); }
+
+/* ══ 카드 안 축소판 — 목업 auron.html 의 `html[data-embed]` 규격. 방책·IPB 카드에 끼워
+   넣은 편집기(chromeless → 뿌리에 .ov-mini)는 옆칸을 248 → 186 으로 줄이고 머리줄·글자도
+   한 단계 내린다. 구조와 기능은 그대로 두고 자리를 먹는 값만 줄인다. ══ */
+.geo-root .ov-mini .ov-pane { --pane-w: 186px; }
+/* 축소판에서는 오른쪽 세부 속성 칸도 같은 폭을 쓴다(목업 embed 가 .pane 을 통째로 줄인다). */
+.geo-root .ov-mini .ov-pane.at-right { --pane-w: 186px; }
+.geo-root .ov-mini .ov-pane-hd { padding: 8px 8px 7px; margin-bottom: 7px; }
+.geo-root .ov-mini .ov-pane-ti { font-size: 11.5px; }
+.geo-root .ov-mini .ov-pane-en { font-size: 10px; }
+.geo-root .ov-mini .ov-pane-x { width: 20px; height: 20px; font-size: 13px; }
+.geo-root .ov-mini .ov-pane-q { margin-bottom: 7px; padding: 4px 8px; font-size: 11px; }
+.geo-root .ov-mini .ov-pane-op > label { font-size: 11px; }
+/* 축소판(186px) — 트리 여백과 조작 줄을 한 단 줄인다. */
+.geo-root .ov-mini .ov-lay-ctl { gap: 4px; padding: 0 8px 8px; }
+.geo-root .ov-mini .ov-tree-hd { gap: 4px; }
+.geo-root .ov-mini .ov-tree-kids { margin-left: 5px; padding-left: 6px; }
+.geo-root .ov-mini .ov-pane-op-in { padding: 4px 8px; }
+.geo-root .ov-mini .ov-pane-op-in input { font-size: 11px; }
+.geo-root .ov-mini .ov-tool-th { height: 32px; }
+.geo-root .ov-mini .ov-prop-hd { padding: 0 8px 10px; }
+.geo-root .ov-mini .ov-prop-th { height: 66px; }
+.geo-root .ov-mini .ov-prop-nm { font-size: 12.5px; }
+.geo-root .ov-mini .ov-prop-en { font-size: 10.5px; }
+.geo-root .ov-mini .ov-prop-body { padding: 0 8px 12px; gap: 10px; }
+.geo-root .ov-mini .ov-prop-f > label { font-size: 11px; }
+
+/* 레이어 덩어리 머리 — 목업 .lay-sec: 색 점 · 이름(바로 고침) · '작업 중' 알약 · 개수 · 눈 */
+.geo-root .ov-tree { --lc: #3aa8ff; }
+.geo-root .ov-tree-hd { padding: 6px 6px 6px 4px; border: 1px solid transparent; border-radius: 8px; }
+.geo-root .ov-tree.is-on > .ov-tree-hd { box-shadow: none; background: var(--white-soft); border-color: var(--line); }
+.geo-root .ov-tree-dot { width: 7px; height: 7px; flex: none; margin: 0 2px; border-radius: 50%; background: var(--lc); }
+.geo-root .ov-tree-nm { font-size: 12.5px; font-weight: 700; padding: 2px 5px; }
+.geo-root .ov-tree-nm:hover { border-color: var(--line); }
+.geo-root .ov-tree-nm:focus { outline: none; border-color: var(--accent); background: var(--white-soft); }
+.geo-root .ov-tree.is-hid .ov-tree-nm { color: var(--text-label); }
+.geo-root .ov-tree-cur { flex: none; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; color: var(--lc); background: color-mix(in srgb, var(--lc) 16%, transparent); white-space: nowrap; }
+.geo-root .ov-tree-n { font-size: 11.5px; white-space: nowrap; }
+/* 그룹 아이콘 — 든 레이어의 색 */
+.geo-root .ov-grp-ic { background: color-mix(in srgb, currentColor 12%, transparent); }
+/* 보관함의 그룹 상자 — 그룹 목록과 같은 상자를 그대로 얹는다 */
+.geo-root .ov-arch-grp { cursor: pointer; }
+.geo-root .ov-arch-grp:hover { border-color: var(--line-2); background: var(--bg-hub); }
+.geo-root .ov-arch-grp .ov-lay-grp-hd { cursor: pointer; }
+.geo-root .ov-arch-grp .ov-grp-mem .ov-lay-it { cursor: default; }
+.geo-root .ov-arch-grp .ov-grp-ic { width: 22px; height: 22px; border-radius: 6px; }
+.geo-root .ov-arch-grp .ov-grp-ic svg { width: 13px; height: 13px; }
+/* 속성칸 레이어 드롭다운 — 디자인시스템 .select 에 컬러 점 */
+.geo-root .ov-prop-f .select-trigger { padding: 7px 9px; font-size: 12px; background: var(--bg-card-dark); }
+.geo-root .ov-prop-f .select-trigger > span,
+.geo-root .ov-prop-f .select-opt { display: inline-flex; align-items: center; gap: 8px; }
+.geo-root .ov-prop-f .select-menu { right: auto; z-index: 120; }
+.geo-root .ov-prop-f .select-menu li { list-style: none; }
+.geo-root .ov-prop-f .select-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.geo-root .ov-lay-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+/* 그룹 속성 — 썸네일 바탕은 든 레이어 색을 옅게, 이름은 눌러서 고친다(목업 .prop-th.is-grp · .prop-gnm) */
+.geo-root .ov-prop-th.is-grp { --lc: #3aa8ff; background: color-mix(in srgb, var(--lc) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lc) 40%, transparent); }
+.geo-root .ov-prop-gnm { flex: 1; min-width: 0; padding: 3px 6px; margin-left: -6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-strong); font-size: 15px; font-weight: 700; font-family: inherit; }
+.geo-root .ov-prop-gnm:hover { border-color: var(--line); }
+.geo-root .ov-prop-gnm:focus { outline: none; border-color: var(--accent); background: var(--white-soft); }
+
+/* ══ MDMP port: tablet layout (editor width ≤ 820px → root .ov-narrow, set by OverlayEditorCanvas) ══
+   The side panes (레이어 · 그룹 · 보관함 · 도구 서랍 · 세부 속성 정보) overlay the map as drawers instead of squeezing it —
+   the map element keeps its full width (never resized) and a drawer covers about 30 % of it. The editor shows at most
+   one of them at a time (OverlayEditorCanvas: leftPaneOpen / showRightPane). */
+.geo-root .ov-narrow .ov-pane {
+  --pane-w: 236px;
+  position: absolute; top: 0; bottom: 0; left: var(--rail); z-index: 22;
+  max-width: calc(100% - var(--rail) - 56px);
+}
+.geo-root .ov-narrow .ov-pane.at-right { --pane-w: 252px; left: auto; right: 0; max-width: calc(100% - 56px); }
+.geo-root .ov-mini.ov-narrow .ov-pane, .geo-root .ov-mini.ov-narrow .ov-pane.at-right { --pane-w: 186px; }
+.geo-root .ov-narrow .ov-pane-list { -webkit-overflow-scrolling: touch; }
+
+/* MDMP port: no-tile mode chip (plain background + UTM grid) */
+.geo-root .ov-notile, .geo-notile {
+  position: absolute; z-index: 5; pointer-events: none;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(31, 42, 36, 0.82); color: #fff;
+  font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+}
+
+/* MDMP — reference layers (lib/overlay/refLayers.ts): locked, view-only layers in the 레이어 panel / 세부 속성 칸. */
+.geo-root .ov-prop-fs { display: contents; border: 0; margin: 0; padding: 0; min-width: 0; }
+.geo-root .ov-prop-fs:disabled select, .geo-root .ov-prop-fs:disabled input, .geo-root .ov-prop-fs:disabled button, .geo-root .ov-prop-fs:disabled textarea { opacity: .7; cursor: default; }
+.geo-root .ov-prop-ro {
+  margin: 0 10px 10px; padding: 6px 9px; border-radius: 6px; font-size: 11.5px; line-height: 1.4;
+  background: color-mix(in srgb, var(--text-mute) 14%, transparent); color: var(--text-slate);
+}
+.geo-root .ov-tree-ref { flex: none; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap;
+  color: var(--text-slate); background: color-mix(in srgb, var(--text-mute) 18%, transparent); }
+.geo-root .ov-tree.is-ref .ov-tree-nm { cursor: default; }
+.geo-root .ov-tree-sec { padding: 8px 4px 2px; font-size: 11px; font-weight: 700; color: var(--text-mute); }
+.geo-root .ov-mini .ov-tree-ref { display: none; }
+.geo-root .ov-tree.is-ref .ov-tree-nm { min-width: 0; }
+
+/* MDMP port: how-to line over the map (OverlayEditorCanvas .ov-howto) — top centre, clear of the rulers. */
+.geo-root .ov-howto {
+  position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 19;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 96px);
+  padding: 7px 8px 7px 14px; border-radius: 10px;
+  background: rgba(12, 50, 105, 0.94); border: 1px solid rgba(147, 197, 253, 0.55); color: #fff;
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+}
+.geo-root .ov-howto button {
+  flex: none; padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.45);
+  background: transparent; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.geo-root .ov-howto.idle { background: rgba(15, 23, 42, 0.82); border-color: var(--line); padding-right: 14px; pointer-events: none; }
+.geo-root .ov-mini .ov-howto { top: 26px; font-size: 11.5px; max-width: calc(100% - 64px); }
+
+/* MDMP port: the original map buttons / readout (geo/PenPad.tsx MapTools) inside the dark editor — keep the light
+   tablet look of the original 도/서식 편집기 (the editor's own button reset would wash them out). */
+.geo-root .maptools { position: absolute; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+.geo-root .maptools button {
+  width: 42px; height: 42px; border-radius: 12px; border: 1px solid #C9D0C8; background: rgba(255, 255, 255, 0.96);
+  color: #1A211D; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.geo-root .maptools button.ed-rot { font-size: 12px; }
+.geo-root .ov-mini .maptools button { width: 36px; height: 36px; border-radius: 10px; font-size: 15px; }
+.geo-root .ov-mini .maptools button.ed-rot { font-size: 11px; }
+.geo-root .ed-readout {
+  position: absolute; z-index: 6; padding: 4px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.92);
+  color: #1A211D; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+
+/* ══ MDMP port: 세로 태블릿 (editor taller than wide → root .ov-port, set by OverlayEditorCanvas) ══
+   The tool rail runs along the bottom (thumb reach, the map keeps the full width) and the side panes (레이어 · 그룹 ·
+   보관함 · 도구 서랍 · 세부 속성 정보) come up from it as sheets over the lower part of the map. */
+.geo-root .ov-port { --railh: 68px; }
+.geo-root .ov-port .ov-body { flex-direction: column-reverse; }
+.geo-root .ov-port .rail {
+  width: 100%; height: var(--railh); flex: none; flex-direction: row; justify-content: center; padding: 6px 10px; gap: 4px;
+  border-right: 0; border-top: 1px solid var(--line); overflow-x: auto; overflow-y: hidden;
+}
+.geo-root .ov-port .rail-btn { flex: none; }
+.geo-root .ov-port .rail-sep { width: 1px; height: 32px; margin: 0 4px; }
+.geo-root .ov-port .ov-pane, .geo-root .ov-port .ov-pane.at-right {
+  position: absolute; left: 0; right: 0; top: auto; bottom: var(--railh); z-index: 22;
+  width: auto; max-width: none; height: auto; max-height: min(50%, 560px); flex: none;
+  border: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 22px rgba(0,0,0,.4);
+}
+.geo-root .ov-port .ov-pane-list > * { width: auto; }
+/* 도구 서랍 · 그룹 · 보관함: tiles across the sheet (a full-width card per item looked stretched) — 레이어 keeps its rows */
+.geo-root .ov-port .ov-pane-list:not(.is-layers) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; align-content: start;
+}
+.geo-root .ov-port .ov-pane-list:not(.is-layers) .ov-tool-en { display: none; }
+.geo-root .ov-port .ov-pane-list:not(.is-layers) .ov-pane-none { grid-column: 1 / -1; }
+/* MDMP: 지도를 가리지 않게 — 가로: 세부 속성 칸 폭을 왼쪽 칸만큼 (308 → 248) · 세로: 아래에서 올라오는 칸 (세부 속성 · 레이어 ·
+   그룹 · 보관함 · 도구 서랍)은 화면 1/3 (안은 스크롤), 세부 속성의 큰 미리보기 그림은 뺀다 (이름 줄이 무엇인지 말한다), 서랍 칸은 작게 */
+.geo-root .ov-pane.at-right { --pane-w: 248px; }
+.geo-root .ov-port .ov-pane, .geo-root .ov-port .ov-pane.at-right { max-height: min(33%, 340px); }
+.geo-root .ov-port .ov-pane-hd { padding-top: 6px; padding-bottom: 6px; }
+.geo-root .ov-port .ov-pane.at-right .ov-prop-th { display: none; }
+.geo-root .ov-port .ov-pane-list:not(.is-layers) { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.geo-root .ov-port .ov-pane-list:not(.is-layers) .ov-tool-th { height: 40px; }

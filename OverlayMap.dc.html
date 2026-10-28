@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; height: 100%; min-height: 80px; position: relative; overflow: hidden; background: #E4E8DA">
+<svg width="100%" height="100%" viewBox="0 0 760 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="작전지역 지도와 겹쳐진 레이어" style="position: absolute; left: 0; top: 0; display: block; font-family: 'IBM Plex Sans KR', sans-serif">
+  <defs>
+    <marker id="mkBlue" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1F5FA8"></path></marker>
+    <marker id="mkRed" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#B3261E"></path></marker>
+    <clipPath id="mineClip"><rect x="300" y="285" width="150" height="34"></rect></clipPath>
+  </defs>
+  <rect width="760" height="640" fill="#E4E8DA"></rect>
+  <g stroke="#CDD3C4" stroke-width="1">
+    <path d="M95 0 V640 M190 0 V640 M285 0 V640 M380 0 V640 M475 0 V640 M570 0 V640 M665 0 V640 M0 128 H760 M0 256 H760 M0 384 H760 M0 512 H760"></path>
+  </g>
+  <g fill="none" stroke="#BCC4AA" stroke-width="1.5">
+    <ellipse cx="420" cy="170" rx="150" ry="90"></ellipse>
+    <ellipse cx="420" cy="170" rx="88" ry="50"></ellipse>
+    <path d="M30 500 C150 450 250 490 340 455 S560 400 740 420"></path>
+    <path d="M30 270 C130 240 210 262 270 240"></path>
+  </g>
+  <path d="M0 440 C150 415 230 480 380 455 S600 400 760 425" fill="none" stroke="#9FB9CB" stroke-width="12"></path>
+  <path d="M0 540 C200 505 420 525 760 490" fill="none" stroke="#BFB49A" stroke-width="3" stroke-dasharray="14 4"></path>
+  <g style="{{styleAtkBase}}">
+    <path d="M20 350 H740" stroke="#1A211D" stroke-width="2" stroke-dasharray="12 6"></path>
+    <text x="26" y="342" font-size="13" font-weight="600" fill="#1A211D">PL 1</text>
+    <path d="M20 565 H740" stroke="#1A211D" stroke-width="2.5" stroke-dasharray="12 6"></path>
+    <text x="26" y="557" font-size="13" font-weight="600" fill="#1A211D">LD · 공격개시선</text>
+  </g>
+  <text x="12" y="22" font-size="11" fill="#59625C">[도엽명] · 1:25,000</text>
+
+  <g style="{{styleObstacle}}">
+    <rect x="300" y="285" width="150" height="34" fill="#F2E8D8" stroke="#5B3A1E" stroke-width="2"></rect>
+    <g clip-path="url(#mineClip)" stroke="#5B3A1E" stroke-width="1.5">
+      <path d="M290 319 L324 285 M310 319 L344 285 M330 319 L364 285 M350 319 L384 285 M370 319 L404 285 M390 319 L424 285 M410 319 L444 285 M430 319 L464 285 M450 319 L484 285"></path>
+    </g>
+    <text x="304" y="278" font-size="12" font-weight="700" fill="#5B3A1E">지뢰지대 (적)</text>
+    <path d="M490 300 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10" fill="none" stroke="#5B3A1E" stroke-width="2.5"></path>
+    <text x="496" y="322" font-size="12" font-weight="700" fill="#5B3A1E">대전차호</text>
+    <path d="M150 336 q10 -12 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#5B3A1E" stroke-width="2"></path>
+    <text x="150" y="364" font-size="12" font-weight="700" fill="#5B3A1E">철조망</text>
+    <rect x="404" y="294" width="34" height="16" fill="#FFFFFF" stroke="#5B3A1E" stroke-width="2" stroke-dasharray="4 3"></rect>
+    <text x="446" y="344" font-size="12" font-weight="700" fill="#5B3A1E">개척 B1</text>
+  </g>
+
+  <g style="{{styleFire}}">
+    <path d="M20 80 H740" stroke="#B8560F" stroke-width="2" stroke-dasharray="3 6"></path>
+    <text x="26" y="72" font-size="12" font-weight="700" fill="#B8560F">사격지원협조선 (FSCL)</text>
+    <ellipse cx="420" cy="170" rx="132" ry="78" fill="none" stroke="#B8560F" stroke-width="2" stroke-dasharray="8 5"></ellipse>
+    <g fill="#FFFFFF" fill-opacity="0.7" stroke="#B8560F" stroke-width="2">
+      <circle cx="420" cy="170" r="14"></circle>
+      <circle cx="330" cy="262" r="14"></circle>
+      <circle cx="540" cy="270" r="14"></circle>
+    </g>
+    <path d="M405 170 H435 M420 155 V185 M315 262 H345 M330 247 V277 M525 270 H555 M540 255 V285" stroke="#B8560F" stroke-width="1.5"></path>
+    <g font-size="12" font-weight="700" fill="#B8560F">
+      <text x="438" y="152">AB1001</text>
+      <text x="270" y="244">AB1002</text>
+      <text x="558" y="262">AB1003</text>
+    </g>
+    <rect x="610" y="500" width="44" height="28" fill="#FBE9D6" stroke="#B8560F" stroke-width="2"></rect>
+    <circle cx="632" cy="514" r="4" fill="#B8560F"></circle>
+    <text x="604" y="548" font-size="12" font-weight="700" fill="#B8560F">포병 진지</text>
+  </g>
+
+  <g style="{{styleEnemy}}">
+    <path d="M280 215 C320 112 520 112 560 215" fill="none" stroke="#B3261E" stroke-width="3" stroke-dasharray="9 5"></path>
+    <text x="500" y="112" font-size="12" font-weight="700" fill="#8C1D17">적 방어선</text>
+    <polygon points="420,146 444,170 420,194 396,170" fill="#F6D5D1" stroke="#B3261E" stroke-width="2.5"></polygon>
+    <path d="M410 160 L430 180 M430 160 L410 180" stroke="#B3261E" stroke-width="1.5"></path>
+    <text x="452" y="196" font-size="12" font-weight="700" fill="#8C1D17">적 [ ]중대</text>
+    <polygon points="620,232 640,252 620,272 600,252" fill="#F6D5D1" stroke="#B3261E" stroke-width="2"></polygon>
+    <text x="580" y="292" font-size="12" font-weight="700" fill="#8C1D17">적 예비</text>
+    <path d="M600 262 L490 322" stroke="#B3261E" stroke-width="3" stroke-dasharray="9 5" fill="none" marker-end="url(#mkRed)"></path>
+    <text x="520" y="250" font-size="12" font-weight="700" fill="#8C1D17">예상 역습</text>
+  </g>
+
+  <g style="{{styleFriendly}}">
+    <ellipse cx="420" cy="170" rx="118" ry="66" fill="none" stroke="#1F5FA8" stroke-width="2.5"></ellipse>
+    <text x="300" y="118" font-size="14" font-weight="700" fill="#174A85">목표 1</text>
+    <path d="M420 555 L420 240" stroke="#1F5FA8" stroke-width="8" fill="none" marker-end="url(#mkBlue)"></path>
+    <path d="M250 555 C250 430 300 330 335 226" stroke="#1F5FA8" stroke-width="3" fill="none" marker-end="url(#mkBlue)"></path>
+    <g fill="#DCE7F5" stroke="#1F5FA8" stroke-width="1.8">
+      <rect x="232" y="585" width="38" height="26"></rect>
+      <rect x="401" y="585" width="38" height="26"></rect>
+      <rect x="570" y="585" width="38" height="26"></rect>
+    </g>
+    <path d="M232 585 L270 611 M270 585 L232 611 M401 585 L439 611 M439 585 L401 611 M570 585 L608 611 M608 585 L570 611" stroke="#1F5FA8" stroke-width="1.5"></path>
+    <g font-size="12" font-weight="700" fill="#174A85" text-anchor="middle">
+      <text x="251" y="630">1중대 (조공)</text>
+      <text x="420" y="630">2중대 (주공)</text>
+      <text x="589" y="630">3중대 (예비)</text>
+    </g>
+  </g>
+
+  <g style="{{styleDefObstacle}}">
+    <clipPath id="mineClip2"><rect x="520" y="230" width="110" height="32"></rect></clipPath>
+    <path d="M340 262 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10" fill="none" stroke="#5B3A1E" stroke-width="2.5"></path>
+    <text x="344" y="284" font-size="12" font-weight="700" fill="#5B3A1E">대전차지대</text>
+    <rect x="520" y="230" width="110" height="32" fill="#F2E8D8" stroke="#5B3A1E" stroke-width="2"></rect>
+    <g clip-path="url(#mineClip2)" stroke="#5B3A1E" stroke-width="1.5">
+      <path d="M510 262 L542 230 M530 262 L562 230 M550 262 L582 230 M570 262 L602 230 M590 262 L622 230 M610 262 L642 230"></path>
+    </g>
+    <text x="522" y="224" font-size="12" font-weight="700" fill="#5B3A1E">지뢰지대</text>
+    <path d="M150 292 q10 -12 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#5B3A1E" stroke-width="2"></path>
+    <text x="150" y="272" font-size="12" font-weight="700" fill="#5B3A1E">철조망</text>
+    <path d="M430 195 l24 24 M454 195 l-24 24" stroke="#5B3A1E" stroke-width="3.5" fill="none"></path>
+    <text x="462" y="212" font-size="12" font-weight="700" fill="#5B3A1E">도로차단</text>
+  </g>
+
+  <g style="{{styleDefFire}}">
+    <path d="M200 140 H620" stroke="#B8560F" stroke-width="3" stroke-dasharray="2 7"></path>
+    <text x="628" y="145" font-size="12" font-weight="700" fill="#B8560F">DF 1 저지사격</text>
+    <ellipse cx="400" cy="235" rx="150" ry="48" fill="none" stroke="#B8560F" stroke-width="2" stroke-dasharray="8 5"></ellipse>
+    <text x="246" y="196" font-size="12" font-weight="700" fill="#B8560F">EA 1 (사격구역)</text>
+    <g fill="#FFFFFF" fill-opacity="0.7" stroke="#B8560F" stroke-width="2">
+      <circle cx="400" cy="232" r="13"></circle>
+      <circle cx="240" cy="242" r="13"></circle>
+      <circle cx="570" cy="238" r="13"></circle>
+    </g>
+    <path d="M387 232 H413 M400 219 V245 M227 242 H253 M240 229 V255 M557 238 H583 M570 225 V251" stroke="#B8560F" stroke-width="1.5"></path>
+    <g font-size="12" font-weight="700" fill="#B8560F">
+      <text x="418" y="228">TRP1</text>
+      <text x="196" y="224">TRP2</text>
+      <text x="588" y="234">TRP3</text>
+    </g>
+    <rect x="620" y="560" width="44" height="28" fill="#FBE9D6" stroke="#B8560F" stroke-width="2"></rect>
+    <circle cx="642" cy="574" r="4" fill="#B8560F"></circle>
+    <text x="614" y="608" font-size="12" font-weight="700" fill="#B8560F">포병 진지</text>
+  </g>
+
+  <g style="{{styleDefEnemy}}">
+    <path d="M420 72 L400 228" stroke="#B3261E" stroke-width="8" stroke-dasharray="10 6" fill="none" marker-end="url(#mkRed)"></path>
+    <path d="M215 82 L240 244" stroke="#B3261E" stroke-width="4" stroke-dasharray="10 6" fill="none" marker-end="url(#mkRed)"></path>
+    <path d="M590 100 C590 150 530 190 490 226" stroke="#B3261E" stroke-width="3" stroke-dasharray="10 6" fill="none" marker-end="url(#mkRed)"></path>
+    <polygon points="420,22 444,46 420,70 396,46" fill="#F6D5D1" stroke="#B3261E" stroke-width="2.5"></polygon>
+    <path d="M410 36 L430 56 M430 36 L410 56" stroke="#B3261E" stroke-width="1.5"></path>
+    <text x="452" y="52" font-size="12" font-weight="700" fill="#8C1D17">적 [ ]대대 (주공)</text>
+    <polygon points="215,34 237,56 215,78 193,56" fill="#F6D5D1" stroke="#B3261E" stroke-width="2"></polygon>
+    <text x="100" y="60" font-size="12" font-weight="700" fill="#8C1D17">적 조공</text>
+    <polygon points="590,52 610,72 590,92 570,72" fill="#F6D5D1" stroke="#B3261E" stroke-width="2"></polygon>
+    <text x="620" y="78" font-size="12" font-weight="700" fill="#8C1D17">적 2제대</text>
+  </g>
+
+  <g style="{{styleDefFriendly}}">
+    <path d="M60 185 H700" stroke="#1F5FA8" stroke-width="2" stroke-dasharray="4 6" fill="none"></path>
+    <text x="66" y="177" font-size="12" font-weight="700" fill="#174A85">전초선 (경계부대)</text>
+    <path d="M20 304 C200 292 420 316 740 300" stroke="#1F5FA8" stroke-width="4" fill="none"></path>
+    <text x="26" y="296" font-size="13" font-weight="700" fill="#174A85">FEBA · 주저항선</text>
+    <path d="M300 306 V560 M470 306 V560" stroke="#5A7FA8" stroke-width="1.5" stroke-dasharray="8 6" fill="none"></path>
+    <g fill="#DCE7F5" stroke="#1F5FA8" stroke-width="1.8">
+      <rect x="208" y="322" width="44" height="28"></rect>
+      <rect x="378" y="338" width="44" height="28"></rect>
+      <rect x="538" y="322" width="44" height="28"></rect>
+      <rect x="378" y="520" width="44" height="28"></rect>
+      <rect x="558" y="490" width="44" height="28"></rect>
+    </g>
+    <path d="M208 322 L252 350 M252 322 L208 350 M378 338 L422 366 M422 338 L378 366 M538 322 L582 350 M582 322 L538 350 M378 520 L422 548 M422 520 L378 548" stroke="#1F5FA8" stroke-width="1.5"></path>
+    <g font-size="12" font-weight="700" fill="#174A85" text-anchor="middle">
+      <text x="230" y="368">1중대 BP1</text>
+      <text x="400" y="384">2중대 BP2</text>
+      <text x="560" y="368">3중대 BP3</text>
+      <text x="400" y="566">예비 (화기중대)</text>
+      <text x="580" y="536">대대 CP</text>
+    </g>
+    <path d="M400 514 C400 450 360 400 330 372" stroke="#1F5FA8" stroke-width="3.5" stroke-dasharray="9 6" fill="none" marker-end="url(#mkBlue)"></path>
+    <text x="300" y="470" font-size="12" font-weight="700" fill="#174A85">역습 축선</text>
+  </g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["공격","방어"],"default":"공격"},"showEnemy":{"editor":"boolean","default":true},"showFriendly":{"editor":"boolean","default":true},"showFire":{"editor":"boolean","default":true},"showObstacle":{"editor":"boolean","default":true},"active":{"editor":"enum","options":["all","enemy","friendly","fire","obstacle"],"default":"all"},"$preview":{"width":760,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = (v) => v === undefined ? true : (v !== false && v !== 'false');
+    const act = this.props.active ?? 'all';
+    const def = (this.props.scenario ?? '공격') === '방어';
+    const st = (k, show, isDef) => 'display: ' + ((on(show) && isDef === def) ? 'inline' : 'none') + '; opacity: ' + ((act === 'all' || act === k) ? '1' : '0.3');
+    return {
+      styleAtkBase: 'display: ' + (def ? 'none' : 'inline'),
+      styleEnemy: st('enemy', this.props.showEnemy, false),
+      styleFriendly: st('friendly', this.props.showFriendly, false),
+      styleFire: st('fire', this.props.showFire, false),
+      styleObstacle: st('obstacle', this.props.showObstacle, false),
+      styleDefEnemy: st('enemy', this.props.showEnemy, true),
+      styleDefFriendly: st('friendly', this.props.showFriendly, true),
+      styleDefFire: st('fire', this.props.showFire, true),
+      styleDefObstacle: st('obstacle', this.props.showObstacle, true)
+    };
+  }
+}
+</script>
+</body>
+</html>

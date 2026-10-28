@@ -1,0 +1,382 @@
+// 7단계 명령 완성 · 하달 (Order / DefOrder) → steps.ord { situation, mission, intent, keytasks, endstate, fw, concept:[3],
+//   subTasks, coord, sustain, c2, annex:[7] }
+//   5개 항 tabs with 작성 상태 dots from the data (done · doing = 일부 · todo); each 항 has its own input card (3. 실시 = 가/나/다)
+//   linked from earlier steps (copied once when empty, editable; 「다시 불러오기」 overwrites after a confirm):
+//     2. 임무 ← 2단계 임무진술 · 3.가 의도/주요과업/최종상태 ← 2단계 최초 지휘관 의도 · 필수과업,
+//     작전개념 구분 + 3칸 ← 승인 방책 (5·6단계 결심)의 작전의 틀 · 3.나 / 3.다 ← 전투편성 부대 목록 (넣기 버튼)
+//   부록 7종: latest saved version of each 도/서식 / 전투편성 for the 승인 방책 (미작성 → 편집기), 첨부 n / 7
+//   「전체 미리보기」 = the whole order (5개 항 + 부록) in a full-screen sheet · 「교관에게 제출」 = confirm listing the
+//   unfinished outputs → store.submit() → read-only
+import { register } from './registry.jsx';
+import GenOrder from './gen/Order.jsx';
+import GenDefOrder from './gen/DefOrder.jsx';
+import { wire, field, texts } from '../dc/wire.js';
+import { C, sansKR } from './common.jsx';
+import { approvedCoa } from './Decision.jsx';
+import { ANNEXES, STEPS, latestOverlays, missionSentence } from '../../../shared/mdmp.js';
+
+const FW = {
+  atk: [['시/공간적 구분', ['적지종심 작전', '근접 작전', '후방지역 작전']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]],
+  def: [['시/공간적 구분', ['경계지역 작전', '주방어지역 작전', '예비진지 · 역습']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]]
+};
+const DEF_CELLS = ['textarea:경계부대 운용 · 적 전투력 약화', 'textarea:주방어지역 부대 운용 · 화력 · 장애물', 'textarea:예비진지 점령 · 역습 조건 · 방향'];
+const DOT = { done: ['#4A6B2F', '#4A6B2F'], doing: ['#E9C46A', '#B8860B'], todo: ['transparent', '#A9B1A6'] };
+const STATE_NAME = { done: '작성됨', doing: '일부 작성', todo: '미작성' };
+const filled = (x) => typeof x === 'string' && x.trim() !== '';
+const TA = { boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, color: C.ink, resize: 'none', fontFamily: 'inherit', width: '100%' };
+const BTN = { height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
+
+// 「목적: … · 핵심과업: … · 최종상태: …」 → parts (2단계 최초 지휘관 의도)
+function intentParts(text) {
+  const t = String(text || '');
+  const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : ''; };
+  return {
+    purpose: pick(/목적\s*[:：]\s*(.+?)(?=\s*·\s*(?:핵심과업|주요과업|최종상태)\s*[:：]|$)/),
+    key: pick(/(?:핵심과업|주요과업)\s*[:：]\s*(.+?)(?=\s*·\s*(?:목적|최종상태)\s*[:：]|$)/),
+    end: pick(/최종상태\s*[:：]\s*(.+?)(?=\s*·\s*(?:목적|핵심과업|주요과업)\s*[:：]|$)/)
+  };
+}
+// 상급부대 작전명령의 n항 본문
+function hqPara(order, n) {
+  const line = String(order || '').split(/\n/).find((l) => l.trim().startsWith(n + '.'));
+  return line ? line.replace(/^\s*\d\.\s*[^—]*—\s*/, '').trim() : '';
+}
+// latest 전투편성 for the COA (or any)
+function latestOrg(orgs = [], coa) {
+  const newest = (a) => a.reduce((m, o) => (!m || o.version > m.version || (o.version === m.version && o.id > m.id) ? o : m), null);
+  return (coa && newest(orgs.filter((o) => o.coa === coa || o.coa === 'common'))) || newest(orgs);
+}
+
+function Sheet({ title, children, actions, full }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(20,28,24,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: full ? 12 : 24, boxSizing: 'border-box', fontFamily: sansKR, color: C.ink }}>
+      <div style={{ width: full ? '100%' : 600, maxWidth: '100%', height: full ? '100%' : 'auto', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 12, overflow: 'hidden', boxShadow: '0 12px 40px rgba(0,0,0,0.25)' }}>
+        <div style={{ padding: '14px 18px', borderBottom: `1px solid ${C.line}`, fontSize: 17, fontWeight: 700 }}>{title}</div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px' }}>{children}</div>
+        <div style={{ padding: '12px 18px', borderTop: `1px solid ${C.line}`, display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' }}>{actions}</div>
+      </div>
+    </div>
+  );
+}
+const Linked = ({ title, children }) => (
+  <div style={{ border: '1px solid #C9D6BC', background: '#F4F7F0', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <span style={{ fontSize: 12, color: '#3E5A27', fontWeight: 600 }}>{title}</span>
+    {children}
+  </div>
+);
+const Card = ({ title, children }) => (
+  <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, display: 'flex', flexDirection: 'column', padding: '12px 18px', gap: 8 }}>
+    <h2 style={{ margin: 0, fontSize: 16 }}>{title}</h2>
+    {children}
+  </section>
+);
+
+function orderOf(Gen, def) {
+  return wire(Gen, (self, v) => {
+    const ctx = self.context;
+    if (!ctx || ctx.role !== 'student') return {};
+    const { task, sub, store, readOnly, nav } = ctx;
+    const o = sub.steps.ord || {};
+    const msn = sub.steps.msn || {}, dec = sub.steps.dec || {}, cs = sub.steps.coa || {}, war = sub.steps.war || {};
+    const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
+    const save = (p) => { if (!readOnly) store.saveStep('ord', p); };
+    const FWS = FW[def ? 'def' : 'atk'];
+    const appr = approvedCoa(dec, coas);
+    const ms = missionSentence(msn).replace(/([은는])은\(는\)/, '$1'); // 「대대는」 + 은(는)
+    const ip = intentParts(msn.intent);
+    const essential = (msn.tasks || []).filter((t) => t && t.essential && filled(t.text)).map((t) => t.text.trim()).join(' · ');
+    const org = latestOrg(sub.orgs || [], appr);
+    const units = (org?.units || []).filter((u) => u && filled(u.name) && u.parent);
+
+    // 승인 방책 → 작전개념 구분 + 3칸 (방어: 시/공간적 구분 칸 고정 — 다른 구분이면 원래 칸 이름을 붙여 옮김)
+    const coaFw = appr ? Number(cs.fw?.[appr] ?? 0) || 0 : 0;
+    const coaCells = appr && Array.isArray(cs.cells?.[appr]) && cs.cells[appr].some(filled) ? cs.cells[appr] : null;
+    const fromCoa = () => {
+      if (!coaCells) return null;
+      const cells = [0, 1, 2].map((i) => String(coaCells[i] || ''));
+      return def && coaFw ? { fw: 0, concept: cells.map((c, i) => (filled(c) ? `[${FWS[coaFw][1][i]}] ${c}` : '')) } : { fw: coaFw, concept: cells };
+    };
+    const derived = {
+      mission: ms,
+      intent: ip.purpose || (ip.key || ip.end ? '' : String(msn.intent || '').trim()),
+      keytasks: ip.key || essential,
+      endstate: ip.end
+    };
+
+    // copy linked values once (empty fields only) so the order holds them and the progress counts them
+    if (!readOnly && !self._seeding) {
+      const patch = {};
+      for (const [k, x] of Object.entries(derived)) if (o[k] === undefined && filled(x)) patch[k] = x;
+      const fc = fromCoa();
+      if (fc && o.concept === undefined) { patch.concept = fc.concept; if (o.fw === undefined) patch.fw = fc.fw; }
+      if (Object.keys(patch).length) { self._seeding = true; setTimeout(() => { store.saveStep('ord', patch); self._seeding = false; }, 0); }
+    }
+
+    const concept = Array.isArray(o.concept) ? o.concept : ['', '', ''];
+    const fwi = def ? 0 : Math.min(2, Math.max(0, Number(o.fw) || 0));
+    const mission = o.mission ?? ms;
+    const setConcept = (i, x) => { const a = [0, 1, 2].map((j) => concept[j] || ''); a[i] = x; save({ concept: a }); };
+
+    // 작성 상태
+    const p3 = [filled(o.intent) && filled(o.keytasks) && filled(o.endstate) && concept.some(filled), filled(o.subTasks), filled(o.coord)];
+    const any3 = [o.intent, o.keytasks, o.endstate, ...concept, o.subTasks, o.coord].some(filled);
+    const status = [
+      filled(o.situation) ? 'done' : 'todo',
+      filled(mission) ? 'done' : 'todo',
+      p3.every(Boolean) ? 'done' : any3 ? 'doing' : 'todo',
+      filled(o.sustain) ? 'done' : 'todo',
+      filled(o.c2) ? 'done' : 'todo'
+    ];
+    const item = self.state.item;
+    const part = self.state.part || 0;
+    const ask = (q) => self.setState({ ask: q });
+
+    // 부록 7종
+    const lo = latestOverlays(sub.overlays || [], appr || undefined);
+    const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : lo[kind]) || null);
+    const annexOn = ANNEXES.map((_, i) => !!annexDoc[i] && (o.annex?.[i] ?? true) !== false);
+    const openEditor = (i) => {
+      const kind = ANNEXES[i][1];
+      if (kind === 'org') nav('TaskOrg', appr ? { coa: appr } : undefined);
+      else nav('Overlay', { layer: kind, coa: appr || coas[0] });
+    };
+    const toggleAnnex = (i) => {
+      if (!annexDoc[i]) {
+        if (readOnly) return;
+        ask({ title: `부록 ${i + 1} · ${ANNEXES[i][0]}`, text: `「${ANNEXES[i][0]}」 ${ANNEXES[i][1] === 'org' ? '전투편성' : '도/서식'}이(가) ${appr ? `승인 방책(방책 ${appr})에 ` : ''}아직 없습니다. 편집기에서 작성할까요?`, ok: '편집기 열기', run: () => openEditor(i) });
+        return;
+      }
+      if (readOnly) return;
+      const a = ANNEXES.map((_, j) => (o.annex?.[j] === undefined || o.annex?.[j] === null ? null : !!o.annex[j]));
+      a[i] = !annexOn[i];
+      save({ annex: a });
+    };
+
+    // 넣기 helpers (append, no duplicates)
+    const insert = (k, text) => {
+      if (readOnly || !filled(text)) return;
+      const cur = String(o[k] ?? (k === 'mission' ? mission : '') ?? '');
+      if (cur.includes(text.trim())) { self.setState({ note: '이미 들어 있습니다' }); return; }
+      save({ [k]: cur.trim() ? `${cur.replace(/\s+$/, '')}\n${text.trim()}` : text.trim() });
+      self.setState({ note: '' });
+    };
+    const subTaskText = units.map((u) => `${u.name}${filled(u.role) ? `(${u.role})` : ''}: ${filled(u.mission) ? u.mission : '과업 기입'}`).join('\n');
+    const relUnits = units.filter((u) => filled(u.rel) && u.rel !== '편성');
+    const orgText = units.length ? `전투편성${org ? ` (방책 ${org.coa === 'common' ? '공통' : org.coa} · v${org.version})` : ''} — ${(relUnits.length ? relUnits : units).map((u) => `${u.name}: ${u.rel || '편성'}${filled(u.mission) ? ` · ${u.mission}` : ''}`).join(' / ')}` : '';
+    const mustText = [filled(msn.must) ? `준수사항: ${msn.must.trim()}` : '', filled(msn.mustNot) ? `금지사항: ${msn.mustNot.trim()}` : ''].filter(Boolean).join('\n');
+    const enemyText = String(task.enemyInfo || '').split(/\n/)[0].trim();
+
+    const reimport = () => {
+      const fc = fromCoa();
+      const p = {};
+      for (const [k, x] of Object.entries(derived)) if (k !== 'mission' && filled(x)) p[k] = x;
+      if (fc) { p.concept = fc.concept; p.fw = fc.fw; }
+      ask({ title: '승인 방책 다시 불러오기', text: `지휘관 의도 · 주요과업 · 최종상태${fc ? ' · 작전개념' : ''}을(를) 2단계 · 승인 방책(방책 ${appr || '미지정'}) 내용으로 바꿉니다. 지금 입력한 내용은 덮어씁니다.`, ok: '불러오기', run: () => save(p) });
+    };
+    const tbtn = (label, onClick, dis) => <button key={label} onClick={onClick} disabled={readOnly || dis} style={{ ...BTN, opacity: readOnly || dis ? 0.5 : 1 }}>{label}</button>;
+    const area = (k, rows, ph) => <textarea aria-label={ph} rows={rows} placeholder={ph} style={TA} {...field(k === 'mission' ? mission : o[k], (x) => save({ [k]: x }), readOnly)} />;
+    const doc = (kind) => { const d = lo[kind]; return d ? `v${d.version} · 저장됨` : '미작성'; };
+    const note = self.state.note ? <span role="status" style={{ fontSize: 12, color: C.warn }}>{self.state.note}</span> : null;
+
+    // the input card of the selected 항 (3.가 = the prototype card)
+    let panel = null;
+    if (item === 0) panel = (
+      <Card title="1. 상황">
+        <Linked title="상급부대 작전명령 1항 · 적 상황 · 정보에서 참고">
+          <span style={{ fontSize: 13, lineHeight: 1.5 }}>{hqPara(task.hqOrder, 1) || '상급부대 작전명령 없음'}</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{tbtn('상급부대 1항 넣기', () => insert('situation', hqPara(task.hqOrder, 1)))}{tbtn('적 상황 넣기', () => insert('situation', enemyText), !enemyText)}</div>
+        </Linked>
+        {area('situation', 12, '가. 적 상황 · 나. 우군 상황 · 다. 배속 및 분리')}{note}
+      </Card>
+    );
+    else if (item === 1) panel = (
+      <Card title="2. 임무">
+        <Linked title="2단계 임무진술에서 연결됨">
+          <span style={{ fontSize: 14 }}>{ms || '2단계 임무진술(누가 · 언제 · 어디서 · 무엇을 · 왜)이 아직 완성되지 않았습니다.'}</span>
+          {ms && mission !== ms && <div>{tbtn('2단계 임무진술로 되돌리기', () => save({ mission: ms }))}</div>}
+        </Linked>
+        {area('mission', 5, '임무 (누가 · 언제 · 어디서 · 무엇을 · 왜)')}
+        <span style={{ fontSize: 12, color: C.sub }}>상급부대 임무 — {hqPara(task.hqOrder, 2) || '없음'}</span>
+      </Card>
+    );
+    else if (item === 2 && part === 1) panel = (
+      <Card title="3. 실시 · 나. 예하부대 과업">
+        <Linked title={`전투편성${org ? ` (방책 ${org.coa === 'common' ? '공통' : org.coa} · v${org.version})` : ''}에서 부대 목록`}>
+          <span style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{subTaskText || '저장된 전투편성이 없습니다 — 전투편성 편집기에서 작성합니다.'}</span>
+          <div style={{ display: 'flex', gap: 6 }}>{tbtn('부대별 과업 넣기', () => insert('subTasks', subTaskText), !subTaskText)}{tbtn('전투편성 편집기', () => nav('TaskOrg', appr ? { coa: appr } : undefined))}</div>
+        </Linked>
+        {area('subTasks', 10, '부대별 과업 (예: 1중대: … / 2중대: … / 예비: …)')}{note}
+      </Card>
+    );
+    else if (item === 2 && part === 2) panel = (
+      <Card title="3. 실시 · 다. 협조지시">
+        <Linked title="전투편성 · 2단계 준수/금지사항 · 상급부대 협조지시에서 넣기">
+          <span style={{ fontSize: 13 }}>{orgText || '저장된 전투편성이 없습니다.'}</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {tbtn('전투편성 부대 넣기', () => insert('coord', orgText), !orgText)}
+            {tbtn('준수 · 금지사항 넣기', () => insert('coord', mustText), !mustText)}
+            {tbtn('상급부대 협조지시 넣기', () => { const m = String(task.hqOrder || '').match(/다\.\s*협조지시\s*[:：]\s*([^\n]+)/); insert('coord', m ? m[1].trim() : ''); })}
+          </div>
+        </Linked>
+        {area('coord', 10, '통제수단 · 시간 · 협조 사항 (PL 통과 시각, FSCL, 철수 승인 등)')}{note}
+      </Card>
+    );
+    else if (item === 3 || item === 4) {
+      const k = item === 3 ? 'sustain' : 'c2', layer = item === 3 ? 'sustain' : 'c2';
+      panel = (
+        <Card title={item === 3 ? '4. 지속지원' : '5. 지휘통신'}>
+          <Linked title={`${item === 3 ? '지속지원' : '지휘통제'} 도/서식 (${appr ? `방책 ${appr}` : '전체'}) · 상급부대 ${item + 1}항`}>
+            <span style={{ fontSize: 13 }}>{hqPara(task.hqOrder, item + 1) || '상급부대 명령 없음'}</span>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              {tbtn(`상급부대 ${item + 1}항 넣기`, () => insert(k, hqPara(task.hqOrder, item + 1)), !hqPara(task.hqOrder, item + 1))}
+              <button onClick={() => nav('Overlay', { layer, coa: appr || coas[0] })} style={BTN}>{item === 3 ? '지속지원' : '지휘통제'} 도/서식 · {doc(layer)}</button>
+            </div>
+          </Linked>
+          {area(k, 10, item === 3 ? '보급 · 정비 · 의무 · 수송 (탄약보급점, 후송 등)' : '지휘소 위치 · 예비 지휘소 · 통신 · 보고')}{note}
+        </Card>
+      );
+    }
+
+    // 전체 미리보기
+    const P = ({ t, children }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}><div style={{ fontSize: 15, fontWeight: 700 }}>{t}</div>{children}</div>;
+    const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '(미작성)'}</div>;
+    const preview = (
+      <Sheet full title={`작전명령 전체 미리보기 · ${task.unit || ''}`} actions={<>
+        <span style={{ flex: 1, fontSize: 12, color: C.sub }}>{readOnly ? '제출한 명령 · 버전 고정' : '미작성 항목은 주황색으로 표시됩니다'}</span>
+        <button onClick={() => self.setState({ preview: false })} style={{ ...BTN, height: 44 }}>닫기</button>
+        {!readOnly && <button onClick={() => self.setState({ preview: false, confirm: true })} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>교관에게 제출</button>}
+      </>}>
+        <div style={{ fontSize: 12, color: C.sub, marginBottom: 10 }}>[{task.code}] {task.title} · 근거: {task.hqOrderNo} · 지도: {task.area}</div>
+        <P t="1. 상황">{body(o.situation)}</P>
+        <P t="2. 임무">{body(mission)}</P>
+        <P t="3. 실시">
+          <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14 }}>가. 작전개념{appr ? ` (승인 방책: 방책 ${appr})` : ''}</div>
+          <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(1) 지휘관 의도 · 목적</div>{body(o.intent, 42)}
+          <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(2) 주요과업</div>{body(o.keytasks, 42)}
+          <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(3) 최종상태</div>{body(o.endstate, 42)}
+          <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념 — {FWS[fwi][0]}</div>
+          {FWS[fwi][1].map((n, i) => <div key={n} style={{ paddingLeft: 42 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{body(concept[i], 0)}</div>)}
+          {filled(dec.adjust) && <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>지휘관 조정 · 보완 사항 — {dec.adjust}</div>}
+          <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14, marginTop: 6 }}>나. 예하부대 과업</div>{body(o.subTasks, 28)}
+          <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14, marginTop: 6 }}>다. 협조지시</div>{body(o.coord, 28)}
+        </P>
+        <P t="4. 지속지원">{body(o.sustain)}</P>
+        <P t="5. 지휘 및 통신">{body(o.c2)}</P>
+        <P t={`부록 · 도/서식 (${annexOn.filter(Boolean).length} / 7 첨부)`}>
+          {ANNEXES.map(([n], i) => (
+            <div key={n} style={{ display: 'flex', gap: 8, fontSize: 13, paddingLeft: 14, borderBottom: '1px solid #EEF0EC', padding: '6px 0 6px 14px' }}>
+              <span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>
+              <span style={{ color: !annexDoc[i] ? C.warn : annexOn[i] ? '#3E5A27' : C.sub }}>{!annexDoc[i] ? '미작성' : `${annexOn[i] ? '첨부' : '미첨부'} · v${annexDoc[i].version}`}</span>
+            </div>
+          ))}
+        </P>
+      </Sheet>
+    );
+
+    // 교관에게 제출 — unfinished outputs
+    const outs = sub.outputs || {};
+    const missing = STEPS.filter((s, i, a) => a.findIndex((x) => x.n === s.n) === i).map((s) => ({ s, list: (outs[s.n] || []).filter((x) => !x.done).map((x) => x.name) })).filter((x) => x.list.length);
+    const unattached = ANNEXES.filter((_, i) => !annexOn[i]).map(([n]) => n);
+    const doSubmit = async () => {
+      self.setState({ busy: true, err: '' });
+      try {
+        save({ annex: annexOn.slice() }); // the attached set as submitted
+        await store.submit();
+        self.setState({ busy: false, confirm: false, done: true });
+      } catch (e) { self.setState({ busy: false, err: e.message || '제출하지 못했습니다' }); }
+    };
+    const confirm = (
+      <Sheet title="교관에게 제출" actions={<>
+        {self.state.err && <span role="alert" style={{ flex: 1, fontSize: 12, color: C.red }}>{self.state.err}</span>}
+        <button onClick={() => self.setState({ confirm: false, err: '' })} disabled={self.state.busy} style={{ ...BTN, height: 44 }}>계속 작성</button>
+        <button onClick={doSubmit} disabled={self.state.busy} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>{self.state.busy ? '제출 중…' : missing.length ? '미완료 상태로 제출' : '제출'}</button>
+      </>}>
+        <p style={{ margin: '0 0 10px', fontSize: 14, lineHeight: 1.6 }}>제출하면 답안 · 도/서식 버전이 고정되어 더 고칠 수 없습니다. 단계별 산출물과 작성 이력이 함께 전송됩니다.</p>
+        {missing.length ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.warn }}>미완료 산출물 {missing.reduce((n, x) => n + x.list.length, 0)}건</span>
+            {missing.map(({ s, list }) => (
+              <div key={s.n} style={{ fontSize: 13, lineHeight: 1.5 }}>
+                <b>{s.n}단계 {s.name}</b> <span style={{ color: C.sub }}>({(sub.progress?.[s.n - 1]?.have ?? 0)} / {(sub.progress?.[s.n - 1]?.req ?? 0)})</span> — {list.join(' · ')}
+              </div>
+            ))}
+          </div>
+        ) : <span style={{ fontSize: 13, fontWeight: 700, color: '#3E5A27' }}>모든 단계의 산출물이 작성되었습니다.</span>}
+        {unattached.length > 0 && <div style={{ marginTop: 8, fontSize: 13 }}><b>첨부되지 않은 부록</b> — {unattached.join(' · ')}</div>}
+      </Sheet>
+    );
+    const q = self.state.ask;
+    const askSheet = q ? (
+      <Sheet title={q.title} actions={<>
+        <button onClick={() => self.setState({ ask: null })} style={{ ...BTN, height: 44 }}>취소</button>
+        <button onClick={() => { self.setState({ ask: null }); q.run(); }} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>{q.ok}</button>
+      </>}><p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{q.text}</p></Sheet>
+    ) : null;
+
+    const pill = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '22px', border: on ? '1.5px solid #4A6B2F' : '1px solid #C2C9BF', background: on ? '#F1F5EC' : '#FFFFFF', fontSize: '14px', fontWeight: on ? '700' : '400' });
+    const subBtn = (i) => ({ onClick: () => self.setState({ item: 2, part: i, note: '' }), 'aria-pressed': item === 2 && part === i, style: pill(item === 2 && part === i) });
+    const linkedText = (
+      <>
+        {ms ? `임무: ${mission}` : '임무: 2단계 임무진술 미완성'}
+        <br />
+        {appr ? `승인 방책: 방책 ${appr}${filled(cs.concept?.[appr]) ? ` — ${cs.concept[appr].trim()}` : ''}` : '승인 방책: 5·6단계에서 지휘관 결심(승인 방책)을 지정하세요'}
+        {appr && filled(war.revised?.[appr]) && <><br />워게임 보완: {war.revised[appr].trim()}</>}
+        {filled(dec.adjust) && <><br />조정 · 보완: {dec.adjust.trim()}</>}
+      </>
+    );
+    const cellField = (i) => ({ ...field(concept[i], (x) => setConcept(i, x), readOnly), 'aria-label': `${FWS[fwi][1][i]} 개념` });
+    const submitted = sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+    return {
+      count: annexOn.filter(Boolean).length,
+      items: v.items.map((x, i) => ({ ...x, pick: () => self.setState({ item: i, note: '' }), dot: DOT[status[i]][0], dotB: DOT[status[i]][1] })),
+      fw: v.fw.map((f, i) => ({ ...f, pick: () => save({ fw: i }), bg: fwi === i ? '#F1F5EC' : '#FFFFFF', bd: fwi === i ? '#4A6B2F' : '#C2C9BF', fw: fwi === i ? '700' : '400' })),
+      cells: FWS[fwi][1],
+      attach: v.attach.map((a, i) => {
+        const d = annexDoc[i];
+        return { ...a, on: annexOn[i], box: annexOn[i] ? '#4A6B2F' : '#FFFFFF', note: d ? `v${d.version} · 작성됨` : '미작성', noteColor: d ? '#59625C' : '#9A5B00', pick: () => toggleAnnex(i) };
+      }),
+      $t: texts({
+        '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
+        '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''} · 버전 고정 (읽기 전용)` : undefined,
+        '교관에게 제출': ctx.keyMode ? '답안지 완료 · 돌아가기' : readOnly ? '제출 완료' : undefined
+      }),
+      $el: (key, idx) => {
+        const i = idx && idx[0];
+        switch (key) {
+          case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
+          case 'button#6': return { 'aria-pressed': item === i, title: `${['1. 상황', '2. 임무', '3. 실시', '4. 지속지원', '5. 지휘통신'][i]} · ${STATE_NAME[status[i]]}` };
+          case 'button:가. 작전개념': return subBtn(0);
+          case 'button:나. 예하부대 과업': return subBtn(1);
+          case 'button:다. 협조지시': return subBtn(2);
+          case 'section#11': return item === 2 && part === 0 ? undefined : { style: { display: 'none' } };
+          case (def ? 'section#30' : 'section#29'): return { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '2px', flex: '1 0 auto' } };
+          case 'textarea#17': return { ...field(o.intent, (x) => save({ intent: x }), readOnly), 'aria-label': '지휘관 의도 · 목적' };
+          case 'textarea#19': return { ...field(o.keytasks, (x) => save({ keytasks: x }), readOnly), 'aria-label': '주요과업' };
+          case 'textarea#21': return { ...field(o.endstate, (x) => save({ endstate: x }), readOnly), 'aria-label': '최종상태' };
+          case 'button#24': return { 'aria-pressed': fwi === i, disabled: readOnly };
+          case 'textarea#28': return cellField(i);
+          case 'button:전체 미리보기': return { onClick: () => self.setState({ preview: true }) };
+          case 'button:교관에게 제출': return ctx.keyMode
+            ? { onClick: async () => { await store.flush(); ctx.home(); } }
+            : readOnly
+            ? { disabled: true, style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#A9B3A9', color: '#FFFFFF', fontSize: '16px', fontWeight: '700' } }
+            : { onClick: () => self.setState({ confirm: true, err: '' }) };
+          default: {
+            const c = def ? DEF_CELLS.indexOf(key) : -1;
+            if (c >= 0) return cellField(c);
+            return undefined;
+          }
+        }
+      },
+      $after: (key) => {
+        if (key === 'section#11') return panel;
+        if (key === 'span#14' && !readOnly && appr) return <div><button onClick={reimport} style={{ ...BTN, height: 36, fontSize: 12, marginTop: 4 }}>승인 방책 · 2단계 내용 다시 불러오기</button></div>;
+        if (key === 'div#1') return <>{self.state.preview && preview}{self.state.confirm && !readOnly && confirm}{askSheet}</>;
+        return null;
+      }
+    };
+  }, () => ({ item: 2, part: 0, preview: false, confirm: false, ask: null, note: '' }));
+}
+register('Order', orderOf(GenOrder, false));
+register('DefOrder', orderOf(GenDefOrder, true));

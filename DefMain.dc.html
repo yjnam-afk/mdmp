@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={"./DefRail.dc.html": new Blob(["<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<title>MDMP 단계 바<\/title>\n<script src=\"./support.js\"><\/script>\n<\/head>\n<body>\n<x-dc>\n<helmet>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap\">\n<style>body{margin:0}<\/style>\n<\/helmet>\n<nav aria-label=\"MDMP 단계\" style=\"width: 800px; height: 140px; box-sizing: border-box; background: #1F2A24; color: #E6EAE2; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column\">\n  <div style=\"height: 56px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid #34423A\">\n    <div style=\"flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0\">\n      <span style=\"font-size: 12px; color: #A9B3A9\">보병학교 · 학생장교 · 과제 [A-03]<\/span>\n      <span style=\"font-size: 16px; font-weight: 700\">대대 방어 작전명령<\/span>\n    <\/div>\n    <a href=\"DefLibrary.dc.html\" style=\"height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; color: #E6EAE2; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 6px\">\n      <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#E6EAE2\" stroke-width=\"2\"><path d=\"M12 3 L21 8 L12 13 L3 8 Z\"><\/path><path d=\"M3 12 L12 17 L21 12\"><\/path><path d=\"M3 16 L12 21 L21 16\"><\/path><\/svg>\n      도/서식 보관함\n    <\/a>\n    <div style=\"display: flex; flex-direction: column; align-items: flex-end; gap: 1px\">\n      <span style=\"font-family: 'IBM Plex Mono', monospace; font-size: 17px\">02:31:40<\/span>\n      <span style=\"font-size: 11px; color: #A9B3A9; display: flex; align-items: center; gap: 5px\"><span style=\"width: 7px; height: 7px; border-radius: 50%; background: #8DB86B\"><\/span>자동 저장됨<\/span>\n    <\/div>\n  <\/div>\n  <div style=\"flex: 1; display: flex; align-items: stretch; padding: 8px 8px\">\n    <sc-for list=\"{{steps}}\" as=\"s\" hint-placeholder-count=\"7\">\n      <a href=\"{{s.href}}\" style=\"flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 8px; text-decoration: none; color: #E6EAE2; background: {{s.bg}}\">\n        <span style=\"width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: {{s.dotBg}}; color: {{s.dotFg}}; border: 1.5px solid {{s.dotBorder}}\">{{s.n}}<\/span>\n        <span style=\"font-size: 13px; font-weight: 600\">{{s.name}}<\/span>\n      <\/a>\n    <\/sc-for>\n  <\/div>\n<\/nav>\n<\/x-dc>\n<script type=\"text/x-dc\" data-dc-script data-props='{\"active\":{\"editor\":\"text\",\"default\":\"2\"},\"$preview\":{\"width\":800,\"height\":140}}'>\nclass Component extends DCLogic {\n  renderVals() {\n    const act = String(this.props.active ?? '2').split(',').map(Number);\n    const lo = Math.min.apply(null, act);\n    const base = [\n      ['계획·명령수령', 'DefMain.dc.html'],\n      ['임무분석', 'DefMission.dc.html'],\n      ['방책수립', 'DefCOA.dc.html'],\n      ['방책분석', 'DefWargame.dc.html'],\n      ['방책비교', 'DefDecision.dc.html'],\n      ['방책승인', 'DefDecision.dc.html'],\n      ['명령완성', 'DefOrder.dc.html']\n    ];\n    const steps = base.map((b, i) => {\n      const n = i + 1;\n      const st = act.indexOf(n) >= 0 ? 'active' : (n < lo ? 'done' : 'todo');\n      return {\n        n: n, name: b[0], href: b[1],\n        bg: st === 'active' ? '#2E3D34' : 'transparent',\n        dotBg: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : 'transparent'),\n        dotFg: st === 'done' ? '#FFFFFF' : (st === 'active' ? '#1F2A24' : '#A9B3A9'),\n        dotBorder: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : '#5A685F')\n      };\n    });\n    return { steps: steps };\n  }\n}\n<\/script>\n<\/body>\n<\/html>\n"],{type:"text/html"})};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#3E5A27}a:hover{color:#2A3F1A}
+input,textarea,button{font-family:inherit}
+::placeholder{color:#6B736D}
+</style>
+</helmet>
+<div style="width: 800px; height: 1280px; display: flex; flex-direction: column; background: #ECEEE9; color: #1A211D; font-family: 'IBM Plex Sans KR', sans-serif; overflow: hidden">
+  <dc-import name="DefRail" active="1" hint-size="800px,140px"></dc-import>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700">1단계 · 계획 및 명령 수령</h1>
+      <span style="font-size: 13px; color: #59625C">Receipt of Mission</span>
+    </div>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 8px; padding: 10px 18px 12px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #D6E2EF; color: #1E4A78">방어</span>
+        <h2 style="margin: 0; font-size: 17px; flex: 1">[훈련 시나리오명]</h2>
+        <button style="height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 13px">상급부대 계획 · 명령</button>
+        <button style="height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 13px">작전지역 지도</button>
+        <button style="height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 13px">적 상황 · 정보</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; font-size: 14px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #59625C">작전 부대</span><span>[보병대대(증강)]</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #59625C">상급부대 계획 · 명령</span><span>[연대] 제[ ]호</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #59625C">작전 지역</span><span>[도엽 · 축척]</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #59625C">제한시간</span><span>3시간</span></div>
+      </div>
+    </section>
+    <section aria-label="주요 활동" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+      <span style="font-size: 12px; color: #59625C; margin-right: 2px">주요 활동 {{actDone}}/5</span>
+      <sc-for list="{{acts}}" as="a" hint-placeholder-count="5">
+        <button onClick="{{a.pick}}" aria-pressed="{{a.on}}" style="height: 44px; padding: 0 10px; border-radius: 999px; display: flex; align-items: center; gap: 6px; font-size: 12px; background: {{a.bg}}; border: 1.5px solid {{a.bd}}; color: #1A211D"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid #4A6B2F; background: {{a.dot}}"></span>{{a.name}}</button>
+      </sc-for>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 6px; padding: 10px 18px 12px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 22px; height: 22px; border-radius: 50%; background: #1F2A24; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+        <h2 style="margin: 0; font-size: 16px; flex: 1">지휘관 최초 계획지침</h2>
+        <span style="font-size: 11px; color: #59625C">포함요소 · 평가방법: 추후 확정</span>
+      </div>
+      <textarea aria-label="지휘관 최초 계획지침" rows="3" placeholder="참모 및 주요직위자에게 하달할 지휘관의 최초 계획지침" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 6px; padding: 10px 18px 12px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 22px; height: 22px; border-radius: 50%; background: #1F2A24; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+        <h2 style="margin: 0; font-size: 16px; flex: 1">최초 시간사용계획</h2>
+        <span style="font-size: 11px; color: #59625C">1/3 – 2/3 원칙 · 포함요소: 추후 확정</span>
+      </div>
+      <div style="display: flex; gap: 14px">
+        <label style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">상급부대 계획 · 명령 수령
+          <input placeholder="예: D-1 08:00" style="height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 15px; color: #1A211D">
+        </label>
+        <label style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">방어 준비 완료 (H시)
+          <input placeholder="예: D일 18:00 (진지 편성 완료)" style="height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 15px; color: #1A211D">
+        </label>
+      </div>
+      <div style="display: flex; height: 36px; border-radius: 8px; overflow: hidden; font-size: 13px; font-weight: 600">
+        <div style="flex: 1; background: #4A6B2F; color: #FFFFFF; display: flex; align-items: center; padding: 0 12px">대대 계획수립 1/3</div>
+        <div style="flex: 2; background: #DCE4D2; color: #2A3F1A; display: flex; align-items: center; padding: 0 12px">예하 중대 준비 2/3</div>
+      </div>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 6px; padding: 10px 18px 12px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 22px; height: 22px; border-radius: 50%; background: #1F2A24; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+        <h2 style="margin: 0; font-size: 16px; flex: 1">준비명령</h2>
+        <span style="font-size: 11px; color: #59625C">포함요소 · 평가방법: 추후 확정</span>
+      </div>
+      <input aria-label="예상 임무 및 작전 유형" placeholder="상급부대 계획·명령에서 파악한 예상 임무 · 작전 유형" style="height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 15px; color: #1A211D">
+      <textarea aria-label="준비 지시" rows="2" placeholder="예하 부대가 지금 시작해야 할 준비 (이동 · 정찰 · 보급)" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea>
+    </section>
+    <div style="display: flex; gap: 12px; flex: 1; min-height: 0">
+      <section style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 2px; padding: 10px 16px">
+        <h2 style="margin: 0 0 4px; font-size: 15px">단계별 산출물</h2>
+        <sc-for list="{{progress}}" as="p" hint-placeholder-count="7">
+          <div style="display: flex; align-items: center; gap: 10px; min-height: 26px; font-size: 13px">
+            <span style="width: 18px; font-family: 'IBM Plex Mono', monospace; color: #59625C">{{p.n}}</span>
+            <span style="flex: 1">{{p.name}}</span>
+            <span style="font-size: 12px; color: #59625C">{{p.count}}</span>
+          </div>
+        </sc-for>
+      </section>
+      <section style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 2px; padding: 10px 16px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px">
+          <h2 style="margin: 0; font-size: 15px">작성할 도/서식 8종</h2>
+          <a href="DefLibrary.dc.html" style="font-size: 12px">보관함</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px">
+          <sc-for list="{{layers}}" as="l" hint-placeholder-count="8">
+            <div style="display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px">
+              <span style="flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #A9B1A6"></span>
+              <span style="flex: 1">{{l.name}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <span style="font-size: 11px; color: #59625C; margin-top: 4px">모든 전투수행기능의 도/서식을 작성합니다.</span>
+      </section>
+    </div>
+  </main>
+  <footer style="height: 72px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-top: 1px solid #D3D8D0">
+    <span style="flex: 1; font-size: 13px; color: #59625C">입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.</span>
+    <a href="DefMission.dc.html" style="height: 48px; padding: 0 24px; box-sizing: border-box; border-radius: 8px; background: #4A6B2F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">작성 시작 · 임무분석</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { a: [true, true, false, false, false] }; }
+  renderVals() {
+    const s = this.state;
+    const acts = ['참모·주요직위자 현상황 고지', '현행작전평가', '최초 상황평가', '지휘관 최초계획 작성', '최초 준비명령 작성·하달'];
+    const names = [['계획·명령수령', 3], ['임무분석', 6], ['방책수립', 4], ['방책분석', 3], ['방책비교', 3], ['방책승인', 2], ['명령완성·하달', 7]];
+    return {
+      actDone: s.a.filter(Boolean).length,
+      acts: acts.map((n, i) => ({ name: n, on: s.a[i], pick: () => { const a = s.a.slice(); a[i] = !a[i]; this.setState({ a: a }); }, bg: s.a[i] ? '#F1F5EC' : '#FFFFFF', bd: s.a[i] ? '#4A6B2F' : '#C2C9BF', dot: s.a[i] ? '#4A6B2F' : '#FFFFFF' })),
+      progress: names.map((x, i) => ({ n: i + 1, name: x[0], count: '0 / ' + x[1] })),
+      layers: ["적 방책", "전투편성", "정보", "기동 (방어 방책도)", "화력", "방호", "지속지원", "지휘통제"].map((n) => ({ name: n }))
+    };
+  }
+}
+</script>
+</body>
+</html>

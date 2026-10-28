@@ -1,0 +1,109 @@
+div#1
+dc-import#2
+main#3
+div#4
+h1#5
+text 1단계 · 계획 및 명령 수령
+span#6
+text Receipt of Mission
+section#7
+div#8
+span#9
+text 공격
+h2#10
+text [훈련 시나리오명]
+button:상급부대 계획 · 명령
+text 상급부대 계획 · 명령
+button:작전지역 지도
+text 작전지역 지도
+button:적 상황 · 정보
+text 적 상황 · 정보
+div#11
+div#12
+span#13
+text 작전 부대
+span#14
+text [보병대대(증강)]
+div#15
+span#16
+text 상급부대 계획 · 명령~2
+span#17
+text [연대] 제[ ]호
+div#18
+span#19
+text 작전 지역
+span#20
+text [도엽 · 축척]
+div#21
+span#22
+text 제한시간
+span#23
+text 3시간
+section:주요 활동
+span#24
+button#25
+span#26
+section#27
+div#28
+span#29
+text 1
+h2#30
+text 지휘관 최초 계획지침
+span#31
+text 포함요소 · 평가방법: 추후 확정
+textarea:지휘관 최초 계획지침
+section#32
+div#33
+span#34
+text 2
+h2#35
+text 최초 시간사용계획
+span#36
+text 1/3 – 2/3 원칙 · 포함요소: 추후 확정
+div#37
+label#38
+text 상급부대 계획 · 명령 수령
+input:예: D-1 08:00
+label#39
+text 작전 개시 (H시)
+input:예: D일 06:00
+div#40
+div#41
+text 대대 계획수립 1/3
+div#42
+text 예하 중대 준비 2/3
+section#43
+div#44
+span#45
+text 3
+h2#46
+text 준비명령
+span#47
+text 포함요소 · 평가방법: 추후 확정~2
+input:예상 임무 및 작전 유형
+textarea:준비 지시
+div#48
+section#49
+h2#50
+text 단계별 산출물
+div#51
+span#52
+span#53
+span#54
+section#55
+div#56
+h2#57
+text 작성할 도/서식 8종
+a:보관함
+text 보관함
+div#58
+div#59
+span#60
+span#61
+span#62
+text 모든 전투수행기능의 도/서식을 작성합니다.
+footer#63
+span#64
+text 입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.
+a:작성 시작 · 임무분석
+text 작성 시작 · 임무분석

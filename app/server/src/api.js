@@ -1,0 +1,341 @@
+// REST API. Students: their task, answer (steps), 도/서식 and 전투편성 versions, submission.
+// Instructors: answer list (queue), one answer with grading, rubric, 학습자료 큐레이션.
+import express from 'express';
+import crypto from 'node:crypto';
+import { db, one, all, run, tx, now, J, P } from './db.js';
+import { emit } from './live.js';
+import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES } from '../../shared/mdmp.js';
+
+export const api = express.Router();
+export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
+
+// ── auth: scrypt password hashes, bearer tokens
+export function hashPw(pw) { const salt = crypto.randomBytes(12).toString('hex'); return salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex'); }
+function checkPw(pw, stored) { const [salt, h] = String(stored).split(':'); const x = crypto.scryptSync(String(pw), salt, 32).toString('hex'); return crypto.timingSafeEqual(Buffer.from(x), Buffer.from(h)); }
+const userRow = (u) => u && { id: u.id, serial: u.serial, name: u.name, role: u.role };
+function auth(req) {
+  const t = (req.headers.authorization || '').replace(/^Bearer /, '');
+  const s = t && one('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', t);
+  if (!s) throw new HttpError(401, '로그인이 필요합니다');
+  return s;
+}
+export const need = (role) => (req, _res, next) => { try { req.user = auth(req); if (role && req.user.role !== role) throw new HttpError(403, role === 'instructor' ? '교관만 사용할 수 있습니다' : '학생장교만 사용할 수 있습니다'); next(); } catch (e) { next(e); } };
+
+// the login page's 학생장교 / 교관 tab must match the account (403 with the account's role so the page can say which tab)
+function roleCheck(u, role) {
+  if (!role || role === u.role) return;
+  const e = new HttpError(403, u.role === 'instructor' ? '교관 계정입니다 · 「교관」 탭에서 로그인하세요' : '학생장교 계정입니다 · 「학생장교」 탭에서 로그인하세요');
+  e.role = u.role;
+  throw e;
+}
+// 작업용 빠른 로그인 (MDMP_DEMO_LOGIN=0 이면 꺼짐): the login page shows one-tap buttons for these demo accounts
+const DEMO_LOGIN = process.env.MDMP_DEMO_LOGIN !== '0';
+// nothing about the person is shown before login — only the 군번 and role the radio needs
+const DEMO_ACCOUNTS = ['00-00003', '00-00001', '00-11111', '00-22222'];
+api.get('/public', (_req, res) => res.json({ demoLogin: DEMO_LOGIN, accounts: DEMO_LOGIN ? DEMO_ACCOUNTS.map((serial) => { const u = one('SELECT role FROM users WHERE serial = ?', serial); return u && { serial, role: u.role }; }).filter(Boolean) : [] }));
+api.post('/login/demo', (req, res) => {
+  const serial = String(req.body?.serial || '');
+  if (!DEMO_LOGIN || !DEMO_ACCOUNTS.includes(serial)) throw new HttpError(403, '빠른 로그인을 쓸 수 없습니다');
+  const u = one('SELECT * FROM users WHERE serial = ?', serial);
+  if (!u) throw new HttpError(404, '계정이 없습니다');
+  roleCheck(u, req.body?.role);
+  const token = crypto.randomBytes(24).toString('hex');
+  run('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)', token, u.id, now());
+  res.json({ token, user: userRow(u) });
+});
+
+api.post('/login', (req, res) => {
+  const { serial, password, role } = req.body || {};
+  const u = one('SELECT * FROM users WHERE serial = ?', String(serial || '').trim());
+  if (!u || !checkPw(password || '', u.pw)) throw new HttpError(401, '군번 또는 비밀번호가 올바르지 않습니다');
+  roleCheck(u, role);
+  const token = crypto.randomBytes(24).toString('hex');
+  run('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)', token, u.id, now());
+  res.json({ token, user: userRow(u) });
+});
+api.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE token = ?', (req.headers.authorization || '').replace(/^Bearer /, '')); res.json({ ok: true }); });
+api.get('/me', need(), (req, res) => res.json(userRow(req.user)));
+
+// ── shapes
+const needOf = (c) => ({ outputs: c.outputs || null, layers: Array.isArray(c.layers) ? c.layers.map((x) => x !== false) : null });
+// full = instructor view: adds 교관 전용 메모 · 출제 설정 · 답안지 정보 (never sent to students)
+export const taskRow = (t, full = false) => t && ({
+  id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,
+  scenario: t.scenario, hqOrderNo: t.hq_order_no, area: t.area, hqOrder: t.hq_order, enemyInfo: t.enemy_info, currentEval: t.current_eval,
+  rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]), openAt: t.open_at,
+  status: t.status, closeAt: t.close_at, targets: P(t.targets, []), release: P(t.release, {}), releasedAt: t.released_at,
+  hq: t.hq_meta ? { ...P(t.hq_meta, {}), show: P(t.hq_show, []) } : null,
+  brief: P(t.brief, {}),
+  // 요구 산출물 · 요구 도/서식 (what the steps count) — the one part of the 출제 설정 students get
+  need: needOf(P(t.config, {})),
+  ...(full ? { key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
+});
+// time-driven status: 공개 예정 → 진행 중 at open_at, 진행 중 → 마감 at close_at
+export function syncStatus(t) {
+  if (!t) return t;
+  const n = now();
+  let st = t.status;
+  if (st === 'scheduled' && t.open_at && t.open_at <= n) st = 'open';
+  if (st === 'open' && t.close_at && t.close_at <= n) st = 'closed';
+  if (st !== t.status) { run('UPDATE tasks SET status = ? WHERE id = ?', st, t.id); t.status = st; emit('task', { taskId: t.id, status: st }); }
+  return t;
+}
+export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];
+const forStudent = (t, uid) => STUDENT_VISIBLE.includes(t.status) && (P(t.targets, []).length === 0 || P(t.targets, []).includes(uid));
+const overlayRow = (o) => ({ id: o.id, layer: o.layer, coa: o.coa, version: o.version, name: o.name, format: o.format || 'svg', strokes: P(o.strokes, []), shapes: P(o.shapes, []), layers: P(o.layers, []), auto: !!o.auto, createdAt: o.created_at });
+const orgRow = (o) => ({ id: o.id, coa: o.coa, version: o.version, units: P(o.units, []), createdAt: o.created_at });
+export const overlaysOf = (sid) => all('SELECT * FROM overlays WHERE submission_id = ? ORDER BY layer, coa, version', sid).map(overlayRow);
+export const orgsOf = (sid) => all('SELECT * FROM orgs WHERE submission_id = ? ORDER BY coa, version', sid).map(orgRow);
+const minutesOf = (s) => s.submitted_at ? Math.round((Date.parse(s.submitted_at) - Date.parse(s.started_at)) / 60000) : null;
+function subRow(s, opts = {}) {
+  const steps = P(s.steps, {});
+  const ov = overlaysOf(s.id), og = orgsOf(s.id);
+  const stu = one('SELECT id, serial, name FROM users WHERE id = ?', s.student_id);
+  const req = needOf(P(one('SELECT config FROM tasks WHERE id = ?', s.task_id)?.config, {}));
+  return {
+    id: s.id, taskId: s.task_id, code: s.code, status: s.status, steps, stepTimes: P(s.step_times, {}), history: opts.history ? P(s.history, []) : undefined,
+    startedAt: s.started_at, updatedAt: s.updated_at, submittedAt: s.submitted_at, minutes: minutesOf(s),
+    progress: progress(steps, ov, og, req), outputs: stepOutputs(steps, ov, og, req),
+    overlays: opts.full ? ov : undefined, orgs: opts.full ? og : undefined,
+    student: opts.blind ? null : stu
+  };
+}
+export const taskOf = (id) => { const t = syncStatus(one('SELECT * FROM tasks WHERE id = ?', id)); if (!t) throw new HttpError(404, '과제가 없습니다'); return t; };
+function ownSub(req) {
+  const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
+  if (!s) throw new HttpError(404, '답안이 없습니다');
+  if (req.user.role === 'student' && (s.student_id !== req.user.id || s.is_key)) throw new HttpError(403, '본인 답안만 볼 수 있습니다');
+  return s;
+}
+// writing: a student their own answer · an instructor only a task's 답안지 (editable until the results are released)
+const writable = (req) => {
+  const s = ownSub(req);
+  if (req.user.role === 'instructor') {
+    if (!s.is_key) throw new HttpError(403, '학생 답안은 고칠 수 없습니다');
+    if (taskOf(s.task_id).status === 'released') throw new HttpError(409, '결과가 공개된 과제의 답안지는 바꿀 수 없습니다');
+    return s;
+  }
+  editable(s);
+  return s;
+};
+const editable = (s) => {
+  if (s.status === 'submitted') throw new HttpError(409, '제출한 답안은 고칠 수 없습니다');
+  const t = taskOf(s.task_id);
+  if (t.status !== 'open') throw new HttpError(409, t.status === 'scheduled' ? '아직 공개되지 않은 과제입니다' : '작성 기간이 끝난 과제입니다');
+};
+
+// ── tasks
+api.get('/tasks', need(), (req, res) => {
+  let rows = all('SELECT * FROM tasks ORDER BY id').map(syncStatus);
+  if (req.user.role === 'student') rows = rows.filter((t) => forStudent(t, req.user.id));
+  rows = rows.map((t) => taskRow(t, req.user.role === 'instructor'));
+  for (const t of rows) if (req.user.role === 'student') { t.questions = one("SELECT COUNT(*) total, SUM(answer IS NOT NULL) answered FROM questions WHERE task_id = ? AND student_id = ?", t.id, req.user.id); t.questions.answered = t.questions.answered || 0; }
+  if (req.user.role === 'student') {
+    for (const t of rows) {
+      // 출제 교관 · 공개된 결과의 등급 (내 과제 카드)
+      t.instructor = one('SELECT u.name FROM tasks t JOIN users u ON u.id = t.created_by WHERE t.id = ?', t.id)?.name || one("SELECT name FROM users WHERE role = 'instructor' ORDER BY id")?.name || null;
+      const s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id); t.mine = s ? (() => { const r = subRow(s, { full: true }); return { id: s.id, code: s.code, status: s.status, progress: r.progress, startedAt: s.started_at, submittedAt: s.submitted_at, updatedAt: s.updated_at, kinds: [...new Set([...r.overlays.map((o) => o.layer), ...(r.orgs.length ? ['org'] : [])])] }; })() : null;
+      if (t.status === 'released' && t.mine?.status === 'submitted' && t.release?.items?.grade) { const g = gradeOf(t.mine.id); if (g && g.done) { const r = computeGrade(P(g.scores, {}), P(g.tags, []), (t.rubric || RUBRIC_DEFAULT[t.type]).areas); t.grade = { total: r.total, grade: r.grade, pass: r.pass }; } }
+    }
+  } else {
+    for (const t of rows) { t.counts = queueCounts(t.id); t.questions = one("SELECT COUNT(*) total, SUM(answer IS NULL) open FROM questions WHERE task_id = ?", t.id); t.questions.open = t.questions.open || 0; }
+  }
+  res.json(rows);
+});
+api.get('/tasks/:id', need(), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (req.user.role === 'student' && !forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
+  res.json(taskRow(t, req.user.role === 'instructor'));
+});
+
+// student: my answer for a task (created on first open — 작성 시작)
+api.get('/tasks/:id/mine', need('student'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (!forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
+  let s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id);
+  if (!s && t.status === 'scheduled') throw new HttpError(403, '아직 공개되지 않은 과제입니다');
+  if (!s && t.status !== 'open') throw new HttpError(409, '작성 기간이 끝나 답안을 새로 만들 수 없습니다');
+  if (!s) {
+    const n = (one('SELECT COUNT(*) n FROM submissions WHERE task_id = ? AND is_key = 0', t.id).n || 0) + 1;
+    const code = (t.type === 'def' ? 'D-' : 'A-') + String(n).padStart(3, '0');
+    run('INSERT INTO submissions (task_id, student_id, code, started_at, updated_at) VALUES (?, ?, ?, ?, ?)', t.id, req.user.id, code, now(), now());
+    s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id);
+  }
+  res.json({ task: taskRow(t), submission: subRow(s, { full: true }) });
+});
+// instructor: the task's 답안지 in the student answer form (created on first open) — the AI compares answers with it
+api.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  let s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
+  if (!s) {
+    run("INSERT INTO submissions (task_id, student_id, code, started_at, updated_at, is_key) VALUES (?, ?, '답안지', ?, ?, 1)", t.id, req.user.id, now(), now());
+    s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
+  }
+  res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }) });
+});
+
+// student: save one step's inputs (merged); minutes adds to that step's time log; history keeps a light edit log
+api.put('/submissions/:id/steps', need(), (req, res) => {
+  const s = writable(req);
+  const { key, data, minutes } = req.body || {};
+  if (!['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].includes(key)) throw new HttpError(400, '알 수 없는 단계입니다');
+  if (!data || typeof data !== 'object' || JSON.stringify(data).length > 300000) throw new HttpError(400, '입력이 올바르지 않습니다');
+  const steps = P(s.steps, {});
+  steps[key] = Object.assign({}, steps[key] || {}, data);
+  const times = P(s.step_times, {});
+  if (minutes) times[key] = (times[key] || 0) + Math.min(5, Number(minutes) || 0);
+  const hist = P(s.history, []);
+  hist.push({ at: now(), key, fields: Object.keys(data).slice(0, 8) });
+  run('UPDATE submissions SET steps = ?, step_times = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(times), J(hist.slice(-2000)), now(), s.id);
+  const row = subRow(one('SELECT * FROM submissions WHERE id = ?', s.id));
+  res.json({ ok: true, updatedAt: row.updatedAt, progress: row.progress, outputs: row.outputs });
+});
+
+// 도/서식: list, save a new version
+api.get('/submissions/:id/overlays', need(), (req, res) => { const s = ownSub(req); res.json(overlaysOf(s.id)); });
+//   geo: { layer, coa, name, format:'geo', shapes, layers, auto } — auto (자동 저장) rewrites the current auto version in place;
+//   a manual save fixes it as a version (the next edit starts a new one)
+export function checkGeo(shapes, layers) {
+  const pt = (p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
+  if (!Array.isArray(shapes) || shapes.length > 5000 || !Array.isArray(layers) || layers.length > 200) throw new HttpError(400, '도식이 올바르지 않습니다');
+  for (const x of shapes) if (!x || typeof x.id !== 'string' || typeof x.type !== 'string' || !Array.isArray(x.points) || !x.points.every(pt)) throw new HttpError(400, '도식 좌표가 올바르지 않습니다');
+  if (JSON.stringify(shapes).length > 2000000) throw new HttpError(400, '도식이 너무 큽니다');
+}
+api.post('/submissions/:id/overlays', need(), (req, res) => {
+  const s = writable(req);
+  const { layer, coa = 'common', name = '', strokes = [], format = 'svg', shapes = [], layers = [], auto = false } = req.body || {};
+  if (!MAP_LAYERS.includes(layer)) throw new HttpError(400, '도/서식 유형이 올바르지 않습니다');
+  if (layer === 'enemy') throw new HttpError(403, '적 상황은 교관이 제공합니다');
+  if (!/^(common|[1-9])$/.test(String(coa))) throw new HttpError(400, '연결 방책이 올바르지 않습니다');
+  const geo = format === 'geo';
+  if (geo) checkGeo(shapes, layers);
+  else if (!Array.isArray(strokes) || JSON.stringify(strokes).length > 2000000) throw new HttpError(400, '도식이 올바르지 않습니다');
+  const nm = String(name).slice(0, 80);
+  const last = one('SELECT * FROM overlays WHERE submission_id = ? AND layer = ? AND coa = ? ORDER BY version DESC, id DESC LIMIT 1', s.id, layer, String(coa));
+  let id;
+  if (geo && last && last.auto) {
+    // the open 자동 저장 version: keep it current; a manual save fixes it
+    run('UPDATE overlays SET name = ?, format = ?, shapes = ?, layers = ?, auto = ?, created_at = ? WHERE id = ?', nm, 'geo', J(shapes), J(layers), auto ? 1 : 0, now(), last.id);
+    id = last.id;
+  } else {
+    const v = (last?.version || 0) + 1;
+    id = run('INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, auto, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', s.id, layer, String(coa), v, nm, J(geo ? [] : strokes), geo ? 'geo' : 'svg', geo ? J(shapes) : null, geo ? J(layers) : null, auto ? 1 : 0, now()).lastInsertRowid;
+  }
+  run('UPDATE submissions SET updated_at = ? WHERE id = ?', now(), s.id);
+  res.json(overlayRow(one('SELECT * FROM overlays WHERE id = ?', id)));
+});
+// 전투편성: list, save a new version
+api.get('/submissions/:id/orgs', need(), (req, res) => { const s = ownSub(req); res.json(orgsOf(s.id)); });
+api.post('/submissions/:id/orgs', need(), (req, res) => {
+  const s = writable(req);
+  const { coa = '1', units = [] } = req.body || {};
+  if (!/^(common|[1-9])$/.test(String(coa))) throw new HttpError(400, '연결 방책이 올바르지 않습니다');
+  if (!Array.isArray(units) || JSON.stringify(units).length > 500000) throw new HttpError(400, '편성이 올바르지 않습니다');
+  const v = (one('SELECT MAX(version) v FROM orgs WHERE submission_id = ? AND coa = ?', s.id, String(coa)).v || 0) + 1;
+  const r = run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, ?, ?, ?)', s.id, String(coa), v, J(units), now());
+  run('UPDATE submissions SET updated_at = ? WHERE id = ?', now(), s.id);
+  res.json(orgRow(one('SELECT * FROM orgs WHERE id = ?', r.lastInsertRowid)));
+});
+// 교관에게 제출 — fixes the version
+api.post('/submissions/:id/submit', need('student'), (req, res) => {
+  const s = ownSub(req); editable(s);
+  run("UPDATE submissions SET status = 'submitted', submitted_at = ?, updated_at = ? WHERE id = ?", now(), now(), s.id);
+  emit('submitted', { taskId: s.task_id, submissionId: s.id, code: s.code }, 'instructor');
+  res.json(subRow(one('SELECT * FROM submissions WHERE id = ?', s.id), { full: true }));
+});
+
+// ── instructor: queue
+export const gradeOf = (sid, kind = 'first') => one('SELECT * FROM grades WHERE submission_id = ? AND kind = ?', sid, kind);
+// ai = the AI 비교 result (flow.js POST /submissions/:id/compare) — instructor screens only; students get their results through flow.js's own picked fields
+export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, annotations: P(g.annotations, {}), candidate: !!g.candidate, secondReq: !!g.second_req, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
+function statusOf(s) {
+  if (s.status !== 'submitted') return '작성 중';
+  const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
+  if (!g) return '미채점';
+  if (g.second_req && !(g2 && g2.done)) return '2차 필요';
+  return g.done ? '완료' : '채점 중';
+}
+function queueCounts(taskId) {
+  const subs = all('SELECT * FROM submissions WHERE task_id = ? AND is_key = 0', taskId);
+  const st = subs.map(statusOf);
+  // the task's 대상 학생 (none chosen = every student)
+  const targets = P(one('SELECT targets FROM tasks WHERE id = ?', taskId)?.targets, []);
+  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student'").n;
+  return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length };
+}
+api.get('/tasks/:id/queue', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rows = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((s) => {
+    const r = subRow(s);
+    const g = gradeOf(s.id);
+    const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
+    const weak = r.progress.filter((p) => p.have < p.req);
+    return { ...r, outputs: undefined, status: statusOf(s), score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`) };
+  });
+  res.json({ task: taskRow(t, true), counts: queueCounts(t.id), rows });
+});
+// instructor: one answer in full + its grades
+api.get('/submissions/:id', need(), (req, res) => {
+  const s = ownSub(req);
+  if (req.user.role === 'student') return res.json(subRow(s, { full: true }));
+  const t = taskOf(s.task_id);
+  const ids = all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((x) => x.id);
+  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: true }), statusLabel: statusOf(s) }, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
+});
+api.put('/submissions/:id/grade', need('instructor'), (req, res) => {
+  const s = ownSub(req);
+  if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 채점합니다');
+  const t = taskOf(s.task_id);
+  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const b = req.body || {};
+  const kind = b.kind === 'second' ? 'second' : 'first';
+  const cur = gradeOf(s.id, kind);
+  const scores = b.scores ?? P(cur?.scores, {});
+  for (const [k, v] of Object.entries(scores)) if (!(Number(k) >= 0 && Number(k) < rubric.areas.length) || !(v === null || (Number.isInteger(v) && v >= 0 && v < GRADES.length))) throw new HttpError(400, '등급이 올바르지 않습니다');
+  const tags = (b.tags ?? P(cur?.tags, [])).filter((x) => rubric.fatal.includes(x));
+  const row = [J(scores), J(b.common ?? P(cur?.common, {})), J(tags), String(b.comment ?? cur?.comment ?? '').slice(0, 5000), J(b.annotations ?? P(cur?.annotations, {})), (b.candidate ?? !!cur?.candidate) ? 1 : 0, (b.secondReq ?? !!cur?.second_req) ? 1 : 0, (b.done ?? !!cur?.done) ? 1 : 0, now()];
+  if (cur) run('UPDATE grades SET scores = ?, common = ?, tags = ?, comment = ?, annotations = ?, candidate = ?, second_req = ?, done = ?, updated_at = ?, grader_id = ? WHERE id = ?', ...row, req.user.id, cur.id);
+  else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
+  const g = gradeOf(s.id, kind);
+  emit('graded', { taskId: s.task_id, submissionId: s.id, code: s.code, done: !!g.done }, 'instructor');
+  res.json({ grade: gradeRow(g), result: computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas), statusLabel: statusOf(s) });
+});
+// rubric (루브릭 편집)
+api.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  const b = req.body || {};
+  const areas = Array.isArray(b.areas) ? b.areas : [];
+  if (areas.length !== 6 || areas.some((a) => !a || !String(a.name || '').trim() || !(Number.isInteger(a.w) && a.w >= 0))) throw new HttpError(400, '평가 영역 6개와 가중치를 입력하세요');
+  if (areas.reduce((x, a) => x + a.w, 0) !== 100) throw new HttpError(400, '가중치 합계는 100이어야 합니다');
+  const fatal = (Array.isArray(b.fatal) ? b.fatal : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 12);
+  const rubric = { areas: areas.map((a) => ({ name: String(a.name).trim(), w: a.w, desc: String(a.desc || '').trim() })), fatal };
+  run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rubric), t.id);
+  emit('task', { taskId: t.id, status: t.status }, 'instructor');
+  res.json(rubric);
+});
+// 학습자료 큐레이션 (per task): candidates from grades + saved curation data
+api.get('/tasks/:id/learn', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
+  const candidates = subs.map((s) => ({ s, g: gradeOf(s.id) })).filter(({ g }) => g && g.done).map(({ s, g }) => {
+    const r = computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas);
+    return { id: s.id, code: s.code, score: r.total, grade: r.grade, scores: P(g.scores, {}), tags: P(g.tags, []), comment: g.comment, candidate: !!g.candidate, overlays: overlaysOf(s.id), annotations: P(g.annotations, {}) };
+  }).sort((a, b) => b.score - a.score);
+  const L = one('SELECT * FROM learn WHERE task_id = ?', t.id);
+  res.json({ task: taskRow(t, true), candidates, data: P(L?.data, {}), registeredAt: L?.registered_at || null });
+});
+api.put('/tasks/:id/learn', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  const data = req.body?.data;
+  if (!data || typeof data !== 'object' || JSON.stringify(data).length > 200000) throw new HttpError(400, '학습자료 정보가 올바르지 않습니다');
+  const reg = req.body?.register ? now() : null;
+  const L = one('SELECT * FROM learn WHERE task_id = ?', t.id);
+  if (L) run('UPDATE learn SET data = ?, updated_at = ?, registered_by = COALESCE(?, registered_by), registered_at = COALESCE(?, registered_at) WHERE task_id = ?', J(data), now(), reg ? req.user.id : null, reg, t.id);
+  else run('INSERT INTO learn (task_id, data, updated_at, registered_by, registered_at) VALUES (?, ?, ?, ?, ?)', t.id, J(data), now(), reg ? req.user.id : null, reg);
+  if (reg) emit('learn', { taskId: t.id });
+  res.json({ ok: true, registeredAt: one('SELECT registered_at r FROM learn WHERE task_id = ?', t.id).r });
+});
+
+export { STEPS, LAYERS };

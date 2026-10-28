@@ -1,0 +1,52 @@
+// The geo editor (ported from ../참고/app) driven by a host toolbar — the prototype 도/서식 편집기's own 펜 도구.
+// Lazy chunk (maplibre): screens pass `geoEdit` to AtkMap / DefMap, maps.jsx renders this.
+//   tool: 'pen' | 'hl' | 'mark' | 'line' | 'arrow' | 'rect' | 'ellipse' | 'poly' | 'text' | 'symbol' | 'erase' | null
+//     pen · hl · rect · text · erase and 기호 points (mark with a point item) are PenPad modes; line · arrow · ellipse(circle) ·
+//     poly(polygon) · symbol(unit) and 기호 items drawn as lines / areas (e.g. 주공 축선, 목표) are canvas tools — armed again
+//     after each finished shape; the editor rail picking something else calls onRelease()
+//   item: the palette item (name) for mark / line / arrow · handleRef.current: the GeoEditor handle + drop(name, x, y)
+import { useEffect, useRef } from 'react';
+import GeoEditor, { paletteTool, paletteIsPoint } from '@geo/GeoEditor';
+import { boundsArea } from './geo.jsx';
+
+const CANVAS = { line: 'line', arrow: 'arrow', ellipse: 'circle', poly: 'polygon', symbol: 'unit' };
+const PEN_MODES = new Set(['pen', 'hl', 'rect', 'text', 'pin', 'erase']);
+const DASHABLE = new Set(['pen', 'line', 'arrow']);
+
+export default function GeoEditHost({ tool, item, color, width, dash, pressure, snap, palm, readOnly, onRelease, handleRef, ...editor }) {
+  const inner = useRef(null);
+  const armed = useRef(null);
+  const canvasOf = () => {
+    if (!tool || readOnly) return null;
+    if (tool === 'mark') return item && !paletteIsPoint(item) ? paletteTool(item) : null;
+    if ((tool === 'line' || tool === 'arrow') && item && !paletteIsPoint(item) && paletteTool(item) !== 'label') return paletteTool(item);
+    return CANVAS[tool] || null;
+  };
+  const canvas = canvasOf();
+  useEffect(() => {
+    armed.current = canvas;
+    if (canvas) inner.current?.setTool(canvas);
+    else if (inner.current && !PEN_MODES.has(tool) && tool !== 'mark') inner.current.setTool('select');
+  }, [canvas, tool]);
+  // the host's handle: the editor's own + 기호 drop from the palette (drag onto the map)
+  if (handleRef) {
+    handleRef.current = {
+      get: () => inner.current,
+      undo: () => inner.current?.undo(), redo: () => inner.current?.redo(),
+      getValue: () => inner.current?.getValue(),
+      drop: (name, x, y) => (!paletteIsPoint(name) ? 'line' : inner.current?.placeAt(x, y, name) ? 'ok' : 'off')
+    };
+  }
+  const penMode = readOnly ? null : PEN_MODES.has(tool) ? tool : tool === 'mark' && item && paletteIsPoint(item) ? 'mark' : null;
+  const pen = { mode: penMode, color: tool === 'hl' ? '#F2D94E' : color, width, dash: !!dash && DASHABLE.has(tool), pressure, snap, palm, mark: item || null, nextLabel: (tool === 'mark' || tool === 'line' || tool === 'arrow') && item ? item : null };
+  const onToolChange = (t, finished) => {
+    if (t === armed.current) return;
+    if (t === 'select' && finished && armed.current) { const a = armed.current; setTimeout(() => inner.current?.setTool(a), 0); return; }
+    if (t === 'select' && penMode) return; // a pen mode keeps the canvas on select
+    armed.current = null;
+    onRelease?.();
+  };
+  // nothing of its own drawn yet: open on what is shown underneath (상급부대 투명도, other layers)
+  const area = editor.area || (editor.value?.shapes?.length ? null : boundsArea((editor.reference || []).map((r) => r.shapes)));
+  return <GeoEditor {...editor} area={area} readOnly={readOnly} handleRef={inner} hideSave pen={pen} onToolChange={onToolChange} mapTools height="100%" />;
+}

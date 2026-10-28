@@ -1,0 +1,227 @@
+div#1
+header#2
+div#3
+span#4
+h1#5
+a:과제 현황
+text 과제 현황
+a:과제 출제
+text 과제 출제
+a:답안 평가
+text 답안 평가
+div#6
+span#7
+text 08:55
+span#8
+span#9
+text 초안 자동 저장
+nav:출제 단계
+button#10
+span#11
+span#12
+main#13
+section:기본 정보
+div#14
+span#15
+text 1
+h2#16
+text 기본 정보
+span#17
+div#18
+label#19
+text 과제명
+input#20
+div#21
+text 작전 유형
+div#22
+button#23
+div#24
+div#25
+text 작전 부대 (제대)
+div#26
+button#27
+div#28
+text 제한시간 (1/3 – 2/3 원칙 기준)
+div#29
+button:제한시간 줄이기
+text −
+span#30
+button:제한시간 늘리기
+text +
+div#31
+span#32
+text 대상 기수 · 반
+span#33
+div#34
+button#35
+span#36
+section:시나리오 자료
+div#37
+span#38
+text 2
+h2#39
+text 시나리오 자료
+span#40
+text · 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다
+label#41
+text 훈련 시나리오명
+input#42
+div#43
+span#44
+text 상급부대 계획 · 명령 첨부
+span#45
+div#46
+button#47
+span#48
+span#49
+a:+ 파일 · 시나리오 보관함에서 추가
+text + 파일 · 시나리오 보관함에서 추가
+div#50
+div#51
+text 작전지역 지도 · 도엽
+div#52
+button#53
+div#54
+dc-import#55
+dc-import#56
+div#57
+label#58
+text 적 상황 · 정보 (학생 열람용)
+textarea#59
+span#60
+text 적 방책도는 학생이 2단계에서 직접 작성합니다. 여기에는 상급부대 정보판단 수준으로 기재하세요.
+section:교관 전용 메모
+div#61
+span#62
+text 학생 비공개
+h2#63
+text 교관 전용 · 출제 의도와 모범 답안 요지
+span#64
+text 답안 평가 화면의 루브릭 옆에 함께 표시됩니다
+textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준
+section:단계별 요구 산출물
+div#65
+span#66
+text 3
+h2#67
+text 단계별 요구 산출물
+span#68
+text · 선택한 항목이 학생 화면의 입력란과 제출 점검 목록이 됩니다
+span#69
+span#70
+button:전체 선택
+text 전체 선택
+div#71
+div#72
+div#73
+span#74
+span#75
+span#76
+button#77
+div#78
+button#79
+span#80
+div#81
+div#82
+span#83
+text 학생에게 공개할 참고자료
+div#84
+button#85
+span#86
+span#87
+text 미리 작성된 「도/서식 보관함」 틀도 함께 배포됩니다.
+section:요구 도/서식
+div#88
+span#89
+text 4
+h2#90
+text 작성 요구 도/서식
+span#91
+text · 전투수행기능별 · 방책도에 겹쳐 작성
+span#92
+div#93
+button#94
+span#95
+section:평가 루브릭
+div#96
+span#97
+text 5
+h2#98
+text 단계별 평가 루브릭
+span#99
+text · 영역별 A+~F · 가중 합산 · 기준 문구는 템플릿에서 불러옴
+a:템플릿 불러오기
+text 템플릿 불러오기
+span#100
+div#101
+span#102
+span#103
+div#104
+button#105
+text −~2
+span#106
+button#107
+text +~2
+div#108
+span#109
+text 치명적 오류
+span#110
+text · 선택 시 최고 B- 상한
+button#111
+button:+ 추가
+text + 추가
+span#112
+text 합격 기준
+b#113
+text B- 이상
+div#114
+section:배포 설정
+div#115
+span#116
+text 6
+h2#117
+text 배포 설정
+div#118
+label#119
+text 공개 시각
+input#120
+div#121
+span#122
+span#123
+button#124
+span#125
+span#126
+span#127
+span#128
+div#129
+span#130
+span#131
+text 2차 채점 표본
+span#132
+text 평가자 간 일치도 계산용 · 무작위 추출
+div#133
+button:표본 줄이기
+text −~3
+span#134
+button:표본 늘리기
+text +~3
+section:출제 점검
+h2#135
+text 출제 점검
+span#136
+text · 모두 충족해야 배포 가능
+button#137
+span#138
+span#139
+span#140
+div#141
+footer#142
+button:임시 저장
+text 임시 저장
+a:학생 화면 미리보기
+text 학생 화면 미리보기
+span#143
+button:이전
+text 이전
+button#144
+a#145

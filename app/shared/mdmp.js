@@ -1,0 +1,233 @@
+// MDMP rules shared by the server and the web app (one source for progress, grading and labels).
+// Step data (submission.steps) — keys per step, written by the step screens:
+//   rcv  1 계획·명령수령  { guide, tRecv, tH, wnoMission, wnoOrder }  (acts: old self-ticked 주요 활동 — no longer written)
+//   msn  2 임무분석      { tasks:[{kind:'명시'|'추정', text, essential, tmt, purpose}], must, mustNot, facts,
+//                          problem, who, when, where, what, why, intent, guide2, ccir }
+//   coa  3 방책수립      { cp:[{own, enemy, ratio, eval}×4], coas:['1','2','3'], fw:{coa:idx}, cells:{coa:[3]}, concept:{coa:text} }
+//   war  4 방책분석      { stage, coa, method, enemyCoa, rows:{coa:[{time, own, enemy, counter, key}]}, sync:{'r-c':text}, revised:{coa:text} }
+//   dec  5·6 비교·승인   { method:'rank'|'score', pros:{coa:{pro, con}}, crit:[{name, w, vals:{coa:n}}], recommend, decision, adjust }
+//   ord  7 명령 완성     { situation, mission, intent, keytasks, endstate, fw, concept:[3], subTasks, coord, sustain, c2, annex:[7 bool] }
+
+export const STEPS = [
+  { n: 1, key: 'rcv', name: '계획·명령수령', screen: 'Main' },
+  { n: 2, key: 'msn', name: '임무분석', screen: 'Mission' },
+  { n: 3, key: 'coa', name: '방책수립', screen: 'COA' },
+  { n: 4, key: 'war', name: '방책분석', screen: 'Wargame' },
+  { n: 5, key: 'dec', name: '방책비교', screen: 'Decision' },
+  { n: 6, key: 'dec', name: '방책승인', screen: 'Decision' },
+  { n: 7, key: 'ord', name: '명령완성·하달', screen: 'Order' }
+];
+// 도/서식 8종 (layer keys) — 'org' is the 전투편성 (separate editor)
+export const LAYERS = [
+  { key: 'enemy', name: '적 방책' }, { key: 'org', name: '전투편성' }, { key: 'intel', name: '정보' }, { key: 'friendly', name: '기동 (방책도)' },
+  { key: 'fire', name: '화력' }, { key: 'obstacle', name: '방호' }, { key: 'sustain', name: '지속지원' }, { key: 'c2', name: '지휘통제' }
+];
+// what the student draws: everything but 적 방책 — the enemy situation is given by the instructor (상급부대 투명도)
+export const STUDENT_LAYERS = LAYERS.filter((l) => l.key !== 'enemy');
+export const MAP_LAYERS = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
+// 부록 7종 (7단계) ↔ 도/서식
+export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2']];
+// recommended object count per layer (도/서식 편집기 「권장 lo–hi · 현재 n」)
+export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
+
+const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
+const all = (...v) => v.every(filled);
+
+// latest version per (layer, coa) of saved 도/서식; 'common' counts for every COA
+export function latestOverlays(overlays = [], coa) {
+  const m = {};
+  for (const o of overlays) {
+    if (coa && o.coa !== coa && o.coa !== 'common') continue;
+    const k = o.layer;
+    if (!m[k] || o.version > m[k].version || (o.version === m[k].version && o.id > m[k].id)) m[k] = o;
+  }
+  return m;
+}
+
+// Required outputs per step: [{name, done}] — the counts shown as 「n / m」 on the steps, the queue dots and 「단계 부실」.
+// need = what the task asks for (task.need, 교관 과제 출제 › 세부 설정):
+//   outputs { '<step-1>-<i>': false } drops that item · layers [bool × 8, LAYERS order] = the 도/서식 the 3단계 「도/서식」 counts
+export const needLayers = (need) => STUDENT_LAYERS.filter((l) => !Array.isArray(need?.layers) || need.layers[LAYERS.indexOf(l)] !== false);
+export function stepOutputs(steps = {}, overlays = [], orgs = [], need = null) {
+  const out = allOutputs(steps, overlays, orgs, needLayers(need));
+  const req = need?.outputs;
+  if (!req) return out;
+  for (const n of [1, 2, 3, 4, 5, 6, 7]) out[n] = out[n].filter((_, i) => req[n - 1 + '-' + i] !== false);
+  return out;
+}
+function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
+  const r = steps.rcv || {}, m = steps.msn || {}, c = steps.coa || {}, w = steps.war || {}, d = steps.dec || {}, o = steps.ord || {};
+  const coas = Array.isArray(c.coas) && c.coas.length ? c.coas : ['1', '2', '3'];
+  const kinds = new Set([...overlays.map((x) => x.layer), ...(orgs.length ? ['org'] : [])]);
+  const cp = Array.isArray(c.cp) ? c.cp : [];
+  const rows = Object.values(w.rows || {}).flat();
+  const sync = w.sync || {};
+  const crit = Array.isArray(d.crit) ? d.crit : [];
+  const annexOn = (o.annex || []).filter(Boolean).length;
+  return {
+    1: [
+      { name: '지휘관 최초 계획지침', done: filled(r.guide) },
+      { name: '최초 시간사용계획', done: all(r.tRecv, r.tH) },
+      { name: '준비명령', done: all(r.wnoMission, r.wnoOrder) }
+    ],
+    2: [
+      { name: '문제규정', done: filled(m.problem) },
+      { name: '과업 목록', done: (m.tasks || []).some((t) => filled(t.text)) && (m.tasks || []).some((t) => t.essential) },
+      { name: '사실·가정·제한사항', done: all(m.must, m.mustNot, m.facts) },
+      { name: '임무진술', done: all(m.who, m.when, m.where, m.what, m.why) },
+      { name: '최초 지휘관 의도', done: filled(m.intent) },
+      { name: 'CCIR · EEFI', done: filled(m.ccir) }
+    ],
+    3: [
+      { name: '상대적 전투력 비교', done: cp.length >= 4 && cp.slice(0, 4).every((x) => x && all(x.own, x.enemy, x.ratio, x.eval)) },
+      { name: '작전의 틀', done: coas.every((k) => (c.cells?.[k] || []).filter(filled).length === 3) },
+      { name: '작전개념', done: coas.every((k) => filled(c.concept?.[k])) },
+      { name: `도/서식 ${layers.length}종`, done: layers.every((l) => kinds.has(l.key)) }
+    ],
+    4: [
+      { name: '행동–대응–역대응 기록표', done: rows.some((x) => x && all(x.time, x.own, x.enemy, x.counter)) },
+      { name: '통합전투력운용도표', done: Object.values(sync).filter(filled).length >= 24 },
+      { name: '보완된 방책', done: Object.values(w.revised || {}).some(filled) }
+    ],
+    5: [
+      { name: '방책별 장 · 단점', done: coas.every((k) => all(d.pros?.[k]?.pro, d.pros?.[k]?.con)) },
+      { name: '평가요소 · 가중치 비교표', done: crit.length > 0 && crit.every((x) => filled(x.name) && coas.every((k) => filled(String(x.vals?.[k] ?? '')))) },
+      { name: '건의 방책 · 근거', done: filled(d.recommend) }
+    ],
+    6: [
+      { name: '지휘관 결심', done: filled(d.decision) },
+      { name: '조정 · 보완된 방책 사항', done: filled(d.adjust) }
+    ],
+    7: [
+      { name: '1. 상황', done: filled(o.situation) },
+      { name: '2. 임무', done: filled(o.mission) || all(m.who, m.when, m.where, m.what, m.why) },
+      { name: '3.가 작전개념', done: all(o.intent, o.keytasks, o.endstate) && (o.concept || []).some(filled) },
+      { name: '3.나 예하부대 과업', done: filled(o.subTasks) },
+      { name: '3.다 협조지시', done: filled(o.coord) },
+      { name: '4. 지속지원', done: filled(o.sustain) },
+      { name: '5. 지휘통신', done: filled(o.c2) }
+    ],
+    annex: annexOn
+  };
+}
+// [{n, name, have, req}] per MDMP step
+export function progress(steps, overlays, orgs, need = null) {
+  const out = stepOutputs(steps, overlays, orgs, need);
+  return STEPS.map((s) => ({ n: s.n, name: s.name, have: out[s.n].filter((x) => x.done).length, req: out[s.n].length }));
+}
+// the item names per step (교관 요구 산출물 list = what the student steps count)
+export const OUTPUT_NAMES = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, allOutputs({}, [], [])[n].map((x) => x.name)]));
+// mission statement sentence from the 5W (2단계 → 7단계 2항). Particles the student already typed are not doubled
+// (「대대는」 → 「대대는」, 「목표 1에서」 → 「목표 1에서」, 「확보하여」 → 「확보하여」).
+const strip = (v, re) => v.trim().replace(re, '');
+const josa = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '은' : '는'; };
+export function missionSentence(m = {}) {
+  if (!all(m.who, m.when, m.where, m.what, m.why)) return '';
+  const who = strip(m.who, /s*(은|는|이|가)$/), where = strip(m.where, /s*(에서|에)$/), what = strip(m.what, /s*(하여|해서|하고|함으로써)$/), why = strip(m.why, /s*(한다|함|하기 위해|하기 위하여).?$/);
+  return `${who}${josa(who)} ${m.when.trim()} ${where}에서 ${what}하여 ${why}한다.`;
+}
+
+// ── the answer as labelled items per rubric tab (0 1단계 … 5 7단계) — what the 답안 평가 screen lists and what the AI
+//    compares with the 답안지 item by item: [{ tab, key, label, text }] (text '' = 미기재). Same shape for a student's answer
+//    and the task's 답안지 (is_key submission), so the comparison is made on equal labels.
+const s_ = (x) => (typeof x === 'string' ? x.trim() : x == null ? '' : String(x));
+export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
+  const r = steps.rcv || {}, m = steps.msn || {}, c = steps.coa || {}, w = steps.war || {}, d = steps.dec || {}, o = steps.ord || {};
+  const it = (tab, key, label, text) => ({ tab, key, label, text: s_(text) });
+  const out = [];
+  // 1단계
+  out.push(it(0, 'rcv.guide', '지휘관 최초 계획지침', r.guide));
+  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) ? `수령 ${s_(r.tRecv) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
+  out.push(it(0, 'rcv.wno', '준비명령', s_(r.wnoMission) || s_(r.wnoOrder) ? `${s_(r.wnoMission) || '(미기재)'} — ${s_(r.wnoOrder) || '(미기재)'}` : ''));
+  // 2단계
+  const tasks = (Array.isArray(m.tasks) ? m.tasks : []).filter((t) => t && s_(t.text));
+  const fmt = (list) => list.map((t) => s_(t.text) + (t.essential ? ' ★' : '')).join(' · ');
+  const w5 = [m.who, m.when, m.where, m.what, m.why].map(s_);
+  out.push(it(1, 'msn.mission', '재기술 임무', w5.every(Boolean) ? missionSentence(m) : w5.some(Boolean) ? w5.map((x) => x || '(미기재)').join(' / ') + ' (5W 일부 미기재)' : ''));
+  out.push(it(1, 'msn.problem', '문제규정', m.problem));
+  out.push(it(1, 'msn.essential', '필수과업', fmt(tasks.filter((t) => t.essential))));
+  out.push(it(1, 'msn.specified', '명시과업', fmt(tasks.filter((t) => t.kind !== '추정'))));
+  out.push(it(1, 'msn.implied', '묵시과업', fmt(tasks.filter((t) => t.kind === '추정'))));
+  out.push(it(1, 'msn.limits', '제한사항', s_(m.must) || s_(m.mustNot) ? `준수: ${s_(m.must) || '(미기재)'} / 금지: ${s_(m.mustNot) || '(미기재)'}` : ''));
+  out.push(it(1, 'msn.facts', '사실 · 가정', m.facts));
+  out.push(it(1, 'msn.intent', '최초 지휘관 의도', m.intent));
+  out.push(it(1, 'msn.guide2', '계획지침', m.guide2));
+  out.push(it(1, 'msn.ccir', 'CCIR · EEFI', m.ccir));
+  // 3단계
+  const cp = Array.isArray(c.cp) ? c.cp : [];
+  const FW = def ? ['경계', '주방어', '예비/역습'] : ['결정적 작전', '형성 작전', '지속 작전'];
+  cp.slice(0, 4).forEach((x, i) => out.push(it(2, `coa.cp.${i}`, `상대적 전투력 ${i + 1}`, x && [x.own, x.enemy, x.ratio, x.eval].some(s_) ? `아 ${s_(x.own) || '(미기재)'} : 적 ${s_(x.enemy) || '(미기재)'} · ${s_(x.ratio) || '(미기재)'} · ${s_(x.eval) || '(미기재)'}` : '')));
+  for (const k of coas) {
+    const cells = Array.isArray(c.cells?.[k]) ? c.cells[k] : [];
+    out.push(it(2, `coa.cells.${k}`, `방책 ${k} 작전의 틀`, cells.some(s_) ? cells.map((x, i) => `${FW[i] || i + 1}: ${s_(x) || '(미기재)'}`).join(' / ') : ''));
+    out.push(it(2, `coa.concept.${k}`, `방책 ${k} 작전개념`, c.concept?.[k]));
+  }
+  // 4단계
+  for (const [k, list] of Object.entries(w.rows || {})) (Array.isArray(list) ? list : []).forEach((x, i) => out.push(it(3, `war.rows.${k}.${i}`, `방책 ${k} · 사건 ${i + 1}`, x && [x.time, x.own, x.enemy, x.counter].some(s_) ? `${s_(x.time) || '(미기재)'} · ${s_(x.own) || '(미기재)'} → ${s_(x.enemy) || '(미기재)'} → ${s_(x.counter) || '(미기재)'}` + (x.key ? ' · 결정적 사건' : '') : '')));
+  if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '행동–대응–역대응', ''));
+  const sync = Object.values(w.sync || {}).filter((x) => s_(x)).length;
+  out.push(it(3, 'war.sync', '동시통합', sync ? `6개 기능 × 4개 국면 중 ${sync}/24칸 작성` : ''));
+  const rev = Object.entries(w.revised || {}).filter(([, x]) => s_(x));
+  if (rev.length) for (const [k, x] of rev) out.push(it(3, `war.revised.${k}`, `보완된 방책 ${k}`, x));
+  else out.push(it(3, 'war.revised', '보완된 방책', ''));
+  // 5·6단계
+  const crit = Array.isArray(d.crit) ? d.crit : [];
+  for (const k of coas) out.push(it(4, `dec.pros.${k}`, `방책 ${k}`, s_(d.pros?.[k]?.pro) || s_(d.pros?.[k]?.con) ? `장점: ${s_(d.pros?.[k]?.pro) || '(미기재)'} / 단점: ${s_(d.pros?.[k]?.con) || '(미기재)'}` : ''));
+  out.push(it(4, 'dec.crit', '평가요소', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${s_(x.name) || '(미기재)'}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}` + (coas.some((k) => s_(x.vals?.[k])) ? ' [' + coas.map((k) => `방책${k}:${s_(x.vals?.[k]) || '-'}`).join(' ') + ']' : '')).join(' · ') : ''));
+  out.push(it(4, 'dec.recommend', '건의 근거', d.recommend));
+  out.push(it(4, 'dec.decision', '지휘관 결심', d.decision));
+  out.push(it(4, 'dec.adjust', '조정 · 보완', d.adjust));
+  // 7단계
+  const an = Array.isArray(o.annex) ? o.annex : [];
+  const ms = w5.every(Boolean) ? missionSentence(m) : '';
+  out.push(it(5, 'ord.situation', '1. 상황', o.situation));
+  out.push(it(5, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 재기술 임무 연결)` : '')));
+  out.push(it(5, 'ord.intent', '지휘관 의도', s_(o.intent) || s_(o.keytasks) || s_(o.endstate) ? `목적: ${s_(o.intent) || '(미기재)'} · 핵심과업: ${s_(o.keytasks) || '(미기재)'} · 최종상태: ${s_(o.endstate) || '(미기재)'}` : ''));
+  out.push(it(5, 'ord.concept', '3.가 작전개념', (o.concept || []).some(s_) ? (o.concept || []).map((x, i) => `${i + 1}) ${s_(x) || '(미기재)'}`).join(' / ') : ''));
+  out.push(it(5, 'ord.subTasks', '3.나 예하부대 과업', o.subTasks));
+  out.push(it(5, 'ord.coord', '3.다 협조지시', o.coord));
+  out.push(it(5, 'ord.sustain', '4. 지속지원', o.sustain));
+  out.push(it(5, 'ord.c2', '5. 지휘통신', o.c2));
+  out.push(it(5, 'ord.annex', '부록', an.some(Boolean) ? `${an.filter(Boolean).length} / 7 · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
+  return out;
+}
+
+// ── grading (답안 평가)
+export const GRADES = [['A+', 98], ['A', 94], ['B+', 88], ['B', 84], ['B-', 80], ['C', 72], ['D', 62], ['F', 40]];
+export const CUTS = [[96, 'A+'], [92, 'A'], [86, 'B+'], [82, 'B'], [78, 'B-'], [70, 'C'], [60, 'D'], [0, 'F']];
+export const PASS_INDEX = 4; // B- 이상 합격
+export const COMMON = ['용어 · 부호', '단계 간 연계', '적합성', '효율성', '차별성', '실현가능성'];
+export const RUBRIC_DEFAULT = {
+  atk: {
+    areas: [
+      { name: '1 계획·명령수령', w: 10, desc: '지휘관 최초 계획지침 · 시간사용계획 · 준비명령 수령' },
+      { name: '2 임무분석', w: 30, desc: '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI' },
+      { name: '3 방책수립', w: 20, desc: '상대적 전투력 · 작전의 틀 · 작전개념 · 도/서식 7종' },
+      { name: '4 방책분석', w: 20, desc: '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책' },
+      { name: '5~6 비교·승인', w: 10, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항' },
+      { name: '7 명령완성', w: 10, desc: '5개항 · 주요과업 · 작전개념 · 부록 7종' }
+    ],
+    fatal: ['의도–실시 불일치', '필수과업 누락', '통제수단 미설정', '도/서식 간 모순']
+  },
+  def: {
+    areas: [
+      { name: '1 계획·명령수령', w: 10, desc: '지휘관 최초 계획지침 · 시간사용계획(방어 준비 완료 기준) · 준비명령 수령' },
+      { name: '2 임무분석', w: 30, desc: '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI' },
+      { name: '3 방책수립', w: 20, desc: '상대적 전투력 · 작전의 틀(경계 · 주방어 · 예비/역습) · 작전개념 · 도/서식 7종' },
+      { name: '4 방책분석', w: 20, desc: '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책' },
+      { name: '5~6 비교·승인', w: 10, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항' },
+      { name: '7 명령완성', w: 10, desc: '5개항 · 주요과업 · 작전개념 · 부록 7종' }
+    ],
+    fatal: ['경계–주전투 연계 부재', '철수 기준 미설정', '역습 조건 미설정', '도/서식 간 모순']
+  }
+};
+// {total, done, gradeIndex, grade, capped, pass} from area grade indexes {areaIdx: gradeIdx} and fatal tags
+export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.areas) {
+  let total = 0, done = 0;
+  areas.forEach((a, i) => { const g = scores[i]; if (g !== undefined && g !== null && GRADES[g]) { total += a.w * GRADES[g][1] / 100; done += 1; } });
+  total = Math.round(total);
+  let gi = CUTS.findIndex((x) => total >= x[0]);
+  let capped = false;
+  if (done > 0 && tags.length > 0 && gi < PASS_INDEX) { gi = PASS_INDEX; capped = true; }
+  return { total, done, gradeIndex: done ? gi : -1, grade: done ? CUTS[gi][1] : null, capped, pass: done > 0 && gi <= PASS_INDEX };
+}

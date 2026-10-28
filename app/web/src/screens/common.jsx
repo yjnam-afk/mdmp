@@ -1,0 +1,40 @@
+// Small pieces shared by wired screens. Styles copy the prototype's palette / type so added content blends in.
+import { MAP_LAYERS } from '../../../shared/mdmp.js';
+
+export const C = { ink: '#1A211D', sub: '#59625C', line: '#D3D8D0', input: '#C2C9BF', green: '#4A6B2F', greenL: '#F1F5EC', dark: '#1F2A24', warn: '#9A5B00', red: '#8C1D17', bg: '#ECEEE9' };
+export const sansKR = "'IBM Plex Sans KR', sans-serif";
+
+// D-day time "D-1 08:00", "D일 06:00", "D+1 18:00 (…)" → minutes from D 00:00 (null if not that form)
+export function parseDT(s) {
+  const t = String(s || '').replace(/\(.*?\)/g, '').trim().toUpperCase();
+  const m = t.match(/^D\s*(?:([+-])\s*(\d{1,2})(?=\s|일|$))?\s*일?\s*(\d{1,2})\s*(?::|시|H)\s*(\d{2})?/);
+  if (!m) return null;
+  const day = m[1] ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : 0;
+  const h = Number(m[3]), mi = Number(m[4] || 0);
+  if (h > 24 || mi > 59) return null;
+  return day * 1440 + h * 60 + mi;
+}
+export const fmtDur = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h && m ? `${h}시간 ${m}분` : h ? `${h}시간` : `${m}분`; };
+
+// an expanded panel under a card row (1단계 참고자료 펼침 등)
+export function Panel({ title, children, onClose }) {
+  return (
+    <div style={{ borderTop: `1px solid ${C.line}`, marginTop: 4, paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{title}</span>
+        {onClose && <button onClick={onClose} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12 }}>접기</button>}
+      </div>
+      {children}
+    </div>
+  );
+}
+export const Pre = ({ text, max = 260 }) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.6, color: C.ink, maxHeight: max, overflowY: 'auto', background: '#F7F8F5', borderRadius: 8, padding: '8px 10px' }}>{text}</div>;
+
+// pressed look for prototype secondary buttons (the prototype's "on" palette)
+export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px solid ${C.green}`, fontWeight: 700 } : {});
+
+// saved kinds of 도/서식 (map layers + 'org')
+// 교관 screens: 「과제 현황」 header link back to the 첫 화면, placed before 답안 목록 as in the newer prototypes (../참고)
+export const HomeLink = () => <a key="home" href="/" style={{ height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}>과제 현황</a>;
+export const savedKinds = (sub) => new Set([...(sub?.overlays || []).map((o) => o.layer), ...((sub?.orgs || []).length ? ['org'] : [])]);
+export { MAP_LAYERS };

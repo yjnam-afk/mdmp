@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={"./Rail.dc.html": new Blob(["<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<title>MDMP 단계 바<\/title>\n<script src=\"./support.js\"><\/script>\n<\/head>\n<body>\n<x-dc>\n<helmet>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap\">\n<style>body{margin:0}<\/style>\n<\/helmet>\n<nav aria-label=\"MDMP 단계\" style=\"width: 800px; height: 140px; box-sizing: border-box; background: #1F2A24; color: #E6EAE2; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column\">\n  <div style=\"height: 56px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid #34423A\">\n    <div style=\"flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0\">\n      <span style=\"font-size: 12px; color: #A9B3A9\">보병학교 · 학생장교 · 과제 [A-03]<\/span>\n      <span style=\"font-size: 16px; font-weight: 700\">대대 공격 작전명령<\/span>\n    <\/div>\n    <a href=\"Library.dc.html\" style=\"height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; color: #E6EAE2; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 6px\">\n      <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#E6EAE2\" stroke-width=\"2\"><path d=\"M12 3 L21 8 L12 13 L3 8 Z\"><\/path><path d=\"M3 12 L12 17 L21 12\"><\/path><path d=\"M3 16 L12 21 L21 16\"><\/path><\/svg>\n      도/서식 보관함\n    <\/a>\n    <div style=\"display: flex; flex-direction: column; align-items: flex-end; gap: 1px\">\n      <span style=\"font-family: 'IBM Plex Mono', monospace; font-size: 17px\">02:31:40<\/span>\n      <span style=\"font-size: 11px; color: #A9B3A9; display: flex; align-items: center; gap: 5px\"><span style=\"width: 7px; height: 7px; border-radius: 50%; background: #8DB86B\"><\/span>자동 저장됨<\/span>\n    <\/div>\n  <\/div>\n  <div style=\"flex: 1; display: flex; align-items: stretch; padding: 8px 8px\">\n    <sc-for list=\"{{steps}}\" as=\"s\" hint-placeholder-count=\"7\">\n      <a href=\"{{s.href}}\" style=\"flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 8px; text-decoration: none; color: #E6EAE2; background: {{s.bg}}\">\n        <span style=\"width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: {{s.dotBg}}; color: {{s.dotFg}}; border: 1.5px solid {{s.dotBorder}}\">{{s.n}}<\/span>\n        <span style=\"font-size: 13px; font-weight: 600\">{{s.name}}<\/span>\n      <\/a>\n    <\/sc-for>\n  <\/div>\n<\/nav>\n<\/x-dc>\n<script type=\"text/x-dc\" data-dc-script data-props='{\"active\":{\"editor\":\"text\",\"default\":\"2\"},\"$preview\":{\"width\":800,\"height\":140}}'>\nclass Component extends DCLogic {\n  renderVals() {\n    const act = String(this.props.active ?? '2').split(',').map(Number);\n    const lo = Math.min.apply(null, act);\n    const base = [\n      ['계획·명령수령', 'Main.dc.html'],\n      ['임무분석', 'Mission.dc.html'],\n      ['방책수립', 'COA.dc.html'],\n      ['방책분석', 'Wargame.dc.html'],\n      ['방책비교', 'Decision.dc.html'],\n      ['방책승인', 'Decision.dc.html'],\n      ['명령완성', 'Order.dc.html']\n    ];\n    const steps = base.map((b, i) => {\n      const n = i + 1;\n      const st = act.indexOf(n) >= 0 ? 'active' : (n < lo ? 'done' : 'todo');\n      return {\n        n: n, name: b[0], href: b[1],\n        bg: st === 'active' ? '#2E3D34' : 'transparent',\n        dotBg: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : 'transparent'),\n        dotFg: st === 'done' ? '#FFFFFF' : (st === 'active' ? '#1F2A24' : '#A9B3A9'),\n        dotBorder: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : '#5A685F')\n      };\n    });\n    return { steps: steps };\n  }\n}\n<\/script>\n<\/body>\n<\/html>\n"],{type:"text/html"})};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#3E5A27}a:hover{color:#2A3F1A}
+input,textarea,button{font-family:inherit}
+::placeholder{color:#6B736D}
+</style>
+</helmet>
+<div style="width: 800px; height: 1280px; display: flex; flex-direction: column; background: #ECEEE9; color: #1A211D; font-family: 'IBM Plex Sans KR', sans-serif; overflow: hidden">
+  <dc-import name="Rail" active="7" hint-size="800px,140px"></dc-import>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700">7단계 · 명령 완성 및 하달 <span style="font-size: 13px; font-weight: 500; color: #59625C">Orders Production, Dissemination</span></h1>
+    <nav aria-label="작전명령 항" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{items}}" as="i" hint-placeholder-count="5">
+        <button onClick="{{i.pick}}" style="min-height: 48px; padding: 4px 8px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: {{i.fw}}; background: {{i.bg}}; color: #1A211D; border: {{i.border}}">
+          <span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{i.dot}}; border: 1.5px solid {{i.dotB}}"></span>
+          <span>{{i.name}}</span>
+        </button>
+      </sc-for>
+    </nav>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span style="font-size: 12px; color: #59625C; margin-right: 4px">3. 실시</span>
+      <button style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #4A6B2F; background: #F1F5EC; font-size: 14px; font-weight: 700">가. 작전개념</button>
+      <button style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 14px">나. 예하부대 과업</button>
+      <button style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 14px">다. 협조지시</button>
+    </div>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; padding: 12px 18px; gap: 8px">
+      <div style="border: 1px solid #C9D6BC; background: #F4F7F0; border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 12px; color: #3E5A27; font-weight: 600">2단계 임무진술 · 3~6단계 조정 · 보완된 방책에서 연결됨</span>
+        <span style="font-size: 14px">[임무진술과 승인된 방책이 자동으로 표시됩니다]</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">지휘관 의도 · 목적<textarea rows="2" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">주요과업 (Key Tasks)<textarea rows="2" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">최종상태<textarea rows="2" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+        <span style="font-size: 14px; font-weight: 600; margin-right: 6px">작전개념</span>
+        <sc-for list="{{fw}}" as="f" hint-placeholder-count="3">
+          <button onClick="{{f.pick}}" style="height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid {{f.bd}}; background: {{f.bg}}; font-size: 13px; font-weight: {{f.fw}}">{{f.name}}</button>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{cells}}" as="x" hint-placeholder-count="3">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C"><span style="font-weight: 600; color: #1A211D; font-size: 13px">{{x}}</span><textarea rows="4" placeholder="{{x}} 개념" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+        </sc-for>
+      </div>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; padding: 10px 18px 12px; gap: 2px; flex: 1; min-height: 0">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2px">
+        <h2 style="margin: 0; font-size: 16px">부록 · 도/서식 첨부</h2>
+        <span style="font-size: 12px; color: #59625C">{{count}} / 7 첨부 · 제출 시 버전 고정</span>
+      </div>
+      <sc-for list="{{attach}}" as="a" hint-placeholder-count="7">
+        <button onClick="{{a.pick}}" aria-pressed="{{a.on}}" style="min-height: 44px; display: flex; align-items: center; gap: 10px; border: none; border-bottom: 1px solid #EEF0EC; background: transparent; text-align: left; font-size: 14px; padding: 0">
+          <span style="flex: none; width: 24px; height: 24px; border-radius: 6px; box-sizing: border-box; border: 2px solid #4A6B2F; background: {{a.box}}"></span>
+          <span style="width: 22px; color: #59625C; font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{a.n}}</span>
+          <span style="flex: 1">{{a.name}}</span>
+          <span style="font-size: 12px; color: {{a.noteColor}}">{{a.note}}</span>
+        </button>
+      </sc-for>
+    </section>
+  </main>
+  <footer style="height: 72px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-top: 1px solid #D3D8D0">
+    <a href="Decision.dc.html" style="height: 48px; padding: 0 20px; box-sizing: border-box; border-radius: 8px; border: 1px solid #C2C9BF; color: #1A211D; font-size: 15px; text-decoration: none; display: flex; align-items: center">이전</a>
+    <button style="height: 48px; padding: 0 16px; border-radius: 8px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 15px">전체 미리보기</button>
+    <span style="flex: 1; text-align: right; font-size: 12px; color: #59625C">단계별 산출물과 작성 이력이 함께 전송됩니다.</span>
+    <button style="height: 48px; padding: 0 24px; border-radius: 8px; border: none; background: #4A6B2F; color: #FFFFFF; font-size: 16px; font-weight: 700">교관에게 제출</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { item: 2, fw: 0, a: [true, true, true, true, false, false, false] }; }
+  renderVals() {
+    const s = this.state;
+    const st = ['done', 'done', 'doing', 'todo', 'todo'];
+    const names = ['1. 상황', '2. 임무', '3. 실시', '4. 지속지원', '5. 지휘통신'];
+    const dotMap = { done: ['#4A6B2F', '#4A6B2F'], doing: ['#E9C46A', '#B8860B'], todo: ['transparent', '#A9B1A6'] };
+    const lay = ['전투편성표', '정보', '기동', '화력', '방호', '지속지원', '지휘 · 통제'];
+    const stat = ["v1 · 작성됨", "v1 · 작성됨", "v3 · 작성됨", "v1 · 작성됨", "미작성", "미작성", "미작성"];
+    const FW = [["시/공간적 구분", ["적지종심 작전", "근접 작전", "후방지역 작전"]], ["전투력 할당에 의한 구분", ["주노력 부대", "보조노력 부대", "예비"]], ["작전목적에 의한 구분", ["결정적 작전", "여건조성 작전", "전투력 지속 작전"]]];
+    return {
+      count: s.a.filter((x) => x).length,
+      items: names.map((n, i) => ({ name: n, pick: () => this.setState({ item: i }), bg: s.item === i ? '#F1F5EC' : '#FFFFFF', border: s.item === i ? '2px solid #4A6B2F' : '1px solid #C2C9BF', fw: s.item === i ? '700' : '500', dot: dotMap[st[i]][0], dotB: dotMap[st[i]][1] })),
+      fw: FW.map((f, i) => ({ name: f[0], pick: () => this.setState({ fw: i }), bg: s.fw === i ? '#F1F5EC' : '#FFFFFF', bd: s.fw === i ? '#4A6B2F' : '#C2C9BF', fw: s.fw === i ? '700' : '400' })),
+      cells: FW[s.fw][1],
+      attach: lay.map((l, i) => ({ n: i + 1, name: l, note: stat[i], on: s.a[i], box: s.a[i] ? '#4A6B2F' : '#FFFFFF', noteColor: stat[i] === '미작성' ? '#9A5B00' : '#59625C', pick: () => { const a = s.a.slice(); a[i] = !a[i]; this.setState({ a: a }); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

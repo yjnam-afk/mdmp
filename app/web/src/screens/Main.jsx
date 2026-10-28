@@ -1,0 +1,158 @@
+// 1단계 계획 · 명령수령 (Main / DefMain)
+//   과제 요약: the task's scenario / unit / higher order / area / time limit; the three reference buttons open the material
+//   inside the card (펼침 — same button again folds, another button switches). With an 상급부대 계획 file on the task
+//   (task.hq): 상급부대 계획 · 명령 → the 문제지 핵심 항목 (task.brief: 상황 · 임무 · 의도 · 우리 부대 과업 · 협조지시) and 원문 →
+//   the 작전명령서 (기본문 · 부록 · 투명도, full screen), 작전지역 지도 → the shown 투명도 on the geo map, 적 상황 · 정보 → the
+//   enemy 투명도 (정보 부록 sheets: 적 작전예상도 …) on the map with the 적 상황 text
+//   주요 활동 · 지휘관 최초 계획지침 · 최초 시간사용계획 (1/3 – 2/3 산출) · 준비명령 → steps.rcv
+//   단계별 산출물 · 작성할 도/서식 8종 → real progress / saved 도/서식
+import { lazy, Suspense } from 'react';
+import { register, AtkMap, DefMap } from './registry.jsx';
+import GenMain from './gen/Main.jsx';
+import GenDefMain from './gen/DefMain.jsx';
+import { wire, field, texts } from '../dc/wire.js';
+import { C, Panel, Pre, parseDT, fmtDur, pressed, savedKinds } from './common.jsx';
+import { LAYERS, needLayers } from '../../../shared/mdmp.js';
+import { hqBundle, enemySheets, hqImages, enemyImageSheets } from '../data/hq.js';
+import { GeoEditorMap, hqOverlays } from '../map/geo.jsx';
+import EnemyEval from '../pages/EnemyEval.jsx';
+
+const OrderDoc = lazy(() => import('../pages/OrderDoc.jsx'));
+const ImageZoom = lazy(() => import('../pages/OrderDoc.jsx').then((m) => ({ default: m.ImageZoom })));
+
+const REF = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
+// 문제지 핵심 항목 as the student reads them (task.brief)
+const BRIEF = [['enemy', '1. 상황 · 가. 적군'], ['friendly', '1. 상황 · 나. 우군'], ['mission', '2. 임무 (상급부대)'], ['intent', '3. 실시 · 의도 · 작전개념'], ['ours', '우리 부대 과업'], ['coord', '협조지시']];
+export function BriefView({ brief, skip = [], onDoc }) {
+  const units = (brief.units || []).filter((u) => String(u.unit || '').trim() || String(u.text || '').trim());
+  const rows = BRIEF.filter(([k]) => !skip.includes(k) && (String(brief[k] || '').trim() || (k === 'ours' && units.length)));
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {rows.map(([k, n]) => k === 'ours' && units.length ? (
+        // 3. 실시 · 예하부대 과업: every unit, the student's own marked
+        <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>3. 실시 · 예하부대 과업</span>
+          {units.map((u, i) => {
+            const ours = u.unit === brief.oursUnit;
+            return (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: ours ? 6 : 0, borderRadius: 8, border: ours ? '1.5px solid #4A6B2F' : 'none', background: ours ? '#F1F5EC' : 'transparent' }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 11, background: '#4A6B2F', color: '#FFFFFF' }}>우리 부대</span>}</span>
+                <Pre text={u.text} max={ours ? 220 : 120} />
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>{n}{k === 'ours' && brief.oursUnit ? ` · ${brief.oursUnit}` : ''}</span>
+          <Pre text={brief[k]} max={220} />
+        </div>
+      ))}
+      {onDoc && <button onClick={onDoc} style={{ alignSelf: 'flex-start', height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: 13 }}>작전명령 원문 보기</button>}
+    </div>
+  );
+}
+
+function mainOf(Gen, def) {
+  return wire(Gen, (self, v) => {
+    const ctx = self.context;
+    if (!ctx || ctx.role !== 'student') return {};
+    const { task, sub, store, readOnly } = ctx;
+    const d = sub.steps.rcv || {};
+    const save = (p) => store.saveStep('rcv', p);
+    const filled = (x) => !!String(x || '').trim();
+    const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const acts = [['지휘관 최초 계획지침', filled(d.guide), 'rcv-1'], ['최초 시간사용계획', filled(d.tRecv) && filled(d.tH), 'rcv-2'], ['최초 준비명령', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
+      .map(([name, on, id], i) => ({ name: `${i + 1} ${name}`, on, pick: () => go(id), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
+    const open = self.state.ref;
+    const kinds = savedKinds(sub);
+    const need = needLayers(task.need); // 요구 도/서식 (교관 과제 출제 › 세부 설정)
+
+    // 최초 시간사용계획: 가용시간 = H시 − 수령 시각 → 대대 1/3 · 예하 중대 2/3
+    const r = parseDT(d.tRecv), h = parseDT(d.tH);
+    const avail = r !== null && h !== null ? h - r : null;
+    const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '「D-1 08:00」 · 「D일 06:00」 형식으로 입력하면 시간을 나눠 드립니다'
+      : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다' : '';
+
+    const hq = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
+    // 별지 그림 (문서에서 가져온 투명도 그림) — 정보 부록의 것은 적 상황 · 정보에
+    const pics = hq ? hqImages(task.id, hq, () => self.forceUpdate()) : {};
+    const enemyPics = hq ? enemyImageSheets(hq).filter((sid) => pics[sid]) : [];
+    const enemyIds = hq ? enemySheets(hq, task) : [];
+    // 작전지역 지도 = IPB 1 작전지역 · 관심지역 only (교관 문제지와 같다) — the order's 투명도 are its 부록 도면 (상급부대 계획 · 명령)
+    const aoIds = hq ? (hq.drawing?.layers || []).filter((l) => !enemyIds.includes(l.id) && (l.id === 'ipb_ao' || /작전지역|관심지역|책임지역/.test(l.name || ''))).map((l) => l.id) : [];
+    // 별지 그림 laid on the map (bundle.sheetGeo): 적 작전예상도 on the 적 상황 map
+    const enemyPicAll = hq ? enemyImageSheets(hq) : [];
+    const picBox = (sid) => (
+      <button key={sid} type="button" onClick={() => self.setState({ zoom: pics[sid] })} style={{ padding: 0, border: `1px solid ${C.line}`, borderRadius: 8, overflow: 'hidden', background: '#FFFFFF', cursor: 'zoom-in' }}>
+        <img src={pics[sid]} alt="적 작전예상도" style={{ display: 'block', width: '100%', maxHeight: 360, objectFit: 'contain' }} />
+      </button>
+    );
+    const brief = task.brief || {};
+    const hasBrief = BRIEF.some(([k]) => k !== 'enemy' && String(brief[k] || '').trim());
+    const openDoc = () => self.setState({ doc: true, ref: null });
+    const box = (child) => <div style={{ height: 360, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{child}</div>;
+    const refBody = open === 0 && hasBrief ? <BriefView brief={brief} skip={['enemy']} onDoc={task.hq ? openDoc : null} />
+      : task.hq ? (!hq ? <span style={{ fontSize: 13, color: C.sub }}>불러오는 중…</span>
+      : open === 1 ? box(<GeoEditorMap overlays={hqOverlays(hq, aoIds)} height="100%" chip="작전지역 지도" docKey={'hq' + task.id} label="작전지역 지도" />)
+      // IPB 3 적 평가 (적 상황 · 적 편제 · 적 부대 배치) · IPB 4 적 방책 (적 작전예상도 그림 · 적 투명도)
+      : open === 2 ? <><EnemyEval brief={brief} style={{ height: 240 }} />{enemyPics.map(picBox)}{(enemyIds.length > 0 || !enemyPics.length) && box(<GeoEditorMap overlays={hqOverlays(hq, enemyIds)} height="100%" chip="적 상황 투명도" docKey={'hqe' + task.id} label="적 상황" />)}</> : null)
+      : open === 0 ? <Pre text={task.hqOrder} />
+      : open === 1 ? <div style={{ height: 300, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{def ? <DefMap data={{}} /> : <AtkMap data={{}} />}</div>
+      : open === 2 ? <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ height: 240 }} /> : null;
+    // with an 상급부대 계획 file, 상급부대 계획 · 명령 opens the 작전명령서 itself
+    const refBtn = (i) => ({ onClick: () => (task.hq && i === 0 && !hasBrief ? openDoc() : self.setState({ ref: open === i ? null : i })), 'aria-pressed': open === i, style: { height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px', ...pressed(open === i) } });
+
+    return {
+      // 작성 현황: the step's three outputs (checked when written · tap → that box) — replaces the prototype's 5 self-ticked 주요 활동
+      actDone: acts.filter((x) => x.on).length,
+      acts,
+      progress: v.progress.map((x, i) => ({ ...x, count: sub.progress[i] ? `${sub.progress[i].have} / ${sub.progress[i].req}` : x.count })),
+      $t: texts({
+        '[훈련 시나리오명]': task.scenario,
+        '[보병대대(증강)]': task.unit,
+        '[연대] 제[ ]호': task.hqOrderNo,
+        '[도엽 · 축척]': task.area,
+        '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
+        '대대 계획수립 1/3': avail > 0 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)}` : undefined,
+        '예하 중대 준비 2/3': avail > 0 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)}` : undefined,
+        '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
+        '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
+        '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
+      }),
+      $el: (key, idx) => {
+        switch (key) {
+          // 반 가르기 (ctx.split): 문제지는 옆 반쪽 (pages/student/ProblemPane) 에 늘 있다 — 여기 참고 단추 · 펼침 · 진행 칸은 숨긴다
+          case `button:${REF[0]}`: return ctx.split ? { hidden: true } : refBtn(0);
+          case `button:${REF[1]}`: return ctx.split ? { hidden: true } : refBtn(1);
+          case `button:${REF[2]}`: return ctx.split ? { hidden: true } : refBtn(2);
+          case 'div#48': return ctx.split ? { hidden: true } : undefined;
+          case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
+          case 'section#27': return { id: 'rcv-1' };
+          case 'section#32': return { id: 'rcv-2' };
+          case 'section#43': return { id: 'rcv-3' };
+          case 'span#24': return { hidden: true };
+          case 'input:예: D-1 08:00': return field(d.tRecv, (x) => save({ tRecv: x }), readOnly);
+          case 'input:예: D일 06:00': case 'input:예: D일 18:00 (진지 편성 완료)': return field(d.tH, (x) => save({ tH: x }), readOnly);
+          case 'input:예상 임무 및 작전 유형': return field(d.wnoMission, (x) => save({ wnoMission: x }), readOnly);
+          case 'textarea:준비 지시': return field(d.wnoOrder, (x) => save({ wnoOrder: x }), readOnly);
+          // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed
+          case 'div#59': { const k = LAYERS[idx[0]]?.key; return k !== 'enemy' && !need.some((l) => l.key === k) ? { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '30px', fontSize: '13px', opacity: 0.4 }, title: '이 과제에서 요구하지 않음' } : undefined; }
+          // saved 도/서식 → filled dot (the prototype's "done" green)
+          case 'span#60': { const k = LAYERS[idx[0]]?.key; if (k === 'enemy') return { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #8B948C', background: '#C2C9BF' }, title: '교관 제공' }; return kinds.has(k) ? { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #4A6B2F', background: '#4A6B2F' }, title: '저장됨' } : undefined; }
+          default: return undefined;
+        }
+      },
+      $after: (key) => {
+        if (key === 'div#1' && self.state.zoom) return <Suspense key="zoom" fallback={null}><ImageZoom src={self.state.zoom} title="적 작전예상도" onClose={() => self.setState({ zoom: null })} /></Suspense>;
+        if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
+        if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
+        if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/3</span>;
+        if (key === 'div#40' && timeNote) return <span role="alert" style={{ fontSize: 12, color: C.warn }}>{timeNote}</span>;
+        return null;
+      }
+    };
+  }, () => ({ ref: null, doc: false }));
+}
+register('Main', mainOf(GenMain, false));
+register('DefMain', mainOf(GenDefMain, true));

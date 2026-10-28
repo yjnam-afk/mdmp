@@ -1,0 +1,148 @@
+div#1
+dc-import#2
+main#3
+div#4
+h1#5
+text 2단계 · 임무분석
+span#6
+text 최초 지휘관 의도 · 방책수립 방향 제시를 위한 지휘관 이해도 제고
+span#7
+text 필수 산출물 0 / 6
+section:주요 활용자료
+div#8
+h2#9
+text 주요 활용자료 (Key Inputs)
+span#10
+text 링크를 눌러 원문을 열람합니다
+div#11
+button#12
+div#13
+span#14
+text 1단계 산출물 · 연결됨
+span#15
+text [지휘관 최초 계획지침 본문이 표시됩니다]
+a:1단계에서 열기
+text 1단계에서 열기
+div#16
+div#17
+div#18
+strong#19
+text 1. 상황
+text 가. 적 [적 상황 본문] 나. 우군 [인접 부대 본문]
+div#20
+strong#21
+text 3. 실시
+text 나. 예하부대 과업 제[ ]대대:
+span#22
+text [대대 과업 문장]
+div#23
+strong#24
+text 2. 임무
+text [연대 임무 진술]
+div#25
+text 가. 작전개념
+span#26
+text [연대장 의도 — 목적 · 핵심과업 · 최종상태]
+div#27
+text 펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.
+div#28
+span#29
+text 현행작전평가 결과 · 링크
+span#30
+text [현행작전평가 요약 — 아군 전투력 · 진행 중인 작전 · 가용 자산]
+section#31
+h2#32
+text 과업 분석
+span#33
+text · 명시 · 추정 · 필수과업
+div#34
+div#35
+div#36
+text 명시과업
+div#37
+text [표시한 과업]
+button:+ 과업 추가
+text + 과업 추가
+div#38
+div#39
+text 추정과업
+div#40
+text 명시되지 않았으나 수행해야 하는 과업
+button:+ 과업 추가~2
+text + 과업 추가~2
+div#41
+div#42
+text 필수과업
+div#43
+text 과업 카드를 끌어와 지정
+div#44
+span#45
+text 전술임무과업
+span#46
+text (예시 · 교리 목록으로 교체)
+button#47
+input:과업 목적
+section#48
+label#49
+text 1) 준수사항
+span#50
+text (해야 할 것)
+textarea:예: 시간 · 통제선 준수
+label#51
+text 2) 금지사항
+span#52
+text (하지 말 것)
+textarea:예: 사격 금지 지역
+label#53
+text 3) 사실 및 가정
+textarea:확인된 사실 · 확인되지 않은 가정
+section#54
+div#55
+h2#56
+text 임무진술 (Mission Statement)
+span#57
+text 5W 요소 0 / 5
+label#58
+text 문제규정 (Problem Statement)
+input:해결해야 할 핵심 문제를 한 문장으로
+div#59
+label#60
+text 누가
+input:부대
+label#61
+text 언제
+input:H시 기준
+label#62
+text 어디서
+input:목표 · 지역
+label#63
+text 무엇을
+input:필수과업
+label#64
+text 왜
+input:목적
+div#65
+text [누가]은(는) [언제] [어디서] [무엇을] 하여 [왜] 한다.
+div#66
+label#67
+text 최초 지휘관 의도
+span#68
+text Initial Commander's Intent
+textarea:목적 · 핵심과업 · 최종상태
+label#69
+text 수정된 지휘관 계획지침
+span#70
+text Revised Commander's Planning Guidance
+textarea:방책수립 방향
+label#71
+text 최초 CCIR · EEFI
+span#72
+text Initial CCIRs and EEFIs
+textarea:지휘관 중요정보요구 · 아군 필수 보호정보
+footer#73
+a:이전 · 계획·명령수령
+text 이전 · 계획·명령수령
+span#74
+text 필수 산출물 6종: 문제규정 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI · 사실·가정·제한사항 · 과업 목록
+a:다음 · 방책수립
+text 다음 · 방책수립

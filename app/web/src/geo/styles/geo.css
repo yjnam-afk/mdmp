@@ -1,0 +1,316 @@
+/* AURON 작전 투명도 편집기 (㈜인피닉) — design tokens and the shared rules the editor needs, scoped under .geo-root
+   so they never leak into the MDMP app. Sources: AURON frontend/src/styles/tokens.css, design-system.css (map-chip,
+   text utilities), global.css (reset, body type). Generated for the MDMP port — edit with care. */
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Auron Defense 디자인 시스템 — 토큰 정본 (single source of truth)
+   출처: auron-design-system.html (01 COLOR TOKENS / 02 TYPE·SPACE·RADIUS)
+
+   · 앱의 모든 색은 이 파일의 토큰을 참조한다. 리터럴을 직접 쓸 때는
+     반드시 토큰과 같은 값이어야 한다.
+   · 강조색은 --accent(#248aff) 하나뿐이다. 새 파랑·보라·청록을 만들지 않는다.
+   · 의미색(--green/--yellow/--red/--blue)은 상태 전달 전용, 장식 금지.
+   · --c2-* / --aps-* 는 기존 화면 호환용 별칭이며, 값은 전부 아래 토큰을
+     가리킨다. 신규 코드에서는 별칭을 쓰지 말 것.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Pretendard — 폐쇄망 배포라 CDN 을 못 쓴다. 가변 폰트 한 벌을 번들해 굵기 전체를
+   덮는다(정적은 굵기당 1.1MB 라 오히려 크다). 라이선스는 public/fonts/OFL.txt.
+   목업(auron.html)은 CDN 으로 적재했는데 앱으로 옮길 때 font-family 선언만
+   따라오고 적재가 빠져, 그동안 줄곧 system-ui 로 폴백되고 있었다. */
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+
+.geo-root {
+  /* ── 배경 (최대 6층: 배경 → 영역 → 카드영역 → 카드 → 블록 → 안쪽 상자) ── */
+  --bg-app:        #181b20;   /* rgb(24,27,32)    최하단 배경 */
+  --bg-header:     #0b0f17;   /* rgb(11,15,23)    헤더 · 사이드 패널 · 툴팁 바닥 */
+  --bg-hub:        #1e2229;   /* rgb(30,34,41)    홈·허브 진입 카드 */
+  --bg-panel:      #2a2d33;   /* rgb(42,45,51)    사이드 패널 배경 */
+  --bg-card:       #23272e;   /* rgb(35,39,46)    카드영역 속 필드 카드 */
+  --bg-card-dark:  #171a21;   /* rgb(23,26,33)    카드영역 바닥 */
+  --tag-bg:        #1a1d22;   /* rgb(26,29,34)    .tag 칩 바닥 */
+
+  /* ── 글자 ── */
+  --text:          #f1f5f9;   /* rgb(241,245,249) 기본 글자색 */
+  --text-strong:   #f2f2f4;   /* rgb(242,242,244) 제목 */
+  --text-slate:    #d2d2d6;   /* rgb(210,210,214) 본문 값 · 표 셀 */
+  --text-mute:     #9a9aa0;   /* rgb(154,154,160) 설명문 · 보조 텍스트 */
+  --text-label:    #6a6a71;   /* rgb(106,106,113) 필드 라벨 */
+  --text-faint:    #54545b;   /* rgb(84,84,91)    각주 · 비활성 번호 */
+
+  /* ── 선 ── */
+  --line:          #2e3036;   /* rgb(46,48,54)    기본 구분선 · 카드 테두리 */
+  --line-2:        #3d3f45;   /* rgb(61,63,69)    강한 테두리 · 버튼 외곽선 */
+  --line-hover:    #565a62;   /* rgb(86,90,98)    호버 시 테두리(고스트 버튼·아이콘 버튼) */
+
+  /* ── 강조 (유일한 강조색) ── */
+  --accent:        #248aff;   /* rgb(36,138,255)  확정 버튼 · 현재 단계 · 포커스 */
+  --accent-hover:  #1f7ce8;   /* rgb(31,124,232)  강조색 호버 시 */
+  --accent-ink:    #0a0e17;   /* rgb(10,14,23)    강조 채움 위 글자 */
+
+  /* ── 의미색 ── */
+  --green:         #4fae6a;   /* rgb(79,174,106)  확정됨 */
+  --green-border:  #397348;   /* rgb(57,115,72)   배지 테두리 */
+  --yellow:        #e3c318;   /* rgb(227,195,24)  변경 반영 필요 · 관심지역 AOI */
+  --yellow-border: #8a6620;   /* rgb(138,102,32)  노란 계열 테두리 전반 */
+  --red:           #ef4444;   /* rgb(239,68,68)   삭제 · 로그아웃 · 적 요소 */
+  --red-border:    #c0392b;   /* rgb(192,57,43)   삭제 버튼 테두리 */
+  --blue:          #3aa8ff;   /* rgb(58,168,255)  작전지역 AO · 추가 버튼 글자 */
+  --blue-border:   #2b6da8;   /* rgb(43,109,168)  추가 버튼 · 작전지역 테두리 */
+
+  /* ── 호버색 · WASH — 원색을 --bg-app 위에 얹은 결과값(불투명) ── */
+  --accent-wash:   #192b42;   /* rgb(25,43,66) */
+  --accent-border: #1a5bad;   /* rgb(26,91,173)   상태 태그·단계 배지 테두리 */
+  --accent-text:   #8cc2ff;   /* rgb(140,194,255) 의미색 바닥 위 상태 태그 글자 */
+  --btn-fill:      #2b2e34;   /* rgb(43,46,52)    외곽선 버튼 바닥 */
+  --btn-fill-hover:#3d414a;   /* rgb(61,65,74)    외곽선 버튼 호버 바닥 */
+  --btn-line:      #5b616a;   /* rgb(91,97,106)   외곽선 버튼 테두리 */
+  --btn-text:      #c9ccd2;   /* rgb(201,204,210) 외곽선 버튼 글자 */
+  --blue-wash:     #263a4d;   /* rgb(38,58,77) */
+  --green-wash:    #1f302c;   /* rgb(31,48,44) */
+  --yellow-wash:   #363320;   /* rgb(54,51,32) */
+  --red-wash:      #352026;   /* rgb(53,32,38) */
+
+  /* ── 네이티브 select 펼침 목록 — OS 레이어에 그려져 반투명 배경을 못 쓴다 ── */
+  --select-option-bg: var(--bg-panel);
+
+  /* ── 기타 ── */
+  --etc-green:     #2dd881;   /* rgb(45,216,129)  가시선 사계화력 */
+  --etc-red:       #ff5c5c;   /* rgb(255,92,92)   가시선 적관측 */
+  --etc-orange:    #ff8c1a;   /* rgb(255,140,26)  상황판 드래그 중 부대 강조 */
+  --etc-star:      #f5c451;   /* rgb(245,196,81)  즐겨찾기 별(도면 편집기 보관함) */
+
+  /* ── 반투명 파생값 — 강조/의미색 배경은 리터럴 대신 이 토큰으로 ── */
+  --accent-soft:   rgba(36,138,255,.10);
+  --accent-soft-2: rgba(36,138,255,.20);
+  --accent-ring:   rgba(36,138,255,.45);
+  --blue-soft:     rgba(58,168,255,.12);
+  --green-soft:    rgba(79,174,106,.16);
+  --yellow-soft:   rgba(227,195,24,.16);
+  --red-soft:      rgba(239,68,68,.12);
+  --white-soft:    rgba(255,255,255,.05);
+  --white-soft-2:  rgba(255,255,255,.10);
+  --white-soft-06: rgba(255,255,255,.06);
+  --white-soft-08: rgba(255,255,255,.08);
+  --white-soft-14: rgba(255,255,255,.14);   /* 버튼 호버(도면 편집기 레일·좌표 이동) */
+
+  /* ── 지도 위에 뜨는 것 ── 지도가 비쳐야 하므로 불투명 배경 대신 반투명 + blur. */
+  --veil:        rgba(13,17,23,.80);      /* 칩 바닥 */
+  --veil-panel:  rgba(42,45,51,.94);      /* 패널 바닥(--bg-panel 94%) */
+  --veil-line:   rgba(255,255,255,.15);   /* 칩·패널 테두리 */
+
+  /* ── 서체 ── */
+  --font-ui:   'Pretendard', system-ui, -apple-system, sans-serif;
+  /* 좌표·시각·수치 자리. 서체는 Pretendard 로 통일하되(운용자 지시 2026-08-20)
+     자릿수 정렬은 body 의 tabular-nums 가 대신한다 — 별도 모노 서체를 쓰지 않는다. */
+  --font-mono: 'Pretendard', system-ui, -apple-system, sans-serif;
+
+  /* ── 글자 크기 ──
+     인라인 style 로 흩어져 있던 값을 세어 실제로 쓰이는 셋만 세운다.
+     11=라벨·캡션 · 12=표·칩 · 14=본문. 그 밖의 값(10.5·11.5·12.5·13)은
+     한두 곳짜리라 토큰으로 올리지 않는다 — 필요해지면 그때 추가한다. */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+
+  /* ── 라운드 (4/6/8/10/12/14 외 새 값 금지, 로그인 카드 20px만 예외) ── */
+  --r-xs: 4px;    /* 초소형 요소 */
+  --r-sm: 6px;    /* 표 · 버튼 · 입력 */
+  --r-md: 8px;    /* 카드 패널 */
+  --r-lg: 10px;   /* 메뉴 · 필드 카드 */
+  --r-xl: 12px;   /* 아이콘 버튼 · 카드영역 */
+  --r-2xl: 14px;  /* 플레이어 카드 */
+
+  /* ── 간격 스케일 (짝수 기준) ── */
+  --s-1: 6px;   /* 라벨 ↔ 입력, 칩 간격 */
+  --s-2: 10px;  /* 카드영역 안 카드 간격 */
+  --s-3: 14px;  /* 카드 내부 패딩 표준 */
+  --s-4: 16px;  /* 폼 필드 사이 */
+  --s-5: 24px;  /* 페이지 블록 사이 · 카드 그리드 */
+  --s-6: 40px;  /* 페이지 헤더 하단 여백 */
+  --s-7: 64px;  /* 본문 상단 여백 */
+  --s-8: 80px;  /* 본문 좌우 여백 */
+
+  /* ── 그림자 · 전환 ── */
+  --shadow-pop:  0 12px 32px rgba(0,0,0,.5);   /* 팝업 · 드롭다운 · 토스트 */
+  --shadow-tip:  0 4px 14px rgba(0,0,0,.5);    /* 툴팁 */
+  --shadow-glow: 0 0 22px rgba(36,138,255,.22);/* 진입 카드 호버 발광 */
+  --t-fast: .15s;   /* 색 · 테두리 · 변형 */
+  --t-btn:  .18s;   /* 계획 화면 주버튼 */
+  --t-bar:  .45s;   /* 게이지 */
+
+  /* ── 기준 좌표 3개 — 헤더 구분선·툴팁·접기 버튼 좌표를 모두 결정 ── */
+  --hd-h:   62px;   /* 헤더 높이 */
+  --nav-w:  70px;   /* 좌측 네비 폭 */
+  --sp-w:  240px;   /* 좌측 진행 패널 폭 */
+  /* 스크롤바 — 겹쳐 뜨는 플로팅 바(.fs-bar)와 같은 굵기·색으로 맞춘다. */
+  --sb-w: 6px;
+  --sb-thumb:       rgba(255,255,255,.17);
+  --sb-thumb-hover: rgba(255,255,255,.30);
+
+  --ca-head-h: 47px; /* 카드영역 헤더 높이 — 좌우 카드 내용 상단선이 맞으려면 내용물과 무관하게 고정 */
+
+  /* ═══ 호환 별칭 — 기존 화면용. 신규 코드에서 사용 금지 ═══ */
+  --c2-bg-base:      var(--bg-app);
+  --c2-bg-panel:     var(--bg-header);
+  --c2-bg-elevated:  var(--bg-card-dark);
+  --c2-bg-sunken:    var(--bg-header);
+  --c2-line:         var(--line);
+  --c2-line-strong:  var(--line-2);
+  --c2-text-hi:      var(--text-strong);
+  --c2-text:         var(--text-slate);
+  --c2-text-mute:    var(--text-mute);
+  --c2-text-dim:     var(--text-label);
+  --c2-blue:         var(--accent);
+  --c2-blue-soft:    var(--accent-soft);
+  --c2-red:          var(--red);
+  --c2-red-soft:     var(--red-soft);
+  --c2-cyan:         var(--blue);
+  --c2-cyan-soft:    var(--blue-soft);
+  --c2-amber:        var(--yellow);
+  --c2-amber-soft:   var(--yellow-soft);
+  --c2-green:        var(--green);
+  --c2-green-soft:   var(--green-soft);
+  --c2-font-ui:      var(--font-ui);
+  --c2-font-mono:    var(--font-mono);
+  --c2-r-sm: var(--r-xs); --c2-r-md: var(--r-sm); --c2-r-lg: var(--r-md);
+}
+
+
+/* ── base (AURON global.css, scoped) ── */
+:where(.geo-root) :where(*, *::before, *::after) { margin: 0; padding: 0; box-sizing: border-box; }
+.geo-root {
+  font-family: var(--font-ui); background: var(--bg-app); color: var(--text-slate); font-size: 14px;
+  font-variant-numeric: tabular-nums; line-height: normal; -webkit-font-smoothing: antialiased;
+  position: relative; overflow: hidden;
+}
+.geo-root button, .geo-root input, .geo-root select, .geo-root textarea { font-family: inherit; font-size: inherit; }
+.geo-root button:disabled { opacity: 1; }
+.geo-root select option, .geo-root select optgroup { background-color: var(--select-option-bg); color: var(--text); }
+.geo-root .maplibregl-ctrl-attrib, .geo-root .maplibregl-ctrl-logo { display: none !important; }
+.geo-root .maplibregl-map { font-family: var(--font-ui); }
+.geo-root :focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 1px; }
+
+/* ── design-system.css extract (scoped) ── */
+.geo-root .map-chip {
+  display: inline-flex; align-items: center; gap: var(--s-1);
+  padding: 5px 10px; border-radius: var(--r-sm);
+  font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  background: var(--veil); border: 1px solid var(--veil-line); color: rgba(255,255,255,.8);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap; cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+.geo-root .map-chip:hover:not(:disabled):not(.on) { background: rgba(13,17,23,.92); color: #fff; }
+.geo-root .map-chip:disabled { opacity: .45; cursor: not-allowed; }
+/* 켜짐 — 강조색 채움. 지도 위에서도 상태가 한눈에 보이도록 테두리까지 accent. */
+.geo-root .map-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+/* 읽기 전용 표시(좌표 HUD 등) — 누를 수 없다. */
+.geo-root .map-chip.readout { cursor: default; pointer-events: none; user-select: none; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+/* 지도 위 패널 — 범례·재생·부대 카드처럼 내용이 있는 상자. 칩보다 한 단계 크다. */
+.geo-root .map-panel {
+  border-radius: var(--r-md); padding: var(--s-2);
+  background: var(--veil-panel); border: 1px solid var(--line-2); color: var(--text);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+
+/* ══════════════════════ 10 유틸리티 ══════════════════════
+   화면 전체에 흩어진 한 속성짜리 인라인 style 을 걷기 위한 최소 집합이다.
+   만드는 기준: 실측 반복 횟수가 10회를 넘고, 토큰 하나로 값이 정해지는 것만.
+   레이아웃 유틸(.stack/.gap-*)은 만들지 않는다 — 코드가 쓰는 gap 4·8px 이
+   간격 스케일(6/10/14…) 밖이라, 스케일을 고칠지 값을 바꿀지 먼저 정해야 한다.
+
+   글자색 — CLR.* 인라인과 1:1 대응(값 동일).
+     .t-accent  = CLR.ACCENT          .t-mute  = CLR.TEXT_MUTED
+     .t-strong  = CLR.TEXT_PRIMARY    .t-label = CLR.TEXT_LABEL
+     .t-slate   = CLR.TEXT_BODY/SECONDARY      .t-faint = CLR.TEXT_FAINT */
+.geo-root .t-accent { color: var(--accent); }
+.geo-root .t-strong { color: var(--text); }
+.geo-root .t-slate { color: var(--text-slate); }
+.geo-root .t-mute { color: var(--text-mute); }
+.geo-root .t-label { color: var(--text-label); }
+.geo-root .t-faint { color: var(--text-faint); }
+
+/* 글자 크기 — tokens.css 02절 스케일. 그 밖의 값은 인라인으로 남긴다. */
+.geo-root .fs-xs { font-size: var(--fs-xs); }
+.geo-root .fs-sm { font-size: var(--fs-sm); }
+.geo-root .fs-md { font-size: var(--fs-md); }
+
+
+
+/* ── MDMP collisions: our app styles .rail (step rail, sticky) · .ok / .err (notice boxes; overridden by the more specific .ov-bar .tb rules) globally;
+      neutralise them inside the editor so AURON's own rules apply. ── */
+.geo-root .rail { position: relative; top: auto; z-index: auto; color: inherit; }
+
+/* ── MDMP read-only viewer (GeoEditorView — large maps in tablet cards): narrower coordinate field and tighter header
+      so the TOOL · 레이어 · 지도 toggles stay visible next to the 「보기 전용」 chip. ── */
+.geo-view .geo-root .ov-narrow .ov-bar { padding-right: 10px; gap: 6px; }
+.geo-view .geo-root .ov-narrow .coord-in { width: 112px; padding: 0 6px; }
+.geo-view .geo-root .ov-narrow .coord-t { padding: 0 6px; font-size: 13px; }
+.geo-view .geo-root .ov-narrow .ov-bar .tb.icon { width: 32px; min-width: 32px; padding: 0; }
+
+/* MDMP port: AURON design-system 드롭다운 (.select · LibSelect — 세부 속성 칸의 레이어 고르기). design-system.css was not
+   ported, so the trigger rendered unstyled (a 24 px chevron); scoped to the editor. */
+.geo-root .select { position: relative; }
+.geo-root .select-trigger {
+  width: 100%; padding: 8px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--white-soft); border: 1px solid var(--line); border-radius: var(--r-sm);
+  color: var(--text); font-size: 14px; font-family: inherit;
+  cursor: pointer; text-align: left; transition: border-color var(--t-fast) ease;
+}
+.geo-root .select-trigger:hover { border-color: var(--line-2); }
+.geo-root .select.open .select-trigger { border-color: var(--accent); }
+.geo-root .select-trigger svg { width: 14px; height: 14px; flex: none; color: var(--text-mute); transition: transform var(--t-fast); }
+.geo-root .select.open .select-trigger svg { color: var(--accent); transform: rotate(180deg); }
+.geo-root .select-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+  margin: 0; padding: 5px; list-style: none;
+  background: var(--bg-card); border: 1px solid var(--line-2); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 2px;
+}
+.geo-root .select-opt {
+  padding: 8px 10px; border-radius: var(--r-sm);
+  font-size: 14px; color: var(--text); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.geo-root .select-opt:hover { background: rgba(36,138,255,.14); }
+.geo-root .select-opt.sel { background: var(--accent-soft-2); }
+.geo-root .select-opt.sel::after { content: '✓'; color: var(--accent); font-size: 12px; }
+
+/* MDMP port: 문자 · 메모 핀 input over the map (geo/PenPad.tsx TextAsk) — replaces window.prompt on the tablet. */
+.geo-root .pen-ask-at {
+  position: absolute; z-index: 24; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  display: grid; place-items: center; background: #C62828; color: #fff; border: 2px solid #fff;
+  font-size: 12px; font-weight: 700; line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,0.4); pointer-events: none;
+}
+.geo-root .pen-ask {
+  position: absolute; z-index: 25; display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  border-radius: 12px; border: 1px solid #C9D0C8; background: rgba(255,255,255,0.98); color: #1A211D;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35); touch-action: manipulation;
+}
+.geo-root .pen-ask-hd { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.geo-root .pen-ask-hd i {
+  font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-size: 11px; font-weight: 700;
+}
+.geo-root .pen-ask-in {
+  height: 40px; padding: 0 10px; border: 1px solid #A9B2A8; border-radius: 8px; background: #fff; color: #1A211D;
+  font-family: inherit; font-size: 15px; outline: none;
+}
+.geo-root .pen-ask-in:focus { border-color: #4A6B2F; box-shadow: 0 0 0 2px rgba(74,107,47,0.2); }
+.geo-root .pen-ask-bt { display: flex; align-items: center; gap: 6px; }
+.geo-root .pen-ask-tip { flex: 1; min-width: 0; font-size: 11px; color: #59625C; line-height: 1.3; }
+.geo-root .pen-ask-bt button {
+  min-width: 64px; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9D0C8; background: #fff;
+  color: #1A211D; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.geo-root .pen-ask-bt button.ok { background: #2A3F1A; border-color: #2A3F1A; color: #fff; }
+.geo-root .pen-ask-bt button.ok:disabled { opacity: 0.45; cursor: not-allowed; }

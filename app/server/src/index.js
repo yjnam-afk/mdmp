@@ -1,0 +1,43 @@
+// MDMP 작전명령 태블릿 — server: REST API under /api and the built web app (web/dist).
+import express from 'express';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { api, HttpError } from './api.js';
+import { flow } from './flow.js';
+import { liveRoute } from './live.js';
+import { geo, tileProxy } from './geo.js';
+import { syncStatus } from './api.js';
+import { all as allRows } from './db.js';
+import { one } from './db.js';
+import { seedDemo } from './seed.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+// map tiles / glyphs for the overlay editor (before the JSON parser and the page fallback)
+app.use(['/tiles', '/fonts'], tileProxy);
+app.use(express.json({ limit: '4mb' }));
+app.get('/api/live', liveRoute);
+// the built web app's version (index.html time) — an open page that was loaded before a new build tells the user to reload
+app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
+app.use('/api', api);
+app.use('/api', flow);
+app.use('/api', geo);
+app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
+const dist = path.join(here, '..', '..', 'web', 'dist');
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist, { index: false }));
+  // app routes get the page; a missing file (e.g. an old app's asset) is a 404, not the page
+  app.get('*', (req, res) => (/\.[a-z0-9]+$/i.test(req.path) ? res.status(404).end() : res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'))));
+}
+app.use((err, _req, res, _next) => {
+  const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
+});
+
+if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
+// 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
+setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); }, 15000).unref();
+const port = Number(process.env.PORT || 8787);
+app.listen(port, () => console.log(`MDMP server http://localhost:${port}`));

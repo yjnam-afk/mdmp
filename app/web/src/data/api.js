@@ -1,0 +1,40 @@
+// REST client (bearer token in localStorage) and small format helpers.
+const TOKEN = 'mdmp.token';
+export const getToken = () => { try { return localStorage.getItem(TOKEN) || ''; } catch { return ''; } };
+export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN, t) : localStorage.removeItem(TOKEN); } catch { /* storage blocked */ } };
+
+export class ApiError extends Error { constructor(status, message, body) { super(message); this.status = status; this.body = body; } }
+async function req(method, url, body) {
+  const r = await fetch('/api' + url, { method, headers: { 'content-type': 'application/json', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && getToken()) { setToken(''); window.dispatchEvent(new Event('mdmp:logout')); }
+    throw new ApiError(r.status, j.error || '요청에 실패했습니다', j);
+  }
+  return j;
+}
+// a file sent as is (POST, raw body) — e.g. 작전명령 문서 가져오기
+async function upload(url, file) {
+  const r = await fetch('/api' + url, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: file });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(r.status, j.error || '요청에 실패했습니다', j);
+  return j;
+}
+export const api = {
+  upload,
+  get: (u) => req('GET', u),
+  post: (u, b) => req('POST', u, b ?? {}),
+  put: (u, b) => req('PUT', u, b ?? {}),
+  delete: (u) => req('DELETE', u)
+};
+
+const p2 = (n) => String(n).padStart(2, '0');
+export const hhmm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+export const mdhm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return `${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+// remaining time (hh:mm:ss) of a task limit counted from the answer's start
+export function remaining(startedAt, minutes) {
+  if (!startedAt || !minutes) return '--:--:--';
+  const left = Math.max(0, Date.parse(startedAt) + minutes * 60000 - Date.now());
+  const s = Math.floor(left / 1000);
+  return `${p2(Math.floor(s / 3600))}:${p2(Math.floor((s % 3600) / 60))}:${p2(s % 60)}`;
+}

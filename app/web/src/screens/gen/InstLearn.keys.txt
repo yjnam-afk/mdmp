@@ -1,0 +1,85 @@
+div#1
+header#2
+div#3
+span#4
+text 교관 모드 · 과제 [A-03] 대대 공격
+h1#5
+text 학습자료 큐레이션
+a:답안 목록
+text 답안 목록
+a:답안 평가
+text 답안 평가
+a:학습자료
+text 학습자료
+main#6
+div#7
+button#8
+span#9
+span#10
+div#11
+span#12
+text 학습 포인트
+button#13
+section:후보 답안
+div#14
+button:자료집에 포함
+span#15
+div#16
+div#17
+span#18
+span#19
+span#20
+span#21
+span#22
+button:A
+text A
+button:B
+text B
+section:비교
+div#23
+h2#24
+text 나란히 비교 · 아군 방책 · 단계별 루브릭
+span#25
+div#26
+div#27
+span#28
+div#29
+dc-import#30
+div#31
+span#32
+div#33
+dc-import#34
+div#35
+span#36
+div#37
+div#38
+span#39
+div#40
+div#41
+span#42
+section:자료 편집
+div#43
+span#44
+text 전술임무과업 태그
+button#45
+label#46
+text 상황 변수
+span#47
+text (자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)
+input:예: 예비대 1개 중대 감소 · 목표 위치 변경 시 대안 방책
+label#48
+text 교관 해설
+span#49
+text (펜 필기 가능 · 학습 목표와 판단 근거 중심)
+textarea:이 답안이 좋은/부족한 이유를 루브릭 항목에 연결하여 서술
+div#50
+button#51
+span#52
+span#53
+div#54
+button#55
+footer#56
+span#57
+text 학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.
+button:학습 자료집에 추가
+text 학습 자료집에 추가

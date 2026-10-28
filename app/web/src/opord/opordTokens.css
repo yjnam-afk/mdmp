@@ -1,0 +1,156 @@
+/* design tokens of the planning tool (aetem frontend/src/styles/tokens.css), scoped to the 작전명령서 editor host */
+.oed-host, .oed-host-portal {
+  /* ── 배경 (최대 6층: 배경 → 영역 → 카드영역 → 카드 → 블록 → 안쪽 상자) ── */
+  --bg-app:        #181b20;   /* rgb(24,27,32)    최하단 배경 */
+  --bg-header:     #0b0f17;   /* rgb(11,15,23)    헤더 · 사이드 패널 · 툴팁 바닥 */
+  --bg-hub:        #1e2229;   /* rgb(30,34,41)    홈·허브 진입 카드 */
+  --bg-panel:      #2a2d33;   /* rgb(42,45,51)    사이드 패널 배경 */
+  --bg-card:       #23272e;   /* rgb(35,39,46)    카드영역 속 필드 카드 */
+  --bg-card-dark:  #171a21;   /* rgb(23,26,33)    카드영역 바닥 */
+  --tag-bg:        #1a1d22;   /* rgb(26,29,34)    .tag 칩 바닥 */
+
+  /* ── 글자 ── */
+  --text:          #f1f5f9;   /* rgb(241,245,249) 기본 글자색 */
+  --text-strong:   #f2f2f4;   /* rgb(242,242,244) 제목 */
+  --text-slate:    #d2d2d6;   /* rgb(210,210,214) 본문 값 · 표 셀 */
+  --text-mute:     #9a9aa0;   /* rgb(154,154,160) 설명문 · 보조 텍스트 */
+  --text-label:    #6a6a71;   /* rgb(106,106,113) 필드 라벨 */
+  --text-faint:    #54545b;   /* rgb(84,84,91)    각주 · 비활성 번호 */
+
+  /* ── 선 ── */
+  --line:          #2e3036;   /* rgb(46,48,54)    기본 구분선 · 카드 테두리 */
+  --line-2:        #3d3f45;   /* rgb(61,63,69)    강한 테두리 · 버튼 외곽선 */
+  --line-hover:    #565a62;   /* rgb(86,90,98)    호버 시 테두리(고스트 버튼·아이콘 버튼) */
+
+  /* ── 강조 (유일한 강조색) ── */
+  --accent:        #248aff;   /* rgb(36,138,255)  확정 버튼 · 현재 단계 · 포커스 */
+  --accent-hover:  #1f7ce8;   /* rgb(31,124,232)  강조색 호버 시 */
+  --accent-ink:    #0a0e17;   /* rgb(10,14,23)    강조 채움 위 글자 */
+
+  /* ── 의미색 ── */
+  --green:         #4fae6a;   /* rgb(79,174,106)  확정됨 */
+  --green-border:  #397348;   /* rgb(57,115,72)   배지 테두리 */
+  --yellow:        #e3c318;   /* rgb(227,195,24)  변경 반영 필요 · 관심지역 AOI */
+  --yellow-border: #8a6620;   /* rgb(138,102,32)  노란 계열 테두리 전반 */
+  --red:           #ef4444;   /* rgb(239,68,68)   삭제 · 로그아웃 · 적 요소 */
+  --red-border:    #c0392b;   /* rgb(192,57,43)   삭제 버튼 테두리 */
+  --blue:          #3aa8ff;   /* rgb(58,168,255)  작전지역 AO · 추가 버튼 글자 */
+  --blue-border:   #2b6da8;   /* rgb(43,109,168)  추가 버튼 · 작전지역 테두리 */
+
+  /* ── 호버색 · WASH — 원색을 --bg-app 위에 얹은 결과값(불투명) ── */
+  --accent-wash:   #192b42;   /* rgb(25,43,66) */
+  --accent-border: #1a5bad;   /* rgb(26,91,173)   상태 태그·단계 배지 테두리 */
+  --accent-text:   #8cc2ff;   /* rgb(140,194,255) 의미색 바닥 위 상태 태그 글자 */
+  --btn-fill:      #2b2e34;   /* rgb(43,46,52)    외곽선 버튼 바닥 */
+  --btn-fill-hover:#3d414a;   /* rgb(61,65,74)    외곽선 버튼 호버 바닥 */
+  --btn-line:      #5b616a;   /* rgb(91,97,106)   외곽선 버튼 테두리 */
+  --btn-text:      #c9ccd2;   /* rgb(201,204,210) 외곽선 버튼 글자 */
+  --blue-wash:     #263a4d;   /* rgb(38,58,77) */
+  --green-wash:    #1f302c;   /* rgb(31,48,44) */
+  --yellow-wash:   #363320;   /* rgb(54,51,32) */
+  --red-wash:      #352026;   /* rgb(53,32,38) */
+
+  /* ── 네이티브 select 펼침 목록 — OS 레이어에 그려져 반투명 배경을 못 쓴다 ── */
+  --select-option-bg: var(--bg-panel);
+
+  /* ── 기타 ── */
+  --etc-green:     #2dd881;   /* rgb(45,216,129)  가시선 사계화력 */
+  --etc-red:       #ff5c5c;   /* rgb(255,92,92)   가시선 적관측 */
+  --etc-orange:    #ff8c1a;   /* rgb(255,140,26)  상황판 드래그 중 부대 강조 */
+  --etc-star:      #f5c451;   /* rgb(245,196,81)  즐겨찾기 별(도면 편집기 보관함) */
+
+  /* ── 반투명 파생값 — 강조/의미색 배경은 리터럴 대신 이 토큰으로 ── */
+  --accent-soft:   rgba(36,138,255,.10);
+  --accent-soft-2: rgba(36,138,255,.20);
+  --accent-ring:   rgba(36,138,255,.45);
+  --blue-soft:     rgba(58,168,255,.12);
+  --green-soft:    rgba(79,174,106,.16);
+  --yellow-soft:   rgba(227,195,24,.16);
+  --red-soft:      rgba(239,68,68,.12);
+  --white-soft:    rgba(255,255,255,.05);
+  --white-soft-2:  rgba(255,255,255,.10);
+  --white-soft-06: rgba(255,255,255,.06);
+  --white-soft-08: rgba(255,255,255,.08);
+  --white-soft-14: rgba(255,255,255,.14);   /* 버튼 호버(도면 편집기 레일·좌표 이동) */
+
+  /* ── 지도 위에 뜨는 것 ── 지도가 비쳐야 하므로 불투명 배경 대신 반투명 + blur. */
+  --veil:        rgba(13,17,23,.80);      /* 칩 바닥 */
+  --veil-panel:  rgba(42,45,51,.94);      /* 패널 바닥(--bg-panel 94%) */
+  --veil-line:   rgba(255,255,255,.15);   /* 칩·패널 테두리 */
+
+  /* ── 서체 ── */
+  --font-ui:   'Pretendard', system-ui, -apple-system, sans-serif;
+  /* 좌표·시각·수치 자리. 서체는 Pretendard 로 통일하되(운용자 지시 2026-08-20)
+     자릿수 정렬은 body 의 tabular-nums 가 대신한다 — 별도 모노 서체를 쓰지 않는다. */
+  --font-mono: 'Pretendard', system-ui, -apple-system, sans-serif;
+
+  /* ── 글자 크기 ──
+     인라인 style 로 흩어져 있던 값을 세어 실제로 쓰이는 셋만 세운다.
+     11=라벨·캡션 · 12=표·칩 · 14=본문. 그 밖의 값(10.5·11.5·12.5·13)은
+     한두 곳짜리라 토큰으로 올리지 않는다 — 필요해지면 그때 추가한다. */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+
+  /* ── 라운드 (4/6/8/10/12/14 외 새 값 금지, 로그인 카드 20px만 예외) ── */
+  --r-xs: 4px;    /* 초소형 요소 */
+  --r-sm: 6px;    /* 표 · 버튼 · 입력 */
+  --r-md: 8px;    /* 카드 패널 */
+  --r-lg: 10px;   /* 메뉴 · 필드 카드 */
+  --r-xl: 12px;   /* 아이콘 버튼 · 카드영역 */
+  --r-2xl: 14px;  /* 플레이어 카드 */
+
+  /* ── 간격 스케일 (짝수 기준) ── */
+  --s-1: 6px;   /* 라벨 ↔ 입력, 칩 간격 */
+  --s-2: 10px;  /* 카드영역 안 카드 간격 */
+  --s-3: 14px;  /* 카드 내부 패딩 표준 */
+  --s-4: 16px;  /* 폼 필드 사이 */
+  --s-5: 24px;  /* 페이지 블록 사이 · 카드 그리드 */
+  --s-6: 40px;  /* 페이지 헤더 하단 여백 */
+  --s-7: 64px;  /* 본문 상단 여백 */
+  --s-8: 80px;  /* 본문 좌우 여백 */
+
+  /* ── 그림자 · 전환 ── */
+  --shadow-pop:  0 12px 32px rgba(0,0,0,.5);   /* 팝업 · 드롭다운 · 토스트 */
+  --shadow-tip:  0 4px 14px rgba(0,0,0,.5);    /* 툴팁 */
+  --shadow-glow: 0 0 22px rgba(36,138,255,.22);/* 진입 카드 호버 발광 */
+  --t-fast: .15s;   /* 색 · 테두리 · 변형 */
+  --t-btn:  .18s;   /* 계획 화면 주버튼 */
+  --t-bar:  .45s;   /* 게이지 */
+
+  /* ── 기준 좌표 3개 — 헤더 구분선·툴팁·접기 버튼 좌표를 모두 결정 ── */
+  --hd-h:   62px;   /* 헤더 높이 */
+  --nav-w:  70px;   /* 좌측 네비 폭 */
+  --sp-w:  240px;   /* 좌측 진행 패널 폭 */
+  /* 스크롤바 — 겹쳐 뜨는 플로팅 바(.fs-bar)와 같은 굵기·색으로 맞춘다. */
+  --sb-w: 6px;
+  --sb-thumb:       rgba(255,255,255,.17);
+  --sb-thumb-hover: rgba(255,255,255,.30);
+
+  --ca-head-h: 47px; /* 카드영역 헤더 높이 — 좌우 카드 내용 상단선이 맞으려면 내용물과 무관하게 고정 */
+
+  /* ═══ 호환 별칭 — 기존 화면용. 신규 코드에서 사용 금지 ═══ */
+  --c2-bg-base:      var(--bg-app);
+  --c2-bg-panel:     var(--bg-header);
+  --c2-bg-elevated:  var(--bg-card-dark);
+  --c2-bg-sunken:    var(--bg-header);
+  --c2-line:         var(--line);
+  --c2-line-strong:  var(--line-2);
+  --c2-text-hi:      var(--text-strong);
+  --c2-text:         var(--text-slate);
+  --c2-text-mute:    var(--text-mute);
+  --c2-text-dim:     var(--text-label);
+  --c2-blue:         var(--accent);
+  --c2-blue-soft:    var(--accent-soft);
+  --c2-red:          var(--red);
+  --c2-red-soft:     var(--red-soft);
+  --c2-cyan:         var(--blue);
+  --c2-cyan-soft:    var(--blue-soft);
+  --c2-amber:        var(--yellow);
+  --c2-amber-soft:   var(--yellow-soft);
+  --c2-green:        var(--green);
+  --c2-green-soft:   var(--green-soft);
+  --c2-font-ui:      var(--font-ui);
+  --c2-font-mono:    var(--font-mono);
+  --c2-r-sm: var(--r-xs); --c2-r-md: var(--r-sm); --c2-r-lg: var(--r-md);
+}

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={"./AtkMap.dc.html": new Blob(["<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<title>공격작전 지역 지도<\/title>\n<script src=\"./support.js\"><\/script>\n<\/head>\n<body>\n<x-dc>\n<helmet>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap\">\n<style>body{margin:0}<\/style>\n<\/helmet>\n<div style=\"width: 100%; height: 100%; min-height: 80px; position: relative; overflow: hidden; background: #E4E8DA\">\n<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 760 640\" preserveAspectRatio=\"xMidYMid slice\" role=\"img\" aria-label=\"공격작전 지역 지도와 겹쳐진 레이어\" style=\"position: absolute; left: 0; top: 0; display: block; font-family: 'IBM Plex Sans KR', sans-serif\">\n  <defs>\n    <marker id=\"mkBlue\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#1F5FA8\"><\/path><\/marker>\n    <marker id=\"mkRed\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#B3261E\"><\/path><\/marker>\n    <marker id=\"mkPurple\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#5B3A8C\"><\/path><\/marker>\n    <marker id=\"mkGreen\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#2E6B3A\"><\/path><\/marker>\n    <clipPath id=\"mineClip\"><rect x=\"300\" y=\"285\" width=\"150\" height=\"34\"><\/rect><\/clipPath>\n  <\/defs>\n  <rect width=\"760\" height=\"640\" fill=\"#E4E8DA\"><\/rect>\n  <g stroke=\"#CDD3C4\" stroke-width=\"1\">\n    <path d=\"M95 0 V640 M190 0 V640 M285 0 V640 M380 0 V640 M475 0 V640 M570 0 V640 M665 0 V640 M0 128 H760 M0 256 H760 M0 384 H760 M0 512 H760\"><\/path>\n  <\/g>\n  <g fill=\"none\" stroke=\"#BCC4AA\" stroke-width=\"1.5\">\n    <ellipse cx=\"420\" cy=\"170\" rx=\"150\" ry=\"90\"><\/ellipse>\n    <ellipse cx=\"420\" cy=\"170\" rx=\"88\" ry=\"50\"><\/ellipse>\n    <path d=\"M30 500 C150 450 250 490 340 455 S560 400 740 420\"><\/path>\n    <path d=\"M30 270 C130 240 210 262 270 240\"><\/path>\n  <\/g>\n  <path d=\"M0 440 C150 415 230 480 380 455 S600 400 760 425\" fill=\"none\" stroke=\"#9FB9CB\" stroke-width=\"12\"><\/path>\n  <path d=\"M0 540 C200 505 420 525 760 490\" fill=\"none\" stroke=\"#BFB49A\" stroke-width=\"3\" stroke-dasharray=\"14 4\"><\/path>\n  <path d=\"M20 350 H740\" stroke=\"#1A211D\" stroke-width=\"2\" stroke-dasharray=\"12 6\"><\/path>\n  <text x=\"26\" y=\"342\" font-size=\"13\" font-weight=\"600\" fill=\"#1A211D\">PL 1<\/text>\n  <path d=\"M20 565 H740\" stroke=\"#1A211D\" stroke-width=\"2.5\" stroke-dasharray=\"12 6\"><\/path>\n  <text x=\"26\" y=\"557\" font-size=\"13\" font-weight=\"600\" fill=\"#1A211D\">LD · 공격개시선<\/text>\n  <text x=\"12\" y=\"22\" font-size=\"11\" fill=\"#59625C\">[도엽명 A · 공격 지역] · 1:25,000<\/text>\n\n  <g style=\"{{styleObstacle}}\">\n    <rect x=\"300\" y=\"285\" width=\"150\" height=\"34\" fill=\"#F2E8D8\" stroke=\"#5B3A1E\" stroke-width=\"2\"><\/rect>\n    <g clip-path=\"url(#mineClip)\" stroke=\"#5B3A1E\" stroke-width=\"1.5\">\n      <path d=\"M290 319 L324 285 M310 319 L344 285 M330 319 L364 285 M350 319 L384 285 M370 319 L404 285 M390 319 L424 285 M410 319 L444 285 M430 319 L464 285 M450 319 L484 285\"><\/path>\n    <\/g>\n    <text x=\"304\" y=\"278\" font-size=\"12\" font-weight=\"700\" fill=\"#5B3A1E\">지뢰지대 (적)<\/text>\n    <path d=\"M490 300 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l10 10\" fill=\"none\" stroke=\"#5B3A1E\" stroke-width=\"2.5\"><\/path>\n    <text x=\"496\" y=\"322\" font-size=\"12\" font-weight=\"700\" fill=\"#5B3A1E\">대전차호<\/text>\n    <path d=\"M150 336 q10 -12 20 0 t20 0 t20 0 t20 0 t20 0 t20 0\" fill=\"none\" stroke=\"#5B3A1E\" stroke-width=\"2\"><\/path>\n    <text x=\"150\" y=\"364\" font-size=\"12\" font-weight=\"700\" fill=\"#5B3A1E\">철조망<\/text>\n    <rect x=\"404\" y=\"294\" width=\"34\" height=\"16\" fill=\"#FFFFFF\" stroke=\"#5B3A1E\" stroke-width=\"2\" stroke-dasharray=\"4 3\"><\/rect>\n    <text x=\"446\" y=\"344\" font-size=\"12\" font-weight=\"700\" fill=\"#5B3A1E\">개척 B1<\/text>\n  <\/g>\n\n  <g style=\"{{styleFire}}\">\n    <path d=\"M20 80 H740\" stroke=\"#B8560F\" stroke-width=\"2\" stroke-dasharray=\"3 6\"><\/path>\n    <text x=\"26\" y=\"72\" font-size=\"12\" font-weight=\"700\" fill=\"#B8560F\">사격지원협조선 (FSCL)<\/text>\n    <ellipse cx=\"420\" cy=\"170\" rx=\"132\" ry=\"78\" fill=\"none\" stroke=\"#B8560F\" stroke-width=\"2\" stroke-dasharray=\"8 5\"><\/ellipse>\n    <g fill=\"#FFFFFF\" fill-opacity=\"0.7\" stroke=\"#B8560F\" stroke-width=\"2\">\n      <circle cx=\"420\" cy=\"170\" r=\"14\"><\/circle>\n      <circle cx=\"330\" cy=\"262\" r=\"14\"><\/circle>\n      <circle cx=\"540\" cy=\"270\" r=\"14\"><\/circle>\n    <\/g>\n    <path d=\"M405 170 H435 M420 155 V185 M315 262 H345 M330 247 V277 M525 270 H555 M540 255 V285\" stroke=\"#B8560F\" stroke-width=\"1.5\"><\/path>\n    <g font-size=\"12\" font-weight=\"700\" fill=\"#B8560F\">\n      <text x=\"438\" y=\"152\">AB1001<\/text>\n      <text x=\"270\" y=\"244\">AB1002<\/text>\n      <text x=\"558\" y=\"262\">AB1003<\/text>\n    <\/g>\n    <rect x=\"610\" y=\"500\" width=\"44\" height=\"28\" fill=\"#FBE9D6\" stroke=\"#B8560F\" stroke-width=\"2\"><\/rect>\n    <circle cx=\"632\" cy=\"514\" r=\"4\" fill=\"#B8560F\"><\/circle>\n    <text x=\"604\" y=\"548\" font-size=\"12\" font-weight=\"700\" fill=\"#B8560F\">포병 진지<\/text>\n  <\/g>\n\n  <g style=\"{{styleEnemy}}\">\n    <path d=\"M280 215 C320 112 520 112 560 215\" fill=\"none\" stroke=\"#B3261E\" stroke-width=\"3\" stroke-dasharray=\"9 5\"><\/path>\n    <text x=\"500\" y=\"112\" font-size=\"12\" font-weight=\"700\" fill=\"#8C1D17\">적 방어선<\/text>\n    <polygon points=\"420,146 444,170 420,194 396,170\" fill=\"#F6D5D1\" stroke=\"#B3261E\" stroke-width=\"2.5\"><\/polygon>\n    <path d=\"M410 160 L430 180 M430 160 L410 180\" stroke=\"#B3261E\" stroke-width=\"1.5\"><\/path>\n    <text x=\"452\" y=\"196\" font-size=\"12\" font-weight=\"700\" fill=\"#8C1D17\">적 [ ]중대<\/text>\n    <polygon points=\"620,232 640,252 620,272 600,252\" fill=\"#F6D5D1\" stroke=\"#B3261E\" stroke-width=\"2\"><\/polygon>\n    <text x=\"580\" y=\"292\" font-size=\"12\" font-weight=\"700\" fill=\"#8C1D17\">적 예비<\/text>\n    <path d=\"M600 262 L490 322\" stroke=\"#B3261E\" stroke-width=\"3\" stroke-dasharray=\"9 5\" fill=\"none\" marker-end=\"url(#mkRed)\"><\/path>\n    <text x=\"520\" y=\"250\" font-size=\"12\" font-weight=\"700\" fill=\"#8C1D17\">예상 역습<\/text>\n  <\/g>\n\n  <g style=\"{{styleFriendly}}\">\n    <ellipse cx=\"420\" cy=\"170\" rx=\"118\" ry=\"66\" fill=\"none\" stroke=\"#1F5FA8\" stroke-width=\"2.5\"><\/ellipse>\n    <text x=\"300\" y=\"118\" font-size=\"14\" font-weight=\"700\" fill=\"#174A85\">목표 1<\/text>\n    <path d=\"M420 555 L420 240\" stroke=\"#1F5FA8\" stroke-width=\"8\" fill=\"none\" marker-end=\"url(#mkBlue)\"><\/path>\n    <path d=\"M250 555 C250 430 300 330 335 226\" stroke=\"#1F5FA8\" stroke-width=\"3\" fill=\"none\" marker-end=\"url(#mkBlue)\"><\/path>\n    <g fill=\"#DCE7F5\" stroke=\"#1F5FA8\" stroke-width=\"1.8\">\n      <rect x=\"232\" y=\"585\" width=\"38\" height=\"26\"><\/rect>\n      <rect x=\"401\" y=\"585\" width=\"38\" height=\"26\"><\/rect>\n      <rect x=\"570\" y=\"585\" width=\"38\" height=\"26\"><\/rect>\n    <\/g>\n    <path d=\"M232 585 L270 611 M270 585 L232 611 M401 585 L439 611 M439 585 L401 611 M570 585 L608 611 M608 585 L570 611\" stroke=\"#1F5FA8\" stroke-width=\"1.5\"><\/path>\n    <g font-size=\"12\" font-weight=\"700\" fill=\"#174A85\" text-anchor=\"middle\">\n      <text x=\"251\" y=\"630\">1중대 (조공)<\/text>\n      <text x=\"420\" y=\"630\">2중대 (주공)<\/text>\n      <text x=\"589\" y=\"630\">3중대 (예비)<\/text>\n    <\/g>\n  <\/g>\n\n  <g style=\"{{styleIntel}}\">\n    <polygon points=\"200,298 215,326 185,326\" fill=\"#E6DAF2\" stroke=\"#5B3A8C\" stroke-width=\"2\"><\/polygon>\n    <text x=\"224\" y=\"318\" font-size=\"12\" font-weight=\"700\" fill=\"#4A2E78\">OP 1<\/text>\n    <circle cx=\"565\" cy=\"205\" r=\"30\" fill=\"none\" stroke=\"#5B3A8C\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"><\/circle>\n    <text x=\"536\" y=\"252\" font-size=\"12\" font-weight=\"700\" fill=\"#4A2E78\">NAI 1<\/text>\n    <path d=\"M250 545 C225 460 205 395 205 335\" stroke=\"#5B3A8C\" stroke-width=\"3\" stroke-dasharray=\"8 5\" fill=\"none\" marker-end=\"url(#mkPurple)\"><\/path>\n    <text x=\"118\" y=\"450\" font-size=\"12\" font-weight=\"700\" fill=\"#4A2E78\">정찰 경로<\/text>\n    <ellipse cx=\"420\" cy=\"190\" rx=\"200\" ry=\"120\" fill=\"none\" stroke=\"#5B3A8C\" stroke-width=\"1.5\" stroke-dasharray=\"3 6\"><\/ellipse>\n    <text x=\"238\" y=\"86\" font-size=\"12\" font-weight=\"700\" fill=\"#4A2E78\">감시 구역<\/text>\n  <\/g>\n\n  <g style=\"{{styleSustain}}\">\n    <rect x=\"80\" y=\"586\" width=\"42\" height=\"26\" fill=\"#DDEBDD\" stroke=\"#2E6B3A\" stroke-width=\"2\"><\/rect>\n    <path d=\"M86 599 H116 M101 590 V608\" stroke=\"#2E6B3A\" stroke-width=\"1.8\"><\/path>\n    <text x=\"78\" y=\"632\" font-size=\"12\" font-weight=\"700\" fill=\"#245530\">ASP<\/text>\n    <path d=\"M101 584 V430 C101 405 135 385 165 362\" stroke=\"#2E6B3A\" stroke-width=\"5\" stroke-dasharray=\"12 5\" fill=\"none\" marker-end=\"url(#mkGreen)\"><\/path>\n    <text x=\"36\" y=\"500\" font-size=\"12\" font-weight=\"700\" fill=\"#245530\">MSR<\/text>\n    <rect x=\"660\" y=\"586\" width=\"42\" height=\"26\" fill=\"#FFFFFF\" stroke=\"#2E6B3A\" stroke-width=\"2\"><\/rect>\n    <path d=\"M681 591 V607 M673 599 H689\" stroke=\"#B3261E\" stroke-width=\"3\"><\/path>\n    <text x=\"648\" y=\"632\" font-size=\"12\" font-weight=\"700\" fill=\"#245530\">구급소<\/text>\n  <\/g>\n\n  <g style=\"{{styleC2}}\">\n    <rect x=\"316\" y=\"478\" width=\"46\" height=\"28\" fill=\"#E2E8EE\" stroke=\"#3A4A5C\" stroke-width=\"2\"><\/rect>\n    <path d=\"M316 478 V464\" stroke=\"#3A4A5C\" stroke-width=\"2\"><\/path>\n    <text x=\"300\" y=\"524\" font-size=\"12\" font-weight=\"700\" fill=\"#2B3947\">대대 CP<\/text>\n    <rect x=\"570\" y=\"478\" width=\"46\" height=\"28\" fill=\"#E2E8EE\" stroke=\"#3A4A5C\" stroke-width=\"2\" stroke-dasharray=\"5 3\"><\/rect>\n    <text x=\"548\" y=\"524\" font-size=\"12\" font-weight=\"700\" fill=\"#2B3947\">TAC CP<\/text>\n    <path d=\"M692 388 l-11 20 h22 z\" fill=\"#E2E8EE\" stroke=\"#3A4A5C\" stroke-width=\"2\"><\/path>\n    <path d=\"M680 380 a14 14 0 0 1 24 0 M674 372 a24 24 0 0 1 36 0\" fill=\"none\" stroke=\"#3A4A5C\" stroke-width=\"1.8\"><\/path>\n    <text x=\"648\" y=\"428\" font-size=\"12\" font-weight=\"700\" fill=\"#2B3947\">통신 중계<\/text>\n    <path d=\"M362 492 H570\" stroke=\"#3A4A5C\" stroke-width=\"2.5\" stroke-dasharray=\"3 5\" fill=\"none\"><\/path>\n    <text x=\"410\" y=\"486\" font-size=\"12\" font-weight=\"700\" fill=\"#2B3947\">지휘통신 축선<\/text>\n  <\/g>\n<\/svg>\n<\/div>\n<\/x-dc>\n<script type=\"text/x-dc\" data-dc-script data-props='{\"showEnemy\":{\"editor\":\"boolean\",\"default\":true},\"showFriendly\":{\"editor\":\"boolean\",\"default\":true},\"showFire\":{\"editor\":\"boolean\",\"default\":true},\"showObstacle\":{\"editor\":\"boolean\",\"default\":true},\"showIntel\":{\"editor\":\"boolean\",\"default\":false},\"showSustain\":{\"editor\":\"boolean\",\"default\":false},\"showC2\":{\"editor\":\"boolean\",\"default\":false},\"active\":{\"editor\":\"enum\",\"options\":[\"all\",\"enemy\",\"friendly\",\"fire\",\"obstacle\",\"intel\",\"sustain\",\"c2\"],\"default\":\"all\"},\"$preview\":{\"width\":760,\"height\":560}}'>\nclass Component extends DCLogic {\n  renderVals() {\n    const on = (v) => v === undefined ? true : (v !== false && v !== 'false');\n    const onF = (v) => v === true || v === 'true';\n    const act = this.props.active ?? 'all';\n    const st = (k, show) => 'display: ' + (on(show) ? 'inline' : 'none') + '; opacity: ' + ((act === 'all' || act === k) ? '1' : '0.3');\n    return {\n      styleEnemy: st('enemy', this.props.showEnemy),\n      styleFriendly: st('friendly', this.props.showFriendly),\n      styleFire: st('fire', this.props.showFire),\n      styleObstacle: st('obstacle', this.props.showObstacle),\n      styleIntel: st('intel', onF(this.props.showIntel)),\n      styleSustain: st('sustain', onF(this.props.showSustain)),\n      styleC2: st('c2', onF(this.props.showC2))\n    };\n  }\n}\n<\/script>\n<\/body>\n<\/html>\n"],{type:"text/html"})};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#3E5A27}a:hover{color:#2A3F1A}
+input,textarea,button{font-family:inherit}
+::placeholder{color:#6B736D}
+</style>
+</helmet>
+<div style="width: 800px; height: 1280px; display: flex; flex-direction: column; background: #ECEEE9; color: #1A211D; font-family: 'IBM Plex Sans KR', sans-serif; overflow: hidden">
+  <header style="height: 64px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 10px; background: #1F2A24; color: #E6EAE2">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: #A9B3A9">교관 모드 · 과제 [A-03] 대대 공격</span>
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">학습자료 큐레이션</h1>
+    </div>
+    <a href="InstQueue.dc.html" style="height: 44px; padding: 0 14px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; font-size: 14px; font-weight: 500; text-decoration: none; color: #E6EAE2; background: transparent; border: 1px solid #5A685F">답안 목록</a>
+    <a href="Instructor.dc.html" style="height: 44px; padding: 0 14px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; font-size: 14px; font-weight: 500; text-decoration: none; color: #E6EAE2; background: transparent; border: 1px solid #5A685F">답안 평가</a>
+    <a href="InstLearn.dc.html" style="height: 44px; padding: 0 14px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: none; color: #1F2A24; background: #E9C46A; border: 1px solid #E9C46A">학습자료</a>
+  </header>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 14px 20px; display: flex; flex-direction: column; gap: 10px">
+    <div style="flex: none; display: flex; align-items: center; gap: 6px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button onClick="{{t.pick}}" style="height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: {{t.fw}}; background: {{t.bg}}; color: {{t.fg}}; border: 1.5px solid {{t.bd}}">{{t.name}}</button>
+      </sc-for>
+      <span style="flex: 1"></span>
+      <span style="font-size: 12px; color: #59625C">선택 {{count}}건 · 학습 목표 태그로 묶어 자료집 구성</span>
+    </div>
+    <div style="flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+      <span style="font-size: 12px; color: #59625C; margin-right: 2px">학습 포인트</span>
+      <sc-for list="{{points}}" as="p" hint-placeholder-count="6">
+        <button onClick="{{p.pick}}" style="height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; background: {{p.bg}}; color: {{p.fg}}; border: 1.5px solid {{p.bd}}">{{p.name}}</button>
+      </sc-for>
+    </div>
+    <section aria-label="후보 답안" style="flex: none; display: flex; flex-direction: column; gap: 6px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+        <div style="background: #FFFFFF; border: {{c.border}}; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" aria-label="자료집에 포함" style="flex: none; width: 44px; height: 44px; border-radius: 8px; border: 1px solid #C2C9BF; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 6px; border: 2px solid #4A6B2F; background: {{c.box}}"></span></button>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="font-size: 14px; font-weight: 700">답안 {{c.code}}</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 700">{{c.score}}</span>
+              <span style="padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{c.kindBg}}; color: {{c.kindFg}}">{{c.kind}}</span>
+              <span style="font-size: 11px; color: #59625C">{{c.points}}</span>
+            </div>
+            <span style="font-size: 13px; line-height: 1.4">{{c.reason}}</span>
+          </div>
+          <button onClick="{{c.setA}}" style="flex: none; width: 52px; height: 44px; border-radius: 8px; font-size: 13px; font-weight: 700; background: {{c.aBg}}; color: {{c.aFg}}; border: 1px solid #1F5FA8">A</button>
+          <button onClick="{{c.setB}}" style="flex: none; width: 52px; height: 44px; border-radius: 8px; font-size: 13px; font-weight: 700; background: {{c.bBg}}; color: {{c.bFg}}; border: 1px solid #9A5B00">B</button>
+        </div>
+      </sc-for>
+    </section>
+    <section aria-label="비교" style="flex: none; background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="margin: 0; font-size: 15px">나란히 비교 · 아군 방책 · 단계별 루브릭</h2><span style="font-size: 12px; color: #59625C">A {{a.code}} ({{a.score}}) · B {{b.code}} ({{b.score}})</span></div>
+      <div style="display: flex; gap: 10px">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 700; color: #1F5FA8">A · {{a.code}}</span><div style="height: 150px; position: relative; border: 2px solid #1F5FA8; border-radius: 8px; overflow: hidden"><dc-import name="AtkMap" show-enemy="{{ false }}" show-obstacle="{{ false }}" hint-size="100%,150px"></dc-import></div></div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 700; color: #9A5B00">B · {{b.code}}</span><div style="height: 150px; position: relative; border: 2px solid #9A5B00; border-radius: 8px; overflow: hidden"><dc-import name="AtkMap" show-enemy="{{ false }}" show-fire="{{ false }}" show-obstacle="{{ false }}" hint-size="100%,150px"></dc-import></div></div>
+      </div>
+      <sc-for list="{{bars}}" as="r" hint-placeholder-count="6">
+        <div style="display: grid; grid-template-columns: 170px 1fr 1fr; gap: 10px; align-items: center">
+          <span style="font-size: 12px; font-weight: 600">{{r.name}}</span>
+          <div style="display: flex; align-items: center; gap: 6px"><div style="height: 12px; width: {{r.aw}}; background: #1F5FA8; border-radius: 3px"></div><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{r.a}}</span></div>
+          <div style="display: flex; align-items: center; gap: 6px"><div style="height: 12px; width: {{r.bw}}; background: #9A5B00; border-radius: 3px"></div><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{r.b}}</span></div>
+        </div>
+      </sc-for>
+    </section>
+    <section aria-label="자료 편집" style="flex: 1; min-height: 0; background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+        <span style="font-size: 12px; color: #59625C; margin-right: 2px">전술임무과업 태그</span>
+        <sc-for list="{{tmt}}" as="t" hint-placeholder-count="7">
+          <button style="height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; border: 1px solid #C2C9BF; background: #FFFFFF">{{t.name}}</button>
+        </sc-for>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">상황 변수 <span style="font-size: 11px">(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)</span>
+        <input placeholder="예: 예비대 1개 중대 감소 · 목표 위치 변경 시 대안 방책" style="height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C; flex: 1; min-height: 0">교관 해설 <span style="font-size: 11px">(펜 필기 가능 · 학습 목표와 판단 근거 중심)</span>
+        <textarea placeholder="이 답안이 좋은/부족한 이유를 루브릭 항목에 연결하여 서술" style="flex: 1; min-height: 44px; box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea>
+      </label>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+        <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+          <button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="height: 44px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; border: 1px solid #C2C9BF; background: #FFFFFF"><span style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 5px; border: 2px solid #4A6B2F; background: {{o.box}}"></span>{{o.name}}</button>
+        </sc-for>
+        <span style="flex: 1"></span>
+        <div style="display: flex; border: 1px solid #C2C9BF; border-radius: 8px; overflow: hidden">
+          <sc-for list="{{scopes}}" as="sc" hint-placeholder-count="3">
+            <button onClick="{{sc.pick}}" style="height: 44px; padding: 0 12px; border: none; border-left: 1px solid #C2C9BF; font-size: 13px; font-weight: {{sc.fw}}; background: {{sc.bg}}; color: {{sc.fg}}">{{sc.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer style="height: 72px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-top: 1px solid #D3D8D0">
+    <span style="flex: 1; font-size: 13px; color: #59625C">학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.</span>
+    <button style="height: 48px; padding: 0 24px; border-radius: 8px; border: none; background: #4A6B2F; color: #FFFFFF; font-size: 16px; font-weight: 700">학습 자료집에 추가</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 2, pt: '전체', on: [true, false, true, false], a: 0, b: 2, opt: [true, true, true], scope: 1 }; }
+  renderVals() {
+    const s = this.state;
+    const C = [["학생 07", "A-035", 92, "우수", "방책 간 결정적 차이를 하천 도하 지점으로 명확히 구분", ["방책 차별성", "도/서식 정합"]], ["학생 01", "A-017", 88, "우수", "워게임 사건과 레이어 통제선이 일관", ["도/서식 정합"]], ["학생 05", "A-040", 61, "오류", "지휘관 의도 최종상태 미기재, 실시와 불일치", ["의도–실시 정합", "통제수단"]], ["학생 02", "A-031", 74, "오류", "필수과업 중 하천 도하 누락", ["임무분석"]]];
+    const R = [{"name": "1 계획·명령수령", "w": 10}, {"name": "2 임무분석", "w": 30}, {"name": "3 방책수립", "w": 20}, {"name": "4 방책분석", "w": 20}, {"name": "5~6 비교·승인", "w": 10}, {"name": "7 명령완성", "w": 10}];
+    const P = ["임무분석", "방책 차별성", "전술임무과업", "용어 · 부호", "통제수단", "도/서식 정합"];
+    const LV = [[5, 4, 5, 5, 4, 5], [4, 4, 4, 5, 4, 4], [3, 2, 3, 2, 2, 3], [2, 4, 3, 3, 3, 2]];
+    const TM = ["점령", "확보", "격멸", "차단", "고착", "돌파", "추격"];
+    const tabs = ['우수 사례', '전형적 오류', '전체 후보'];
+    const show = C.map((c, i) => ({ c: c, i: i })).filter((x) => (s.tab === 2 || (s.tab === 0 && x.c[3] === '우수') || (s.tab === 1 && x.c[3] === '오류')) && (s.pt === '전체' || x.c[5].indexOf(s.pt) >= 0));
+    const OP = ['학생 식별정보 제거', '교관 코멘트 포함', '교관 주석 레이어 포함'];
+    const SC = ['교관용', '학급 공유', '교육사 전체'];
+    const a = C[s.a], b = C[s.b];
+    return {
+      tabs: tabs.map((n, i) => ({ name: n, pick: () => this.setState({ tab: i }), bg: s.tab === i ? '#F1F5EC' : '#FFFFFF', fg: '#1A211D', bd: s.tab === i ? '#4A6B2F' : '#C2C9BF', fw: s.tab === i ? '700' : '500' })),
+      count: s.on.filter(Boolean).length,
+      points: ['전체'].concat(P).map((n) => ({ name: n, pick: () => this.setState({ pt: n }), bg: s.pt === n ? '#1F2A24' : '#FFFFFF', fg: s.pt === n ? '#FFFFFF' : '#1A211D', bd: s.pt === n ? '#1F2A24' : '#C2C9BF' })),
+      cards: show.map((x) => {
+        const c = x.c, i = x.i, good = c[3] === '우수';
+        return {
+          code: c[1], score: c[2], kind: good ? '우수 사례' : '전형적 오류', kindBg: good ? '#DCE7D0' : '#FBE9E7', kindFg: good ? '#2A3F1A' : '#8C1D17',
+          points: c[5].join(' · '), reason: c[4],
+          on: s.on[i], box: s.on[i] ? '#4A6B2F' : '#FFFFFF', border: s.on[i] ? '2px solid #4A6B2F' : '1px solid #D3D8D0',
+          toggle: () => { const o = s.on.slice(); o[i] = !o[i]; this.setState({ on: o }); },
+          setA: () => this.setState({ a: i }), setB: () => this.setState({ b: i }),
+          aBg: s.a === i ? '#1F5FA8' : '#FFFFFF', aFg: s.a === i ? '#FFFFFF' : '#1F5FA8',
+          bBg: s.b === i ? '#9A5B00' : '#FFFFFF', bFg: s.b === i ? '#FFFFFF' : '#9A5B00'
+        };
+      }),
+      a: { code: a[1], score: a[2] }, b: { code: b[1], score: b[2] },
+      bars: R.map((r, k) => ({ name: r.name + ' (' + r.w + ')', a: LV[s.a][k], b: LV[s.b][k], aw: Math.round(LV[s.a][k] / 5 * 100) + '%', bw: Math.round(LV[s.b][k] / 5 * 100) + '%' })),
+      tmt: TM.map((n) => ({ name: n })),
+      opts: OP.map((n, i) => ({ name: n, on: s.opt[i], box: s.opt[i] ? '#4A6B2F' : '#FFFFFF', pick: () => { const o = s.opt.slice(); o[i] = !o[i]; this.setState({ opt: o }); } })),
+      scopes: SC.map((n, i) => ({ name: n, pick: () => this.setState({ scope: i }), bg: s.scope === i ? '#1F2A24' : '#FFFFFF', fg: s.scope === i ? '#FFFFFF' : '#1A211D', fw: s.scope === i ? '700' : '500' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

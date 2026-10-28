@@ -1,0 +1,106 @@
+div#1
+dc-import#2
+main#3
+div#4
+div#5
+span#6
+text 도/서식 편집기 · 방어작전 · 방책수립
+h1#7
+text 전투편성 (방책 1)
+span#8
+section:펜 도구
+div#9
+button#10
+svg#11
+rect#12
+text 상자 그리기
+button#13
+svg#14
+path#15
+text 연결선
+button#16
+svg#17
+path#18
+text 필기 입력
+button#19
+svg#20
+path#21
+text 선택 · 이동
+button#22
+svg#23
+path#24
+path#25
+text 지우개
+div#26
+span#27
+button#28
+button#29
+button:되돌리기
+text 되돌리기
+button:다시
+text 다시
+section:편성도
+div#30
+span#31
+text 두 손가락으로 확대·축소 · 한 손가락으로 이동 · 펜으로 그리기
+button:축소
+text −
+span#32
+button:확대
+text +
+button:맞춤
+text 맞춤
+div#33
+div#34
+button#35
+span#36
+span#37
+div#38
+div#39
+div#40
+div#41
+div#42
+button#43
+span#44
+span#45
+span#46
+text 병력 [ ]
+div#47
+span#48
+text 배속 · 지원 부대
+div#49
+div#50
+button#51
+span#52
+span#53
+span#54
+section:부대 정보
+h2#55
+div#56
+div#57
+text 부대명 (펜으로 쓰기)
+div:필기 입력 영역
+div#58
+span#59
+text 여기에 쓰면 글자로 변환
+label#60
+text 지휘관
+input:[계급 · 성명]
+label#61
+text 병력 · 주요 장비
+input:[인원 / 장비]
+div#62
+span#63
+text 편성 관계
+div#64
+button#65
+label#66
+text 부여 임무 · 비고
+textarea:예: BP 1 · 접근로 A 차단
+footer#67
+a:방책수립으로
+text 방책수립으로
+span#68
+text 작전명령 3항 협조지시와 부록에 그대로 쓰입니다.
+button:새 버전으로 저장
+text 새 버전으로 저장

@@ -1,0 +1,38 @@
+/* Ported from AURON (㈜인피닉) — selectors scoped under .geo-root */
+/* 작전 투명도 편집기 좌측 도구 레일 — 목업 auron(3).html 의 `.rail` 규격 그대로.
+   폭 70px(--rail), 버튼 42×42 / radius 12(작전 실시 좌측 네비 버튼과 같은 규격),
+   바닥은 --well #0b0f17 = 이 저장소의 --bg-header. */
+
+.geo-root { --rail: 70px; }
+
+.geo-root .rail {
+  width: var(--rail); flex-shrink: 0; padding: 10px 0; gap: 6px;
+  background: var(--bg-header); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+}
+.geo-root .rail-btn {
+  width: 42px; height: 42px; border: 0; border-radius: 12px; cursor: pointer;
+  display: grid; place-items: center;
+  background: var(--white-soft-2); color: var(--text-mute);
+  transition: background .15s, color .15s;
+}
+.geo-root .rail-btn:hover { background: var(--white-soft-14); color: var(--text-strong); }
+.geo-root .rail-btn.is-on { background: var(--accent); color: #fff; }
+.geo-root .rail-btn.is-on:hover { background: var(--accent); }
+.geo-root .rail-btn svg { width: 20px; height: 20px; }
+/* 고르는 도구(선택·팔레트·레이어)와 그리는 도구를 갈라 놓는 구분선 */
+.geo-root .rail-sep { width: 28px; height: 1px; margin: 4px 0; background: var(--line); }
+
+/* 카드 안 축소판 — 목업 auron.html 의 `html[data-embed]` 규격(툴박스 70→50, 버튼 42→34).
+   좌우 여백 8 은 레일 폭 50 에서 버튼 34 를 뺀 16 을 반씩 나눈 값이다. */
+.geo-root .ov-mini { --rail: 50px; }
+.geo-root .ov-mini .rail { padding: 8px 0; gap: 8px; }
+.geo-root .ov-mini .rail-btn { width: 34px; height: 34px; border-radius: 10px; }
+.geo-root .ov-mini .rail-btn svg { width: 18px; height: 18px; }
+.geo-root .ov-mini .rail-sep { width: 22px; margin: 3px 0; }
+
+/* MDMP port: labelled rail buttons (tablet — no hover tooltip). Icon over a short name. */
+.geo-root .rail-btn { height: auto; min-height: 50px; width: 56px; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.geo-root .rail-lbl { font-size: 10px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.geo-root .ov-mini .rail-btn { width: 44px; min-height: 42px; height: auto; padding: 5px 1px 3px; gap: 2px; }
+.geo-root .ov-mini .rail-lbl { font-size: 9px; }

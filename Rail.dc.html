@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="MDMP 단계" style="width: 800px; height: 140px; box-sizing: border-box; background: #1F2A24; color: #E6EAE2; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column">
+  <div style="height: 56px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid #34423A">
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0">
+      <span style="font-size: 12px; color: #A9B3A9">보병학교 · 학생장교 · 과제 [A-03]</span>
+      <span style="font-size: 16px; font-weight: 700">대대 공격 작전명령</span>
+    </div>
+    <a href="Library.dc.html" style="height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; color: #E6EAE2; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 6px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E6EAE2" stroke-width="2"><path d="M12 3 L21 8 L12 13 L3 8 Z"></path><path d="M3 12 L12 17 L21 12"></path><path d="M3 16 L12 21 L21 16"></path></svg>
+      도/서식 보관함
+    </a>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 17px">02:31:40</span>
+      <span style="font-size: 11px; color: #A9B3A9; display: flex; align-items: center; gap: 5px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #8DB86B"></span>자동 저장됨</span>
+    </div>
+  </div>
+  <div style="flex: 1; display: flex; align-items: stretch; padding: 8px 8px">
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="7">
+      <a href="{{s.href}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 8px; text-decoration: none; color: #E6EAE2; background: {{s.bg}}">
+        <span style="width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: {{s.dotBg}}; color: {{s.dotFg}}; border: 1.5px solid {{s.dotBorder}}">{{s.n}}</span>
+        <span style="font-size: 13px; font-weight: 600">{{s.name}}</span>
+      </a>
+    </sc-for>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"text","default":"2"},"$preview":{"width":800,"height":140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const act = String(this.props.active ?? '2').split(',').map(Number);
+    const lo = Math.min.apply(null, act);
+    const base = [
+      ['계획·명령수령', 'Main.dc.html'],
+      ['임무분석', 'Mission.dc.html'],
+      ['방책수립', 'COA.dc.html'],
+      ['방책분석', 'Wargame.dc.html'],
+      ['방책비교', 'Decision.dc.html'],
+      ['방책승인', 'Decision.dc.html'],
+      ['명령완성', 'Order.dc.html']
+    ];
+    const steps = base.map((b, i) => {
+      const n = i + 1;
+      const st = act.indexOf(n) >= 0 ? 'active' : (n < lo ? 'done' : 'todo');
+      return {
+        n: n, name: b[0], href: b[1],
+        bg: st === 'active' ? '#2E3D34' : 'transparent',
+        dotBg: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : 'transparent'),
+        dotFg: st === 'done' ? '#FFFFFF' : (st === 'active' ? '#1F2A24' : '#A9B3A9'),
+        dotBorder: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : '#5A685F')
+      };
+    });
+    return { steps: steps };
+  }
+}
+</script>
+</body>
+</html>

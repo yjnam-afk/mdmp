@@ -1,0 +1,194 @@
+// 5·6단계 방책비교 · 방책승인 (Decision / DefDecision) → steps.dec { method, pros:{coa:{pro,con}}, crit:[{name, w, vals:{coa}}],
+//   recommend, decision, approved, adjust }   (approved = 승인 방책 key, read by 7단계)
+//   순위법 / 점수법: 총계 = Σ 가중치 × 순위 (낮을수록 유리) | Σ 가중치 × 점수 (높을수록 유리) → 우선순위
+//   평가요소 chips: suggestions from that source (지휘관 계획지침 = 1·2단계 지침 문구, 작전 원칙, 전투수행기능, 방책 특성)
+//   warnings: 가중치 합계 ≠ 100 · 순위법 같은 행의 중복 순위 / 범위 밖 순위
+import { register } from './registry.jsx';
+import GenDecision from './gen/Decision.jsx';
+import GenDefDecision from './gen/DefDecision.jsx';
+import { wire, field, texts } from '../dc/wire.js';
+import { C, Panel } from './common.jsx';
+
+const filled = (x) => (typeof x === 'string' ? x.trim() !== '' : typeof x === 'number' ? !Number.isNaN(x) : false);
+const num = (x) => (x === '' || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x));
+const clean = (x) => { const c = String(x).replace(/[^\d.]/g, ''); return c === '' ? '' : /\.$/.test(c) ? c : Number(c); };
+const fmt = (x) => String(Math.round(x * 100) / 100);
+const NUM = { height: '44px', boxSizing: 'border-box', padding: '0 6px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '14px', textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace" };
+const chipBtn = { height: 36, padding: '0 12px', borderRadius: 999, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, color: C.ink };
+
+// 승인 방책: stored, else 「방책 N」 in the 결심 text
+export function approvedCoa(dec = {}, coas = []) {
+  if (dec.approved && coas.includes(String(dec.approved))) return String(dec.approved);
+  const m = String(dec.decision || '').match(/방책\s*(\d+)/);
+  return m && coas.includes(m[1]) ? m[1] : null;
+}
+
+function decisionOf(Gen, def) {
+  return wire(Gen, (self, v) => {
+    const ctx = self.context;
+    if (!ctx || ctx.role !== 'student') return {};
+    const { sub, store, readOnly } = ctx;
+    const d = sub.steps.dec || {};
+    const rcv = sub.steps.rcv || {}, msn = sub.steps.msn || {};
+    const cs = sub.steps.coa || {};
+    const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
+    const cols = [0, 1, 2].map((j) => coas[j]);
+    const save = (p) => store.saveStep('dec', p);
+    const method = (readOnly ? self.state.method : undefined) ?? (d.method === 'score' ? 'score' : 'rank');
+    const score = method === 'score';
+
+    // 평가요소 rows (5 empty rows of 가중치 20 until the student writes)
+    const crit = Array.isArray(d.crit) ? d.crit : Array.from({ length: 5 }, () => ({ name: '', w: 20, vals: {} }));
+    const setCrit = (a) => { if (!readOnly) save({ crit: a }); };
+    const setRow = (i, p) => setCrit(crit.map((r, j) => (j === i ? { ...r, ...p } : r)));
+    const setVal = (i, k, x) => setRow(i, { vals: { ...(crit[i].vals || {}), [k]: clean(x) } });
+    const addCrit = (name) => {
+      if (readOnly) return;
+      if (name && crit.some((r) => (r.name || '').trim() === name.trim())) { self.setState({ note: `「${name}」은(는) 이미 있습니다` }); return; }
+      const e = crit.findIndex((r) => !filled(r.name) && !Object.values(r.vals || {}).some(filled));
+      if (e >= 0) setRow(e, { name }); else setCrit([...crit, { name, w: '', vals: {} }]);
+      self.setState({ note: name ? `「${name}」 평가요소를 넣었습니다 · 가중치와 방책별 ${score ? '점수' : '순위'}를 기입하세요` : '' });
+    };
+    const delCrit = (i) => setCrit(crit.filter((_, j) => j !== i));
+
+    // 총계 · 우선순위
+    const wsum = crit.reduce((s, r) => s + (num(r.w) || 0), 0);
+    const totals = cols.map((k) => (k === undefined ? null : crit.reduce((s, r) => s + (num(r.w) || 0) * (num(r.vals?.[k]) || 0), 0)));
+    const any = cols.map((k) => k !== undefined && crit.some((r) => num(r.vals?.[k]) !== null));
+    const complete = crit.length > 0 && cols.every((k) => k === undefined || crit.every((r) => num(r.vals?.[k]) !== null));
+    const live = cols.filter((k) => k !== undefined);
+    const bad = new Set(); // rows with duplicate / out-of-range ranks
+    if (!score) crit.forEach((r, i) => {
+      const xs = live.map((k) => num(r.vals?.[k])).filter((x) => x !== null);
+      if (new Set(xs).size !== xs.length || xs.some((x) => x < 1 || x > live.length || !Number.isInteger(x))) bad.add(i);
+    });
+    const prio = cols.map((k, j) => {
+      if (!complete || k === undefined) return null;
+      const t = totals[j];
+      return 1 + live.filter((_, m) => (score ? totals[m] > t : totals[m] < t)).length;
+    });
+    const best = prio.findIndex((p) => p === 1);
+    const bestK = best >= 0 ? cols[best] : null;
+
+    const warn = [];
+    if (wsum !== 100) warn.push(`가중치 합계가 ${fmt(wsum)}입니다 — 100이 되도록 조정하세요`);
+    if (bad.size) warn.push(`순위법: ${[...bad].map((i) => i + 1).join(', ')}행에 같은 순위 또는 1~${live.length} 밖의 순위가 있습니다`);
+    if (crit.some((r) => !filled(r.name))) warn.push('이름이 없는 평가요소가 있습니다');
+    if (!complete) warn.push(`모든 평가요소에 방책별 ${score ? '점수' : '순위'}를 기입하면 우선순위가 계산됩니다`);
+
+    // 평가요소 출처 → suggestions
+    const SRC = [
+      ['지휘관 계획지침', [rcv.guide, msn.guide2].filter(filled).join(' · ').split(/[·,;\n]| 및 /).map((x) => x.trim()).filter((x) => x.length >= 2 && x.length <= 40)],
+      [def ? '방어작전 원칙' : '공격작전 원칙', def ? ['준비', '교란', '집중', '융통성', '상호지원', '종심'] : ['기습', '집중', '템포', '대담성']],
+      ['전투수행기능', ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원']],
+      ['방책 특성', ['적합성', '효율성', '차별성', '실현가능성']]
+    ];
+    const open = self.state.src;
+    const have = new Set(crit.map((r) => (r.name || '').trim()));
+    const picker = open !== undefined && open !== null && SRC[open] ? (
+      <Panel title={`${SRC[open][0]}에서 평가요소 추가`} onClose={() => self.setState({ src: null })}>
+        {open === 0 && !SRC[0][1].length && <span style={{ fontSize: 12, color: C.warn }}>1단계 지휘관 최초 계획지침 · 2단계 계획지침이 비어 있습니다 — 직접 입력하세요</span>}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {SRC[open][1].map((x) => {
+            const name = `${SRC[open][0]} — ${x}`;
+            const on = have.has(name);
+            return <button key={x} disabled={on || readOnly} onClick={() => addCrit(name)} style={{ ...chipBtn, ...(on ? { background: C.greenL, border: `1px solid ${C.green}`, color: '#3E5A27' } : {}) }}>{on ? '✓ ' : '+ '}{x}</button>;
+          })}
+          <button disabled={readOnly} onClick={() => addCrit(`${SRC[open][0]} — `)} style={{ ...chipBtn, borderStyle: 'dashed' }}>직접 입력</button>
+        </div>
+      </Panel>
+    ) : null;
+
+    // 승인 방책
+    const appr = approvedCoa(d, coas);
+    const decNamed = (String(d.decision || '').match(/방책\s*(\d+)/) || [])[1];
+    const approve = (k) => { if (readOnly) return; const p = { approved: k }; if (!filled(d.decision)) p.decision = `방책 ${k} 승인`; save(p); };
+    const recText = bestK ? `방책 ${bestK} — 비교표 1순위 (${score ? '점수법' : '순위법'} 총계 ${fmt(totals[best])})${filled(d.pros?.[bestK]?.pro) ? ` · 장점: ${d.pros[bestK].pro.trim()}` : ''}` : '';
+    const small = { height: 36, padding: '0 10px', borderRadius: 8, fontSize: 12, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink };
+
+    const pros = d.pros && typeof d.pros === 'object' ? d.pros : {};
+    const setPro = (k, p) => save({ pros: { ...pros, [k]: { ...(pros[k] || {}), ...p } } });
+    const rowPh = (i) => (v.rows[i] ? v.rows[i].ph : `[평가요소 ${i + 1}] 출처 — 내용`);
+
+    return {
+      modes: v.modes.map((m, i) => {
+        const on = (i === 1) === score;
+        return { ...m, pick: () => { const x = i ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }, bg: on ? '#4A6B2F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A211D', fw: on ? '600' : '400' };
+      }),
+      cois: coas.slice(0, 3).map((n) => ({ n })),
+      rows: crit.map((r, i) => ({ ph: rowPh(i), w: '' })),
+      $t: texts({
+        '방책 1': cols[0] ? `방책 ${cols[0]}` : '—', '방책 2': cols[1] ? `방책 ${cols[1]}` : '—', '방책 3': cols[2] ? `방책 ${cols[2]}` : '—',
+        100: fmt(wsum),
+        0: any[0] ? fmt(totals[0]) : '0', '0~2': any[1] ? fmt(totals[1]) : '0', '0~3': any[2] ? fmt(totals[2]) : '0',
+        '-': prio[0] ? `${prio[0]}순위` : '-', '-~2': prio[1] ? `${prio[1]}순위` : '-', '-~3': prio[2] ? `${prio[2]}순위` : '-',
+        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : undefined
+      }),
+      $el: (key, idx) => {
+        const i = idx && idx[0];
+        switch (key) {
+          case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
+          case 'section#42': return { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } };
+          case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
+          case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
+          case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
+          case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? C.green : '#C2C9BF'}`, background: open === i ? C.greenL : '#FFFFFF', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
+          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 64px repeat(3, 72px)', gap: '6px', alignItems: 'center', position: 'relative' } };
+          case 'input:평가요소': return { ...field(crit[i]?.name, (x) => setRow(i, { name: x }), readOnly), style: { height: '44px', boxSizing: 'border-box', padding: '0 40px 0 10px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '13px', minWidth: 0 } };
+          case 'input:가중치': return { ...field(crit[i]?.w === undefined ? '' : String(crit[i].w), (x) => setRow(i, { w: clean(x) }), readOnly), style: { ...NUM, ...(wsum !== 100 ? { border: '1px solid #E4C98A', background: '#FFFBF2' } : {}) } };
+          case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': {
+            const j = Number(key.slice(-1)) - 1, k = cols[j];
+            if (k === undefined) return { disabled: true, value: '', placeholder: '—', readOnly: true, style: { ...NUM, background: '#F4F5F2' } };
+            const x = crit[i]?.vals?.[k];
+            return { ...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly), 'aria-label': `${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`, style: { ...NUM, ...(bad.has(i) ? { border: `1px solid ${C.red}`, background: '#FFF4F2' } : {}) } };
+          }
+          case 'button:+ 평가요소 추가': return { onClick: () => addCrit(''), disabled: readOnly, style: { height: '40px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '13px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
+          case 'span#31': return { style: { fontFamily: "'IBM Plex Mono', monospace", textAlign: 'center', fontSize: '14px', color: wsum !== 100 ? C.red : C.ink, fontWeight: wsum !== 100 ? 700 : 400 }, title: '가중치 합계' };
+          case 'span#38': case 'span#39': case 'span#40': {
+            const j = Number(key.slice(-1)) - 8;
+            const top = prio[j] === 1;
+            return { style: { textAlign: 'center', fontSize: '14px', color: top ? '#FFFFFF' : '#59625C', fontWeight: top ? 700 : 400, background: top ? C.green : 'transparent', borderRadius: 6, padding: '2px 0' } };
+          }
+          case 'textarea:추천 방책과 비교 결과 근거': return field(d.recommend, (x) => save({ recommend: x }), readOnly);
+          case 'textarea:승인 방책 · 결심 사항': return field(d.decision, (x) => save({ decision: x }), readOnly);
+          case 'textarea:지휘관 조정 · 보완 사항': return field(d.adjust, (x) => save({ adjust: x }), readOnly);
+          default: return undefined;
+        }
+      },
+      $after: (key, idx) => {
+        const i = idx && idx[0];
+        if (key === 'div#20') return (
+          <>
+            {picker}
+            {self.state.note ? <span role="status" style={{ fontSize: 12, color: /이미/.test(self.state.note) ? C.warn : '#3E5A27' }}>{self.state.note}</span> : null}
+          </>
+        );
+        if (key === 'input:평가요소' && !readOnly && crit.length > 1) return (
+          <button onClick={() => delCrit(i)} aria-label={`평가요소 ${i + 1} 삭제`} title="이 평가요소 삭제"
+            style={{ position: 'absolute', right: 'calc(64px + 3 * 72px + 4 * 6px + 4px)', top: 4, width: 36, height: 36, border: 'none', borderRadius: 6, background: 'transparent', color: '#8A938C', fontSize: 18, lineHeight: 1 }}>×</button>
+        );
+        if (key === 'span#41') return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
+            <span style={{ color: '#3E5A27', fontWeight: 600 }}>{score ? '현재 점수법 — 총계 = Σ(가중치 × 점수) · 총계가 높을수록 유리 (점수는 클수록 좋음)' : '현재 순위법 — 총계 = Σ(가중치 × 순위) · 총계가 낮을수록 유리 (순위 1 = 가장 유리, 같은 행에 중복 불가)'}</span>
+            {warn.map((x) => <span key={x} role="alert" style={{ color: /가중치|같은 순위/.test(x) ? C.red : C.warn }}>· {x}</span>)}
+          </div>
+        );
+        if (key === 'textarea:추천 방책과 비교 결과 근거' && !readOnly && recText && !filled(d.recommend)) return <button onClick={() => save({ recommend: recText })} style={small}>비교 결과로 작성 (방책 {bestK})</button>;
+        if (key === 'textarea:승인 방책 · 결심 사항') return (
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12 }}>승인 방책</span>
+            {coas.map((k) => (
+              <button key={k} onClick={() => approve(k)} disabled={readOnly} aria-pressed={appr === k}
+                style={{ ...small, minWidth: 44, ...(appr === k ? { background: C.green, color: '#FFFFFF', border: `1px solid ${C.green}`, fontWeight: 700 } : {}) }}>{k}</button>
+            ))}
+            {!appr && <span style={{ fontSize: 11, color: C.warn }}>미지정</span>}
+            {appr && decNamed && decNamed !== appr && <span role="alert" style={{ fontSize: 11, color: C.warn }}>결심 문구는 방책 {decNamed}</span>}
+          </div>
+        );
+        return null;
+      }
+    };
+  }, () => ({ src: null, note: '' }));
+}
+register('Decision', decisionOf(GenDecision, false));
+register('DefDecision', decisionOf(GenDefDecision, true));

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={"./Rail.dc.html": new Blob(["<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<title>MDMP 단계 바<\/title>\n<script src=\"./support.js\"><\/script>\n<\/head>\n<body>\n<x-dc>\n<helmet>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap\">\n<style>body{margin:0}<\/style>\n<\/helmet>\n<nav aria-label=\"MDMP 단계\" style=\"width: 800px; height: 140px; box-sizing: border-box; background: #1F2A24; color: #E6EAE2; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column\">\n  <div style=\"height: 56px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid #34423A\">\n    <div style=\"flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0\">\n      <span style=\"font-size: 12px; color: #A9B3A9\">보병학교 · 학생장교 · 과제 [A-03]<\/span>\n      <span style=\"font-size: 16px; font-weight: 700\">대대 공격 작전명령<\/span>\n    <\/div>\n    <a href=\"Library.dc.html\" style=\"height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; color: #E6EAE2; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 6px\">\n      <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#E6EAE2\" stroke-width=\"2\"><path d=\"M12 3 L21 8 L12 13 L3 8 Z\"><\/path><path d=\"M3 12 L12 17 L21 12\"><\/path><path d=\"M3 16 L12 21 L21 16\"><\/path><\/svg>\n      도/서식 보관함\n    <\/a>\n    <div style=\"display: flex; flex-direction: column; align-items: flex-end; gap: 1px\">\n      <span style=\"font-family: 'IBM Plex Mono', monospace; font-size: 17px\">02:31:40<\/span>\n      <span style=\"font-size: 11px; color: #A9B3A9; display: flex; align-items: center; gap: 5px\"><span style=\"width: 7px; height: 7px; border-radius: 50%; background: #8DB86B\"><\/span>자동 저장됨<\/span>\n    <\/div>\n  <\/div>\n  <div style=\"flex: 1; display: flex; align-items: stretch; padding: 8px 8px\">\n    <sc-for list=\"{{steps}}\" as=\"s\" hint-placeholder-count=\"7\">\n      <a href=\"{{s.href}}\" style=\"flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 8px; text-decoration: none; color: #E6EAE2; background: {{s.bg}}\">\n        <span style=\"width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: {{s.dotBg}}; color: {{s.dotFg}}; border: 1.5px solid {{s.dotBorder}}\">{{s.n}}<\/span>\n        <span style=\"font-size: 13px; font-weight: 600\">{{s.name}}<\/span>\n      <\/a>\n    <\/sc-for>\n  <\/div>\n<\/nav>\n<\/x-dc>\n<script type=\"text/x-dc\" data-dc-script data-props='{\"active\":{\"editor\":\"text\",\"default\":\"2\"},\"$preview\":{\"width\":800,\"height\":140}}'>\nclass Component extends DCLogic {\n  renderVals() {\n    const act = String(this.props.active ?? '2').split(',').map(Number);\n    const lo = Math.min.apply(null, act);\n    const base = [\n      ['계획·명령수령', 'Main.dc.html'],\n      ['임무분석', 'Mission.dc.html'],\n      ['방책수립', 'COA.dc.html'],\n      ['방책분석', 'Wargame.dc.html'],\n      ['방책비교', 'Decision.dc.html'],\n      ['방책승인', 'Decision.dc.html'],\n      ['명령완성', 'Order.dc.html']\n    ];\n    const steps = base.map((b, i) => {\n      const n = i + 1;\n      const st = act.indexOf(n) >= 0 ? 'active' : (n < lo ? 'done' : 'todo');\n      return {\n        n: n, name: b[0], href: b[1],\n        bg: st === 'active' ? '#2E3D34' : 'transparent',\n        dotBg: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : 'transparent'),\n        dotFg: st === 'done' ? '#FFFFFF' : (st === 'active' ? '#1F2A24' : '#A9B3A9'),\n        dotBorder: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : '#5A685F')\n      };\n    });\n    return { steps: steps };\n  }\n}\n<\/script>\n<\/body>\n<\/html>\n"],{type:"text/html"})};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#3E5A27}a:hover{color:#2A3F1A}
+input,textarea,button{font-family:inherit}
+::placeholder{color:#6B736D}
+</style>
+</helmet>
+<div style="width: 800px; height: 1280px; display: flex; flex-direction: column; background: #ECEEE9; color: #1A211D; font-family: 'IBM Plex Sans KR', sans-serif; overflow: hidden">
+  <dc-import name="Rail" active="2" hint-size="800px,140px"></dc-import>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700">2단계 · 임무분석</h1>
+      <span style="font-size: 13px; color: #59625C; flex: 1">최초 지휘관 의도 · 방책수립 방향 제시를 위한 지휘관 이해도 제고</span>
+      <span style="padding: 3px 10px; border-radius: 999px; background: #F6E7C8; color: #7A4700; font-size: 12px; font-weight: 600">필수 산출물 0 / 6</span>
+    </div>
+    <section aria-label="주요 활용자료" style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 8px; padding: 10px 18px 12px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <h2 style="margin: 0; font-size: 16px">주요 활용자료 (Key Inputs)</h2>
+        <span style="font-size: 12px; color: #59625C">링크를 눌러 원문을 열람합니다</span>
+      </div>
+      <div role="tablist" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{srcTabs}}" as="t" hint-placeholder-count="3">
+          <button role="tab" onClick="{{t.pick}}" style="height: 44px; border-radius: 8px; font-size: 14px; font-weight: {{t.fw}}; background: {{t.bg}}; color: #1A211D; border: {{t.bd}}">{{t.name}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{src0}}" hint-placeholder-val="{{ false }}">
+        <div style="min-height: 112px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; background: #F4F5F2; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6">
+          <span style="font-size: 12px; color: #59625C">1단계 산출물 · 연결됨</span>
+          <span>[지휘관 최초 계획지침 본문이 표시됩니다]</span>
+          <a href="Main.dc.html" style="font-size: 13px">1단계에서 열기</a>
+        </div>
+      </sc-if>
+      <sc-if value="{{src1}}" hint-placeholder-val="{{ true }}">
+        <div style="min-height: 112px; box-sizing: border-box; padding: 8px 12px; border-radius: 8px; background: #F4F5F2; display: flex; flex-direction: column; gap: 6px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; font-size: 13px; line-height: 1.6">
+            <div><strong>1. 상황</strong> 가. 적 [적 상황 본문] 나. 우군 [인접 부대 본문]</div>
+            <div><strong>3. 실시</strong> 나. 예하부대 과업 제[ ]대대: <span style="background: #FBEFC9">[대대 과업 문장]</span></div>
+            <div><strong>2. 임무</strong> [연대 임무 진술]</div>
+            <div>가. 작전개념 <span style="background: #D6E2EF">[연대장 의도 — 목적 · 핵심과업 · 최종상태]</span></div>
+          </div>
+          <div style="font-size: 12px; color: #59625C">펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.</div>
+        </div>
+      </sc-if>
+      <sc-if value="{{src2}}" hint-placeholder-val="{{ false }}">
+        <div style="min-height: 112px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; background: #F4F5F2; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6">
+          <span style="font-size: 12px; color: #59625C">현행작전평가 결과 · 링크</span>
+          <span>[현행작전평가 요약 — 아군 전투력 · 진행 중인 작전 · 가용 자산]</span>
+        </div>
+      </sc-if>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 8px; padding: 10px 18px 12px">
+      <h2 style="margin: 0; font-size: 16px">과업 분석 <span style="font-size: 12px; font-weight: 500; color: #59625C">· 명시 · 추정 · 필수과업</span></h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <div style="border: 1px solid #E2E6DF; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 112px">
+          <div style="font-size: 13px; font-weight: 600">명시과업</div>
+          <div style="padding: 6px 10px; border-radius: 6px; background: #FBEFC9; font-size: 13px">[표시한 과업]</div>
+          <button style="height: 40px; border-radius: 6px; border: 1px dashed #A9B1A6; background: transparent; font-size: 13px; color: #59625C">+ 과업 추가</button>
+        </div>
+        <div style="border: 1px solid #E2E6DF; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px">
+          <div style="font-size: 13px; font-weight: 600">추정과업</div>
+          <div style="font-size: 12px; color: #59625C">명시되지 않았으나 수행해야 하는 과업</div>
+          <button style="height: 40px; border-radius: 6px; border: 1px dashed #A9B1A6; background: transparent; font-size: 13px; color: #59625C">+ 과업 추가</button>
+        </div>
+        <div style="border: 1.5px solid #4A6B2F; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: #F4F7F0">
+          <div style="font-size: 13px; font-weight: 600; color: #2A3F1A">필수과업</div>
+          <div style="font-size: 12px; color: #59625C">과업 카드를 끌어와 지정</div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid #E2E6DF">
+        <span style="font-size: 12px; font-weight: 600; margin-right: 2px">전술임무과업 <span style="font-weight: 400; color: #59625C">(예시 · 교리 목록으로 교체)</span></span>
+        <sc-for list="{{tmt}}" as="t" hint-placeholder-count="7">
+          <button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: {{t.fw}}; background: {{t.bg}}; color: {{t.fg}}; border: 1.5px solid {{t.bd}}">{{t.name}}</button>
+        </sc-for>
+        <input aria-label="과업 목적" placeholder="과업 목적 (왜 이 과업을 수행하는가)" style="flex: 1; min-width: 160px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px">
+      </div>
+    </section>
+    <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+      <label style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 6px; padding: 10px 14px; font-size: 14px; font-weight: 600">1) 준수사항 <span style="font-size: 11px; font-weight: 400; color: #59625C">(해야 할 것)</span>
+        <textarea rows="3" placeholder="예: 시간 · 통제선 준수" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; font-weight: 400"></textarea>
+      </label>
+      <label style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 6px; padding: 10px 14px; font-size: 14px; font-weight: 600">2) 금지사항 <span style="font-size: 11px; font-weight: 400; color: #59625C">(하지 말 것)</span>
+        <textarea rows="3" placeholder="예: 사격 금지 지역" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; font-weight: 400"></textarea>
+      </label>
+      <label style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 6px; padding: 10px 14px; font-size: 14px; font-weight: 600">3) 사실 및 가정
+        <textarea rows="3" placeholder="확인된 사실 · 확인되지 않은 가정" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; font-weight: 400"></textarea>
+      </label>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; gap: 8px; padding: 10px 18px 12px; flex: 1; min-height: 0">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <h2 style="margin: 0; font-size: 16px">임무진술 (Mission Statement)</h2>
+        <span style="font-size: 13px; color: #9A5B00; font-weight: 600">5W 요소 0 / 5</span>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">문제규정 (Problem Statement)
+        <input placeholder="해결해야 할 핵심 문제를 한 문장으로" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px">
+      </label>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">누가<input placeholder="부대" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px"></label>
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">언제<input placeholder="H시 기준" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px"></label>
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">어디서<input placeholder="목표 · 지역" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px"></label>
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">무엇을<input placeholder="필수과업" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px"></label>
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C">왜<input placeholder="목적" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px"></label>
+      </div>
+      <div style="padding: 8px 12px; border-radius: 8px; background: #F4F5F2; font-size: 14px; line-height: 1.5; color: #59625C">[누가]은(는) [언제] [어디서] [무엇을] 하여 [왜] 한다.</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; min-height: 0">
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C; min-height: 0">최초 지휘관 의도<span style="font-size: 10px">Initial Commander's Intent</span>
+          <textarea placeholder="목적 · 핵심과업 · 최종상태" style="flex: 1; min-height: 52px; box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C; min-height: 0">수정된 지휘관 계획지침<span style="font-size: 10px">Revised Commander's Planning Guidance</span>
+          <textarea placeholder="방책수립 방향" style="flex: 1; min-height: 52px; box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #59625C; min-height: 0">최초 CCIR · EEFI<span style="font-size: 10px">Initial CCIRs and EEFIs</span>
+          <textarea placeholder="지휘관 중요정보요구 · 아군 필수 보호정보" style="flex: 1; min-height: 52px; box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none"></textarea></label>
+      </div>
+    </section>
+  </main>
+  <footer style="height: 72px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-top: 1px solid #D3D8D0">
+    <a href="Main.dc.html" style="height: 48px; padding: 0 20px; box-sizing: border-box; border-radius: 8px; border: 1px solid #C2C9BF; color: #1A211D; font-size: 15px; text-decoration: none; display: flex; align-items: center">이전 · 계획·명령수령</a>
+    <span style="flex: 1; text-align: center; font-size: 12px; color: #59625C">필수 산출물 6종: 문제규정 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI · 사실·가정·제한사항 · 과업 목록</span>
+    <a href="COA.dc.html" style="height: 48px; padding: 0 24px; box-sizing: border-box; border-radius: 8px; background: #4A6B2F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">다음 · 방책수립</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { src: 1, tmt: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const T = ["점령", "확보", "격멸", "차단", "고착", "돌파", "추격"];
+    const S = ['지휘관 최초 계획지침', '상급부대 작전계획·명령', '현행작전평가 결과'];
+    return {
+      srcTabs: S.map((n, i) => ({ name: n, pick: () => this.setState({ src: i }), bg: s.src === i ? '#F1F5EC' : '#FFFFFF', bd: s.src === i ? '2px solid #4A6B2F' : '1px solid #C2C9BF', fw: s.src === i ? '700' : '500' })),
+      src0: s.src === 0, src1: s.src === 1, src2: s.src === 2,
+      tmt: T.map((n, i) => ({ name: n, on: s.tmt === i, pick: () => this.setState({ tmt: i }), bg: s.tmt === i ? '#1F2A24' : '#FFFFFF', fg: s.tmt === i ? '#FFFFFF' : '#1A211D', bd: s.tmt === i ? '#1F2A24' : '#C2C9BF', fw: s.tmt === i ? '700' : '500' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

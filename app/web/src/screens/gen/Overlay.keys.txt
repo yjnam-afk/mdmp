@@ -1,0 +1,128 @@
+div#1
+dc-import#2
+main#3
+div#4
+div#5
+span#6
+text 도/서식 편집기 · 공격작전 · 방책수립
+h1#7
+span#8
+span#9
+div#10
+button#11
+div#12
+label#13
+text 도/서식 이름
+input#14
+div#15
+span#16
+text 연결 방책
+div#17
+button:공통
+text 공통
+button:방책 1
+text 방책 1
+button:방책 2
+text 방책 2
+button:방책 3
+text 방책 3
+section:펜 도구
+div#18
+button#19
+svg#20
+path#21
+text 펜 필기
+button#22
+svg#23
+rect#24
+path#25
+text 기호
+button#26
+svg#27
+path#28
+path#29
+text 선 · 화살표
+button#30
+svg#31
+path#32
+text 영역
+button#33
+svg#34
+path#35
+path#36
+text 지우개
+div#37
+span#38
+text 굵기
+button#39
+span#40
+button#41
+button#42
+button#43
+span#44
+button:되돌리기
+text 되돌리기
+button:다시
+text 다시
+div#45
+span#46
+text 그림도구
+button#47
+span#48
+text 합동 군대부호 사용 · 과도 · 과소 표기 시 안내
+div#49
+span#50
+button#51
+div#52
+div#53
+dc-import#54
+div#55
+div#56
+svg:북쪽 방향 표시
+path#57
+path#58
+circle#59
+div#60
+div#61
+button:확대
+text +
+button:축소
+text −
+button:왼쪽으로 15도 회전
+svg#62
+path#63
+path#64
+button:오른쪽으로 15도 회전
+svg#65
+g#66
+path#67
+path#68
+button:북쪽을 위로 정렬
+text N
+button:화면에 맞춤
+text 맞춤
+div#69
+div#70
+text 두 손가락 확대·축소·회전 · 한 손가락 이동 · 펜 그리기
+div#71
+section#72
+h2#73
+text 함께 보이기
+div#74
+button#75
+span#76
+span#77
+span#78
+section#79
+h2#80
+text 버전 기록
+div#81
+span#82
+button:복원
+text 복원
+footer#83
+a:방책수립으로
+text 방책수립으로
+span#84
+button:새 버전으로 저장
+text 새 버전으로 저장

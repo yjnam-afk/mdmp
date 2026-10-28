@@ -1,0 +1,20 @@
+# 실행 중 생기는 것 · 설치물 — 코드만 올린다
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 실제 자료 (과제 · 명령서 · 그림 · 판독 캐시) — 저장소에 넣지 않는다
+app/server/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+
+# OS · 편집기
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

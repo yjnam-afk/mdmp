@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script>window.__resources={};window.__resourceBlobs={"./Rail.dc.html": new Blob(["<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<title>MDMP 단계 바<\/title>\n<script src=\"./support.js\"><\/script>\n<\/head>\n<body>\n<x-dc>\n<helmet>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap\">\n<style>body{margin:0}<\/style>\n<\/helmet>\n<nav aria-label=\"MDMP 단계\" style=\"width: 800px; height: 140px; box-sizing: border-box; background: #1F2A24; color: #E6EAE2; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column\">\n  <div style=\"height: 56px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid #34423A\">\n    <div style=\"flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0\">\n      <span style=\"font-size: 12px; color: #A9B3A9\">보병학교 · 학생장교 · 과제 [A-03]<\/span>\n      <span style=\"font-size: 16px; font-weight: 700\">대대 공격 작전명령<\/span>\n    <\/div>\n    <a href=\"Library.dc.html\" style=\"height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; color: #E6EAE2; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 6px\">\n      <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#E6EAE2\" stroke-width=\"2\"><path d=\"M12 3 L21 8 L12 13 L3 8 Z\"><\/path><path d=\"M3 12 L12 17 L21 12\"><\/path><path d=\"M3 16 L12 21 L21 16\"><\/path><\/svg>\n      도/서식 보관함\n    <\/a>\n    <div style=\"display: flex; flex-direction: column; align-items: flex-end; gap: 1px\">\n      <span style=\"font-family: 'IBM Plex Mono', monospace; font-size: 17px\">02:31:40<\/span>\n      <span style=\"font-size: 11px; color: #A9B3A9; display: flex; align-items: center; gap: 5px\"><span style=\"width: 7px; height: 7px; border-radius: 50%; background: #8DB86B\"><\/span>자동 저장됨<\/span>\n    <\/div>\n  <\/div>\n  <div style=\"flex: 1; display: flex; align-items: stretch; padding: 8px 8px\">\n    <sc-for list=\"{{steps}}\" as=\"s\" hint-placeholder-count=\"7\">\n      <a href=\"{{s.href}}\" style=\"flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 8px; text-decoration: none; color: #E6EAE2; background: {{s.bg}}\">\n        <span style=\"width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: {{s.dotBg}}; color: {{s.dotFg}}; border: 1.5px solid {{s.dotBorder}}\">{{s.n}}<\/span>\n        <span style=\"font-size: 13px; font-weight: 600\">{{s.name}}<\/span>\n      <\/a>\n    <\/sc-for>\n  <\/div>\n<\/nav>\n<\/x-dc>\n<script type=\"text/x-dc\" data-dc-script data-props='{\"active\":{\"editor\":\"text\",\"default\":\"2\"},\"$preview\":{\"width\":800,\"height\":140}}'>\nclass Component extends DCLogic {\n  renderVals() {\n    const act = String(this.props.active ?? '2').split(',').map(Number);\n    const lo = Math.min.apply(null, act);\n    const base = [\n      ['계획·명령수령', 'Main.dc.html'],\n      ['임무분석', 'Mission.dc.html'],\n      ['방책수립', 'COA.dc.html'],\n      ['방책분석', 'Wargame.dc.html'],\n      ['방책비교', 'Decision.dc.html'],\n      ['방책승인', 'Decision.dc.html'],\n      ['명령완성', 'Order.dc.html']\n    ];\n    const steps = base.map((b, i) => {\n      const n = i + 1;\n      const st = act.indexOf(n) >= 0 ? 'active' : (n < lo ? 'done' : 'todo');\n      return {\n        n: n, name: b[0], href: b[1],\n        bg: st === 'active' ? '#2E3D34' : 'transparent',\n        dotBg: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : 'transparent'),\n        dotFg: st === 'done' ? '#FFFFFF' : (st === 'active' ? '#1F2A24' : '#A9B3A9'),\n        dotBorder: st === 'done' ? '#4A6B2F' : (st === 'active' ? '#E9C46A' : '#5A685F')\n      };\n    });\n    return { steps: steps };\n  }\n}\n<\/script>\n<\/body>\n<\/html>\n"],{type:"text/html"})};</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#3E5A27}a:hover{color:#2A3F1A}
+input,textarea,button{font-family:inherit}
+::placeholder{color:#6B736D}
+</style>
+</helmet>
+<div style="width: 800px; height: 1280px; display: flex; flex-direction: column; background: #ECEEE9; color: #1A211D; font-family: 'IBM Plex Sans KR', sans-serif; overflow: hidden">
+  <dc-import name="Rail" active="5,6" hint-size="800px,140px"></dc-import>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1">5~6단계 · 방책비교 · 방책승인 <span style="font-size: 13px; font-weight: 500; color: #59625C">COA Comparison &amp; Approval</span></h1>
+      <div style="display: flex; border: 1px solid #C2C9BF; border-radius: 8px; overflow: hidden">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+          <button onClick="{{m.pick}}" style="height: 44px; padding: 0 14px; border: none; border-left: {{m.bl}}; background: {{m.bg}}; color: {{m.fg}}; font-size: 14px; font-weight: {{m.fw}}">{{m.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; padding: 10px 18px 12px; gap: 6px">
+      <h2 style="margin: 0; font-size: 16px">1. 방책별 장점 · 단점</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{cois}}" as="k" hint-placeholder-count="3">
+          <div style="border: 1px solid #D3D8D0; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 14px; font-weight: 700">방책 {{k.n}}</span>
+            <textarea aria-label="방책 {{k.n}} 장점" rows="2" placeholder="장점" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; border-color: #BFD1AE; background: #F8FBF4"></textarea>
+            <textarea aria-label="방책 {{k.n}} 단점" rows="2" placeholder="단점" style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; border-color: #E4B9B4; background: #FFFAF9"></textarea>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; padding: 10px 18px 12px; gap: 6px">
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <h2 style="margin: 0; font-size: 16px; flex: 1">2. 평가요소 · 가중치 비교표</h2>
+        <span style="font-size: 12px; color: #59625C">출처: 지휘관 계획지침 · 공격작전 원칙 · 전투수행기능</span>
+      </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <sc-for list="{{chips}}" as="h" hint-placeholder-count="4">
+          <button style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #C2C9BF; background: #FFFFFF; font-size: 12px">+ {{h.name}}</button>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px repeat(3, 72px); gap: 6px; font-size: 12px; font-weight: 600; color: #59625C">
+        <span>평가요소</span><span>가중치</span><span>방책 1</span><span>방책 2</span><span>방책 3</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px repeat(3, 72px); gap: 6px; align-items: center">
+          <input aria-label="평가요소" placeholder="{{r.ph}}" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 13px">
+          <input aria-label="가중치" inputmode="numeric" value="{{r.w}}" style="height: 44px; box-sizing: border-box; padding: 0 6px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace">
+          <input aria-label="방책 1" inputmode="numeric" style="height: 44px; box-sizing: border-box; padding: 0 6px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace">
+          <input aria-label="방책 2" inputmode="numeric" style="height: 44px; box-sizing: border-box; padding: 0 6px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace">
+          <input aria-label="방책 3" inputmode="numeric" style="height: 44px; box-sizing: border-box; padding: 0 6px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; text-align: center; font-family: 'IBM Plex Mono', monospace">
+        </div>
+      </sc-for>
+      <button style="height: 40px; border-radius: 8px; border: 1px dashed #A9B1A6; background: transparent; font-size: 13px; color: #59625C">+ 평가요소 추가</button>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px repeat(3, 72px); gap: 6px; align-items: center; border-top: 2px solid #1F2A24; padding-top: 8px">
+        <span style="font-size: 14px; font-weight: 700">총계 (Total)</span><span style="font-family: 'IBM Plex Mono', monospace; text-align: center; font-size: 14px">100</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; text-align: center; font-size: 15px; font-weight: 700">0</span><span style="font-family: 'IBM Plex Mono', monospace; text-align: center; font-size: 15px; font-weight: 700">0</span><span style="font-family: 'IBM Plex Mono', monospace; text-align: center; font-size: 15px; font-weight: 700">0</span>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px repeat(3, 72px); gap: 6px; align-items: center">
+        <span style="font-size: 14px; font-weight: 700">우선순위</span><span></span>
+        <span style="text-align: center; font-size: 14px; color: #59625C">-</span><span style="text-align: center; font-size: 14px; color: #59625C">-</span><span style="text-align: center; font-size: 14px; color: #59625C">-</span>
+      </div>
+      <span style="font-size: 12px; color: #59625C">순위법: 평가요소별 방책 순위를 기입 후 합산 · 점수법: 가중치 × 점수. 합계가 가장 유리한 방책이 1순위입니다.</span>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #D3D8D0; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; padding: 10px 18px 12px; gap: 6px; flex: 1; min-height: 0">
+      <h2 style="margin: 0; font-size: 16px">3. 방책승인</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1; min-height: 0">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">건의 방책 · 근거<textarea style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; flex: 1; min-height: 70px" placeholder="추천 방책과 비교 결과 근거"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">지휘관 결심<textarea style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; flex: 1; min-height: 70px" placeholder="승인 방책 · 결심 사항"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #59625C">조정 · 보완된 방책 사항<textarea style="box-sizing: border-box; padding: 8px 10px; border: 1px solid #C2C9BF; border-radius: 8px; font-size: 14px; color: #1A211D; resize: none; flex: 1; min-height: 70px" placeholder="지휘관 조정 · 보완 사항"></textarea></label>
+      </div>
+    </section>
+  </main>
+  <footer style="height: 72px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-top: 1px solid #D3D8D0">
+    <a href="Wargame.dc.html" style="height: 48px; padding: 0 20px; box-sizing: border-box; border-radius: 8px; border: 1px solid #C2C9BF; color: #1A211D; font-size: 15px; text-decoration: none; display: flex; align-items: center">이전 · 방책분석</a>
+    <span style="flex: 1; text-align: center; font-size: 13px; color: #59625C">조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다</span>
+    <a href="Order.dc.html" style="height: 48px; padding: 0 24px; box-sizing: border-box; border-radius: 8px; background: #4A6B2F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center">다음 · 명령 완성</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 0 }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      modes: ['순위법', '점수법'].map((n, i) => ({ name: n, pick: () => this.setState({ mode: i }), bg: s.mode === i ? '#4A6B2F' : '#FFFFFF', fg: s.mode === i ? '#FFFFFF' : '#1A211D', fw: s.mode === i ? '600' : '400', bl: i === 0 ? 'none' : '1px solid #C2C9BF' })),
+      cois: [1, 2, 3].map((n) => ({ n })),
+      chips: ['지휘관 계획지침', '공격작전 원칙', '전투수행기능', '방책 특성(적합성·효율성·차별성·실현가능성)'].map((x) => ({ name: x })),
+      rows: ["[평가요소 1] 예: 지휘관 계획지침 — 작전 템포", "[평가요소 2] 예: 공격작전 원칙 — 집중 · 기습", "[평가요소 3] 예: 전투수행기능 — 화력 통합", "[평가요소 4] 예: 전투수행기능 — 정보 지원", "[평가요소 5] 예: 전투수행기능 — 지속지원"].map((x) => ({ ph: x, w: '20' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

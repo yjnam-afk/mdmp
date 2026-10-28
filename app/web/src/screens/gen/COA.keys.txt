@@ -1,0 +1,87 @@
+div#1
+dc-import#2
+main#3
+div#4
+h1#5
+text 3단계 · 방책수립
+span#6
+text COA Development
+section#7
+div#8
+h2#9
+text 1. 상대적 전투력 비교 결과
+span#10
+text (Assess relative combat power · 방책 공통)
+div#11
+span#12
+text 구분
+span#13
+text 아군
+span#14
+text 적
+span#15
+text 전투력비
+span#16
+text 평가 (우세 · 대등 · 열세)
+div#17
+span#18
+input:아군
+input:적
+input:전투력비
+input:평가
+div#19
+button#20
+button:+ 방책 추가
+text + 방책 추가
+span#21
+text 도/서식은 방책마다 따로 저장됩니다
+section#22
+div#23
+h2#24
+text 2. 작전의 틀 · 3. 작전개념
+span#25
+span#26
+text Operational Framework
+div#27
+button#28
+span#29
+div#30
+label#31
+input:목표 · 부대 · 과업
+label#32
+text 작전개념
+textarea:방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가
+section#33
+div#34
+h2#35
+text 4. 방책 도/서식
+span#36
+text (COA sketch · 모든 전투수행기능)
+a:보관함에서 불러오기
+text 보관함에서 불러오기
+div#37
+a#38
+div#39
+dc-import#40
+div#41
+div#42
+div#43
+div#44
+div#45
+div#46
+span#47
+span#48
+section#49
+div#50
+h2#51
+text 겹쳐 보기
+button#52
+div#53
+dc-import#54
+footer#55
+a:이전 · 임무분석
+text 이전 · 임무분석
+span#56
+text 도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.
+a:다음 · 방책분석
+text 다음 · 방책분석

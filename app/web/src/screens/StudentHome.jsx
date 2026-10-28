@@ -1,0 +1,186 @@
+// 학생장교 첫 화면 · 내 과제 (StudentHome prototype, ../참고/StudentHome.dc.html), wired to GET /api/tasks.
+//   · per task: status (진행 중 · 공개 예정 · 평가 대기 · 평가 완료 · 미제출), 4 facts, the 7 steps from the answer's progress,
+//     a note and the next actions for that state (links go to the task's screens / 평가 결과 · 학습자료 · 교관에게 질문)
+//   · the selected task (tap a card) drives 과제 진행 흐름, the footer note and the footer button
+//   · tiles: counts and the time left of the task being written · header: clock, server dot, 평가 결과 · 학습자료 ·
+//     도/서식 보관함 of the selected task (or the first one that has them) and 로그아웃 (added after the clock)
+//   · 교관 공지 · 알림: derived from the tasks (공개 · 마감 · 결과 공개 · 질문 답변); 읽지 않음 = newer than the last visit
+//     (first visit on this device: the last 24 hours)
+//   · 실시간: any change on the server reloads the list
+import { useEffect, useState } from 'react';
+import GenStudentHome from './gen/StudentHome.jsx';
+import { wire, texts, els } from '../dc/wire.js';
+import { ScreenCtx } from '../data/ctx.js';
+import { api, remaining, mdhm, hhmm } from '../data/api.js';
+import { useLive } from '../data/live.js';
+import { STEPS, STUDENT_LAYERS } from '../../../shared/mdmp.js';
+
+const STEP = ['계획', '임무분석', '방책수립', '방책분석', '비교', '승인', '명령'];
+const CHIP = { '진행 중': ['#F6E7C8', '#7A4700'], '공개 예정': ['#E2E6DF', '#3D4640'], '평가 대기': ['#D6E2EF', '#1E4A78'], '평가 완료': ['#DCE7D0', '#2A3F1A'], '미제출': ['#F6DCD3', '#8A2E14'] };
+const FLOW = [['과제 수령', '교관 배포'], ['1~7단계 작성', '학생 · 자동 저장'], ['제출', '버전 고정'], ['교관 평가', '루브릭 · 주석'], ['결과 · 피드백', '학습자료 환류']];
+const FILTERS = ['전체', '진행 중', '공개 예정', '평가 완료'];
+const SEEN = (uid) => 'mdmp.home.seen.' + uid;
+
+// one task as the student sees it: state, next step, links
+function view(t) {
+  const m = t.mine;
+  const submitted = m?.status === 'submitted';
+  const st = t.status;
+  const status = st === 'scheduled' ? '공개 예정' : submitted ? (st === 'released' ? '평가 완료' : '평가 대기') : st === 'open' ? '진행 중' : '미제출';
+  const prog = m?.progress || [];
+  const have = prog.reduce((a, p) => a + p.have, 0), req = prog.reduce((a, p) => a + p.req, 0) || 28;
+  const next = prog.findIndex((p) => p.have < p.req);
+  const step = STEPS[next < 0 ? 6 : next];
+  const path = (screen) => `/s/${t.id}/${screen}`;
+  const teacher = t.instructor ? (t.instructor.endsWith('교관') ? t.instructor : t.instructor + ' 교관') : '—';
+  const used = submitted && m.startedAt ? Math.round((Date.parse(m.submittedAt) - Date.parse(m.startedAt)) / 60000) + '분' : '—';
+  const limit = `${t.minutes / 60}시간`;
+  const left = m ? remaining(m.startedAt, t.minutes) : null;
+  const v = { status, step, writing: status === '진행 중' };
+  if (status === '진행 중') {
+    v.meta = [['교관', teacher], ['공개', mdhm(t.openAt)], ['제한시간', limit], ['남은 시간', left || '작성 시작 시부터']];
+    v.note = m ? `${step.n}단계 ${step.name} 작성 중 · 산출물 ${have} / ${req} · 도/서식 ${(m.kinds || []).filter((k) => k !== 'enemy').length} / ${STUDENT_LAYERS.length}` : '작성 전';
+    v.actions = m ? [['교관에게 질문', path('QnA')], ['처음부터 보기', path('Main')], [`이어서 작성 · ${step.n}단계`, path(step.screen), true]] : [['교관에게 질문', path('QnA')], ['작성 시작 · 1단계', path('Main'), true]];
+    v.foot = '제출 후 수정 불가';
+    v.primary = m ? [`이어서 작성 · ${step.name}`, path(step.screen)] : ['작성 시작 · 계획·명령수령', path('Main')];
+    v.flow = 1;
+  } else if (status === '공개 예정') {
+    v.meta = [['교관', teacher], ['공개', mdhm(t.openAt)], ['제한시간', limit], ['작전 부대', t.unit || '—']];
+    v.note = '공개 전';
+    v.actions = [['교관에게 질문', path('QnA')]];
+    v.foot = `공개 ${mdhm(t.openAt)}`;
+    v.primary = ['교관에게 질문', path('QnA')];
+    v.flow = 0;
+  } else if (status === '평가 대기') {
+    v.meta = [['교관', teacher], ['제출', mdhm(m.submittedAt)], ['소요', used], ['결과', '공개 전']];
+    v.note = '제출 완료 · 결과 공개 전';
+    v.actions = [['교관에게 질문', path('QnA')], ['제출 답안 보기', path('Order'), true]];
+    v.foot = '결과 공개 전';
+    v.primary = ['제출 답안 보기', path('Order')];
+    v.flow = 3;
+  } else if (status === '평가 완료') {
+    const g = t.grade;
+    v.meta = [['교관', teacher], ['제출', mdhm(m.submittedAt)], ['소요', used], ['등급', g ? `${g.grade} · ${g.total}점 · ${g.pass ? '합격' : '불합격'}` : '공개 안 됨']];
+    v.note = `결과 공개 ${mdhm(t.releasedAt)}`;
+    v.actions = [['학습자료', path('Learn')], ['제출 답안 보기', path('Order')], ['평가 결과 · 피드백', path('Result'), true]];
+    v.foot = `결과 공개 ${mdhm(t.releasedAt)}`;
+    v.primary = ['평가 결과 · 피드백 보기', path('Result')];
+    v.flow = 4;
+  } else {
+    v.meta = [['교관', teacher], ['공개', mdhm(t.openAt)], ['마감', mdhm(t.closeAt)], ['답안', m ? '작성 중 마감' : '작성 안 함']];
+    v.note = '미제출 · 마감';
+    v.actions = m ? [['작성한 답안 보기', path('Order')]] : [];
+    v.foot = '미제출 · 마감';
+    v.primary = m ? ['작성한 답안 보기', path('Order')] : null;
+    v.flow = 2;
+  }
+  v.steps = STEP.map((n, i) => {
+    const p = prog[i];
+    const s = p && p.req > 0 && p.have >= p.req ? 'done' : v.writing && m && i + 1 === step.n ? 'active' : 'todo';
+    return { name: n, bar: s === 'done' ? '#4A6B2F' : s === 'active' ? '#E9C46A' : '#E2E6DF', fg: s === 'todo' ? '#8B948C' : '#1A211D' };
+  });
+  return v;
+}
+
+// 교관 공지 · 알림 from the tasks, newest first
+function notices(tasks) {
+  const out = [];
+  for (const t of tasks) {
+    const tag = `[${t.code}]`;
+    if (t.status === 'scheduled') out.push({ text: `${tag} ${t.title} · 공개 예정 ${mdhm(t.openAt)}`, at: t.openAt, future: true });
+    else if (t.openAt) out.push({ text: `${tag} ${t.title} · 공개 · 제한시간 ${t.minutes / 60}시간`, at: t.openAt });
+    if ((t.status === 'closed' || t.status === 'released') && t.closeAt) out.push({ text: `${tag} 작성 마감`, at: t.closeAt });
+    if (t.status === 'released' && t.releasedAt) out.push({ text: `${tag} 평가 결과 공개`, at: t.releasedAt, good: true });
+    if (t.questions?.answered) out.push({ text: `${tag} 질문 답변 ${t.questions.answered}건`, at: null });
+  }
+  return out.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+}
+function when(iso, now) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  return diff === 0 ? hhmm(iso) : diff === 1 ? '어제' : mdhm(iso).slice(0, 5);
+}
+
+const Wired = wire(GenStudentHome, (self) => {
+  const c = self.context;
+  const s = self.state;
+  const tasks = c.tasks || [];
+  const all = tasks.map((t) => ({ t, v: view(t) }));
+  const selId = all.some((x) => x.t.id === s.selId) ? s.selId : (all.find((x) => x.v.status === '진행 중') || all[0])?.t.id;
+  const cur = all.find((x) => x.t.id === selId);
+  const shown = all.filter((x) => s.f === '전체' || x.v.status === s.f);
+  const count = (k) => all.filter((x) => x.v.status === k).length;
+  const writing = all.find((x) => x.v.status === '진행 중' && x.t.mine);
+  // header links: the selected task's page, else the first task that has one
+  const linkTo = (ok, screen) => { const x = cur && ok(cur) ? cur : all.find(ok); return x ? { href: `/s/${x.t.id}/${screen}` } : { href: '#', 'aria-disabled': true, onClick: (e) => e.preventDefault(), style: { height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#7C877F', background: 'transparent', border: '1px solid #3E4C43', cursor: 'default' } }; };
+  const nl = notices(tasks);
+  const unread = nl.filter((n) => n.at && !n.future && n.at > c.seen).length;
+  return {
+    tiles: [
+      { label: '진행 중', value: String(count('진행 중')), color: '#9A5B00' },
+      { label: '공개 예정', value: String(count('공개 예정')), color: '#3D4640' },
+      { label: '평가 완료', value: String(count('평가 완료')), color: '#2A3F1A' },
+      { label: writing ? `남은 시간 (${writing.t.code})` : '남은 시간', value: writing ? remaining(writing.t.mine.startedAt, writing.t.minutes).slice(0, 5) : '—', color: '#1A211D' }
+    ],
+    flowTask: cur ? `[${cur.t.code}] ${cur.t.title}` : '과제 없음',
+    flow: FLOW.map((f, i) => {
+      const st = !cur ? 'todo' : i < cur.v.flow ? 'done' : i === cur.v.flow ? 'active' : 'todo';
+      return { n: i + 1, name: f[0], who: f[1], bg: st === 'active' ? '#F1F5EC' : 'transparent', dotBg: st === 'done' ? '#4A6B2F' : st === 'active' ? '#E9C46A' : '#FFFFFF', dotFg: st === 'done' ? '#FFFFFF' : '#1A211D', dotBd: st === 'done' ? '#4A6B2F' : st === 'active' ? '#E9C46A' : '#C2C9BF' };
+    }),
+    filters: FILTERS.map((n) => ({ name: n, pick: () => self.setState({ f: n }), bg: s.f === n ? '#1F2A24' : '#FFFFFF', fg: s.f === n ? '#FFFFFF' : '#1A211D', bd: s.f === n ? '#1F2A24' : '#C2C9BF', fw: s.f === n ? '700' : '500' })),
+    tasks: shown.map(({ t, v }) => {
+      const on = t.id === selId, ch = CHIP[v.status];
+      return {
+        code: t.code, type: t.type === 'def' ? '방어' : '공격', name: t.title, status: v.status, chipBg: ch[0], chipFg: ch[1],
+        typeBg: t.type === 'def' ? '#D6E2EF' : '#F6DCD3', typeFg: t.type === 'def' ? '#1E4A78' : '#8A2E14',
+        border: on ? '2px solid #4A6B2F' : '1px solid #D3D8D0',
+        pick: () => self.setState({ selId: t.id }),
+        meta: v.meta.map(([k, val]) => ({ k, v: val })),
+        steps: v.steps,
+        note: v.note, noteColor: v.status === '진행 중' ? '#7A4700' : '#59625C',
+        actions: v.actions.map(([name, href, p]) => ({ name, href, fw: p ? '700' : '500', bg: p ? '#1F2A24' : '#FFFFFF', fg: p ? '#FFFFFF' : '#1A211D', bd: p ? '#1F2A24' : '#C2C9BF' }))
+      };
+    }),
+    notices: nl.slice(0, 5).map((n) => ({ text: n.text, time: n.future ? '예정' : when(n.at, c.now), dot: n.at && !n.future && n.at > c.seen ? '#C98A1A' : n.good ? '#4A6B2F' : '#8B948C' })),
+    footNote: c.error ? c.error : cur ? cur.v.foot : c.tasks ? '배정된 과제 없음' : '불러오는 중…',
+    primaryLabel: cur?.v.primary?.[0] || '', primaryHref: cur?.v.primary?.[1] || '#',
+    $t: texts({
+      '학생장교 모드 · 00기 1반 · 학생 03': `학생장교 모드 · ${c.user.name} · ${c.user.serial}`,
+      '08:53': hhmm(c.now.toISOString()),
+      '동기화됨': c.online ? '동기화됨' : '연결 끊김',
+      '읽지 않음 2': `읽지 않음 ${unread}`
+    }),
+    $el: els({
+      'section:과제 목록': { className: 'home-grid' }, // 가로: task cards in two columns
+      'a:내 과제': { href: '/' },
+      'a:평가 결과': linkTo((x) => x.v.status === '평가 완료', 'Result'),
+      'a:학습자료': linkTo((x) => x.t.status === 'released', 'Learn'),
+      'a:도/서식 보관함': linkTo((x) => !!x.t.mine && x.t.status !== 'scheduled', 'Library'),
+      'span#9': c.online ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#C98A1A' } },
+      // the prototype's how-to lines (선택한 과제 기준 · 과제를 누르면 흐름과 안내가 바뀝니다)
+      'span#16': { style: { display: 'none' } },
+      'span#24': { style: { display: 'none' } },
+      'a#51': cur?.v.primary ? undefined : { style: { display: 'none' } }
+    }),
+    $after: (key) => (key === 'div#6' ? (
+      <button key="logout" onClick={c.logout} style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer' }}>로그아웃</button>
+    ) : null)
+  };
+}, () => ({ f: '전체', selId: null }));
+
+export default function StudentHome({ user, onLogout }) {
+  const [tasks, setTasks] = useState(null);
+  const [error, setError] = useState('');
+  const [online, setOnline] = useState(true);
+  const [now, setNow] = useState(new Date());
+  // 읽지 않음: notices newer than the previous visit
+  const [seen] = useState(() => { let s = ''; try { s = localStorage.getItem(SEEN(user.id)) || ''; } catch { /* storage blocked */ } return s || new Date(Date.now() - 86400000).toISOString(); });
+  useEffect(() => { try { localStorage.setItem(SEEN(user.id), new Date().toISOString()); } catch { /* storage blocked */ } }, [user.id]);
+  const load = () => api.get('/tasks').then((r) => { setTasks(r); setError(''); setOnline(true); }).catch((e) => { setError(e.message); setOnline(false); setTasks((x) => x || []); });
+  useEffect(() => { load(); const i = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(i); }, []);
+  useLive(() => { clearTimeout(StudentHome.t); StudentHome.t = setTimeout(load, 300); });
+  const ctx = { user, tasks, error, online, now, seen, logout: onLogout };
+  return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired /></div></ScreenCtx.Provider>;
+}

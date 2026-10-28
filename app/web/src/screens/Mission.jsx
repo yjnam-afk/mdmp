@@ -1,0 +1,254 @@
+// 2단계 임무분석 (Mission / DefMission) → steps.msn
+//   주요 활용자료: 지휘관 최초 계획지침 = steps.rcv.guide · 상급부대 작전계획·명령 = task.hqOrder · 현행작전평가 결과 = task.currentEval
+//     상급부대 명령은 문장 단위로 나뉘어 표시 — 문장을 누르면 형광 표시되고 명시과업으로 추가된다(다시 누르면 해제)
+//   과업 분석: 명시 · 추정 과업 카드(추가 · 수정 · 삭제) · 「필수」 또는 카드 손잡이(⠿)를 필수과업 칸으로 끌어 지정
+//     전술임무과업 · 과업 목적 = 선택한 과업 카드의 값 (msn.tasks[i].tmt · purpose)
+//   준수 · 금지 · 사실 및 가정 / 문제규정 · 5W → 임무진술 문장(missionSentence) / 지휘관 의도 · 수정된 계획지침 · CCIR/EEFI
+//   필수 산출물 n / 6 = sub.progress (shared/mdmp.js stepOutputs)
+import { register } from './registry.jsx';
+import GenMission from './gen/Mission.jsx';
+import GenDefMission from './gen/DefMission.jsx';
+import { wire, field, texts } from '../dc/wire.js';
+import { C } from './common.jsx';
+import { missionSentence } from '../../../shared/mdmp.js';
+
+// ── 상급부대 명령 원문 → 항(1. 상황 …) → 세부항(가. 나. …) → 문장 단위
+function parseOrder(text) {
+  const secs = [];
+  for (const line of String(text || '').split(/\n/)) {
+    const m = line.match(/^\s*(\d+)\.\s*(.*)$/);
+    if (m) {
+      const r = m[2];
+      const t = r.match(/^([^—–:]{1,14}?)\s*[—–:]\s*([\s\S]*)$/) || r.match(/^(\S+)\s*([\s\S]*)$/) || [null, r, ''];
+      secs.push({ n: Number(m[1]), title: t[1].trim(), body: t[2].trim() });
+    } else if (line.trim()) {
+      if (secs.length) secs[secs.length - 1].body += ' ' + line.trim();
+      else secs.push({ n: 0, title: '', body: line.trim() });
+    }
+  }
+  return secs;
+}
+const splitUnits = (s) => {
+  const out = [];
+  for (const a of String(s).split(/(?=\(\d+\)\s*)/)) for (const b of a.split(/(?<=[다음함임됨요]\.)\s+/)) if (b.trim()) out.push(b.trim());
+  return out;
+};
+// "가. 적: … 나. 우군: …" → [{label, units}]
+const subsOf = (body) => String(body).split(/(?<=^|\s)(?=[가-하]\.\s)/).map((x) => x.trim()).filter(Boolean).map((x) => {
+  const m = x.match(/^([가-하]\.\s*[^:：.(]{1,16}[:：])\s*([\s\S]*)$/) || x.match(/^([가-하]\.)\s*([\s\S]*)$/);
+  return m ? { label: m[1], units: splitUnits(m[2]) } : { label: '', units: splitUnits(x) };
+});
+// a marked sentence → task text: "(1) D일 06:00 LD 통과" → "D일 06:00 LD 통과"
+const cleanUnit = (u) => u.replace(/^\(\d+\)\s*/, '').replace(/[.。]\s*$/, '').trim();
+
+const S_STYLE = {
+  div13: { minHeight: '112px', boxSizing: 'border-box', padding: '10px 12px', borderRadius: '8px', background: '#F4F5F2', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', lineHeight: '1.6' },
+  div17: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4px 20px', fontSize: '13px', lineHeight: '1.6' },
+  div41: { border: '1.5px solid #4A6B2F', borderRadius: '8px', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px', background: '#F4F7F0' },
+  sec54: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: '1', minHeight: '0' },
+  span7: { padding: '3px 10px', borderRadius: '999px', background: '#F6E7C8', color: '#7A4700', fontSize: '12px', fontWeight: '600' },
+  div65: { padding: '8px 12px', borderRadius: '8px', background: '#F4F5F2', fontSize: '14px', lineHeight: '1.5', color: '#59625C' }
+};
+const smallBtn = { height: 32, padding: '0 6px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
+const W5 = ['who', 'when', 'where', 'what', 'why'];
+const W5_LABEL = { who: '[누가]', when: '[언제]', where: '[어디서]', what: '[무엇을]', why: '[왜]' };
+
+function missionOf(Gen, def) {
+  return wire(Gen, (self, v) => {
+    const ctx = self.context;
+    if (!ctx || ctx.role !== 'student') return {};
+    const { task, sub, store, readOnly: ro } = ctx;
+    const m = sub.steps.msn || {};
+    const guide = (sub.steps.rcv || {}).guide || '';
+    const save = (p) => store.saveStep('msn', p);
+    const tasks = Array.isArray(m.tasks) ? m.tasks : [];
+    const st = self.state;
+    const sel = st.sel !== undefined && st.sel !== null && st.sel < tasks.length ? st.sel : tasks.length ? 0 : null;
+    const cur = sel !== null ? tasks[sel] : null;
+    const tmtName = (i) => (i !== null && i !== undefined ? v.tmt[i]?.name : '') || '';
+
+    const updateTask = (i, patch) => { if (ro) return; save({ tasks: tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)) }); };
+    const addTask = (kind, text = '', src) => {
+      if (ro) return;
+      const t = { kind, text, essential: false, tmt: null, purpose: '' };
+      if (src) t.src = src;
+      save({ tasks: [...tasks, t] });
+      self.setState({ sel: tasks.length, focus: src ? null : tasks.length, note: null });
+    };
+    const delTask = (i) => {
+      if (ro) return;
+      const t = tasks[i];
+      if (t.text && t.text.trim() && !window.confirm(`과업 「${t.text.trim()}」을(를) 삭제할까요?`)) return;
+      save({ tasks: tasks.filter((_, j) => j !== i) });
+      self.setState({ sel: sel === null ? null : sel > i ? sel - 1 : sel === i ? null : sel, focus: null });
+    };
+    const select = (i) => { if (st.sel !== i || st.note) self.setState({ sel: i, note: null }); };
+
+    // ── 원문 문장 (탭 → 명시과업 추가 / 해제)
+    const markedBy = (u) => { const c = cleanUnit(u); return tasks.findIndex((t) => t.src === u || (!t.src && t.kind === '명시' && (t.text || '').trim() === c)); };
+    const tapUnit = (u) => {
+      if (ro) return;
+      const i = markedBy(u);
+      if (i >= 0) { save({ tasks: tasks.filter((_, j) => j !== i) }); self.setState({ sel: null }); }
+      else addTask('명시', cleanUnit(u), u);
+    };
+    const Unit = (u, k) => {
+      const on = markedBy(u) >= 0;
+      return (
+        <span key={k} role="button" tabIndex={0} title={ro ? undefined : on ? '다시 누르면 명시과업에서 뺍니다' : '누르면 명시과업으로 추가합니다'}
+          onClick={() => tapUnit(u)} onKeyDown={(e) => { if (e.key === 'Enter') tapUnit(u); }}
+          style={{ cursor: ro ? 'default' : 'pointer', background: on ? '#FBEFC9' : 'transparent', borderBottom: on ? '2px solid #E2B93B' : `1px dashed ${C.input}`, borderRadius: 2, padding: '1px 0' }}>{u}</span>
+      );
+    };
+    const units = (list, pre = '') => list.flatMap((u, i) => [i ? ' ' : null, Unit(u, pre + i)]);
+    const parts = (subs, pre = '') => subs.flatMap((s, i) => [i ? ' ' : null, s.label ? <span key={pre + 'l' + i}>{s.label} </span> : null, ...units(s.units, pre + i + '-')]);
+
+    const secs = parseOrder(task.hqOrder);
+    const sec = (n) => secs.find((x) => x.n === n);
+    const s1 = sec(1), s2 = sec(2), s3 = sec(3);
+    const s3subs = s3 ? subsOf(s3.body) : [];
+    const conceptSub = s3subs.find((x) => /작전개념|개념/.test(x.label));
+    // 명시과업의 근거 = 우리 부대(문제지 › 우리 부대) 몫의 예하부대 과업 — not the whole list
+    const ours = task.brief?.oursUnit && String(task.brief.ours || '').trim();
+    const taskSub = ours ? { label: `예하부대 과업 — ${task.brief.oursUnit}:`, units: splitUnits(ours.replace(/\s+/g, ' ')) } : s3subs.find((x) => /과업/.test(x.label));
+    const otherSubs = s3subs.filter((x) => x !== conceptSub && x !== taskSub && !/과업/.test(x.label));
+    const extra = [
+      ...(otherSubs.length ? [{ head: '3. 실시', subs: otherSubs }] : []),
+      ...secs.filter((x) => ![1, 2, 3].includes(x.n)).map((x) => ({ head: x.n ? `${x.n}. ${x.title}` : '', subs: subsOf(x.body) }))
+    ];
+    const cell = (c, i) => <div key={'x' + i}>{c.head && <strong>{c.head}</strong>} {parts(c.subs, 'x' + i + '-')}</div>;
+
+    // ── 과업 카드
+    const drag = st.drag;
+    const grip = (i) => (ro ? {} : {
+      onPointerDown: (e) => { e.preventDefault(); e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ } self.setState({ drag: { i, x: e.clientX, y: e.clientY, over: false }, sel: i, note: null }); },
+      onPointerMove: (e) => { const d = self.state.drag; if (!d) return; const el = document.elementFromPoint(e.clientX, e.clientY); self.setState({ drag: { ...d, x: e.clientX, y: e.clientY, over: !!el?.closest?.('[data-drop="essential"]') } }); },
+      onPointerUp: (e) => { const d = self.state.drag; if (!d) return; const el = document.elementFromPoint(e.clientX, e.clientY); if (el?.closest?.('[data-drop="essential"]')) updateTask(d.i, { essential: true }); self.setState({ drag: null }); },
+      onPointerCancel: () => self.setState({ drag: null })
+    });
+    const chip = (t, i) => (
+      <div key={i} onClick={() => select(i)} style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 40, borderRadius: 6, background: t.kind === '명시' ? '#FBEFC9' : '#F4F5F2', border: `1.5px solid ${sel === i ? C.green : 'transparent'}`, opacity: drag && drag.i === i ? 0.5 : 1, boxSizing: 'border-box' }}>
+        <span aria-label="필수과업 칸으로 끌기" title="필수과업 칸으로 끌어 지정" {...grip(i)}
+          style={{ flex: 'none', width: 22, alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 14, touchAction: 'none', cursor: ro ? 'default' : 'grab', userSelect: 'none' }}>⠿</span>
+        <textarea aria-label={`${t.kind}과업`} placeholder="과업 내용" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 10)))} autoFocus={st.focus === i} onFocus={() => select(i)} onBlur={() => { if (self.state.focus !== null && self.state.focus !== undefined) self.setState({ focus: null }); }}
+          {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
+          style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '10px 0', border: 'none', background: 'transparent', fontSize: 13, lineHeight: 1.4, color: C.ink, outline: 'none', resize: 'none', fontFamily: 'inherit', overflow: 'hidden' }} />
+        <button aria-pressed={!!t.essential} title={t.essential ? '필수과업 해제' : '필수과업으로 지정'} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { essential: !t.essential }); }}
+          style={{ ...smallBtn, ...(t.essential ? { background: C.green, color: '#FFFFFF', border: `1px solid ${C.green}`, fontWeight: 700 } : {}) }}>필수</button>
+        {!ro && <button aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 30, height: 32, border: 'none', background: 'transparent', fontSize: 17, color: C.sub, padding: 0 }}>×</button>}
+      </div>
+    );
+    const listOf = (kind) => {
+      const rows = tasks.map((t, i) => [t, i]).filter(([t]) => t.kind === kind);
+      return rows.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{rows.map(([t, i]) => chip(t, i))}</div> : null;
+    };
+    const ess = tasks.map((t, i) => [t, i]).filter(([t]) => t.essential);
+    const essList = ess.length ? (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {ess.map(([t, i]) => (
+          <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, padding: '4px 8px', borderRadius: 6, border: `1.5px solid ${sel === i ? C.green : '#C9D4BE'}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 1, color: C.ink }}>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>{t.text || '(내용 없음)'}</span>
+            <span style={{ fontSize: 11, color: C.sub }}>{t.kind}과업 · {tmtName(t.tmt) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
+          </button>
+        ))}
+      </div>
+    ) : null;
+    const ghost = drag ? (
+      <div style={{ position: 'fixed', left: drag.x + 8, top: drag.y - 18, zIndex: 50, pointerEvents: 'none', padding: '6px 10px', borderRadius: 6, background: '#FBEFC9', border: `1.5px solid ${C.green}`, fontSize: 13, boxShadow: '0 4px 12px rgba(0,0,0,0.18)', maxWidth: 220, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {tasks[drag.i]?.text || '과업'}{drag.over ? ' → 필수과업' : ''}
+      </div>
+    ) : null;
+
+    // ── 임무진술
+    const nW = W5.filter((k) => String(m[k] || '').trim()).length;
+    const sentence = missionSentence(m) || `${(m.who || '').trim() || W5_LABEL.who}은(는) ${(m.when || '').trim() || W5_LABEL.when} ${(m.where || '').trim() || W5_LABEL.where}에서 ${(m.what || '').trim() || W5_LABEL.what}하여 ${(m.why || '').trim() || W5_LABEL.why}한다.`;
+    const prog = sub.progress?.[1];
+    const done = prog && prog.have >= prog.req;
+    const sugg = {
+      who: [task.unit, '대대는'],
+      when: [(sub.steps.rcv || {}).tH].filter(Boolean),
+      what: ess.map(([t]) => t.text).filter(Boolean),
+      why: tasks.map((t) => t.purpose).filter(Boolean)
+    };
+    const w5 = (k) => ({ ...field(m[k], (x) => save({ [k]: x }), ro), list: sugg[k]?.length ? 'msn-' + k : undefined });
+    const dl = (k) => (sugg[k]?.length ? <datalist id={'msn-' + k}>{[...new Set(sugg[k])].map((x) => <option key={x} value={x} />)}</datalist> : null);
+
+    return {
+      tmt: v.tmt.map((x, i) => {
+        const on = !!cur && cur.tmt === i;
+        return {
+          ...x, on, bg: on ? '#1F2A24' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A211D', bd: on ? '#1F2A24' : '#C2C9BF', fw: on ? '700' : '500',
+          pick: () => {
+            if (ro) return;
+            if (!cur) { self.setState({ note: '과업 카드를 먼저 추가하거나 선택하세요. 고른 전술임무과업은 선택한 과업에 기록됩니다.' }); return; }
+            updateTask(sel, { tmt: cur.tmt === i ? null : i });
+          }
+        };
+      }),
+      $t: texts({
+        '필수 산출물 0 / 6': prog ? `필수 산출물 ${prog.have} / ${prog.req}` : undefined,
+        // the 교관's 요구 산출물 for this step (unchecked ones are not asked)
+        '필수 산출물 6종: 문제규정 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI · 사실·가정·제한사항 · 과업 목록': sub.outputs?.[2] ? `필수 산출물 ${sub.outputs[2].length}종: ${sub.outputs[2].map((x) => x.name).join(' · ')}` : undefined,
+        '1단계 산출물 · 연결됨': guide.trim() ? '1단계 산출물 · 연결됨' : '1단계 산출물 · 아직 작성하지 않음',
+        '[지휘관 최초 계획지침 본문이 표시됩니다]': guide.trim() ? guide : '1단계에서 지휘관 최초 계획지침을 작성하면 여기에 표시됩니다.',
+        '[현행작전평가 요약 — 아군 전투력 · 진행 중인 작전 · 가용 자산]': task.currentEval || '이 과제에는 현행작전평가 자료가 없습니다.',
+        '가. 적 [적 상황 본문] 나. 우군 [인접 부대 본문]': s1 ? parts(subsOf(s1.body)) : '',
+        '나. 예하부대 과업 제[ ]대대:': taskSub ? taskSub.label : '',
+        '[대대 과업 문장]': taskSub ? units(taskSub.units) : '',
+        '[연대 임무 진술]': s2 ? parts(subsOf(s2.body)) : '',
+        '가. 작전개념': conceptSub ? conceptSub.label : '',
+        '[연대장 의도 — 목적 · 핵심과업 · 최종상태]': conceptSub ? units(conceptSub.units) : '',
+        '펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.': ro ? '제출한 답안입니다 · 읽기 전용입니다.' : '문장을 누르면 형광 표시되고 아래 명시과업으로 옮겨집니다. 다시 누르면 표시와 과업이 함께 지워집니다.',
+        '(예시 · 교리 목록으로 교체)': cur ? `(선택 과업: ${(cur.text || '내용 없음').slice(0, 24)}${(cur.text || '').length > 24 ? '…' : ''})` : '(과업 카드를 선택하세요)',
+        '5W 요소 0 / 5': `5W 요소 ${nW} / 5`,
+        '[누가]은(는) [언제] [어디서] [무엇을] 하여 [왜] 한다.': sentence
+      }),
+      $el: (key) => {
+        switch (key) {
+          case 'span#7': return done ? { style: { ...S_STYLE.span7, background: C.greenL, color: '#3E5A27' }, title: `임무분석 필수 산출물 ${prog.req}종 작성 완료` } : { title: (sub.outputs?.[2] || []).filter((x) => !x.done).map((x) => x.name).join(' · ') + ' 미작성' };
+          case 'div#13': case 'div#28': return { style: { ...S_STYLE.div13, maxHeight: 220, overflowY: 'auto' } };
+          case 'span#15': case 'span#30': return { style: { whiteSpace: 'pre-wrap', color: key === 'span#15' && !guide.trim() ? C.sub : undefined } };
+          case 'div#17': return { style: { ...S_STYLE.div17, maxHeight: 180, overflowY: 'auto' } };
+          case 'span#22': return { style: { background: 'transparent' } };
+          case 'div#37': return { style: { display: 'none' } }; // the prototype's sample chip — real cards follow
+          case 'button:+ 과업 추가': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('명시')), 'aria-label': '명시과업 추가' };
+          case 'button:+ 과업 추가~2': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('추정')), 'aria-label': '추정과업 추가' };
+          case 'div#41': return { 'data-drop': 'essential', style: { ...S_STYLE.div41, ...(drag ? { border: '1.5px dashed #4A6B2F', background: drag.over ? '#E3ECD8' : '#F4F7F0' } : {}) } };
+          case 'input:과업 목적': return { ...field(cur ? cur.purpose : '', (x) => updateTask(sel, { purpose: x }), ro || !cur), placeholder: cur ? '과업 목적 (왜 이 과업을 수행하는가)' : '과업 카드를 선택하면 그 과업의 목적을 적습니다' };
+          case 'textarea:예: 시간 · 통제선 준수': return field(m.must, (x) => save({ must: x }), ro);
+          case 'textarea:예: 사격 금지 지역': return field(m.mustNot, (x) => save({ mustNot: x }), ro);
+          case 'textarea:확인된 사실 · 확인되지 않은 가정': return field(m.facts, (x) => save({ facts: x }), ro);
+          case 'section#54': return { style: { ...S_STYLE.sec54, flex: '1 0 auto' } };
+          case 'span#57': return nW === 5 ? { style: { fontSize: '13px', color: '#3E5A27', fontWeight: '600' } } : undefined;
+          case 'input:해결해야 할 핵심 문제를 한 문장으로': return field(m.problem, (x) => save({ problem: x }), ro);
+          case 'input:부대': return w5('who');
+          case 'input:H시 기준': case 'input:방어 준비 시한': return w5('when');
+          case 'input:목표 · 지역': case 'input:방어 지역 · 지형': return w5('where');
+          case 'input:필수과업': return w5('what');
+          case 'input:목적': return w5('why');
+          case 'div#65': return nW === 5 ? { style: { ...S_STYLE.div65, color: C.ink } } : undefined;
+          case 'textarea:목적 · 핵심과업 · 최종상태': return field(m.intent, (x) => save({ intent: x }), ro);
+          case 'textarea:방책수립 방향': return field(m.guide2, (x) => save({ guide2: x }), ro);
+          case 'textarea:지휘관 중요정보요구 · 아군 필수 보호정보': return field(m.ccir, (x) => save({ ccir: x }), ro);
+          default: return undefined;
+        }
+      },
+      $after: (key) => {
+        switch (key) {
+          case 'div#25': return extra.length ? extra.map(cell) : null;
+          case 'div#37': return listOf('명시');
+          case 'div#40': return listOf('추정');
+          case 'div#43': return <>{essList}{ghost}</>;
+          case 'div#44': return st.note ? <span role="alert" style={{ fontSize: 12, color: C.warn }}>{st.note}</span> : null;
+          case 'input:부대': return dl('who');
+          case 'input:H시 기준': case 'input:방어 준비 시한': return dl('when');
+          case 'input:필수과업': return dl('what');
+          case 'input:목적': return dl('why');
+          default: return null;
+        }
+      }
+    };
+  }, () => ({ sel: null, focus: null, drag: null, note: null }));
+}
+register('Mission', missionOf(GenMission, false));
+register('DefMission', missionOf(GenDefMission, true));

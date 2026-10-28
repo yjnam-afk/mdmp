@@ -1,0 +1,46 @@
+div#1
+header#2
+span#3
+text 보병학교 · MDMP 작전명령 교육훈련 단말
+span#4
+text 2026-10-15 08:52
+span#5
+span#6
+main#7
+div#8
+svg#9
+path#10
+path#11
+path#12
+h1#13
+text MDMP 작전명령 작성 훈련
+span#14
+text 군번으로 로그인하면 역할(학생장교 · 교관)이 자동으로 판별됩니다
+section:로그인
+div:역할 (시연용)
+button#15
+label#16
+text 군번
+input#17
+label#18
+text 비밀번호
+input:••••••••
+div#19
+span#20
+text ✓
+span#21
+a#22
+div#23
+span#24
+span#25
+text 마지막 동기화 08:40
+section:단말 상태
+div#26
+span#27
+span#28
+button#29
+footer#30
+span#31
+text 오프라인에서도 과제 작성이 가능하며 교내망 접속 시 답안·평가가 동기화됩니다.
+a:화면 목록
+text 화면 목록

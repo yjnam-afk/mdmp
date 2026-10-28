@@ -1,0 +1,88 @@
+div#1
+dc-import#2
+main#3
+div#4
+h1#5
+text 5~6단계 · 방책비교 · 방책승인
+span#6
+text COA Comparison &amp; Approval
+div#7
+button#8
+section#9
+h2#10
+text 1. 방책별 장점 · 단점
+div#11
+div#12
+span#13
+textarea#14
+textarea#15
+section#16
+div#17
+h2#18
+text 2. 평가요소 · 가중치 비교표
+span#19
+text 출처: 지휘관 계획지침 · 공격작전 원칙 · 전투수행기능
+div#20
+button#21
+div#22
+span#23
+text 평가요소
+span#24
+text 가중치
+span#25
+text 방책 1
+span#26
+text 방책 2
+span#27
+text 방책 3
+div#28
+input:평가요소
+input:가중치
+input:방책 1
+input:방책 2
+input:방책 3
+button:+ 평가요소 추가
+text + 평가요소 추가
+div#29
+span#30
+text 총계 (Total)
+span#31
+text 100
+span#32
+text 0
+span#33
+text 0~2
+span#34
+text 0~3
+div#35
+span#36
+text 우선순위
+span#37
+span#38
+text -
+span#39
+text -~2
+span#40
+text -~3
+span#41
+text 순위법: 평가요소별 방책 순위를 기입 후 합산 · 점수법: 가중치 × 점수. 합계가 가장 유리한 방책이 1순위입니다.
+section#42
+h2#43
+text 3. 방책승인
+div#44
+label#45
+text 건의 방책 · 근거
+textarea:추천 방책과 비교 결과 근거
+label#46
+text 지휘관 결심
+textarea:승인 방책 · 결심 사항
+label#47
+text 조정 · 보완된 방책 사항
+textarea:지휘관 조정 · 보완 사항
+footer#48
+a:이전 · 방책분석
+text 이전 · 방책분석
+span#49
+text 조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다
+a:다음 · 명령 완성
+text 다음 · 명령 완성

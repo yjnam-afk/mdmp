@@ -1,0 +1,205 @@
+// 도/서식 보관함 (Library / DefLibrary) — every saved 도/서식 of the answer as a card.
+//   cards: per layer × 연결 방책 the latest version (객체 수, a geo map thumbnail of the drawing), 적 상황 (교관 제공 —
+//   the 상급부대 투명도, view only),
+//   전투편성 per 방책 from sub.orgs (부대 수), 「미작성」 for a kind with nothing saved, 합성 · 방책 n 전체 (all layers of a COA
+//   overlaid, read only) · type filter chips (prototype) · thumbnail tap → large read-only view
+//   편집 → 도/서식 편집기 (?layer=&coa=) / 전투편성 편집기 (?coa=) / 합성 → 방책수립 · 복제 → choose a 연결 방책, saved there as a
+//   new version (합성: every layer of that 방책) · + 새 도/서식 → choose type + 연결 방책, then the editor opens
+import { register, AtkMap, DefMap } from './registry.jsx';
+import GenLibrary from './gen/Library.jsx';
+import GenDefLibrary from './gen/DefLibrary.jsx';
+import { wire, texts } from '../dc/wire.js';
+import { C, pressed } from './common.jsx';
+import { layerData } from './maps.jsx';
+import { MAP_LAYERS } from '../../../shared/mdmp.js';
+import { TAB_NAME, coaLabel, coasOf, defaultName, versionsOf, readDraft, when } from './Overlay.jsx';
+
+const TC = { '적 방책': ['#F6DCD3', '#8A2E14'], '기동': ['#D6E2EF', '#1E4A78'], '전투편성': ['#E2E6DF', '#2A3F1A'], '정보': ['#E6DDF0', '#4B2E73'], '화력': ['#F7E3CF', '#7A3A06'], '방호': ['#EADFCF', '#4A2E15'], '지속지원': ['#DCEBDD', '#1F5A2A'], '지휘통제': ['#E0E4EA', '#2C3A4E'], '합성': ['#E2E6DF', '#1A211D'] };
+const KINDS = ['enemy', 'friendly', 'org', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
+const SHOW = { enemy: 'se', friendly: 'sf', fire: 'sfi', obstacle: 'so', intel: 'si', sustain: 'ss', c2: 'sc' };
+const PROP = { enemy: 'showEnemy', friendly: 'showFriendly', fire: 'showFire', obstacle: 'showObstacle', intel: 'showIntel', sustain: 'showSustain', c2: 'showC2' };
+const typeName = (k) => (k === 'org' ? '전투편성' : TAB_NAME[k]);
+const coaOrder = (coas) => (a, b) => (a === 'common' ? -1 : b === 'common' ? 1 : coas.indexOf(a) - coas.indexOf(b) || String(a).localeCompare(String(b)));
+
+// all cards of an answer
+function buildCards(sub) {
+  const coas = coasOf(sub);
+  const ord = coaOrder(coas);
+  const cards = [];
+  for (const k of KINDS) {
+    if (k === 'org') {
+      const per = {};
+      for (const o of sub.orgs || []) { const c = String(o.coa); if (!per[c] || o.version > per[c].version || (o.version === per[c].version && o.id > per[c].id)) per[c] = o; }
+      const cs = Object.keys(per).sort(ord);
+      if (!cs.length) cards.push({ key: 'org:none', kind: 'org', coa: coas[0] || '1', missing: true, name: `전투편성 (${coaLabel(coas[0] || '1')})`, meta: `${coaLabel(coas[0] || '1')} · 미작성` });
+      for (const c of cs) { const o = per[c]; cards.push({ key: `org:${c}`, kind: 'org', coa: c, o, name: `전투편성 (${coaLabel(c)})`, meta: `${coaLabel(c)} · v${o.version} · 부대 ${(o.units || []).length}` }); }
+      continue;
+    }
+    // 적 상황: the instructor's 상급부대 투명도 — one view-only card, nothing to write
+    if (k === 'enemy') { cards.push({ key: 'enemy:given', kind: 'enemy', coa: 'common', given: true, name: '적 상황 (교관 제공)', meta: '상급부대 투명도 · 보기 전용' }); continue; }
+    const cset = new Set((sub.overlays || []).filter((o) => o.layer === k).map((o) => String(o.coa)));
+    for (const c of ['common', ...coas]) if (readDraft(sub.id, k, c)) cset.add(c);
+    const cs = [...cset].sort(ord);
+    if (!cs.length) { const c = coas[0] || '1'; cards.push({ key: `${k}:none`, kind: k, coa: c, missing: true, name: defaultName(k, c), meta: `${coaLabel(c)} · 미작성` }); continue; }
+    for (const c of cs) {
+      const o = versionsOf(sub.overlays, k, c)[0];
+      const d = readDraft(sub.id, k, c);
+      const geo = o && o.format === 'geo';
+      const meta = o ? `${coaLabel(c)} · v${o.version}${o.auto ? ' (자동)' : ''} · 객체 ${(geo ? o.shapes : o.strokes || []).length}${geo ? '' : ' · 이전 형식'}${d ? ' · 서버 저장 대기' : ''}` : `${coaLabel(c)} · 미작성 · 이 단말에 그리던 내용 있음`;
+      cards.push({ key: `${k}:${c}`, kind: k, coa: c, o, missing: !o, name: (o && o.name) || defaultName(k, c), meta, doc: geo ? { shapes: o.shapes || [], layers: o.layers || [], coa: c, version: o.version } : null });
+    }
+  }
+  for (const c of coas) {
+    const data = layerData(sub.overlays, c);
+    const n = Object.keys(data).length;
+    cards.push({ key: `comp:${c}`, kind: 'comp', coa: c, name: `합성 · ${coaLabel(c)} 전체`, meta: `겹쳐 본 것 · 수정 불가 · 도/서식 ${n}종`, data });
+  }
+  return cards;
+}
+const mapData = (c) => (c.kind === 'comp' ? c.data : c.kind === 'org' || c.given || !c.doc ? {} : { [c.kind]: c.doc });
+const showProps = (c) => Object.fromEntries(MAP_LAYERS.map((k) => [PROP[k], c.kind === 'comp' ? true : c.kind === k]));
+
+const btn = { height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
+const btnDark = { ...btn, border: 'none', background: C.green, color: '#FFFFFF', fontWeight: 600 };
+const chip = (on) => ({ height: 44, padding: '0 14px', borderRadius: 999, fontSize: 13, border: `1.5px solid ${on ? '#1F2A24' : C.input}`, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontWeight: on ? 700 : 500 });
+const Modal = ({ title, onClose, children, width = 640 }) => (
+  <div role="dialog" aria-label={title} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(26,33,29,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+    <div onClick={(e) => e.stopPropagation()} style={{ width, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 12, border: `1px solid ${C.line}`, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: "'IBM Plex Sans KR', sans-serif", color: C.ink }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 17, flex: 1 }}>{title}</h2>
+        <button style={btn} onClick={onClose}>닫기</button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
+// a saved version copied to another 연결 방책 (as a fixed version)
+const copyOf = (o, from, to) => ({ layer: o.layer, coa: to, name: o.name ? o.name.replace(coaLabel(from), coaLabel(to)) : '', ...(o.format === 'geo' ? { format: 'geo', shapes: o.shapes, layers: o.layers } : { strokes: o.strokes }) });
+async function duplicate(self, c, to) {
+  const { store, sub } = self.context;
+  self.setState({ busy: c.key });
+  try {
+    let note;
+    if (c.kind === 'org') { const o = await store.saveOrg({ coa: to, units: c.o.units }); note = `${coaLabel(to)} v${o.version}로 복제했습니다`; }
+    else if (c.kind === 'comp') {
+      const src = MAP_LAYERS.filter((k) => k !== 'enemy').map((k) => versionsOf(sub.overlays, k, c.coa)[0]).filter(Boolean);
+      if (!src.length) note = `${coaLabel(c.coa)}에만 속한 도/서식이 없습니다 (공통은 모든 방책에 이미 보입니다)`;
+      else { for (const o of src) await store.saveOverlay(copyOf(o, c.coa, to)); note = `도/서식 ${src.length}종을 ${coaLabel(to)}로 복제했습니다`; }
+    } else {
+      const o = await store.saveOverlay(copyOf(c.o, c.coa, to));
+      note = `${coaLabel(to)} v${o.version}로 복제했습니다`;
+    }
+    self.setState({ busy: null, dup: null, note: { key: c.key, text: note } });
+  } catch (e) { self.setState({ busy: null, note: { key: c.key, text: `복제하지 못했습니다 · ${e.message}` } }); }
+}
+
+function libraryOf(Gen, def) {
+  const MapC = def ? DefMap : AtkMap;
+  return wire(Gen, (self, v) => {
+    const ctx = self.context;
+    if (!ctx || ctx.role !== 'student') return {};
+    const { sub, readOnly: ro, nav } = ctx;
+    const s = self.state;
+    const coas = coasOf(sub);
+    const all = buildCards(sub);
+    const shown = all.filter((c) => s.f === '전체' || (c.kind === 'comp' ? '합성' : typeName(c.kind)) === s.f);
+    const saved = all.filter((c) => c.kind !== 'comp' && !c.missing).length;
+    const missing = KINDS.filter((k) => k !== 'enemy' && all.every((c) => c.kind !== k || c.missing)).length;
+    const hrefOf = (c) => (c.given ? 'Overlay.dc.html?layer=enemy' : c.kind === 'org' ? `TaskOrg.dc.html?coa=${c.coa}` : c.kind === 'comp' ? `COA.dc.html?coa=${c.coa}` : `Overlay.dc.html?layer=${c.kind}&coa=${c.coa}`);
+    const targets = (c) => (c.kind === 'org' ? coas : c.kind === 'comp' ? coas.filter((x) => x !== c.coa) : ['common', ...coas]);
+
+    // + 새 도/서식
+    const nw = s.nw;
+    const nwCoas = nw ? (nw.kind === 'org' ? coas : ['common', ...coas]) : [];
+    const nwHave = nw && nw.coa && (nw.kind === 'org' ? (sub.orgs || []).filter((o) => String(o.coa) === nw.coa).length : versionsOf(sub.overlays, nw.kind, nw.coa).length);
+    const newModal = nw && (
+      <Modal title="새 도/서식" onClose={() => self.setState({ nw: null })}>
+        <div style={{ fontSize: 13, color: C.sub }}>유형</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {KINDS.filter((k) => k !== 'enemy').map((k) => <button key={k} style={chip(nw.kind === k)} aria-pressed={nw.kind === k} onClick={() => self.setState({ nw: { kind: k, coa: k === 'org' && nw.coa === 'common' ? null : nw.coa } })}>{typeName(k)}</button>)}
+        </div>
+        <div style={{ fontSize: 13, color: C.sub }}>연결 방책</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {nwCoas.map((c) => <button key={c} style={chip(nw.coa === c)} aria-pressed={nw.coa === c} onClick={() => self.setState({ nw: { ...nw, coa: c } })}>{coaLabel(c)}</button>)}
+        </div>
+        <div style={{ fontSize: 13, color: nwHave ? C.warn : C.sub, minHeight: 20 }}>
+          {!nw.kind || !nw.coa ? '유형과 연결 방책을 고르세요.' : nwHave ? `이미 저장된 ${typeName(nw.kind)} (${coaLabel(nw.coa)})가 있습니다 · 열면 최신 버전에서 이어서 작성합니다.` : `${nw.kind === 'org' ? '전투편성 편집기' : '도/서식 편집기'}에서 새로 작성합니다.`}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button style={btn} onClick={() => self.setState({ nw: null })}>취소</button>
+          <button style={{ ...btnDark, opacity: nw.kind && nw.coa ? 1 : 0.45 }} disabled={!nw.kind || !nw.coa}
+            onClick={() => (nw.kind === 'org' ? nav('TaskOrg', { coa: nw.coa }) : nav('Overlay', { layer: nw.kind, coa: nw.coa }))}>편집기 열기</button>
+        </div>
+      </Modal>
+    );
+    const vc = s.view && all.find((c) => c.key === s.view);
+    const viewModal = vc && (
+      <Modal title={vc.name} width={780} onClose={() => self.setState({ view: null })}>
+        <div style={{ fontSize: 13, color: C.sub }}>{vc.meta}{vc.o && vc.o.createdAt ? ` · ${when(vc.o.createdAt)} 저장` : ''}</div>
+        <div style={{ position: 'relative', height: 600, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+          {vc.kind === 'org'
+            ? <div style={{ padding: 12, fontSize: 14, lineHeight: 1.8 }}>{(vc.o?.units || []).map((u, i) => <div key={i}>{Array.isArray(u) ? u.filter(Boolean).slice(0, 3).join(' · ') : [u.name, u.role, u.rel, u.mission].filter(Boolean).join(' · ')}</div>)}</div>
+            : <MapC data={mapData(vc)} {...showProps(vc)} />}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <a href={hrefOf(vc)} style={{ ...btnDark, display: 'flex', alignItems: 'center', textDecoration: 'none', padding: '0 20px' }}>편집</a>
+        </div>
+      </Modal>
+    );
+
+    return {
+      cards: shown.map((c) => {
+        const t = c.kind === 'comp' ? '합성' : typeName(c.kind);
+        return { name: c.name, type: t, meta: c.meta, href: hrefOf(c), isMap: c.kind !== 'org', isOrg: c.kind === 'org', tagBg: TC[t][0], tagFg: TC[t][1], ...Object.fromEntries(MAP_LAYERS.map((k) => [SHOW[k], c.kind === 'comp' || c.kind === k])) };
+      }),
+      $t: texts({
+        '저장 7개 · 미작성 2개 · 단말 저장 후 교내망 동기화': `저장 ${saved}개 · 미작성 ${missing}개 · 단말 저장 후 교내망 동기화`,
+        '교관 제출 시 도/서식의 현재 버전이 고정됩니다.': ro ? '제출한 답안입니다 · 도/서식 버전이 고정되었습니다.' : undefined
+      }),
+      $el: (key, idx) => {
+        const c = idx && shown[idx[0]];
+        switch (key) {
+          case 'section#10': return { className: 'lib-grid' }; // 가로: more tiles per row (styles.css)
+          case 'div#12': {
+            if (!c) return undefined;
+            const open = { onClick: () => self.setState({ view: c.key }), role: 'button', 'aria-label': `${c.name} 크게 보기`, title: '크게 보기' };
+            if (c.kind === 'org') return { ...open, style: { height: '96px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E2E6DF', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
+            return { ...open, style: { height: '96px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E2E6DF', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
+          }
+          case 'dc-import#13': return c ? { data: mapData(c), still: true, hq: !!c.given, ...showProps(c) } : undefined;
+          case 'a:편집': return c && c.kind === 'comp' ? { title: '합성은 수정할 수 없습니다 · 방책수립에서 방책별로 확인합니다' } : undefined;
+          case 'button:복제': {
+            if (!c) return undefined;
+            const ok = !ro && !c.missing && !c.given && (c.kind !== 'comp' || targets(c).length > 0);
+            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용이 없습니다' : undefined, style: { flex: '1', height: '44px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
+          }
+          case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '8px', border: '1px solid #4A6B2F', background: '#FFFFFF', color: '#3E5A27', fontSize: '15px', fontWeight: '600', ...(ro ? { opacity: 0.45 } : {}) } };
+          default: return undefined;
+        }
+      },
+      $after: (key, idx) => {
+        const c = idx && shown[idx[0]];
+        if (key === 'div#24' && c) {
+          const note = s.note && s.note.key === c.key ? <div role="status" style={{ fontSize: 12, color: /못했/.test(s.note.text) ? C.red : C.green, lineHeight: 1.4 }}>{s.note.text}</div> : null;
+          if (s.dup !== c.key) return note;
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
+              <span style={{ fontSize: 12, color: C.sub }}>{c.kind === 'comp' ? `${coaLabel(c.coa)}의 도/서식을 복제할 방책` : '복제할 연결 방책 (새 버전으로 저장)'}</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {targets(c).map((to) => <button key={to} disabled={!!s.busy} onClick={() => duplicate(self, c, to)} style={{ ...btn, padding: '0 10px', opacity: s.busy ? 0.5 : 1 }}>{coaLabel(to)}</button>)}
+              </div>
+              {s.busy === c.key && <span style={{ fontSize: 12, color: C.sub }}>복제 중…</span>}
+              {note}
+            </div>
+          );
+        }
+        if (key === 'div#1') return <>{newModal}{viewModal}</>;
+        return null;
+      }
+    };
+  }, () => ({ dup: null, note: null, busy: null, nw: null, view: null }));
+}
+
+register('Library', libraryOf(GenLibrary, false));
+register('DefLibrary', libraryOf(GenDefLibrary, true));

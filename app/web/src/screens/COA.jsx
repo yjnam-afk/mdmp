@@ -1,0 +1,158 @@
+// 3단계 방책수립 (COA / DefCOA) → steps.coa
+//   1. 상대적 전투력 비교 4행 → coa.cp[0..3] {own, enemy, ratio, eval} (방책 공통)
+//   방책 탭 → coa.coas (기본 1~3) · 「+ 방책 추가」 최대 5개 · 마지막 방책은 2개 이상 남을 때 삭제 가능
+//   2. 작전의 틀 구분 → coa.fw[coa] · 구성요소 3칸 → coa.cells[coa][0..2] · 3. 작전개념 → coa.concept[coa]
+//   4. 방책 도/서식 8칸 → 선택한 방책의 최신 저장본(sub.overlays · sub.orgs, 'common'은 모든 방책에 해당) · 썸네일은 그 층의 실제 도식
+//      칸을 누르면 도/서식 편집기(Overlay ?layer&coa) / 전투편성 편집기(TaskOrg ?coa) · 보관함에서 불러오기 → Library
+//   겹쳐 보기: 켠 층의 선택한 방책 도식을 큰 지도에 겹쳐 표시
+import { register } from './registry.jsx';
+import GenCOA from './gen/COA.jsx';
+import GenDefCOA from './gen/DefCOA.jsx';
+import { wire, field, texts } from '../dc/wire.js';
+import { C } from './common.jsx';
+import { layerData } from './maps.jsx';
+import { latestOverlays, needLayers } from '../../../shared/mdmp.js';
+
+const FW = {
+  atk: [['시/공간적 구분', ['적지종심 작전', '근접 작전', '후방지역 작전']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]],
+  def: [['시/공간적 구분', ['경계지역 작전', '주방어지역 작전', '예비진지 · 역습']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]]
+};
+const TL = ['enemy', 'org', 'intel', 'friendly', 'fire', 'obstacle', 'sustain', 'c2']; // order of the prototype tiles
+const VT = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2']; // order of the prototype toggles
+const MAX_COA = 5;
+const CP_FIELDS = { '아군': 'own', '적': 'enemy', '전투력비': 'ratio', '평가': 'eval' };
+const memKey = (sid) => 'mdmp.coaSel.' + sid;
+const remember = (sid, k) => { try { localStorage.setItem(memKey(sid), k); } catch { /* storage blocked */ } };
+const recall = (sid) => { try { return localStorage.getItem(memKey(sid)); } catch { return null; } };
+
+function latestOrg(orgs = [], coa) {
+  let best = null;
+  for (const o of orgs) {
+    if (o.coa !== coa && o.coa !== 'common') continue;
+    if (!best || o.version > best.version || (o.version === best.version && o.id > best.id)) best = o;
+  }
+  return best;
+}
+
+function coaOf(Gen, def) {
+  return wire(Gen, (self, v) => {
+    const ctx = self.context;
+    if (!ctx || ctx.role !== 'student') return {};
+    const { sub, store, readOnly: ro } = ctx;
+    const d = sub.steps.coa || {};
+    const save = (p) => store.saveStep('coa', p);
+    const st = self.state;
+    const coas = Array.isArray(d.coas) && d.coas.length ? d.coas.map(String) : ['1', '2', '3'];
+    const k = coas.includes(st.k) ? st.k : coas[0];
+    const fwAll = d.fw || {}, cellsAll = d.cells || {}, conceptAll = d.concept || {};
+    const fwi = Number.isInteger(fwAll[k]) && FW.atk[fwAll[k]] ? fwAll[k] : 0;
+    const F = def ? FW.def : FW.atk;
+    const cells = Array.isArray(cellsAll[k]) ? cellsAll[k] : [];
+    const cp = Array.isArray(d.cp) ? d.cp : [];
+    const roNote = () => self.setState({ note: '제출한 답안은 수정할 수 없습니다.' });
+
+    const pickCoa = (n) => { remember(sub.id, n); self.setState({ k: n, note: null }); };
+    const addCoa = () => {
+      if (ro) return roNote();
+      if (coas.length >= MAX_COA) return self.setState({ note: `방책은 최대 ${MAX_COA}개까지 발전합니다 — 방책분석 · 비교 단계에서 모든 방책을 워게임하고 비교해야 하므로 수를 제한합니다. 필요 없는 방책을 삭제한 뒤 추가하세요.` });
+      const n = String(Math.max(0, ...coas.map(Number).filter(Number.isFinite)) + 1);
+      save({ coas: [...coas, n] });
+      pickCoa(n);
+    };
+    const kept = sub.overlays.filter((o) => o.coa === k).length + sub.orgs.filter((o) => o.coa === k).length;
+    const delCoa = () => {
+      if (ro) return roNote();
+      const msg = `방책 ${k}을(를) 삭제할까요? 작전의 틀 · 작전개념 입력이 지워집니다.` + (kept ? `\n저장된 방책 ${k} 도/서식 ${kept}건은 보관함에 남고, 방책 ${k}을(를) 다시 추가하면 다시 연결됩니다.` : '');
+      if (!window.confirm(msg)) return;
+      const omit = (o) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
+      const rest = coas.filter((x) => x !== k);
+      save({ coas: rest, fw: omit(fwAll), cells: omit(cellsAll), concept: omit(conceptAll) });
+      pickCoa(rest[rest.length - 1]);
+    };
+    const canDel = coas.length > 2 && k === coas[coas.length - 1];
+
+    const setCp = (r, f, x) => {
+      const a = [0, 1, 2, 3].map((i) => ({ own: '', enemy: '', ratio: '', eval: '', ...(cp[i] || {}) }));
+      a[r] = { ...a[r], [f]: x };
+      save({ cp: a });
+    };
+    const setCell = (i, x) => { const a = [0, 1, 2].map((j) => cells[j] || ''); a[i] = x; save({ cells: { ...cellsAll, [k]: a } }); };
+
+    // 도/서식 of the selected COA
+    const latest = latestOverlays(sub.overlays, k);
+    const org = latestOrg(sub.orgs, k);
+    const data = layerData(sub.overlays, k);
+    const savedOf = (key) => (key === 'org' ? org : latest[key]);
+    const need = needLayers(ctx.task?.need).map((l) => l.key); // 요구 도/서식 (적 방책 is the instructor's)
+    const nSaved = need.filter((key) => savedOf(key)).length;
+    const shown = VT.filter((key) => st.v[key] && data[key]?.shapes?.length);
+
+    return {
+      coaName: '방책 ' + k,
+      coaTabs: coas.map((n) => ({ name: '방책 ' + n, pick: () => pickCoa(n), bg: k === n ? '#F1F5EC' : '#FFFFFF', border: k === n ? '2px solid #4A6B2F' : '1px solid #C2C9BF', fw: k === n ? '700' : '500' })),
+      fwTabs: v.fwTabs.map((f, i) => ({
+        ...f, on: fwi === i, bg: fwi === i ? '#1F2A24' : '#FFFFFF', fg: fwi === i ? '#FFFFFF' : '#1A211D', bd: fwi === i ? '#1F2A24' : '#C2C9BF', fw: fwi === i ? '700' : '500',
+        pick: () => (ro ? roNote() : save({ fw: { ...fwAll, [k]: i } }))
+      })),
+      fwCells: F[fwi][1].map((n) => ({ label: n })),
+      tiles: v.tiles.map((t, i) => {
+        const key = TL[i];
+        const o = savedOf(key);
+        return {
+          ...t,
+          status: key === 'enemy' ? '교관 제공 · 보기' : o ? `저장됨 v${o.version}${o.coa === 'common' ? ' · 공통' : ''}` : '미작성 · 작성',
+          sc2: key === 'enemy' || o ? '#3E5A27' : '#9A5B00', bd: key === 'enemy' || o ? '#D3D8D0' : '#E4C98A', bg: key === 'enemy' || o ? '#FFFFFF' : '#FFFBF2',
+          href: key === 'org' ? `TaskOrg.dc.html?coa=${k}` : `Overlay.dc.html?layer=${key}&coa=${k}`
+        };
+      }),
+      $t: texts({
+        '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
+      }),
+      $el: (key, idx) => {
+        if (key === 'input:아군' || key === 'input:적' || key === 'input:전투력비' || key === 'input:평가') {
+          const f = CP_FIELDS[key.slice(6)], r = idx[0];
+          return field(cp[r]?.[f], (x) => setCp(r, f, x), ro);
+        }
+        switch (key) {
+          case 'button:+ 방책 추가': return { onClick: addCoa, title: coas.length >= MAX_COA ? `최대 ${MAX_COA}개` : undefined };
+          case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return field(cells[idx[0]], (x) => setCell(idx[0], x), ro);
+          case 'textarea:방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가':
+          case 'textarea:방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지·격멸하는가':
+            return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);
+          case 'a:보관함에서 불러오기': return { href: `Library.dc.html?coa=${k}` };
+          case 'a#38': { const o = savedOf(TL[idx[0]]); return { title: o ? `방책 ${k} · ${o.coa === 'common' ? '공통 · ' : ''}v${o.version} 열기` : `방책 ${k} · 새로 작성` }; }
+          case 'div#41': return savedOf('org') ? undefined : { style: { width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', opacity: 0.35 } };
+          // tile thumbnails: a still image of that layer (적 방책: the 상급부대 투명도) · 겹쳐 보기: a plain movable map
+          case 'dc-import#40': return { data, still: true, hq: TL[idx[0]] === 'enemy' };
+          case 'dc-import#54': return { data, lite: true };
+          case 'button#52': {
+            // a layer without saved strokes for this COA is drawn faded (still toggles)
+            const t = v.toggles[idx[0]], has = (data[VT[idx[0]]]?.shapes || []).length > 0;
+            return { title: has ? '저장된 도식 있음' : `방책 ${k}에 저장된 도식 없음`, style: { height: '40px', padding: '0 10px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', background: t.bg, color: t.fg, border: `1.5px solid ${t.bd}`, opacity: has ? 1 : 0.5 } };
+          }
+          default: return undefined;
+        }
+      },
+      $after: (key) => {
+        if (key === 'button:+ 방책 추가' && canDel) {
+          return <button onClick={delCoa} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
+        }
+        if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
+        if (key === 'dc-import#54' && !shown.length) {
+          const any = Object.values(data).some((x) => (x?.shapes || []).length);
+          return (
+            <div style={{ position: 'absolute', left: 8, top: 8, padding: '4px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.92)', border: `1px solid ${C.line}`, fontSize: 12, color: C.sub, pointerEvents: 'none' }}>
+              {any ? `켠 층에는 방책 ${k}의 저장된 도식이 없습니다` : `방책 ${k}에 저장된 도/서식이 없습니다 · 위 칸을 눌러 작성하세요`}
+            </div>
+          );
+        }
+        return null;
+      }
+    };
+  }, (self, props, ctx) => {
+    const sid = ctx?.sub?.id;
+    return { k: (ctx?.params?.coa && String(ctx.params.coa)) || (sid ? recall(sid) : null) || '1', note: null };
+  });
+}
+register('COA', coaOf(GenCOA, false));
+register('DefCOA', coaOf(GenDefCOA, true));
