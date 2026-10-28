@@ -127,6 +127,8 @@ function mainOf(Gen, def) {
           case `button:${REF[1]}`: return ctx.split ? { hidden: true } : refBtn(1);
           case `button:${REF[2]}`: return ctx.split ? { hidden: true } : refBtn(2);
           case 'div#48': return ctx.split ? { hidden: true } : undefined;
+          // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
+          case 'section:주요 활동': return ctx.split ? { hidden: true } : undefined;
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
           case 'section#27': return { id: 'rcv-1' };
           case 'section#32': return { id: 'rcv-2' };
