@@ -18,7 +18,8 @@ import { createOverlayEditorStore, type ToolId } from './store/overlayEditor'
 import { AREAS, type AreaId } from './lib/maplibre/areas'
 import type { OverlayJSON, OverlayShape, PlanLayer } from './lib/overlay/types'
 import { buildRefDoc, isRefId, isRefShape, refsOutOfSync, stripRefs, syncRefs, type RefDoc, type RefSource } from './lib/overlay/refLayers'
-import { PenPad, MapTools, placeMark, paletteIsPoint, type PenOpts } from './PenPad'
+import { PenPad, MapTools, placeMark, placeOrbat, paletteIsPoint, type PenOpts } from './PenPad'
+import type { PendingOob } from './store/overlayEditor'
 import { DEFAULT_LAYER_ID } from './lib/overlay/layers'
 
 export type { ToolId } from './store/overlayEditor'
@@ -52,6 +53,12 @@ export type GeoEditorHandle = {
   redo(): void
   /** Drop a 기호 팔레트 item at a screen point (palette drag). false = outside the map or not a point item. */
   placeAt(clientX: number, clientY: number, name: string): boolean
+  /** 편제 배치 (aetem BlueOrbatPanel): put a 전투편성 unit (부호 · 이름 · oobId) at a screen point. false = outside the map / read-only. */
+  placeUnitAt(clientX: number, clientY: number, pick: PendingOob): boolean
+  /** Centre the map on the unit shape linked to this 편제 id and select it. false = none placed. */
+  locateOob(oobId: string): boolean
+  /** Remove every unit shape linked to this 편제 id (undoable). Returns how many went. */
+  removeOob(oobId: string): number
 }
 export type GeoCamera = { center: [number, number]; zoom: number; bearing: number; bounds: [[number, number], [number, number]] }
 
@@ -316,6 +323,29 @@ export default function GeoEditor({
         if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false
         const q = m.unproject([cx - r.left, cy - r.top])
         return placeMark(store, name, [q.lng, q.lat])
+      },
+      placeUnitAt: (cx: number, cy: number, pick: PendingOob) => {
+        const m = mapRef.current
+        if (!m || readOnlyRef.current) return false
+        const r = m.getContainer().getBoundingClientRect()
+        if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false
+        const q = m.unproject([cx - r.left, cy - r.top])
+        return placeOrbat(store, pick, [q.lng, q.lat])
+      },
+      locateOob: (oobId: string) => {
+        const m = mapRef.current
+        const sh = store.getState().shapes.find((s) => s.type === 'unit' && (s as any).oobId === oobId)
+        if (!m || !sh || !sh.points?.length) return false
+        try { m.easeTo({ center: sh.points[0] as any, duration: 400 }) } catch { /* map not ready */ }
+        store.getState().selectExact(sh.id)
+        return true
+      },
+      removeOob: (oobId: string) => {
+        if (readOnlyRef.current) return 0
+        const st = store.getState()
+        const ids = st.shapes.filter((s) => s.type === 'unit' && (s as any).oobId === oobId).map((s) => s.id)
+        if (ids.length) { st.snapshotForUndo(); st.removeShapes(ids) }
+        return ids.length
       },
     }
     return () => { handleRef.current = null }

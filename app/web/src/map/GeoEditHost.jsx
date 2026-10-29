@@ -13,12 +13,12 @@ const CANVAS = { line: 'line', arrow: 'arrow', ellipse: 'circle', poly: 'polygon
 const PEN_MODES = new Set(['pen', 'hl', 'rect', 'text', 'pin', 'erase']);
 const DASHABLE = new Set(['pen', 'line', 'arrow']);
 
-export default function GeoEditHost({ tool, item, color, width, dash, pressure, snap, palm, readOnly, onRelease, handleRef, ...editor }) {
+export default function GeoEditHost({ tool, item, unit, onPlaced, color, width, dash, pressure, snap, palm, readOnly, onRelease, handleRef, ...editor }) {
   const inner = useRef(null);
   const armed = useRef(null);
   const canvasOf = () => {
     if (!tool || readOnly) return null;
-    if (tool === 'mark') return item && !paletteIsPoint(item) ? paletteTool(item) : null;
+    if (tool === 'mark') return unit ? null : item && !paletteIsPoint(item) ? paletteTool(item) : null;
     if ((tool === 'line' || tool === 'arrow') && item && !paletteIsPoint(item) && paletteTool(item) !== 'label') return paletteTool(item);
     return CANVAS[tool] || null;
   };
@@ -34,11 +34,15 @@ export default function GeoEditHost({ tool, item, color, width, dash, pressure, 
       get: () => inner.current,
       undo: () => inner.current?.undo(), redo: () => inner.current?.redo(),
       getValue: () => inner.current?.getValue(),
-      drop: (name, x, y) => (!paletteIsPoint(name) ? 'line' : inner.current?.placeAt(x, y, name) ? 'ok' : 'off')
+      drop: (name, x, y) => (!paletteIsPoint(name) ? 'line' : inner.current?.placeAt(x, y, name) ? 'ok' : 'off'),
+      // 편제 배치 (전투편성 → 방책도): put a unit at a screen point · find / remove the shapes linked to a 편제 id
+      placeUnitAt: (pick, x, y) => !!inner.current?.placeUnitAt(x, y, pick),
+      locateOob: (id) => !!inner.current?.locateOob(id),
+      removeOob: (id) => inner.current?.removeOob(id) || 0
     };
   }
-  const penMode = readOnly ? null : PEN_MODES.has(tool) ? tool : tool === 'mark' && item && paletteIsPoint(item) ? 'mark' : null;
-  const pen = { mode: penMode, color: tool === 'hl' ? '#F2D94E' : color, width, dash: !!dash && DASHABLE.has(tool), pressure, snap, palm, mark: item || null, nextLabel: (tool === 'mark' || tool === 'line' || tool === 'arrow') && item ? item : null };
+  const penMode = readOnly ? null : PEN_MODES.has(tool) ? tool : tool === 'mark' && (unit || (item && paletteIsPoint(item))) ? 'mark' : null;
+  const pen = { mode: penMode, color: tool === 'hl' ? '#F2D94E' : color, width, dash: !!dash && DASHABLE.has(tool), pressure, snap, palm, mark: unit ? null : item || null, unit: unit || null, onUnitPlaced: onPlaced, nextLabel: !unit && (tool === 'mark' || tool === 'line' || tool === 'arrow') && item ? item : null };
   const onToolChange = (t, finished) => {
     if (t === armed.current) return;
     if (t === 'select' && finished && armed.current) { const a = armed.current; setTimeout(() => inner.current?.setTool(a), 0); return; }

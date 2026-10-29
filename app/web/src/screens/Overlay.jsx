@@ -18,6 +18,8 @@ import { hqOverlays } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 import { MAP_LAYERS, LAYER_COUNTS } from '../../../shared/mdmp.js';
 import { hhmm, mdhm } from '../data/api.js';
+import { createPortal } from 'react-dom';
+import { orgUnitsOf, sidcOf, symOf, treeRows, Sym } from './TaskOrg.jsx';
 
 export { LAYER_COLOR, TAB_NAME };
 const TITLE = { enemy: '적 상황 (교관 제공)', friendly: '기동 방책도', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제' };
@@ -118,7 +120,7 @@ function switchDoc(self, layer, coaWanted) {
   flush(self);
   self.ed.last = null; self.ed.changed = false;
   const doc = loadDoc(ctx, layer, coa);
-  self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false] });
+  self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false], pick: null });
 }
 function restore(self, o) {
   if (self.context.readOnly || !isGeo(o)) return;
@@ -149,6 +151,74 @@ function startDrag(self, e, i, name) {
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
 }
 
+// 편제 판 (aetem BlueOrbatPanel · 아군 편제 배치 도크): 이 방책의 전투편성 부대를 지도에 놓는다 — 「배치」 누르고 지도를 누르면 그 자리에
+//   (부호는 전투편성의 제대 · 병과 · 본부, 라벨은 부대명, 도형에 oobId 링크) · 놓인 부대는 「재배치」 (지우고 다시) · 줄을 누르면 지도가 그 부대로 ·
+//   「미배치 모두 놓기」 는 남은 부대를 지도 가운데에 격자로 놓는다 (학생이 「선택」 으로 옮긴다 — 교관 2026-10-29 「편제가 기본적으로 방책에 뿌려져야」)
+const OOB_OPEN = 'mdmp.ov.oob';
+const readOobOpen = () => { try { return localStorage.getItem(OOB_OPEN) !== '0'; } catch { return true; } };
+function pickOf(u, by) {
+  const p = u.parent && by.get(u.parent);
+  return { id: u.id, sidc: sidcOf(u), name: u.name || '', higher_formation: p && p.name ? p.name : undefined };
+}
+function OobPanel({ self, org, placed, ro, coa, open }) {
+  const { nav } = self.context;
+  const s = self.state, ed = self.ed;
+  const units = org.units || [];
+  const by = new Map(units.map((u) => [u.id, u]));
+  const rows = treeRows(units, []);
+  const nPlaced = units.filter((u) => placed[u.id]).length;
+  const unplaced = units.filter((u) => !placed[u.id]);
+  const setOpen = (v) => { try { localStorage.setItem(OOB_OPEN, v ? '1' : '0'); } catch { /* ignore */ } self.setState({ oobOpen: v }); };
+  const arm = (u) => { if (ro) return; const p = pickOf(u, by); self.setState({ pick: p, dt: null, msg: `「${p.name || '부대'}」 · 지도를 눌러 놓습니다` }); };
+  const rearm = (u) => { if (ro) return; ed.handle.current?.removeOob(u.id); arm(u); };
+  const locate = (u) => { ed.handle.current?.locateOob(u.id); };
+  const placeAll = () => {
+    const el = self._mapEl, h = ed.handle.current;
+    if (ro || !el || !h || !unplaced.length) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width * 0.55, cy = r.top + r.height * 0.5, cols = Math.min(4, unplaced.length);
+    let n = 0;
+    unplaced.forEach((u, i) => { const col = i % cols, row = Math.floor(i / cols); if (h.placeUnitAt(pickOf(u, by), cx + (col - (cols - 1) / 2) * 96, cy + (row - Math.floor((unplaced.length - 1) / cols) / 2) * 84)) n++; });
+    self.setState({ pick: null, msg: `${n}개 부대를 지도 가운데에 놓았습니다 · 「선택」 으로 끌어 제자리에 옮기세요` });
+  };
+  const btn = { height: 32, padding: '0 10px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
+  const src = org.source === 'draft' ? '미저장 편집' : org.source === 'saved' ? `v${org.version}` : '기본 편성';
+  return (
+    <div className="ov-oob" role="region" aria-label="편제 배치" style={{ position: 'absolute', left: 84, top: 56, zIndex: 20, width: open ? 300 : 'auto', maxHeight: 'calc(100% - 66px)', display: 'flex', flexDirection: 'column', background: 'rgba(255,255,255,0.97)', border: `1px solid ${C.line}`, borderRadius: 10, boxShadow: '0 4px 14px rgba(0,0,0,.15)', overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px 6px 12px', borderBottom: open ? `1px solid ${C.line}` : 'none' }}>
+        <b style={{ fontSize: 13 }}>편제</b>
+        <span style={{ fontSize: 11, color: C.sub, flex: 1, whiteSpace: 'nowrap' }}>{coaLabel(coa)} · {src} · 배치 {nPlaced}/{units.length}</span>
+        <button type="button" aria-label={open ? '편제 판 접기' : '편제 판 펼치기'} aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...btn, width: 32, padding: 0 }}>{open ? '▾' : '▸'}</button>
+      </div>
+      {open && <>
+        <div style={{ padding: '6px 12px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>{ro ? '제출한 답안 · 보기 전용' : '부대의 「배치」를 누른 뒤 지도를 누르면 그 자리에 놓입니다. 놓인 부대는 「선택」 으로 옮깁니다.'}</div>
+        <div style={{ display: 'flex', gap: 6, padding: '6px 10px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
+          {!ro && <button type="button" onClick={placeAll} disabled={!unplaced.length} style={{ ...btn, opacity: unplaced.length ? 1 : 0.45 }}>미배치 모두 놓기{unplaced.length ? ` (${unplaced.length})` : ''}</button>}
+          <button type="button" onClick={() => nav('TaskOrg', { coa })} style={btn}>전투편성표</button>
+        </div>
+        <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
+          {rows.map((r) => {
+            const u = r.u, n = placed[u.id] || 0, armed = s.pick && s.pick.id === u.id, sy = symOf(u);
+            return (
+              <div key={u.id} role="listitem" data-oob={u.id} onClick={() => { if (n) locate(u); }} title={n ? '지도의 이 부대로' : undefined}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 6, background: armed ? '#F1F5EC' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
+                <Sym sidc={sidcOf(u)} size={28} />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: n ? C.ink : C.sub }}>{u.name || '(부대명)'}</span>
+                  <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap' }}>{sy.hq ? '지휘소 · ' : ''}{u.role || ''}{n > 1 ? ` · 배치 ${n}` : ''}</span>
+                </span>
+                {!ro && <button type="button" onClick={(e) => { e.stopPropagation(); (n ? rearm : arm)(u); }} aria-pressed={!!armed}
+                  style={{ ...btn, height: 30, padding: '0 8px', fontSize: 11, background: armed ? '#4A6B2F' : n ? '#FFFFFF' : '#EEF4FB', color: armed ? '#FFFFFF' : n ? C.sub : '#1E4A78', border: `1px solid ${armed ? '#4A6B2F' : n ? C.input : '#9DB9DA'}` }}>{armed ? '지도 누르기' : n ? '재배치' : '＋배치'}</button>}
+              </div>
+            );
+          })}
+          {!units.length && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>전투편성에 부대가 없습니다.</div>}
+        </div>
+      </>}
+    </div>
+  );
+}
+
 const pill = { padding: '6px 12px', borderRadius: '999px', background: 'rgba(31,42,36,0.92)', color: '#FFFFFF', fontSize: '12px' };
 const HIDE = { style: { display: 'none' } };
 
@@ -173,7 +243,11 @@ function overlayOf(Gen, def) {
     const n = s.count || 0;
     const off = !given && (n > hi || n < lo);
     const pal = PALETTE[def ? 'def' : 'atk'][s.type] || [];
-    const tool = ro ? null : s.dt || MODE_TOOL[s.mode] || null;
+    const tool = ro ? null : s.pick ? 'mark' : s.dt || MODE_TOOL[s.mode] || null;
+    // 편제 판 (기동 방책도): 이 방책의 전투편성 · 지도에 놓인 부대 (oobId 링크) 수
+    const org = s.type === 'friendly' ? orgUnitsOf(sub, s.coa, def, ctx.readOnly) : null;
+    const placed = {};
+    if (org) for (const sh of (ed.handle.current?.getValue?.()?.shapes) || ed.last?.shapes || s.value?.shapes || []) if (sh && sh.type === 'unit' && sh.oobId) placed[sh.oobId] = (placed[sh.oobId] || 0) + 1;
     const usePalette = s.mode === 'symbol' || s.mode === 'line';
     const item = usePalette && s.sym >= 0 ? pal[s.sym] || null : null;
     const bundle = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
@@ -191,7 +265,7 @@ function overlayOf(Gen, def) {
     const foot = s.msg ? s.msg : given ? (bundle ? '적 상황은 교관이 제공한 투명도입니다 · 보기 전용' : '교관이 제공한 적 상황 투명도가 없습니다')
       : ctx.readOnly ? '제출한 답안입니다 · 버전이 고정되어 보기만 할 수 있습니다.'
         : s.saving ? '자동 저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에 저장합니다' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장됩니다.';
-    const hint = ro ? '' : !tool ? '지도 왼쪽 「선택」으로 그린 도형을 고칩니다'
+    const hint = ro ? '' : s.pick ? `편제 「${s.pick.name || '부대'}」 · 지도를 눌러 놓기` : !tool ? '지도 왼쪽 「선택」으로 그린 도형을 고칩니다'
       : tool === 'pen' ? `펜 필기${s.snap ? ' · 곧은 선은 직선, 닫힌 선은 영역으로 정리' : ''}${s.palm && s.penSeen ? ' · 손가락은 지도 이동' : ''}`
         : tool === 'mark' ? (item ? `「${item}」 · 지도를 눌러 놓기 (끌어다 놓아도 됨)` : '기호를 먼저 고르세요')
           : tool === 'erase' ? '지울 도형을 누르기' : tool === 'rect' ? '끌어서 사각형' : tool === 'text' ? '지도를 눌러 문자 넣기'
@@ -220,7 +294,7 @@ function overlayOf(Gen, def) {
       area: !given && !s.value?.shapes?.length && !reference.length ? DEFAULT_AREA : null,
       reference, readOnly: ro, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
       defaultUnitSide: 'blue',
-      tool, item, color: colorFor(s.type), width: WIDTHS[s.w] ?? 3, dash: false, pressure: s.pressure, snap: s.snap, palm: s.palm,
+      tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type), width: WIDTHS[s.w] ?? 3, dash: false, pressure: s.pressure, snap: s.snap, palm: s.palm,
       onChange: (json, dirty) => { if (self.state.count !== json.shapes.length) self.setState({ count: json.shapes.length }); if (dirty) changed(self, json); },
       onPen: () => { if (!self.state.penSeen) self.setState({ penSeen: true }); },
       onHistory: (u, r) => { const c = self.state.canUndo; if (c[0] !== u || c[1] !== r) self.setState({ canUndo: [u, r] }); },
@@ -276,7 +350,7 @@ function overlayOf(Gen, def) {
             return { onPointerDown: (e) => startDrag(self, e, i, pal[i]), style: { height: '44px', padding: '0 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '600', opacity: usePalette ? '1' : '0.45', background: on ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', border: `1.5px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, touchAction: 'none' } };
           }
           // the map box: the geo editor (its own 확대 · 회전 · 맞춤 tools) — the prototype's map controls are not needed
-          case 'div#52': return { className: 'ov-map', style: { height: 'max(420px, calc(100dvh / var(--z, 1) - 250px))', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
+          case 'div#52': return { className: 'ov-map', ref: (el) => { if (el && self._mapEl !== el) { self._mapEl = el; self.forceUpdate(); } }, style: { height: 'max(420px, calc(100dvh / var(--z, 1) - 250px))', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
           case 'dc-import#54': return { geoEdit };
           // the larger map box: the screen body scrolls instead of squeezing the rows above it
           case 'main#3': return { className: 'noshrink ov-main' };
@@ -310,7 +384,10 @@ function overlayOf(Gen, def) {
           case 'div#52': return hint ? <div style={{ fontSize: 12, color: C.sub, padding: '2px 4px' }}>{hint}{s.penSeen ? ` · 펜 연결됨 · 필압 ${s.pressure ? '켬' : '끔'}` : ''}</div> : null;
           case 'button:방책 3': return <>{coas.filter((c) => !['1', '2', '3'].includes(c)).map((c) => { const p = coaBtn(c); return <button key={c} {...p}>{coaLabel(c)}</button>; })}</>;
           case 'h2#80': return versions.length ? null : <div style={{ fontSize: 13, color: C.sub, padding: '8px 0', lineHeight: 1.5 }}>{given ? '교관 제공 · 버전 없음' : '아직 저장한 버전이 없습니다.'}</div>;
-          case 'div#1': return s.ghost ? <div style={{ ...pill, position: 'fixed', left: s.ghost.x, top: s.ghost.y, transform: 'translate(-50%, -130%)', pointerEvents: 'none', zIndex: 50 }}>{s.ghost.name}</div> : null;
+          case 'div#1': return [
+            s.ghost ? <div key="ghost" style={{ ...pill, position: 'fixed', left: s.ghost.x, top: s.ghost.y, transform: 'translate(-50%, -130%)', pointerEvents: 'none', zIndex: 50 }}>{s.ghost.name}</div> : null,
+            org && self._mapEl ? createPortal(<OobPanel key="oob" self={self} org={org} placed={placed} ro={ro} coa={s.coa} open={!!s.oobOpen} />, self._mapEl) : null
+          ];
           default: return null;
         }
       }
@@ -325,7 +402,7 @@ function overlayOf(Gen, def) {
       const any = (ctx.sub.overlays || []).filter((o) => o.layer === type).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
       coa = any ? String(any.coa) : coas[0] || '1';
     }
-    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: 'pen', dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null };
+    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: 'pen', dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, pick: null, oobOpen: readOobOpen() };
   });
 }
 

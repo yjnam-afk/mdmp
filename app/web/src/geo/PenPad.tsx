@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react'
 import { createPortal } from 'react-dom'
 import type maplibregl from 'maplibre-gl'
-import { buildShape, toolMinPoints, type ToolId, type OverlayEditorStore } from './store/overlayEditor'
+import { buildShape, toolMinPoints, type ToolId, type OverlayEditorStore, type PendingOob } from './store/overlayEditor'
 import { PRESET_META } from './lib/overlay/presets'
 import type { LonLat, OverlayShape, PresetId } from './lib/overlay/types'
 import { isRefShape } from './lib/overlay/refLayers'
@@ -29,6 +29,24 @@ export type PenOpts = {
   mark?: string | null
   /** name given to the next shape drawn with a canvas tool (선 · 화살표 with a palette item, palette presets) */
   nextLabel?: string | null
+  /** 편제 배치 (mode 'mark'): the 전투편성 unit the next tap places (aetem BlueOrbatPanel → store.pendingOob) */
+  unit?: PendingOob | null
+  onUnitPlaced?: () => void
+}
+
+/** 편제 트리에서 고른 부대를 한 점에 놓는다 — 그 부대의 부호 (sidc) · 이름 라벨 · oobId 링크 (aetem finalizeDraft 의 pendingOob 경로). */
+export function placeOrbat(store: OverlayEditorStore, pick: PendingOob, at: LonLat): boolean {
+  const st = store.getState()
+  const sh = buildShape('unit', [at], pick.name || '', { ...st.unitConfig, side: 'blue' })
+  if (!sh || sh.type !== 'unit') return false
+  sh.sidc = pick.sidc
+  sh.oobId = pick.id
+  if (pick.name) (sh as any).label = { ...((sh as any).label ?? {}), text: pick.name, anchor: 'end' }
+  if (pick.designation) (sh as any).designation = pick.designation
+  if (pick.higher_formation) (sh as any).higher_formation = pick.higher_formation
+  st.snapshotForUndo()
+  st.addShape({ ...sh, layer: st.activeLayerId } as OverlayShape)
+  return true
 }
 
 // ── 기호 팔레트 → geo tool. Doctrine names of config.palettes (atk / def, every layer); anything else is placed as text.
@@ -154,7 +172,11 @@ export function PenPad({ map, store, opts, onPen }: { map: maplibregl.Map; store
     if (navigates(e)) { nav.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); return }
     if (draw.current) return
     const o = optsRef.current
-    if (o.mode === 'mark') { if (o.mark) placeMark(store, o.mark, ll(xy(e))); return }
+    if (o.mode === 'mark') {
+      if (o.unit) { if (placeOrbat(store, o.unit, ll(xy(e)))) o.onUnitPlaced?.() }
+      else if (o.mark) placeMark(store, o.mark, ll(xy(e)))
+      return
+    }
     // 문자 / 메모 핀: the tap picks the place and opens the input there (another tap moves it, the typed text stays)
     if (o.mode === 'text' || o.mode === 'pin') { setAsk({ kind: o.mode, at: ll(xy(e)) }); return }
     draw.current = { id: e.pointerId, pts: [xy(e)], pr: [e.pressure || 0.5] }

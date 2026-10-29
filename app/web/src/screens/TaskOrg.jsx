@@ -31,23 +31,34 @@ const BR_WORD = [[/자주포/, '130301'], [/박격포|화기/, '130800'], [/포�
   [/헌병/, '141200'], [/의무/, '161300'], [/정비/, '161100'], [/보급|군수/, '163400'], [/수송/, '163600']];
 const echOfName = (n) => (ECH_WORD.find(([w]) => (n || '').includes(w)) || [null, '15'])[1];
 const brOfName = (n) => (BR_WORD.find(([re]) => re.test(n || '')) || [null, '121100'])[1];
-const symOf = (u) => ({ echelon: u.echelon || echOfName(u.name), branch: u.branch || brOfName(u.name), hq: typeof u.hq === 'boolean' ? u.hq : /본부/.test(u.name || '') });
-const sidcOf = (u) => { const s = symOf(u); return buildSidc('blue', s.echelon, s.branch, s.hq); };
+export const symOf = (u) => ({ echelon: u.echelon || echOfName(u.name), branch: u.branch || brOfName(u.name), hq: typeof u.hq === 'boolean' ? u.hq : /본부/.test(u.name || '') });
+export const sidcOf = (u) => { const s = symOf(u); return buildSidc('blue', s.echelon, s.branch, s.hq); };
 
 // 부호 그림 (aetem OrbatTree Sym · OrderDoc OSym — the symbol set loads on first use, so retry a few times)
-function Sym({ sidc, size = 32 }) {
+// 그린 픽셀의 테두리를 재서 칸에 맞춘다 — 제대 표시 (대대 ‖) · 지휘소 깃대는 부호 틀 밖으로 나가 잘렸다 (교관 2026-10-29 「대대본부 짤린다」)
+export function Sym({ sidc, size = 32 }) {
   const ref = useRef(null);
   useEffect(() => {
     let t = 0, tries = 0;
     const draw = () => {
       const c = ref.current; if (!c) return;
       const dpr = window.devicePixelRatio || 1;
-      c.width = size * dpr; c.height = size * dpr;
-      const ctx = c.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size);
+      const S = size * 3;
+      const off = document.createElement('canvas'); off.width = S * dpr; off.height = S * dpr;
+      const octx = off.getContext('2d'); octx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let ok = false;
-      try { ok = drawMilitarySymbol(ctx, size / 2, size / 2, size * 0.7, 'blue', sidc, 'normal', false); } catch { ok = false; }
-      if (ok === false && tries++ < 10) t = setTimeout(draw, 300);
+      try { ok = drawMilitarySymbol(octx, S / 2, S / 2, size, 'blue', sidc, 'normal', false); } catch { ok = false; }
+      if (ok === false && tries++ < 10) { t = setTimeout(draw, 300); return; }
+      const W = off.width, H = off.height, d = octx.getImageData(0, 0, W, H).data;
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      c.width = size * dpr; c.height = size * dpr;
+      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+      if (x1 < 0) return;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, pad = 1.5 * dpr;
+      const k = Math.min((c.width - 2 * pad) / bw, (c.height - 2 * pad) / bh, 1);
+      const dw = bw * k, dh = bh * k;
+      ctx.drawImage(off, x0, y0, bw, bh, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
     };
     draw();
     return () => clearTimeout(t);
@@ -96,7 +107,16 @@ const PERS = [['off', '장교'], ['nco', '부사관'], ['enl', '병']];
 const persTotal = (u) => { const p = u.pers || {}; const v = PERS.map(([k]) => p[k]).filter((x) => x !== '' && x != null && Number.isFinite(Number(x))); return v.length ? v.reduce((a, x) => a + Number(x), 0) : null; };
 
 // ── 편제 트리 줄 (aetem blueOrbat buildRows): 뿌리 (상급 없음) 부터 배열 순서대로, 접힌 줄의 예하는 건너뛴다
-function treeRows(units, collapsed) {
+// 이 방책의 전투편성 (방책도 편제 판 · TaskOrg 첫 화면과 같은 순서): 이 단말의 미저장 편집 → 저장본 → 기본 편성
+export function orgUnitsOf(sub, coa, def, readOnly) {
+  const c = String(coa);
+  const saved = latestOrg(sub?.orgs, c);
+  const draft = !readOnly && sub ? readDraft(sub.id, c) : null;
+  if (draft && Array.isArray(draft.units) && (!saved || !sameUnits(draft.units, saved.units))) return { units: draft.units, source: 'draft', version: saved?.version || 0 };
+  if (saved) return { units: saved.units || [], source: 'saved', version: saved.version };
+  return { units: DEFAULT[def ? 'def' : 'atk'], source: 'default', version: 0 };
+}
+export function treeRows(units, collapsed) {
   const by = new Map(units.map((u) => [u.id, u]));
   const kids = new Map(units.map((u) => [u.id, []]));
   const roots = [];
@@ -126,7 +146,7 @@ function subtreeEnd(units, id) {
   return end;
 }
 const sameUnits = (a, b) => JSON.stringify((a || []).map(clean)) === JSON.stringify((b || []).map(clean));
-const latestOrg = (orgs, coa) => (orgs || []).filter((o) => String(o.coa) === coa).reduce((m, o) => (!m || o.version > m.version || (o.version === m.version && o.id > m.id) ? o : m), null);
+export const latestOrg = (orgs, coa) => (orgs || []).filter((o) => String(o.coa) === coa).reduce((m, o) => (!m || o.version > m.version || (o.version === m.version && o.id > m.id) ? o : m), null);
 const DKEY = (sid, coa) => `mdmp.taskorg.${sid}.${coa}`;
 const readDraft = (sid, coa) => { try { return JSON.parse(localStorage.getItem(DKEY(sid, coa)) || 'null'); } catch { return null; } };
 const writeDraft = (sid, coa, units) => { try { if (units) localStorage.setItem(DKEY(sid, coa), JSON.stringify({ units: units.map(clean), at: Date.now() })); else localStorage.removeItem(DKEY(sid, coa)); } catch { /* storage blocked */ } };
