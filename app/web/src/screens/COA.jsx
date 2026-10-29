@@ -59,17 +59,20 @@ function coaOf(Gen, def) {
       save({ coas: [...coas, n] });
       pickCoa(n);
     };
-    const kept = sub.overlays.filter((o) => o.coa === k).length + sub.orgs.filter((o) => o.coa === k).length;
+    // 삭제는 마지막 방책 (둘은 남긴다) — 단추는 방책이 셋 이상이면 늘 보이고 무엇이 지워지는지 이름을 단다 (교관 2026-10-29 「UX가 이상하다」)
+    const last = coas[coas.length - 1];
+    const kept = sub.overlays.filter((o) => o.coa === last).length + sub.orgs.filter((o) => o.coa === last).length;
     const delCoa = () => {
       if (ro) return roNote();
-      const msg = `방책 ${k}을(를) 삭제할까요? 작전의 틀 · 작전개념 입력이 지워집니다.` + (kept ? `\n저장된 방책 ${k} 도/서식 ${kept}건은 보관함에 남고, 방책 ${k}을(를) 다시 추가하면 다시 연결됩니다.` : '');
+      const msg = `방책 ${last}을(를) 삭제할까요? 작전의 틀 · 작전개념 입력이 지워집니다.` + (kept ? `
+저장된 방책 ${last} 도/서식 ${kept}건은 보관함에 남고, 방책 ${last}을(를) 다시 추가하면 다시 연결됩니다.` : '');
       if (!window.confirm(msg)) return;
-      const omit = (o) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
-      const rest = coas.filter((x) => x !== k);
+      const omit = (o) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== last));
+      const rest = coas.filter((x) => x !== last);
       save({ coas: rest, fw: omit(fwAll), cells: omit(cellsAll), concept: omit(conceptAll) });
-      pickCoa(rest[rest.length - 1]);
+      if (k === last) pickCoa(rest[rest.length - 1]);
     };
-    const canDel = coas.length > 2 && k === coas[coas.length - 1];
+    const canDel = coas.length > 2;
 
     const setCp = (r, f, x) => {
       const a = [0, 1, 2, 3].map((i) => ({ own: '', enemy: '', ratio: '', eval: '', ...(cp[i] || {}) }));
@@ -180,7 +183,7 @@ function coaOf(Gen, def) {
           </section>
         );
         if (key === 'button:+ 방책 추가' && canDel) {
-          return <button onClick={delCoa} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
+          return <button key="del" onClick={delCoa} title="마지막 방책을 지웁니다 · 방책은 둘 이상 남깁니다" style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {last} 삭제</button>;
         }
         if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
         if (key === 'dc-import#54' && !shown.length) {
