@@ -206,6 +206,8 @@ function missionOf(Gen, def) {
       $el: (key) => {
         switch (key) {
           case 'span#7': return done ? { style: { ...S_STYLE.span7, background: C.greenL, color: '#3E5A27' }, title: `임무분석 필수 산출물 ${prog.req}종 작성 완료` } : { title: (sub.outputs?.[2] || []).filter((x) => !x.done).map((x) => x.name).join(' · ') + ' 미작성' };
+          // 반 가르기: 주요 활용자료 (상급부대 명령 · 현행작전평가 = 문제지에 있다 · 1단계 지침 = 내 산출물) 는 빼고 1단계 지침 한 줄만 ($after)
+          case 'section:주요 활용자료': return ctx.split ? { hidden: true } : undefined;
           case 'div#13': case 'div#28': return { style: { ...S_STYLE.div13, maxHeight: 220, overflowY: 'auto' } };
           case 'span#15': case 'span#30': return { style: { whiteSpace: 'pre-wrap', color: key === 'span#15' && !guide.trim() ? C.sub : undefined } };
           case 'div#17': return { style: { ...S_STYLE.div17, maxHeight: 180, overflowY: 'auto' } };
@@ -235,6 +237,12 @@ function missionOf(Gen, def) {
       },
       $after: (key) => {
         switch (key) {
+          case 'section:주요 활용자료': return ctx.split ? (
+            <div key="g1" style={{ background: '#F4F7F0', border: '1px solid #C9D6BC', borderRadius: 10, padding: '8px 14px', fontSize: 13, lineHeight: 1.5, display: 'flex', gap: 8, alignItems: 'baseline' }}>
+              <b style={{ flex: 'none', color: '#3E5A27' }}>1단계 지휘관 최초 계획지침</b>
+              <span style={{ minWidth: 0, color: guide.trim() ? C.ink : C.sub, whiteSpace: 'pre-wrap' }}>{guide.trim() ? guide.trim() : '아직 작성하지 않음 — 1단계에서 작성하면 여기 보입니다'}</span>
+            </div>
+          ) : null;
           case 'div#25': return extra.length ? extra.map(cell) : null;
           case 'div#37': return listOf('명시');
           case 'div#40': return listOf('추정');

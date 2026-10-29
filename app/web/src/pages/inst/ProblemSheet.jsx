@@ -24,7 +24,9 @@ import TacMap from './TacMap.jsx';
 
 const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
-const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
+// 네 번째 탭 현행작전평가: 2단계 임무분석의 문제 자료 (task.currentEval) — 교관은 여기서 적고 학생은 (있을 때만) 읽는다 (교관 2026-10-29
+// 「2단계 상단 주요 활용자료가 있어야 하나」 — 문제 자료는 문제지로)
+const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보', '현행작전평가'];
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 8, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
 const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
   border: `1.5px solid ${on ? (red ? '#B3261E' : C.green) : C.input}`, background: on ? (red ? '#FBE9E7' : C.greenL) : '#FFFFFF', color: on ? (red ? '#8C1D17' : C.ink) : C.sub });
@@ -98,7 +100,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       + (fig.taskOrg ? (fig.taskOrg.ok ? ` · 전투편성표: 그림에서 읽음 (${fig.taskOrg.kind === 'chart' ? '편성도' : '표'} · 부호 ${fig.taskOrg.units ?? '?'}개) — 원문에서 확인하세요` : ` · 전투편성 그림은 못 읽음 (${fig.taskOrg.why})`) : '');
   const saveOrder = async (b) => setTask(await api.put(`/tasks/${task.id}/hq`, { bundle: b, name: hq?.name || '직접 작성 · 상급부대 작전명령', keep: 'drawing' }));
   const viewDoc = async () => { try { setDoc((await api.get(`/tasks/${task.id}/hq`)).bundle); } catch (e) { setErr(e.message); } };
-  const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(brief.enemy) || enemyIds.length > 0];
+  const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(brief.enemy) || enemyIds.length > 0, filled(task.currentEval)];
   const map = (ids, label, imgs = []) => !hq ? <div style={{ flex: 1, minHeight: 200, borderRadius: 8, border: `1.5px dashed ${C.input}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 13 }}>투명도 없음</div>
     : !bundle ? wait
     : <div style={{ flex: 1, minHeight: 200, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
@@ -189,13 +191,13 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </>}
         </div>}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 6 }}>
-        {TABS.map((n, i) => (
+        {TABS.map((n, i) => (i === 3 && student && !filled(task.currentEval) ? null : (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
             style={{ flex: 1, minWidth: 0, height: 44, whiteSpace: 'nowrap', borderRadius: 10, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: tab === i ? C.dark : '#FFFFFF', color: tab === i ? '#FFFFFF' : C.ink, border: `1.5px solid ${tab === i ? C.dark : C.input}` }}>
             {n}<span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#8DB86B' : '#C2C9BF' }} />
           </button>
-        ))}
+        )))}
       </div>
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
@@ -225,6 +227,14 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </div>
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
+        {tab === 3 && (
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12, color: C.sub }}>현행작전평가 결과 — 아군 전투력 · 진행 중인 작전 · 가용 자산 (2단계 임무분석의 자료)</span>
+            {student
+              ? <div style={{ ...box, flex: 1, minHeight: 0, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>{task.currentEval}</div>
+              : <textarea aria-label="현행작전평가 결과" {...field(task.currentEval, (x) => edit({ currentEval: x }), !editable)} placeholder="예: 아 대대 전투력 85% · 탄약 B급 · 1중대 정찰 중 …" style={{ ...box, flex: 1, minHeight: 160, resize: 'none' }} />}
+          </div>
+        )}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
             <div style={{ flex: 1.5, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
