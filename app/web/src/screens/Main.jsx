@@ -54,20 +54,22 @@ export function BriefView({ brief, skip = [], onDoc }) {
 }
 
 // D일 기준 시각 선택기: 「D-1 08:00」 ↔ (날 D-3…D+3, 시각 HH:MM) — 글로 치지 않는다 (교관 2026-10-29); 빈 시각이면 빈 값
-const DAYS = [-3, -2, -1, 0, 1, 2, 3];
+// 날 선택지: 수령은 D-3 ~ D일 · 작전 개시 (H시) 는 정의상 D일 하나 · 방어 준비 완료는 D-1 · D일 (교관 2026-10-29 「H시 D+3 이게 맞다고?」)
+const DAYS = [-3, -2, -1, 0];
+const DAYS_H_ATK = [0], DAYS_H_DEF = [-1, 0];
 const dayText = (n) => (n === 0 ? 'D일' : n < 0 ? `D${n}` : `D+${n}`);
 // 분 (D일 00:00 = 0) → 「D-1 15:20」 — 1/3–2/3 원칙으로 셈한 작전명령 하달 마감 시각 표시용 (학생 입력 아님)
 const fmtDT = (m) => { const day = Math.floor(m / 1440); const rest = m - day * 1440; return `${dayText(day)} ${String(Math.floor(rest / 60)).padStart(2, '0')}:${String(Math.round(rest % 60)).padStart(2, '0')}`; };
-function splitDT(s) {
+function splitDT(s, days = DAYS) {
   const t = String(s || '').replace(/\(.*?\)/g, '').trim().toUpperCase();
   const m = t.match(/^D\s*(?:([+-])\s*(\d{1,2})(?=\s|일|$))?\s*일?\s*(\d{1,2})?\s*(?::|시|H)?\s*(\d{2})?/);
   if (!m) return { day: 0, time: '' };
   const day = m[1] ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : 0;
   const time = m[3] !== undefined ? `${String(Math.min(23, Number(m[3]))).padStart(2, '0')}:${m[4] || '00'}` : '';
-  return { day: DAYS.includes(day) ? day : 0, time };
+  return { day: days.includes(day) ? day : days[days.length - 1], time };
 }
-export function DTPick({ value, onChange, readOnly, label }) {
-  const parsed = splitDT(value);
+export function DTPick({ value, onChange, readOnly, label, days = DAYS }) {
+  const parsed = splitDT(value, days);
   // 날은 시각이 비어 있는 동안에도 기억한다 (시각이 비면 저장값이 '' 라 날이 날아갔다)
   const [dayPick, setDayPick] = useState(parsed.day);
   useEffect(() => { if (parsed.time) setDayPick(parsed.day); }, [value]);
@@ -76,9 +78,11 @@ export function DTPick({ value, onChange, readOnly, label }) {
   const box = { height: 46, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', background: readOnly ? '#F4F5F2' : '#FFFFFF', color: '#1A211D' };
   return (
     <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
-      <select aria-label={`${label} · 날`} value={day} disabled={readOnly} onChange={(e) => emit(Number(e.target.value), time)} style={{ ...box, flex: '0 0 88px', minWidth: 0 }}>
-        {DAYS.map((n) => <option key={n} value={n}>{dayText(n)}</option>)}
-      </select>
+      {days.length === 1
+        ? <span aria-label={`${label} · 날`} style={{ ...box, flex: '0 0 72px', display: 'flex', alignItems: 'center', background: '#F4F5F2', fontWeight: 600 }}>{dayText(days[0])}</span>
+        : <select aria-label={`${label} · 날`} value={day} disabled={readOnly} onChange={(e) => emit(Number(e.target.value), time)} style={{ ...box, flex: '0 0 88px', minWidth: 0 }}>
+            {days.map((n) => <option key={n} value={n}>{dayText(n)}</option>)}
+          </select>}
       <input type="time" aria-label={`${label} · 시각`} value={time} readOnly={readOnly} step="300" onChange={(e) => emit(day, e.target.value)} style={{ ...box, flex: 1, minWidth: 0 }} />
     </div>
   );
@@ -105,7 +109,9 @@ function mainOf(Gen, def) {
     // 막대는 「가용 시간 (H시 − 수령) 의 1/3 · 2/3」 — 가용 시간을 같이 보여 주고, 비현실적으로 짧으면 (3시간 미만) 확인하라고 알린다 (교관 2026-10-29 「8분 · 16분이 이해가 안 가」)
     const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 날 · 시각으로 골라 주세요'
       : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다'
-      : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다 (수령 ${d.tRecv} → H시 ${d.tH}) — 보통 수령은 D-1, H시는 D일입니다. 두 시각을 확인하세요` : '';
+      : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다 (수령 ${d.tRecv} → H시 ${d.tH}) — 보통 수령은 D-1, H시는 D일입니다. 두 시각을 확인하세요`
+      : avail > 0 ? `작전명령 하달 ${fmtDT(r + Math.floor(avail / 3))}까지 (대대 1/3) · 예하 중대 준비 ${fmtDT(r + Math.floor(avail / 3))} → ${fmtDT(h)} (2/3)` : '';
+    const timeWarn = avail !== null && (avail <= 0 || avail < 180 || r === null || h === null);
 
     const hq = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
     // 별지 그림 (문서에서 가져온 투명도 그림) — 정보 부록의 것은 적 상황 · 정보에
@@ -149,8 +155,8 @@ function mainOf(Gen, def) {
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
         '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail > 0 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
-        '대대 계획수립 1/3': avail > 0 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)} · 작전명령 하달 ${fmtDT(r + Math.floor(avail / 3))}까지` : undefined,
-        '예하 중대 준비 2/3': avail > 0 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)} · ${fmtDT(r + Math.floor(avail / 3))} → ${fmtDT(h)}` : undefined,
+        '대대 계획수립 1/3': avail > 0 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)}` : undefined,
+        '예하 중대 준비 2/3': avail > 0 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
@@ -189,8 +195,8 @@ function mainOf(Gen, def) {
         if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
         if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/3</span>;
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
-        if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} />;
-        if (key === 'div#40' && timeNote) return <span role="alert" style={{ fontSize: 12, color: C.warn }}>{timeNote}</span>;
+        if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={def ? DAYS_H_DEF : DAYS_H_ATK} />;
+        if (key === 'div#40' && timeNote) return <span key="tnote" role={timeWarn ? 'alert' : 'status'} style={{ fontSize: 12, color: timeWarn ? C.warn : '#59625C' }}>{timeNote}</span>;
         return null;
       }
     };
