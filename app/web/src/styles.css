@@ -104,12 +104,16 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-main main input, .screen.split .split-main main textarea, .screen.split .split-main main select { max-width: 100%; }
 @container ans (max-width: 760px) {
   .screen.split .split-main main div[style*="display: flex"]:not([style*="flex-direction: column"]) { flex-wrap: wrap; }
-  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important; }
+  /* 3열 글칸 (준수 · 금지 · 사실, 의도 · 지침 · CCIR, 작전개념 …) 은 한 열로 — 글칸이 폭을 다 쓴다 (교관 2026-10-29 「준수사항 · 금지사항 · 사실 및 가정도 폭 조정」) */
+  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: 1fr !important; }
   .screen.split .split-main main [style*="grid-template-columns: repeat(4"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  /* 임무진술 5W (누가 · 언제 · 어디서 · 무엇을 · 왜): 칸이 좁아지지 않게 줄바꿈 (교관 2026-10-29 「임무진술 필드도 폭 조정」) */
+  .screen.split .split-main main [style*="grid-template-columns: repeat(5"] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; }
   .screen.split .split-main main [style*="grid-template-columns: 96px"] { grid-template-columns: 72px repeat(4, minmax(0, 1fr)) !important; }
 }
+/* 반 가르기의 꼬리줄: 안내 글 (필수 산출물 n종 · 자동 저장 안내) 은 위 칩 · 단계 바와 중복 — 단추만 (교관 2026-10-29 「이런 문장들 필요한거냐」) */
+.screen.split .split-main footer > span { display: none !important; }
 @container ans (max-width: 520px) {
-  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
   /* 제목 줄의 부제 · 꼬리줄의 안내 글: 한 글자씩 세로로 깨지지 않게 제 줄로 */
   .screen.split .split-main main > div:first-child > span { flex: 1 1 100% !important; }
   .screen.split .split-main footer { flex-wrap: wrap; height: auto !important; min-height: 54px; padding: 6px 12px !important; row-gap: 4px; }

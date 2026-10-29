@@ -199,7 +199,7 @@ function missionOf(Gen, def) {
     const row = (t, i) => (
       <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 8, background: t.kind === '명시' ? '#FBEFC9' : '#F4F5F2', border: `1.5px solid ${sel === i ? C.green : 'transparent'}` }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-          <button type="button" title="누르면 명시 ↔ 추정" disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
+          <button type="button" title={t.kind === '명시' ? '추정과업으로 옮기기' : '명시과업으로 옮기기'} disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
             style={{ height: 36, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: t.kind === '명시' ? '#7A4700' : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
           <textarea aria-label={`${t.kind}과업`} placeholder="과업 문장 — 무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 28)))} autoFocus={st.focus === i} onFocus={() => select(i)}
             {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
@@ -225,15 +225,20 @@ function missionOf(Gen, def) {
       <div key="ta-list" className="ta-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ padding: '8px 12px', borderRadius: 8, background: '#F4F7F0', border: '1px solid #C9D6BC', fontSize: 13, lineHeight: 1.5 }}>
           <b style={{ color: '#2A3F1A' }}>필수과업 {ess.length}</b>
-          {ess.length ? <span> · {ess.map(([t]) => (t.text || '').trim() || '(내용 없음)').join(' · ')}</span> : <span style={{ color: C.sub }}> · 카드의 「☆ 필수」 를 누르면 필수과업이 됩니다</span>}
+          {ess.length ? ess.map(([t, i]) => (
+            <button key={i} type="button" onClick={() => select(i)} title={t.text} style={{ display: 'inline-block', maxWidth: '100%', margin: '2px 0 2px 8px', padding: '3px 10px', borderRadius: 999, border: `1px solid ${sel === i ? C.green : '#C9D6BC'}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>★ {(t.text || '').trim() || '(내용 없음)'}</button>
+          )) : <span style={{ color: C.sub }}> · 카드의 「☆ 필수」 를 누르면 필수과업이 됩니다</span>}
         </div>
-        {tasks.length ? tasks.map(row) : <span style={{ fontSize: 13, color: C.sub, padding: '4px 2px' }}>과업이 없습니다 — 아래에서 명시과업 (명령서에 적힌 것) · 추정과업 (적히지 않았지만 해야 하는 것) 을 추가합니다</span>}
-        {!ro && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" aria-label="명시과업 추가" onClick={() => addTask('명시')} style={{ flex: '1 1 160px', height: 44, borderRadius: 8, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ 명시과업</button>
-            <button type="button" aria-label="추정과업 추가" onClick={() => addTask('추정')} style={{ flex: '1 1 160px', height: 44, borderRadius: 8, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ 추정과업</button>
-          </div>
-        )}
+        {[['명시', '명시과업', '명령서에 적힌 과업'], ['추정', '추정과업', '적히지 않았지만 수행해야 하는 과업']].map(([kind, title, hint]) => {
+          const rows = tasks.map((t, i) => [t, i]).filter(([t]) => t.kind === kind);
+          return (
+            <div key={kind} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, border: '1px solid #E2E6DF', background: '#FFFFFF' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13 }}>{title}</b><span style={{ fontSize: 12, color: C.sub }}>{hint} · {rows.length}</span></div>
+              {rows.map(([t, i]) => row(t, i))}
+              {!ro && <button type="button" aria-label={`${title} 추가`} onClick={() => addTask(kind)} style={{ height: 44, borderRadius: 8, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ {title} 추가</button>}
+            </div>
+          );
+        })}
       </div>
     );
 
