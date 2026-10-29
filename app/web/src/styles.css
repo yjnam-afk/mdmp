@@ -110,6 +110,10 @@ input, textarea, button, select { font-family: inherit; }
 }
 @container ans (max-width: 520px) {
   .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
+  /* 제목 줄의 부제 · 꼬리줄의 안내 글: 한 글자씩 세로로 깨지지 않게 제 줄로 */
+  .screen.split .split-main main > div:first-child > span { flex: 1 1 100% !important; }
+  .screen.split .split-main footer { flex-wrap: wrap; height: auto !important; min-height: 54px; padding: 6px 12px !important; row-gap: 4px; }
+  .screen.split .split-main footer > span { flex: 1 1 100% !important; order: 2; font-size: 11px !important; line-height: 1.3; }
 }
 /* 2단계 과업 분석 (Mission.jsx .ta-grid): 필수과업은 위에 한 줄 띠, 명시 · 추정 카드는 넓게 — 좁으면 한 열 */
 .screen.split .split-main .ta-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important; gap: 10px !important; }
