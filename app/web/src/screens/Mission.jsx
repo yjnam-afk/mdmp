@@ -141,14 +141,18 @@ function missionOf(Gen, def) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 40 }}>
           {chipRow1(t, i)}
         </div>
-        <div style={{ display: 'flex', gap: 6, paddingLeft: 22, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
-          <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, flex: '0 1 150px', fontWeight: tmtOf(t) ? 600 : 400 }}>
-            <option value="">전술임무과업 고르기</option>
-            {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
-            {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
-          </select>
-          <input aria-label="과업 목적" placeholder="과업 목적 (왜 이 과업을 수행하는가)" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)}
-            style={{ ...selStyle, flex: '1 1 180px' }} />
+        {/* 이름표 붙은 두 칸: 전술임무과업 (무엇을) · 목적 (왜) — 교관 2026-10-29 「항목들 정돈」 */}
+        <div style={{ display: 'flex', gap: 8, paddingLeft: 22, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
+          <label style={{ flex: '0 1 160px', minWidth: 130, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>전술임무과업 (무엇을)
+            <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
+              <option value="">고르기</option>
+              {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
+              {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
+            </select>
+          </label>
+          <label style={{ flex: '1 1 180px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>목적 (왜)
+            <input aria-label="과업 목적" placeholder="예: 사단 주공의 측방 보호" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)} style={selStyle} />
+          </label>
         </div>
       </div>
     );
@@ -156,7 +160,7 @@ function missionOf(Gen, def) {
       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 40, flex: 1, minWidth: 0, opacity: drag && drag.i === i ? 0.5 : 1, boxSizing: 'border-box' }}>
         <span aria-label="필수과업 칸으로 끌기" title="필수과업 칸으로 끌어 지정" {...grip(i)}
           style={{ flex: 'none', width: 22, alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 14, touchAction: 'none', cursor: ro ? 'default' : 'grab', userSelect: 'none' }}>⠿</span>
-        <textarea aria-label={`${t.kind}과업`} placeholder="과업 내용" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 10)))} autoFocus={st.focus === i} onFocus={() => select(i)} onBlur={() => { if (self.state.focus !== null && self.state.focus !== undefined) self.setState({ focus: null }); }}
+        <textarea aria-label={`${t.kind}과업`} placeholder="과업 문장 — 무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 10)))} autoFocus={st.focus === i} onFocus={() => select(i)} onBlur={() => { if (self.state.focus !== null && self.state.focus !== undefined) self.setState({ focus: null }); }}
           {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
           style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '10px 0', border: 'none', background: 'transparent', fontSize: 13, lineHeight: 1.4, color: C.ink, outline: 'none', resize: 'none', fontFamily: 'inherit', overflow: 'hidden' }} />
         <button aria-pressed={!!t.essential} title={t.essential ? '필수과업 해제' : '필수과업으로 지정'} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { essential: !t.essential }); }}
