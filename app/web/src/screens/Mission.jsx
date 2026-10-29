@@ -50,11 +50,12 @@ const S_STYLE = {
   div65: { padding: '8px 12px', borderRadius: '8px', background: '#F4F5F2', fontSize: '14px', lineHeight: '1.5', color: '#59625C' }
 };
 const smallBtn = { height: 32, padding: '0 6px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
-// 전술임무과업 (교리 목록 — 시안의 예시 칩 7개를 대신한다, 교관 2026-10-29): 카드 안에서 고른다 (msn.tasks[i].tmtName) · 옛 답안의 tmt (예시 칩 번호) 도 읽는다
+// 전술임무과업 (교리 목록 — 전술적 임무과업 28개를 대상별 세 묶음으로; 공격 · 방어 · 지연 같은 작전 형태는 과업이 아니라 뺀다, 교관 2026-10-29 「저렇게 많았어?」)
+//   카드 안에서 고른다 (msn.tasks[i].tmtName) · 옛 답안의 tmt (예시 칩 번호) 도 읽는다
 const TMT_LIST = {
-  '공격 과업': ['공격', '점령', '확보', '격멸', '격파', '돌파', '침투', '포위', '우회', '소탕', '추격', '탈취', '봉쇄', '고립', '차단', '고착', '견제', '교란', '전과확대', '연결', '통과', '정찰', '수색'],
-  '방어 과업': ['방어', '지연', '철수', '역습', '저지', '경계 (전방)', '경계 (측방)', '경계 (후방)', '엄호', '차장', '교대', '후퇴'],
-  '공통': ['지원', '예비', '기만', '감시', '집결', '이동']
+  '적 지향': ['격멸', '격파', '무력화', '제압', '고착', '봉쇄', '차단', '고립', '교란 (와해)', '소탕', '추격', '우회', '유도', '전환', '대정찰'],
+  '지형 지향': ['점령', '확보', '탈취', '통제', '고수'],
+  '아군 지향': ['엄호', '경계', '화력지원', '화력공격', '돌파구 개척', '연결', '통과', '후속 및 지원', '후속 및 임무인수']
 };
 const selStyle = { height: 40, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', color: C.ink, minWidth: 0 };
 const W5 = ['who', 'when', 'where', 'what', 'why'];
@@ -74,7 +75,7 @@ function missionOf(Gen, def) {
     const cur = sel !== null ? tasks[sel] : null;
     const tmtName = (i) => (i !== null && i !== undefined ? v.tmt[i]?.name : '') || '';
     const tmtOf = (t) => t.tmtName || tmtName(t.tmt);
-    const tmtGroups = def ? ['방어 과업', '공격 과업', '공통'] : ['공격 과업', '방어 과업', '공통'];
+    const tmtGroups = def ? ['지형 지향', '적 지향', '아군 지향'] : ['적 지향', '지형 지향', '아군 지향'];
 
     const updateTask = (i, patch) => { if (ro) return; save({ tasks: tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)) }); };
     const addTask = (kind, text = '', src) => {
@@ -143,14 +144,14 @@ function missionOf(Gen, def) {
         </div>
         {/* 이름표 붙은 두 칸: 전술임무과업 (무엇을) · 목적 (왜) — 교관 2026-10-29 「항목들 정돈」 */}
         <div style={{ display: 'flex', gap: 8, paddingLeft: 22, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
-          <label style={{ flex: '0 1 160px', minWidth: 130, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>전술임무과업 (무엇을)
+          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>전술임무과업 (무엇을)
             <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
               <option value="">고르기</option>
               {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
               {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
             </select>
           </label>
-          <label style={{ flex: '1 1 180px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>목적 (왜)
+          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>목적 (왜)
             <input aria-label="과업 목적" placeholder="예: 사단 주공의 측방 보호" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)} style={selStyle} />
           </label>
         </div>
@@ -189,6 +190,52 @@ function missionOf(Gen, def) {
         {tasks[drag.i]?.text || '과업'}{drag.over ? ' → 필수과업' : ''}
       </div>
     ) : null;
+
+    // ── 과업 목록 (태블릿 — 교관 2026-10-29 「끌어와 지정이 이 공간에 적절한지 모르겠다 · 태블릿이다」): 끌기 없음, 명시 · 추정 한 목록,
+    //    카드 왼쪽 「명시/추정」 토글 · 오른쪽 「★ 필수」 토글 · 아래 전술임무과업 (무엇을) · 목적 (왜). 필수과업은 맨 위 한 줄 요약
+    const tbtn = (on, label, onClick, extra = {}) => (
+      <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={ro} aria-pressed={on} style={{ height: 36, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${on ? C.green : C.input}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: ro ? 'default' : 'pointer', flex: 'none', whiteSpace: 'nowrap', ...extra }}>{label}</button>
+    );
+    const row = (t, i) => (
+      <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 8, background: t.kind === '명시' ? '#FBEFC9' : '#F4F5F2', border: `1.5px solid ${sel === i ? C.green : 'transparent'}` }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+          <button type="button" title="누르면 명시 ↔ 추정" disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
+            style={{ height: 36, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: t.kind === '명시' ? '#7A4700' : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
+          <textarea aria-label={`${t.kind}과업`} placeholder="과업 문장 — 무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 28)))} autoFocus={st.focus === i} onFocus={() => select(i)}
+            {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
+            style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, background: '#FFFFFF', fontSize: 14, lineHeight: 1.4, color: C.ink, resize: 'none', fontFamily: 'inherit' }} />
+          {tbtn(!!t.essential, t.essential ? '★ 필수' : '☆ 필수', () => updateTask(i, { essential: !t.essential }))}
+          {!ro && <button type="button" aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 36, height: 36, borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 17, color: C.sub, padding: 0, cursor: 'pointer' }}>×</button>}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
+          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>전술임무과업 (무엇을)
+            <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
+              <option value="">고르기</option>
+              {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
+              {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
+            </select>
+          </label>
+          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>목적 (왜)
+            <input aria-label="과업 목적" placeholder="예: 사단 주공의 측방 보호" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)} style={selStyle} />
+          </label>
+        </div>
+      </div>
+    );
+    const taskList = (
+      <div key="ta-list" className="ta-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ padding: '8px 12px', borderRadius: 8, background: '#F4F7F0', border: '1px solid #C9D6BC', fontSize: 13, lineHeight: 1.5 }}>
+          <b style={{ color: '#2A3F1A' }}>필수과업 {ess.length}</b>
+          {ess.length ? <span> · {ess.map(([t]) => (t.text || '').trim() || '(내용 없음)').join(' · ')}</span> : <span style={{ color: C.sub }}> · 카드의 「☆ 필수」 를 누르면 필수과업이 됩니다</span>}
+        </div>
+        {tasks.length ? tasks.map(row) : <span style={{ fontSize: 13, color: C.sub, padding: '4px 2px' }}>과업이 없습니다 — 아래에서 명시과업 (명령서에 적힌 것) · 추정과업 (적히지 않았지만 해야 하는 것) 을 추가합니다</span>}
+        {!ro && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" aria-label="명시과업 추가" onClick={() => addTask('명시')} style={{ flex: '1 1 160px', height: 44, borderRadius: 8, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ 명시과업</button>
+            <button type="button" aria-label="추정과업 추가" onClick={() => addTask('추정')} style={{ flex: '1 1 160px', height: 44, borderRadius: 8, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ 추정과업</button>
+          </div>
+        )}
+      </div>
+    );
 
     // ── 임무진술
     const nW = W5.filter((k) => String(m[k] || '').trim()).length;
@@ -247,7 +294,7 @@ function missionOf(Gen, def) {
           case 'button:+ 과업 추가': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('명시')), 'aria-label': '명시과업 추가' };
           case 'button:+ 과업 추가~2': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('추정')), 'aria-label': '추정과업 추가' };
           // 과업 분석 격자: 필수과업 띠가 위 · 명시 · 추정 카드가 아래 (styles.css .ta-grid — 교관 2026-10-29 「반응형 깨진다 · 과업분석 하다가 만 것 같다」)
-          case 'div#34': return { className: 'ta-grid' };
+          case 'div#34': return { hidden: true }; // 시안의 세 칸 (명시 | 추정 | 필수) 격자 — 대신 $after 의 과업 목록
           case 'div#41': return { className: 'ta-ess', 'data-drop': 'essential', style: { ...S_STYLE.div41, ...(drag ? { border: '1.5px dashed #4A6B2F', background: drag.over ? '#E3ECD8' : '#F4F7F0' } : {}) } };
           // 시안의 전술임무과업 칩 줄 · 과업 목적 칸은 카드 안으로 들어갔다 — 숨김 (안내 글은 $after 에서 그대로)
           case 'div#44': return { hidden: true };
@@ -275,9 +322,7 @@ function missionOf(Gen, def) {
           // 반 가르기: 주요 활용자료 (1단계 산출물 인용 포함) 는 없다 — 1단계 글은 단계 바의 1단계에서 본다 (교관 2026-10-29 「여기 필요성이 있나」)
           case 'section:주요 활용자료': return null;
           case 'div#25': return extra.length ? extra.map(cell) : null;
-          case 'div#37': return listOf('명시');
-          case 'div#40': return listOf('추정');
-          case 'div#43': return <>{essList}{ghost}</>;
+          case 'div#34': return taskList;
           case 'div#44': return st.note ? <span role="alert" style={{ fontSize: 12, color: C.warn }}>{st.note}</span> : null;
           case 'input:부대': return dl('who');
           case 'input:H시 기준': case 'input:방어 준비 시한': return dl('when');
