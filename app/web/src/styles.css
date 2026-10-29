@@ -108,7 +108,7 @@ input, textarea, button, select { font-family: inherit; }
   .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: 1fr !important; }
   .screen.split .split-main main [style*="grid-template-columns: repeat(4"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   /* 임무진술 5W (누가 · 언제 · 어디서 · 무엇을 · 왜): 칸이 좁아지지 않게 줄바꿈 (교관 2026-10-29 「임무진술 필드도 폭 조정」) */
-  .screen.split .split-main main [style*="grid-template-columns: repeat(5"] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; }
+  .screen.split .split-main main [style*="grid-template-columns: repeat(5"] { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important; }
   .screen.split .split-main main [style*="grid-template-columns: 96px"] { grid-template-columns: 72px repeat(4, minmax(0, 1fr)) !important; }
 }
 /* 반 가르기의 꼬리줄: 안내 글 (필수 산출물 n종 · 자동 저장 안내) 은 위 칩 · 단계 바와 중복 — 단추만 (교관 2026-10-29 「이런 문장들 필요한거냐」) */
