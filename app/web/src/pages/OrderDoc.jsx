@@ -181,9 +181,14 @@ function tocOf(o) {
 // taskId: the 별지 그림 come from GET /tasks/:id/hq/img/:sheet
 // inline: 반 가르기의 문제지 반쪽 안에 (팝업이 답안지를 가리면 안 된다 — 교관 2026-10-28) — 제 자리를 채우고, 탭 대신 기본문 → 부록 연속 문서 + 왼쪽 목차 레일
 //   (2026-10-28 「목차 있잖아」 · 「태블릿이야」 — 펼침 메뉴 아님 — 투명도 탭 없음: 문제지의 작전지역 지도 · 적 상황 탭이 지도를 맡는다)
-export default function OrderDoc({ bundle, title, onClose, taskId, inline = false }) {
+//   extras [{ key, num, label, render }]: 목차 레일 끝에 이어 붙는 문제지의 다른 면 (작전지역 지도 · 적 상황 · 핵심 항목) — 고르면 본문 자리에
+//   (교관 2026-10-29 「좌측 상단 탭 줄이 필요하냐」 — 탭 줄 없이 명령서의 목차 레일 하나로) · onFold: 머리줄의 「접기」
+export default function OrderDoc({ bundle, title, onClose, taskId, inline = false, extras = [], onFold, view: viewProp, onView }) {
   const images = useHqImages(taskId, taskId ? bundle : null);
   const [tab, setTab] = useState('기본문');
+  const [viewState, setViewState] = useState(null);
+  const view = viewProp !== undefined ? viewProp : viewState;
+  const setView = (k) => { setViewState(k); onView?.(k); };
   const o = bundle.manual_opord || {};
   const ov = hqOverlays(bundle);
   useEffect(() => { if (inline) return undefined; const k = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, inline]);
@@ -206,9 +211,9 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
     return () => el.removeEventListener('scroll', spy);
   }, [inline, entries.length]);
   if (inline) {
-    const go = (id) => bodyRef.current?.querySelector('#' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const go = (id) => { setView(null); setTimeout(() => bodyRef.current?.querySelector('#' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), view ? 50 : 0); };
     const item = (e) => {
-      const on = active === e.id;
+      const on = !view && active === e.id;
       return (
         <button key={e.id} type="button" onClick={() => go(e.id)} aria-current={on ? 'true' : undefined} title={e.label} aria-label={e.label}
           style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#4A6B2F' : 'transparent'}`, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', color: on ? '#2A3F1A' : e.annex ? C.sub : C.ink, fontSize: e.annex ? 13 : 14, fontWeight: on ? 700 : 600, fontFamily: e.annex ? 'inherit' : "'IBM Plex Mono', monospace", cursor: 'pointer' }}>
@@ -216,22 +221,41 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
         </button>
       );
     };
+    // 문제지의 다른 면 (지도 · 적 · 핵심): 레일 끝, 글자 단추
+    const xitem = (x) => {
+      const on = view === x.key;
+      return (
+        <button key={x.key} type="button" onClick={() => setView(on ? null : x.key)} aria-pressed={on} title={x.label} aria-label={x.label}
+          style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#1F2A24' : C.line}`, borderRadius: 8, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', lineHeight: 1.1 }}>
+          {x.num}
+        </button>
+      );
+    };
     const cur = entries.find((e) => e.id === active);
+    const xcur = extras.find((x) => x.key === view);
+    const hbtn = { height: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
     return (
       <div role="region" aria-label="상급부대 작전명령" style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink }}>
         <div style={{ width: '100%', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
           <header style={{ height: 44, flex: 'none', background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#E9C46A' }}>{cur ? cur.label : ''}</b>{cur ? ' · ' : ''}<span style={{ color: '#A9B3A9' }}>{title || '작전명령'}</span></span>
-            {onClose && <button type="button" onClick={onClose} style={{ height: 36, padding: '0 10px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>핵심 항목</button>}
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#E9C46A' }}>{xcur ? xcur.label : cur ? cur.label : ''}</b>{xcur || cur ? ' · ' : ''}<span style={{ color: '#A9B3A9' }}>{title || '작전명령'}</span></span>
+            {onClose && <button type="button" onClick={onClose} style={hbtn}>핵심 항목</button>}
+            {onFold && <button type="button" className="pp-fold" onClick={onFold} title="문제지 접기 — 답안지를 넓게" style={hbtn}>접기 ▴</button>}
           </header>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
             <nav aria-label="목차" style={{ flex: 'none', width: 44, minHeight: 0, overflowY: 'auto', padding: 2, borderRight: `1px solid ${C.line}`, background: '#F7F8F5', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               {entries.map((e, i) => <Fragment key={e.id}>{e.annex && !entries[i - 1]?.annex && <span aria-hidden style={{ width: 24, borderTop: `1px solid ${C.line}`, margin: '4px 0' }} />}{item(e)}</Fragment>)}
+              {extras.length > 0 && <span aria-hidden style={{ width: 24, borderTop: `1px solid ${C.line}`, margin: '4px 0' }} />}
+              {extras.map(xitem)}
             </nav>
-            <div ref={bodyRef} style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', padding: '12px 12px 40px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
-              {o.annexDocRich && <Annexes doc={o.annexDocRich} bundle={bundle} images={images} />}
-            </div>
+            {xcur ? (
+              <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: 8, overflowY: 'auto' }}>{xcur.render()}</div>
+            ) : (
+              <div ref={bodyRef} style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', padding: '12px 12px 40px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
+                {o.annexDocRich && <Annexes doc={o.annexDocRich} bundle={bundle} images={images} />}
+              </div>
+            )}
           </div>
         </div>
       </div>

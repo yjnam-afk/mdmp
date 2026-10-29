@@ -127,8 +127,9 @@ function mainOf(Gen, def) {
           case `button:${REF[1]}`: return ctx.split ? { hidden: true } : refBtn(1);
           case `button:${REF[2]}`: return ctx.split ? { hidden: true } : refBtn(2);
           case 'div#48': return ctx.split ? { hidden: true } : undefined;
-          // 과제 요약 카드: 반 가르기에서는 한 줄 (styles.css .task-card) — 태블릿에서 답안 칸이 더 넓게 (교관 2026-10-29)
-          case 'section#7': return ctx.split ? { className: 'task-card' } : undefined;
+          // 과제 요약 카드 (작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간): 작전명령서 내용 — 반 가르기에서는 문제지 쪽에 있으니 뺀다
+          // (교관 2026-10-29 「우측 부분은 작전명령서 내에 포함되는거」) · 제한시간은 단계 바의 시계
+          case 'section#7': return ctx.split ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           case 'section:주요 활동': return ctx.split ? { hidden: true } : undefined;
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
