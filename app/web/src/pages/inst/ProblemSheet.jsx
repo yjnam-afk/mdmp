@@ -24,9 +24,9 @@ import TacMap from './TacMap.jsx';
 
 const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
-// 네 번째 탭 현행작전평가: 2단계 임무분석의 문제 자료 (task.currentEval) — 교관은 여기서 적고 학생은 (있을 때만) 읽는다 (교관 2026-10-29
-// 「2단계 상단 주요 활용자료가 있어야 하나」 — 문제 자료는 문제지로)
-const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보', '현행작전평가'];
+// 네 번째 탭 아군 현황: 현행작전평가의 바탕 자료 (task.currentEval — 아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산). 교관은 여기서 적고
+// 학생은 (있을 때만) 읽고 1단계에서 현행작전평가 · 최초 상황평가를 쓴다 (교관 2026-10-29 「현행작전평가는 1단계에서 입력했어야」)
+const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보', '아군 현황'];
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 8, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
 const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
   border: `1.5px solid ${on ? (red ? '#B3261E' : C.green) : C.input}`, background: on ? (red ? '#FBE9E7' : C.greenL) : '#FFFFFF', color: on ? (red ? '#8C1D17' : C.ink) : C.sub });
@@ -229,10 +229,10 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
         {tab === 3 && (
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 12, color: C.sub }}>현행작전평가 결과 — 아군 전투력 · 진행 중인 작전 · 가용 자산 (2단계 임무분석의 자료)</span>
+            <span style={{ fontSize: 12, color: C.sub }}>아군 현황 — 전투력 · 보급 · 진행 중인 작전 · 가용 자산. 학생은 이것을 보고 1단계 「현행작전평가 · 최초 상황평가」 를 씁니다</span>
             {student
               ? <div style={{ ...box, flex: 1, minHeight: 0, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>{task.currentEval}</div>
-              : <textarea aria-label="현행작전평가 결과" {...field(task.currentEval, (x) => edit({ currentEval: x }), !editable)} placeholder="예: 아 대대 전투력 85% · 탄약 B급 · 1중대 정찰 중 …" style={{ ...box, flex: 1, minHeight: 160, resize: 'none' }} />}
+              : <textarea aria-label="아군 현황" {...field(task.currentEval, (x) => edit({ currentEval: x }), !editable)} placeholder="예: 아 대대 전투력 85% · 탄약 B급 · 1중대 정찰 중 …" style={{ ...box, flex: 1, minHeight: 160, resize: 'none' }} />}
           </div>
         )}
         {(tab === 1 || tab === 2) && (

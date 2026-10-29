@@ -64,11 +64,12 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     const on = (rub.fatal || []).includes(name);
     putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), on ? rub.fatal.filter((x) => x !== name) : [...(rub.fatal || []), name]);
   };
-  const outOn = Object.values(cfg.outputs).filter(Boolean).length;
+  const outAllReal = Object.values(OUTPUT_NAMES).reduce((a, x) => a + x.length, 0);
+  const outOn = Object.entries(OUTPUT_NAMES).reduce((a, [n, names]) => a + names.filter((_, i) => cfg.outputs[(n - 1) + '-' + i] !== false).length, 0);
   const layerOn = cfg.layers.filter(Boolean).length;
   const checks = [
     ...(c.checks || []).map((k) => [k.name, k.ok, k.ok ? '입력됨' : '미입력', CHECK_STEP(k.name)]),
-    ['요구 산출물', outOn > 0, outOn + ' / ' + v.outAll, 'out'],
+    ['요구 산출물', outOn > 0, outOn + ' / ' + outAllReal, 'out'],
     ['요구 도/서식', layerOn > 0, layerOn + ' / 7종', 'out'],
     ['루브릭 가중치', wSum === 100, wSum === 100 ? '합계 100%' : '합계 ' + wSum + '% → 100% 필요', 'eval'],
     ['치명적 오류 기준', (rub.fatal || []).length > 0, (rub.fatal || []).length + '개 선택', 'eval'],
@@ -115,12 +116,16 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     scenario: t.scenario, setScenario: () => {},
     attCount: 0, atts: [], maps: [], enemy: '', setEnemy: () => {},
     stages: v.stages.map((st, si) => {
-      const items = st.items.map((it, i) => { const k = si + '-' + i; const on = !!cfg.outputs[k]; return { ...it, name: si === 2 && i === 3 ? `도/서식 ${cfg.layers.slice(1).filter((x) => x !== false).length}종` : OUTPUT_NAMES[si + 1]?.[i] || it.name, on, pick: () => setCfg({ outputs: { ...cfg.outputs, [k]: !on } }), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }; });
+      // 항목은 시안의 개수가 아니라 산출물 정의 (OUTPUT_NAMES) 를 따른다 — 새 산출물 (1단계 현행작전평가 등) 도 켜고 끈다; 설정에 없는 키는 켜진 것 (서버 needOf 와 같다)
+      const names = OUTPUT_NAMES[si + 1] || st.items.map((x) => x.name);
+      // 보이는 순서는 교리 순서 (1단계: 현행작전평가 · 최초 상황평가 → 지침 → 시간계획 → 준비명령) — 설정 키 (0-i) 는 그대로 (교관 2026-10-29 「순서가 그게 맞아?」)
+      const order = si === 0 && names.length === 4 ? [3, 0, 1, 2] : names.map((_, i) => i);
+      const items = order.map((i) => { const nm = names[i]; const it = st.items[i] || st.items[st.items.length - 1] || {}; const k = si + '-' + i; const on = cfg.outputs[k] !== false; return { ...it, k, name: si === 2 && i === 3 ? `도/서식 ${cfg.layers.slice(1).filter((x) => x !== false).length}종` : nm, on, pick: () => setCfg({ outputs: { ...cfg.outputs, [k]: !on } }), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }; });
       const cnt = items.filter((x) => x.on).length, all = cnt === items.length;
-      return { ...st, items, on: cnt, allLabel: all ? '해제' : '전체', toggleAll: () => { const o = { ...cfg.outputs }; items.forEach((_, i) => { o[si + '-' + i] = !all; }); setCfg({ outputs: o }); } };
+      return { ...st, items, on: cnt, allLabel: all ? '해제' : '전체', toggleAll: () => { const o = { ...cfg.outputs }; items.forEach((x) => { o[x.k] = !all; }); setCfg({ outputs: o }); } };
     }),
     outOn,
-    allOn: () => { const o = {}; v.stages.forEach((st, si) => st.items.forEach((_, i) => { o[si + '-' + i] = true; })); setCfg({ outputs: o }); },
+    allOn: () => { const o = {}; Object.entries(OUTPUT_NAMES).forEach(([n, names]) => names.forEach((_, i) => { o[(n - 1) + '-' + i] = true; })); setCfg({ outputs: o }); },
     refs: v.refs.map((r, i) => { const on = !!cfg.refs[i]; return { ...r, on, pick: () => setCfg({ refs: { ...cfg.refs, [i]: !on } }), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }; }),
     layers: v.layers.map((l, i) => {
       if (i === 0) return { ...l, name: '적 방책 · 교관 제공', on: false, pick: () => {}, bg: '#F4F5F2', bd: '#D3D8D0' };

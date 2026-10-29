@@ -99,7 +99,7 @@ function mainOf(Gen, def) {
     const save = (p) => store.saveStep('rcv', p);
     const filled = (x) => !!String(x || '').trim();
     const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const acts = [['지휘관 최초 계획지침', filled(d.guide), 'rcv-1'], ['최초 시간사용계획', filled(d.tRecv) && filled(d.tH) && filled(d.tIssue), 'rcv-2'], ['최초 준비명령', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
+    const acts = [['현행작전평가 · 최초 상황평가', filled(d.assess), 'rcv-0'], ['지휘관 최초 계획지침', filled(d.guide), 'rcv-1'], ['최초 시간사용계획', filled(d.tRecv) && filled(d.tH) && filled(d.tIssue), 'rcv-2'], ['최초 준비명령', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
       .map(([name, on, id], i) => ({ name: `${i + 1} ${name}`, on, pick: () => go(id), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
     const open = self.state.ref;
     const kinds = savedKinds(sub);
@@ -165,6 +165,8 @@ function mainOf(Gen, def) {
       acts,
       progress: v.progress.map((x, i) => ({ ...x, count: sub.progress[i] ? `${sub.progress[i].have} / ${sub.progress[i].req}` : x.count })),
       $t: texts({
+        // 카드 번호: 현행작전평가 · 최초 상황평가가 ① 이라 시안의 ①②③ 은 ②③④ (교리 순서 — 교관 2026-10-29 「순서가 그게 맞아?」)
+        '1': '2', '2': '3', '3': '4',
         '[훈련 시나리오명]': task.scenario,
         '[보병대대(증강)]': task.unit,
         '[연대] 제[ ]호': task.hqOrderNo,
@@ -216,7 +218,19 @@ function mainOf(Gen, def) {
         if (key === 'div#1' && self.state.zoom) return <Suspense key="zoom" fallback={null}><ImageZoom src={self.state.zoom} title="적 작전예상도" onClose={() => self.setState({ zoom: null })} /></Suspense>;
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
         if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
-        if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/3</span>;
+        if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/{acts.length}</span>;
+        // ⓪ 현행작전평가 · 최초 상황평가 — 1단계 참모 활동 (교리: 현행작전평가 → 최초 상황평가 → 지휘관 지침 → 준비명령). 시안 카드와 같은 모양, 세 카드 앞에
+        if (key === 'section:주요 활동') return (
+          <section key="rcv-0" id="rcv-0" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span>
+              <h2 style={{ margin: 0, fontSize: 16, flex: 1 }}>현행작전평가 · 최초 상황평가</h2>
+              <span style={{ fontSize: 11, color: '#59625C' }}>문제지의 아군 현황 · 명령서를 보고 · 포함요소 · 평가방법: 추후 확정</span>
+            </div>
+            <textarea aria-label="현행작전평가 · 최초 상황평가" rows={3} placeholder="아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산을 평가하고, 새 임무에 영향을 주는 요소를 적습니다" {...field(d.assess, (x) => save({ assess: x }), readOnly)}
+              style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
+          </section>
+        );
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
         if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={def ? DAYS_H_DEF : DAYS_H_ATK} />;
         if (key === 'div#40' && (ruleLine || note2)) return (
