@@ -70,10 +70,11 @@ function splitDT(s, days = DAYS) {
   const time = m[3] !== undefined ? `${String(Math.min(23, Number(m[3]))).padStart(2, '0')}:${m[4] || '00'}` : '';
   return { day: days.includes(day) ? day : days.includes(0) ? 0 : days[days.length - 1], time };
 }
-export function DTPick({ value, onChange, readOnly, label, days = DAYS }) {
+export function DTPick({ value, onChange, readOnly, label, days = DAYS, defaultDay }) {
   const parsed = splitDT(value, days);
-  // 날은 시각이 비어 있는 동안에도 기억한다 (시각이 비면 저장값이 '' 라 날이 날아갔다)
-  const [dayPick, setDayPick] = useState(parsed.day);
+  // 날은 시각이 비어 있는 동안에도 기억한다 (시각이 비면 저장값이 '' 라 날이 날아갔다) · 비어 있으면 defaultDay (예: 고지 시각 → 수령 시각의 날)
+  const [dayPick, setDayPick] = useState(parsed.time ? parsed.day : (defaultDay !== undefined && days.includes(defaultDay) ? defaultDay : parsed.day));
+  useEffect(() => { if (!parsed.time && defaultDay !== undefined && days.includes(defaultDay)) setDayPick(defaultDay); }, [defaultDay]);
   useEffect(() => { if (parsed.time) setDayPick(parsed.day); }, [value]);
   const day = parsed.time ? parsed.day : dayPick, time = parsed.time;
   const emit = (dd, tt) => { setDayPick(dd); onChange(tt ? `${dayText(dd)} ${tt}` : ''); };
@@ -224,10 +225,10 @@ function mainOf(Gen, def) {
         if (key === 'section:주요 활동') {
           const card = (id, n, title, note, label, ph, val, k) => (
             <section key={id} id={id} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n}</span>
-                <h2 style={{ margin: 0, fontSize: 16, flex: 1 }}>{title}</h2>
-                <span style={{ fontSize: 11, color: '#59625C' }}>{note}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{n}</span>
+                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>{title}</h2>
+                <span style={{ fontSize: 11, color: '#59625C', flex: '0 1 auto', textAlign: 'right' }}>{note}</span>
               </div>
               <textarea aria-label={label} rows={3} placeholder={ph} {...field(val, (x) => save({ [k]: x }), readOnly)}
                 style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
@@ -237,22 +238,22 @@ function mainOf(Gen, def) {
           return [
             // ① 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 — 언제 · 누구에게 · 무엇을 (명령 요지 · 집결 · 즉시 조치) (교관 2026-10-29 「체크박스가 전부야?」)
             <section key="rcv-b" id="rcv-b" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span>
-                <h2 style={{ margin: 0, fontSize: 16, flex: 1 }}>참모 · 주요직위자 현상황 고지</h2>
-                <span style={{ fontSize: 11, color: '#59625C' }}>명령 수령을 알리고 상황 · 집결 · 즉시 조치를 고지 · 포함요소 · 평가방법: 추후 확정</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>1</span>
+                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>참모 · 주요직위자 현상황 고지</h2>
+                <span style={{ fontSize: 11, color: '#59625C', flex: '0 1 auto', textAlign: 'right' }}>명령 수령 · 상황 · 집결 · 즉시 조치를 알림</span>
               </div>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                 <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>고지 시각
-                  <DTPick value={d.briefAt} onChange={(x) => save({ briefAt: x })} readOnly={readOnly} label="고지 시각" /></label>
+                  <DTPick value={d.briefAt} onChange={(x) => save({ briefAt: x })} readOnly={readOnly} label="고지 시각" days={DAYS_ISSUE} defaultDay={splitDT(d.tRecv, DAYS).day} /></label>
                 <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>고지 대상
                   <input aria-label="고지 대상" placeholder="예: 참모 전원 · 중대장 · 지원부대장" {...field(d.briefTo, (x) => save({ briefTo: x }), readOnly)} style={inp} /></label>
               </div>
               <textarea aria-label="고지 요지" rows={3} placeholder="수령한 명령의 요지 (임무 · 작전 유형 · H시) · 집결 시간 · 장소 · 즉시 조치할 일" {...field(d.briefNote, (x) => save({ briefNote: x }), readOnly)}
                 style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
             </section>,
-            card('rcv-0', 2, '현행작전평가', '문제지의 아군 현황을 보고 · 포함요소 · 평가방법: 추후 확정', '현행작전평가', '아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산의 현재 상태를 평가합니다', d.assess, 'assess'),
-            card('rcv-0b', 3, '최초 상황평가', '명령서 · 현행작전평가를 보고 · 포함요소 · 평가방법: 추후 확정', '최초 상황평가', '새 임무가 요구하는 것, 가용 시간, 정보 공백, 즉시 조치할 것을 적습니다', d.initial, 'initial')
+            card('rcv-0', 2, '현행작전평가', '문제지의 아군 현황을 보고', '현행작전평가', '아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산의 현재 상태를 평가합니다', d.assess, 'assess'),
+            card('rcv-0b', 3, '최초 상황평가', '명령서 · 현행작전평가를 보고', '최초 상황평가', '새 임무가 요구하는 것, 가용 시간, 정보 공백, 즉시 조치할 것을 적습니다', d.initial, 'initial')
           ];
         }
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;

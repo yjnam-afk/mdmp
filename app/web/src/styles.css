@@ -102,12 +102,18 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-row > .split-main { container-type: inline-size; container-name: ans; }
 .screen.split .split-main main :is(label, input, textarea, select, div, section) { min-width: 0; }
 .screen.split .split-main main input, .screen.split .split-main main textarea, .screen.split .split-main main select { max-width: 100%; }
-@container ans (max-width: 520px) {
+@container ans (max-width: 760px) {
   .screen.split .split-main main div[style*="display: flex"]:not([style*="flex-direction: column"]) { flex-wrap: wrap; }
-  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
+  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important; }
   .screen.split .split-main main [style*="grid-template-columns: repeat(4"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .screen.split .split-main main [style*="grid-template-columns: 96px"] { grid-template-columns: 72px repeat(4, minmax(0, 1fr)) !important; }
 }
+@container ans (max-width: 520px) {
+  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
+}
+/* 2단계 과업 분석 (Mission.jsx .ta-grid): 필수과업은 위에 한 줄 띠, 명시 · 추정 카드는 넓게 — 좁으면 한 열 */
+.screen.split .split-main .ta-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important; gap: 10px !important; }
+.screen.split .split-main .ta-grid > .ta-ess { grid-column: 1 / -1; order: -1; }
 @container ans (min-width: 900px) {
   .screen.split .split-main > div:first-child { overflow-y: auto !important; }
   .screen.split .split-main > div:first-child > footer { position: sticky; bottom: 0; z-index: 30; }

@@ -169,10 +169,11 @@ function missionOf(Gen, def) {
       return rows.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{rows.map(([t, i]) => chip(t, i))}</div> : null;
     };
     const ess = tasks.map((t, i) => [t, i]).filter(([t]) => t.essential);
+    // 필수과업 띠: 칩 (문장 · 전술임무과업) 이 가로로 — 누르면 그 카드 선택
     const essList = ess.length ? (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {ess.map(([t, i]) => (
-          <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, padding: '4px 8px', borderRadius: 6, border: `1.5px solid ${sel === i ? C.green : '#C9D4BE'}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 1, color: C.ink }}>
+          <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, maxWidth: '100%', padding: '4px 10px', borderRadius: 6, border: `1.5px solid ${sel === i ? C.green : '#C9D4BE'}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap:1, color: C.ink }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>{t.text || '(내용 없음)'}</span>
             <span style={{ fontSize: 11, color: C.sub }}>{t.kind}과업 · {tmtOf(t) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
           </button>
@@ -241,7 +242,9 @@ function missionOf(Gen, def) {
           case 'div#37': return { style: { display: 'none' } }; // the prototype's sample chip — real cards follow
           case 'button:+ 과업 추가': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('명시')), 'aria-label': '명시과업 추가' };
           case 'button:+ 과업 추가~2': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('추정')), 'aria-label': '추정과업 추가' };
-          case 'div#41': return { 'data-drop': 'essential', style: { ...S_STYLE.div41, ...(drag ? { border: '1.5px dashed #4A6B2F', background: drag.over ? '#E3ECD8' : '#F4F7F0' } : {}) } };
+          // 과업 분석 격자: 필수과업 띠가 위 · 명시 · 추정 카드가 아래 (styles.css .ta-grid — 교관 2026-10-29 「반응형 깨진다 · 과업분석 하다가 만 것 같다」)
+          case 'div#34': return { className: 'ta-grid' };
+          case 'div#41': return { className: 'ta-ess', 'data-drop': 'essential', style: { ...S_STYLE.div41, ...(drag ? { border: '1.5px dashed #4A6B2F', background: drag.over ? '#E3ECD8' : '#F4F7F0' } : {}) } };
           // 시안의 전술임무과업 칩 줄 · 과업 목적 칸은 카드 안으로 들어갔다 — 숨김 (안내 글은 $after 에서 그대로)
           case 'div#44': return { hidden: true };
           case 'input:과업 목적': return { ...field(cur ? cur.purpose : '', (x) => updateTask(sel, { purpose: x }), ro || !cur), placeholder: cur ? '과업 목적 (왜 이 과업을 수행하는가)' : '과업 카드를 선택하면 그 과업의 목적을 적습니다' };
@@ -265,16 +268,8 @@ function missionOf(Gen, def) {
       },
       $after: (key) => {
         switch (key) {
-          case 'section:주요 활용자료': return ctx.split ? (
-            <div key="g1" style={{ background: '#F4F7F0', border: '1px solid #C9D6BC', borderRadius: 10, padding: '8px 14px', fontSize: 13, lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {[['1단계 현행작전평가', String(sub.steps.rcv?.assess || '')], ['1단계 최초 상황평가', String(sub.steps.rcv?.initial || '')], ['1단계 지휘관 최초 계획지침', guide]].map(([n, v]) => (
-                <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                  <b style={{ flex: 'none', color: '#3E5A27' }}>{n}</b>
-                  <span style={{ minWidth: 0, color: v.trim() ? C.ink : C.sub, whiteSpace: 'pre-wrap' }}>{v.trim() ? v.trim() : '아직 작성하지 않음 — 1단계에서 작성하면 여기 보입니다'}</span>
-                </div>
-              ))}
-            </div>
-          ) : null;
+          // 반 가르기: 주요 활용자료 (1단계 산출물 인용 포함) 는 없다 — 1단계 글은 단계 바의 1단계에서 본다 (교관 2026-10-29 「여기 필요성이 있나」)
+          case 'section:주요 활용자료': return null;
           case 'div#25': return extra.length ? extra.map(cell) : null;
           case 'div#37': return listOf('명시');
           case 'div#40': return listOf('추정');
