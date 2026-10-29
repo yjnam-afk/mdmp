@@ -90,27 +90,33 @@ function coaOf(Gen, def) {
     const nSaved = need.filter((key) => savedOf(key)).length;
     const shown = VT.filter((key) => st.v[key] && data[key]?.shapes?.length);
 
-    // 4. 방책 도/서식 (교관 2026-10-29 「방책과 방책 도/서식이 난감」): 시안의 빈 썸네일 8칸 대신 큰 방책도 지도 하나 (시안의 「겹쳐 보기」 를 키운다)
-    //    + 그 아래 도/서식 8종 상태 칩 — 누르면 그 도/서식 편집기 (전투편성은 전투편성 편집기 · 적 방책은 보기)
+    // 4. 방책도 (교관 2026-10-29 「하나씩 그리는 거지? UI/UX 가 이상하다」): 방책도는 지도 하나에 층 (기동 · 화력 · 방호 …) 을 얹는 것 — 편집기 하나가 안에서
+    //    유형 · 방책을 바꾸므로 「방책도 그리기」 단추 하나로 연다 (기동부터). 전투편성표는 다른 편집기라 단추 따로. 도/서식 8종은 작성 현황 한 줄 (누르면 그 층으로)
     const tileName = (i) => v.tiles?.[i]?.name || v.tiles?.[i]?.title || TL[i];
+    const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 8, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: primary ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' });
     const chips = (
-      <div key="layer-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>작성</span>
-        {TL.map((key, i) => {
-          const o = savedOf(key);
-          const isEnemy = key === 'enemy';
-          const done = isEnemy || !!o;
-          const status = isEnemy ? '교관 제공' : o ? `v${o.version}${o.coa === 'common' ? ' 공통' : ''}` : '미작성';
-          const go = () => (key === 'org' ? nav('TaskOrg', { coa: k }) : nav('Overlay', { layer: key, coa: k }));
-          return (
-            <button key={key} type="button" onClick={go} title={isEnemy ? '적 방책 (교관 제공) 보기' : o ? `방책 ${k} · ${status} 열기` : `방책 ${k} · 새로 작성`}
-              style={{ height: 40, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${done ? '#C9D6BC' : '#E4C98A'}`, background: done ? '#FFFFFF' : '#FFFBF2', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: C.ink }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: done ? '#8DB86B' : '#E4C98A', flex: 'none' }} />
-              <b>{tileName(i)}</b><span style={{ color: done ? C.sub : '#9A5B00' }}>{status}</span>{!isEnemy && <span aria-hidden="true" style={{ color: C.sub }}>✎</span>}
-            </button>
-          );
-        })}
-        <button type="button" onClick={() => nav('Library', { coa: k })} style={{ height: 40, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', marginLeft: 'auto' }}>보관함에서 불러오기</button>
+      <div key="coa-actions" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" onClick={() => nav('Overlay', { layer: 'friendly', coa: k })} style={btn(true)} title="지도 위에 기동을 그리고, 편집기 안에서 화력 · 방호 · 정보 · 지속지원 · 지휘통제 층을 바꿔 그립니다">✎ 방책도 그리기</button>
+          <button type="button" onClick={() => nav('TaskOrg', { coa: k })} style={btn(false)}>전투편성표</button>
+          <button type="button" onClick={() => nav('Library', { coa: k })} style={btn(false)}>보관함</button>
+          <span style={{ fontSize: 12, color: C.sub }}>편집기 안에서 층 (기동 · 화력 · 방호 …) 과 방책을 바꿀 수 있습니다</span>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 12, color: C.sub }}>
+          <span>작성 현황</span>
+          {TL.map((key, i) => {
+            const o = savedOf(key);
+            const isEnemy = key === 'enemy';
+            const done = isEnemy || !!o;
+            const status = isEnemy ? '교관 제공' : o ? `v${o.version}${o.coa === 'common' ? ' 공통' : ''}` : '미작성';
+            const go = () => (isEnemy ? null : key === 'org' ? nav('TaskOrg', { coa: k }) : nav('Overlay', { layer: key, coa: k }));
+            return (
+              <button key={key} type="button" onClick={go} title={isEnemy ? '적 방책 — 교관 제공' : `${tileName(i)} 열기`} style={{ border: 'none', background: 'transparent', padding: 0, fontSize: 12, fontFamily: 'inherit', color: C.ink, cursor: isEnemy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: done ? '#8DB86B' : '#E4C98A' }} />{tileName(i)} <span style={{ color: done ? C.sub : '#9A5B00' }}>{status}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
 
@@ -172,7 +178,7 @@ function coaOf(Gen, def) {
         }
       },
       $after: (key, idx) => {
-        if (key === 'div#50') return chips;
+        if (key === 'div#53') return chips; // 지도 아래: 방책도 그리기 · 전투편성표 · 보관함 + 작성 현황
         if (key === 'section#22') return (
           <section key="concept" className="coa-of" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
