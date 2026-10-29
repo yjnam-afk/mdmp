@@ -157,10 +157,14 @@ const Wired = wire(GenStudentHome, (self) => {
       'section:과제 진행 흐름': { className: 'home-flow' }, // 가로: one-line steps so the top stays low
       'section:과제 목록': { className: 'home-grid' }, // 가로: task cards in two columns
       'section:교관 공지': { className: 'home-notices' }, // the list scrolls when the box is short (가로) instead of clipping
-      'a:내 과제': { href: '/' },
-      'a:평가 결과': linkTo((x) => x.v.status === '평가 완료', 'Result'),
-      'a:학습자료': linkTo((x) => x.t.status === 'released', 'Learn'),
-      'a:도/서식 보관함': linkTo((x) => !!x.t.mine && x.t.status !== 'scheduled', 'Library'),
+      // 탑바의 평가 결과 · 학습자료 · 도/서식 보관함은 과제별 화면 — 어느 과제인지 애매해 카드의 단추로만 간다 (교관 2026-10-29 「메인 탑바도 저게 맞나」);
+      // 「내 과제」 칩도 제목과 겹쳐 뺀다
+      'a:내 과제': { hidden: true },
+      'a:평가 결과': { hidden: true },
+      'a:학습자료': { hidden: true },
+      'a:도/서식 보관함': { hidden: true },
+      // 꼬리줄 (제출 후 수정 불가 · 작성 시작): 카드마다 작성 시작 · 이어서 작성 단추가 있어 중복 — 목록만 가린다 (교관 2026-10-29 「메인 화면에 이거 필요해」)
+      'footer#49': { hidden: true },
       'span#9': c.online ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#C98A1A' } },
       // the prototype's how-to lines (선택한 과제 기준 · 과제를 누르면 흐름과 안내가 바뀝니다)
       'span#16': { style: { display: 'none' } },
