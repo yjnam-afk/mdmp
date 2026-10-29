@@ -122,10 +122,12 @@ function mainOf(Gen, def) {
     const over = issue !== null && left > avail / 3;
     const issueNote = third === null ? ''
       : filled(d.tIssue) && issue0 !== null && issue === null ? '작전명령 하달 시각은 수령 시각과 H시 사이여야 합니다'
-      : issue === null ? `작전명령 하달 시각을 정하세요 — 원칙 (1/3) 대로면 ${fmtDT(third)}까지`
-      : over ? `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 (1/3 = ${fmtDur(avail / 3)} · ${fmtDT(third)}까지) 을 ${fmtDur(left - avail / 3)} 넘었습니다`
-      : `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 (1/3 · ${fmtDT(third)}까지) 안`;
+      : issue === null ? '작전명령 하달 시각을 정하세요'
+      : over ? `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙보다 대대가 ${fmtDur(left - avail / 3)} 많습니다`
+      : `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 안`;
     const note2 = timeNote || issueNote;
+    // 막대 대신 글 한 줄: 원칙 (1/3–2/3) 을 시간으로 (교관 2026-10-29 「바가 계속 헷갈리게 한다」 — 막대 없음)
+    const ruleLine = avail >= 180 ? `원칙 1/3 – 2/3: 대대 계획수립 ${fmtDur(avail / 3)} (작전명령 하달 ${fmtDT(third)}까지) · 예하 중대 준비 ${fmtDur(avail * 2 / 3)}${issue !== null ? ' — 막대는 내 배분' : ''}` : '';
     const timeWarn = avail !== null && (avail <= 0 || avail < 180 || r === null || h === null) || over || (filled(d.tIssue) && issue0 !== null && issue === null && third !== null);
 
     const hq = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
@@ -170,8 +172,8 @@ function mainOf(Gen, def) {
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
         '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
-        '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)}` : undefined,
-        '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)}` : undefined,
+        '대대 계획수립 1/3': issue !== null ? `대대 ${fmtDur(left)} · ${Math.round(left / avail * 100)}%` : avail >= 180 ? `원칙 1/3 · 대대 ${fmtDur(avail / 3)}` : undefined,
+        '예하 중대 준비 2/3': issue !== null ? `예하 중대 ${fmtDur(right)} · ${Math.round(right / avail * 100)}%` : avail >= 180 ? `원칙 2/3 · 예하 중대 ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
@@ -198,7 +200,9 @@ function mainOf(Gen, def) {
           // 시간 줄: 세 칸 (수령 · H시 · 하달) — 좁으면 줄바꿈, 칸마다 최소 200px
           case 'div#37': return { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } };
           case 'label#38': case 'label#39': return { style: { flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#59625C' } };
-          // 막대는 원칙 (1/3 – 2/3) 그대로 고정 — 학생의 배분은 아래 안내 줄에서 원칙과 비교 (교관 2026-10-29 「저거는 고정이고 학생이 마음대로」)
+          // 막대 = 학생이 정한 실제 배분 (폭 · 글 모두) — 하달 시각이 없을 때만 원칙 (1/3 | 2/3) 으로 (교관 2026-10-29 「학생이 맞춘 대로 바가 움직이든지」)
+          case 'div#41': return issue !== null ? { style: { flex: `${left} 1 0`, minWidth: 0, background: over ? '#9A5B00' : '#4A6B2F', color: '#FFFFFF', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
+          case 'div#42': return issue !== null ? { style: { flex: `${right} 1 0`, minWidth: 0, background: '#DCE4D2', color: '#2A3F1A', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
           case 'input:예상 임무 및 작전 유형': return field(d.wnoMission, (x) => save({ wnoMission: x }), readOnly);
           case 'textarea:준비 지시': return field(d.wnoOrder, (x) => save({ wnoOrder: x }), readOnly);
           // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed
@@ -215,7 +219,12 @@ function mainOf(Gen, def) {
         if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/3</span>;
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
         if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={def ? DAYS_H_DEF : DAYS_H_ATK} />;
-        if (key === 'div#40' && note2) return <span key="tnote" role={timeWarn ? 'alert' : 'status'} style={{ fontSize: 12, color: timeWarn ? C.warn : '#59625C' }}>{note2}</span>;
+        if (key === 'div#40' && (ruleLine || note2)) return (
+          <div key="tnote" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {ruleLine && <span style={{ fontSize: 13, color: '#1A211D' }}>{ruleLine}</span>}
+            {note2 && <span role={timeWarn ? 'alert' : 'status'} style={{ fontSize: 13, fontWeight: timeWarn ? 600 : 400, color: timeWarn ? C.warn : '#2A3F1A' }}>{note2}</span>}
+          </div>
+        );
         // 세 번째 칸 (학생의 결정): 작전명령 하달 시각 = 대대 계획 마감 — 수령 · H시를 고른 뒤에
         if (key === 'label#39') return (
           <label key="tIssue" style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>
