@@ -6,7 +6,7 @@
 //   enemy 투명도 (정보 부록 sheets: 적 작전예상도 …) on the map with the 적 상황 text
 //   주요 활동 · 지휘관 최초 계획지침 · 최초 시간사용계획 (1/3 – 2/3 산출) · 준비명령 → steps.rcv
 //   단계별 산출물 · 작성할 도/서식 8종 → real progress / saved 도/서식
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { register, AtkMap, DefMap } from './registry.jsx';
 import GenMain from './gen/Main.jsx';
 import GenDefMain from './gen/DefMain.jsx';
@@ -49,6 +49,35 @@ export function BriefView({ brief, skip = [], onDoc }) {
         </div>
       ))}
       {onDoc && <button onClick={onDoc} style={{ alignSelf: 'flex-start', height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: 13 }}>작전명령 원문 보기</button>}
+    </div>
+  );
+}
+
+// D일 기준 시각 선택기: 「D-1 08:00」 ↔ (날 D-3…D+3, 시각 HH:MM) — 글로 치지 않는다 (교관 2026-10-29); 빈 시각이면 빈 값
+const DAYS = [-3, -2, -1, 0, 1, 2, 3];
+const dayText = (n) => (n === 0 ? 'D일' : n < 0 ? `D${n}` : `D+${n}`);
+function splitDT(s) {
+  const t = String(s || '').replace(/\(.*?\)/g, '').trim().toUpperCase();
+  const m = t.match(/^D\s*(?:([+-])\s*(\d{1,2})(?=\s|일|$))?\s*일?\s*(\d{1,2})?\s*(?::|시|H)?\s*(\d{2})?/);
+  if (!m) return { day: 0, time: '' };
+  const day = m[1] ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : 0;
+  const time = m[3] !== undefined ? `${String(Math.min(23, Number(m[3]))).padStart(2, '0')}:${m[4] || '00'}` : '';
+  return { day: DAYS.includes(day) ? day : 0, time };
+}
+export function DTPick({ value, onChange, readOnly, label }) {
+  const parsed = splitDT(value);
+  // 날은 시각이 비어 있는 동안에도 기억한다 (시각이 비면 저장값이 '' 라 날이 날아갔다)
+  const [dayPick, setDayPick] = useState(parsed.day);
+  useEffect(() => { if (parsed.time) setDayPick(parsed.day); }, [value]);
+  const day = parsed.time ? parsed.day : dayPick, time = parsed.time;
+  const emit = (dd, tt) => { setDayPick(dd); onChange(tt ? `${dayText(dd)} ${tt}` : ''); };
+  const box = { height: 46, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', background: readOnly ? '#F4F5F2' : '#FFFFFF', color: '#1A211D' };
+  return (
+    <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+      <select aria-label={`${label} · 날`} value={day} disabled={readOnly} onChange={(e) => emit(Number(e.target.value), time)} style={{ ...box, flex: '0 0 88px', minWidth: 0 }}>
+        {DAYS.map((n) => <option key={n} value={n}>{dayText(n)}</option>)}
+      </select>
+      <input type="time" aria-label={`${label} · 시각`} value={time} readOnly={readOnly} step="300" onChange={(e) => emit(day, e.target.value)} style={{ ...box, flex: 1, minWidth: 0 }} />
     </div>
   );
 }
@@ -137,8 +166,8 @@ function mainOf(Gen, def) {
           case 'section#32': return { id: 'rcv-2' };
           case 'section#43': return { id: 'rcv-3' };
           case 'span#24': return { hidden: true };
-          case 'input:예: D-1 08:00': return field(d.tRecv, (x) => save({ tRecv: x }), readOnly);
-          case 'input:예: D일 06:00': case 'input:예: D일 18:00 (진지 편성 완료)': return field(d.tH, (x) => save({ tH: x }), readOnly);
+          // 시간은 글칸이 아니라 D일 기준 날짜 + 시각 선택기 (DTPick, $after) — 교관 2026-10-29 「여기 텍스트 필드가 맞아?」; 저장 형식은 「D-1 08:00」 그대로
+          case 'input:예: D-1 08:00': case 'input:예: D일 06:00': case 'input:예: D일 18:00 (진지 편성 완료)': return { hidden: true };
           case 'input:예상 임무 및 작전 유형': return field(d.wnoMission, (x) => save({ wnoMission: x }), readOnly);
           case 'textarea:준비 지시': return field(d.wnoOrder, (x) => save({ wnoOrder: x }), readOnly);
           // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed
@@ -153,6 +182,8 @@ function mainOf(Gen, def) {
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
         if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
         if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/3</span>;
+        if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
+        if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} />;
         if (key === 'div#40' && timeNote) return <span role="alert" style={{ fontSize: 12, color: C.warn }}>{timeNote}</span>;
         return null;
       }
