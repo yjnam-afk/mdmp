@@ -78,15 +78,23 @@ input, textarea, button, select { font-family: inherit; }
 /* 단계 바 (머리 · 7단계) 는 전체 폭 위에 하나 — 그 아래가 문제지 | 답안지 (2026-10-29) */
 .screen.split > nav[aria-label="MDMP 단계"] { flex: none; }
 .screen.split > .split-row { flex: 1 1 auto; min-height: 0; display: flex; }
-.screen.split .split-row > .pp { flex: 0 0 44%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; border-right: 1px solid #C2C9BF; }
-.screen.split .split-row > .pp .pp-fold { display: none; }
+.screen.split .split-row > .pp { flex: 0 0 var(--pp-w, 44%); min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
 .screen.split .split-row > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .screen.split .split-row > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
+/* 경계 (pp-handle): 끌어서 문제지 폭 (세로: 높이) 조절 · 접기: 가로는 좁은 세로 띠 「문제지 펼치기」, 세로는 탭 줄 하나 */
+.screen.split .split-row > .pp-handle { flex: none; width: 12px; cursor: col-resize; touch-action: none; background: #D3D8D0; position: relative; }
+.screen.split .split-row > .pp-handle::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: #8A948C; }
+.screen.split .split-row > .pp.folded { flex: 0 0 44px; border-right: 1px solid #C2C9BF; }
+.screen.split .split-row > .pp.folded > .pp-head { display: none !important; }
+.screen.split .split-row > .pp > .pp-open { display: flex; align-items: center; justify-content: center; flex: 1; width: 100%; border: none; background: #1F2A24; color: #E6EAE2; font: 700 14px/1 inherit; font-family: inherit; writing-mode: vertical-rl; letter-spacing: 2px; cursor: pointer; }
 @media (orientation: portrait) {
   .screen.split > .split-row { flex-direction: column; }
-  .screen.split .split-row > .pp { flex: 0 0 42%; border-right: none; border-bottom: 1px solid #C2C9BF; }
-  .screen.split .split-row > .pp.folded { flex: 0 0 auto; }
-  .screen.split .split-row > .pp .pp-fold { display: inline-block; }
+  .screen.split .split-row > .pp { flex: 0 0 var(--pp-h, 42%); }
+  .screen.split .split-row > .pp-handle { width: auto; height: 12px; cursor: row-resize; }
+  .screen.split .split-row > .pp-handle::after { left: 50%; top: 4px; width: 36px; height: 4px; margin: 0 0 0 -18px; }
+  .screen.split .split-row > .pp.folded { flex: 0 0 auto; border-right: none; border-bottom: 1px solid #C2C9BF; }
+  .screen.split .split-row > .pp.folded > .pp-head { display: flex !important; }
+  .screen.split .split-row > .pp > .pp-open { display: none; }
 }
 /* 첫 화면 (내 과제 · 과제 현황): task cards two per row in landscape */
 @media (orientation: landscape) and (min-width: 1100px) {
