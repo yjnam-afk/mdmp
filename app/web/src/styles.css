@@ -97,6 +97,24 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split > nav[aria-label="MDMP 단계"] > div:last-child > a { flex-direction: row !important; gap: 6px !important; height: 36px; }
 .screen.split > nav[aria-label="MDMP 단계"] > div:last-child > a > span:first-child { width: 22px !important; height: 22px !important; font-size: 12px !important; }
 .screen.split > nav[aria-label="MDMP 단계"] > div:last-child > a > span:last-child { font-size: 12px !important; }
+/* 답안지 반쪽은 반응형 (교관 2026-10-29 「좌측 폭을 늘리고 줄일 때 우측은 반응형」): 폭을 컨테이너로 재서
+   좁으면 (≤ 520px) 가로 줄 · 3~4열 격자가 접히고, 넓으면 (≥ 900px) 가로 2열 흐름 (.l2 와 같은 규칙 — 머리 · 꼬리 고정) */
+.screen.split .split-row > .split-main { container-type: inline-size; container-name: ans; }
+.screen.split .split-main main :is(label, input, textarea, select, div, section) { min-width: 0; }
+.screen.split .split-main main input, .screen.split .split-main main textarea, .screen.split .split-main main select { max-width: 100%; }
+@container ans (max-width: 520px) {
+  .screen.split .split-main main div[style*="display: flex"]:not([style*="flex-direction: column"]) { flex-wrap: wrap; }
+  .screen.split .split-main main [style*="grid-template-columns: repeat(3"] { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
+  .screen.split .split-main main [style*="grid-template-columns: repeat(4"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .screen.split .split-main main [style*="grid-template-columns: 96px"] { grid-template-columns: 72px repeat(4, minmax(0, 1fr)) !important; }
+}
+@container ans (min-width: 900px) {
+  .screen.split .split-main > div:first-child { overflow-y: auto !important; }
+  .screen.split .split-main > div:first-child > footer { position: sticky; bottom: 0; z-index: 30; }
+  .screen.split .split-main main { display: block !important; flex: 1 0 auto !important; overflow: visible !important; column-count: 2; column-gap: 12px; }
+  .screen.split .split-main main > * { break-inside: avoid; margin-bottom: 12px; }
+  .screen.split .split-main main > :first-child { column-span: all; }
+}
 /* 답안지 반쪽: 여백 · 제목 · 꼬리 */
 .screen.split .split-main main { padding: 8px 12px !important; gap: 8px !important; }
 .screen.split .split-main main > div:first-child h1 { font-size: 17px !important; }
