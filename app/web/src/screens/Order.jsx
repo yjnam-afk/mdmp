@@ -13,7 +13,18 @@ import GenDefOrder from './gen/DefOrder.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, sansKR } from './common.jsx';
 import { approvedCoa } from './Decision.jsx';
-import { ANNEXES, STEPS, latestOverlays, missionSentence } from '../../../shared/mdmp.js';
+import { ANNEXES, SIT, STEPS, latestOverlays, missionSentence, situationText } from '../../../shared/mdmp.js';
+const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
+// 상급부대 1항 글을 가 · 나 · 다 로 가른다 (「가. 적군 …  나. 아군 …  다. 배속 …」)
+function splitSituation(text) {
+  const t = String(text || '');
+  const at = (re) => { const m = t.match(re); return m ? m.index : -1; };
+  const a = at(/가\.\s*적/), b = at(/나\.\s*(아|우)군/), c = at(/다\.\s*배속/);
+  if (a < 0 && b < 0 && c < 0) return { sitEnemy: t.trim() };
+  const cut = (s, e) => (s < 0 ? '' : t.slice(s, e < 0 ? undefined : e).replace(/^[가나다]\.\s*[^\s:：]*\s*[:：]?\s*/, '').trim());
+  const ends = [b, c].filter((x) => x > a); const endsB = [c].filter((x) => x > b);
+  return { sitEnemy: cut(a, ends.length ? Math.min(...ends) : -1), sitOwn: cut(b, endsB.length ? endsB[0] : -1), sitAttach: cut(c, -1) };
+}
 
 const FW = {
   atk: [['시/공간적 구분', ['적지종심 작전', '근접 작전', '후방지역 작전']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]],
@@ -77,7 +88,7 @@ function orderOf(Gen, def) {
     if (!ctx || ctx.role !== 'student') return {};
     const { task, sub, store, readOnly, nav } = ctx;
     const o = sub.steps.ord || {};
-    const msn = sub.steps.msn || {}, dec = sub.steps.dec || {}, cs = sub.steps.coa || {}, war = sub.steps.war || {};
+    const msn = sub.steps.msn || {}, dec = sub.steps.dec || {}, cs = sub.steps.coa || {}, war = sub.steps.war || {}, rcv = sub.steps.rcv || {};
     const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
     const save = (p) => { if (!readOnly) store.saveStep('ord', p); };
     const FWS = FW[def ? 'def' : 'atk'];
@@ -121,7 +132,7 @@ function orderOf(Gen, def) {
     const p3 = [filled(o.intent) && filled(o.keytasks) && filled(o.endstate) && concept.some(filled), filled(o.subTasks), filled(o.coord)];
     const any3 = [o.intent, o.keytasks, o.endstate, ...concept, o.subTasks, o.coord].some(filled);
     const status = [
-      filled(o.situation) ? 'done' : 'todo',
+      filled(situationText(o)) ? 'done' : 'todo',
       filled(mission) ? 'done' : 'todo',
       p3.every(Boolean) ? 'done' : any3 ? 'doing' : 'todo',
       filled(o.sustain) ? 'done' : 'todo',
@@ -133,17 +144,25 @@ function orderOf(Gen, def) {
 
     // 부록 7종
     const lo = latestOverlays(sub.overlays || [], appr || undefined);
-    const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : lo[kind]) || null);
+    // 부록 8 동시통합도 · 결심지원형판 = 4단계 워게임 산출물 (승인 방책의 행동–대응–역대응 · 동시통합 24칸) — 편집기 대신 4단계 화면
+    const rowsOf = (k) => (Array.isArray(war.rows?.[k]) ? war.rows[k] : []).filter((r) => r && (filled(r.time) || filled(r.own) || filled(r.enemy) || filled(r.counter)));
+    const syncCoa = appr || coas.find((k) => rowsOf(k).length) || null; // 승인 방책이 아직 없으면 사건이 적힌 첫 방책
+    const syncRows = rowsOf(syncCoa);
+    const syncCells = Object.values(war.sync || {}).filter(filled).length;
+    const syncDoc = syncRows.length || syncCells ? { version: `4단계 · 사건 ${syncRows.length} · 동시통합 ${syncCells}/24`, sync: true } : null;
+    const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : kind === 'sync' ? syncDoc : lo[kind]) || null);
     const annexOn = ANNEXES.map((_, i) => !!annexDoc[i] && (o.annex?.[i] ?? true) !== false);
     const openEditor = (i) => {
       const kind = ANNEXES[i][1];
       if (kind === 'org') nav('TaskOrg', appr ? { coa: appr } : undefined);
+      else if (kind === 'sync') nav('Wargame', appr ? { coa: appr } : undefined);
       else nav('Overlay', { layer: kind, coa: appr || coas[0] });
     };
     const toggleAnnex = (i) => {
       if (!annexDoc[i]) {
         if (readOnly) return;
-        ask({ title: `부록 ${i + 1} · ${ANNEXES[i][0]}`, text: `「${ANNEXES[i][0]}」 ${ANNEXES[i][1] === 'org' ? '전투편성' : '도/서식'}이(가) ${appr ? `승인 방책(방책 ${appr})에 ` : ''}아직 없습니다. 편집기에서 작성할까요?`, ok: '편집기 열기', run: () => openEditor(i) });
+        const what = ANNEXES[i][1] === 'org' ? '전투편성' : ANNEXES[i][1] === 'sync' ? '4단계 방책분석 (워게임) 결과' : '도/서식';
+        ask({ title: `부록 ${i + 1} · ${ANNEXES[i][0]}`, text: `「${ANNEXES[i][0]}」 ${what}이(가) ${appr ? `승인 방책(방책 ${appr})에 ` : ''}아직 없습니다. ${ANNEXES[i][1] === 'sync' ? '4단계 화면에서' : '편집기에서'} 작성할까요?`, ok: ANNEXES[i][1] === 'sync' ? '4단계 열기' : '편집기 열기', run: () => openEditor(i) });
         return;
       }
       if (readOnly) return;
@@ -165,6 +184,14 @@ function orderOf(Gen, def) {
     const orgText = units.length ? `전투편성${org ? ` (방책 ${org.coa === 'common' ? '공통' : org.coa} · v${org.version})` : ''} — ${(relUnits.length ? relUnits : units).map((u) => `${u.name}: ${u.rel || '편성'}${filled(u.mission) ? ` · ${u.mission}` : ''}`).join(' / ')}` : '';
     const mustText = [filled(msn.must) ? `준수사항: ${msn.must.trim()}` : '', filled(msn.mustNot) ? `금지사항: ${msn.mustNot.trim()}` : ''].filter(Boolean).join('\n');
     const enemyText = String(task.enemyInfo || '').split(/\n/)[0].trim();
+    const brief = task.brief || {};
+    // 1. 상황 넣기 거리: 문제지 핵심 항목 (적군 · 아군) 이 있으면 그것, 없으면 상급부대 1항 글을 가 · 나 · 다 로 갈라서
+    const hq1 = splitSituation(hqPara(task.hqOrder, 1));
+    const sitSrc = { sitEnemy: String(brief.enemy || '').trim() || hq1.sitEnemy || enemyText, sitOwn: String(brief.friendly || '').trim() || hq1.sitOwn || '', sitAttach: hq1.sitAttach || '' };
+    // 2단계 CCIR · 1단계 시간계획 → 3.다 협조지시 · 5. 지휘통신 (교관 2026-10-29 「학생이 쓰는 내용이 명령서에 부합해야」)
+    const ccirText = filled(msn.ccir) ? `CCIR · EEFI: ${msn.ccir.trim()}` : '';
+    const timeText = filled(rcv.tRecv) || filled(rcv.tH) ? `시간계획: 상급부대 명령 수령 ${filled(rcv.tRecv) ? rcv.tRecv.trim() : '(미기재)'} · ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${filled(rcv.tH) ? rcv.tH.trim() : '(미기재)'}` : '';
+    const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '(미기재)'} — ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '(미기재)'}` : '';
 
     const reimport = () => {
       const fc = fromCoa();
@@ -182,11 +209,15 @@ function orderOf(Gen, def) {
     let panel = null;
     if (item === 0) panel = (
       <Card title="1. 상황">
-        <Linked title="상급부대 작전명령 1항 · 적 상황 · 정보에서 참고">
-          <span style={{ fontSize: 13, lineHeight: 1.5 }}>{hqPara(task.hqOrder, 1) || '상급부대 작전명령 없음'}</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{tbtn('상급부대 1항 넣기', () => insert('situation', hqPara(task.hqOrder, 1)))}{tbtn('적 상황 넣기', () => insert('situation', enemyText), !enemyText)}</div>
+        <Linked title="상급부대 작전명령 1항 (문제지) 에서 넣기 — 대대 수준으로 고쳐 씁니다">
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {SIT.map(([k, n]) => tbtn(`${n} 넣기`, () => insert(k, sitSrc[k]), !filled(sitSrc[k])))}
+            {filled(o.situation) && !SIT.some(([k]) => filled(o[k])) && tbtn('옛 한 칸 글을 가 · 나 · 다 로 가르기', () => save(splitSituation(o.situation)))}
+          </div>
         </Linked>
-        {area('situation', 12, '가. 적 상황 · 나. 우군 상황 · 다. 배속 및 분리')}{note}
+        {SIT.map(([k, n]) => <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{area(k, 4, k === 'sitEnemy' ? '적 편성 · 배치 · 능력 · 예상 방책' : k === 'sitOwn' ? '상급부대 임무 · 의도 · 인접부대' : '배속 · 파견 · 지원 부대 (전투편성 참조)')}</div>)}
+        {filled(o.situation) && !SIT.some(([k]) => filled(o[k])) && <span style={{ fontSize: 12, color: C.sub }}>옛 답안 (한 칸): {o.situation.trim().slice(0, 120)}</span>}
+        {note}
       </Card>
     );
     else if (item === 1) panel = (
@@ -216,9 +247,11 @@ function orderOf(Gen, def) {
             {tbtn('전투편성 부대 넣기', () => insert('coord', orgText), !orgText)}
             {tbtn('준수 · 금지사항 넣기', () => insert('coord', mustText), !mustText)}
             {tbtn('상급부대 협조지시 넣기', () => { const m = String(task.hqOrder || '').match(/다\.\s*협조지시\s*[:：]\s*([^\n]+)/); insert('coord', m ? m[1].trim() : ''); })}
+            {tbtn('시간계획 넣기 (1단계)', () => insert('coord', timeText), !timeText)}
+            {tbtn('CCIR · EEFI 넣기 (2단계)', () => insert('coord', ccirText), !ccirText)}
           </div>
         </Linked>
-        {area('coord', 10, '통제수단 · 시간 · 협조 사항 (PL 통과 시각, FSCL, 철수 승인 등)')}{note}
+        {area('coord', 10, '통제수단 · 시간계획 (H시 · 준비 완료) · CCIR · 협조 사항 (PL 통과 시각, FSCL, 철수 승인 등)')}{note}
       </Card>
     );
     else if (item === 3 || item === 4) {
@@ -229,6 +262,7 @@ function orderOf(Gen, def) {
             <span style={{ fontSize: 13 }}>{hqPara(task.hqOrder, item + 1) || '상급부대 명령 없음'}</span>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               {tbtn(`상급부대 ${item + 1}항 넣기`, () => insert(k, hqPara(task.hqOrder, item + 1)), !hqPara(task.hqOrder, item + 1))}
+              {item === 4 && tbtn('CCIR · EEFI 넣기 (2단계)', () => insert(k, ccirText), !ccirText)}
               <button onClick={() => nav('Overlay', { layer, coa: appr || coas[0] })} style={BTN}>{item === 3 ? '지속지원' : '지휘통제'} 도/서식 · {doc(layer)}</button>
             </div>
           </Linked>
@@ -247,7 +281,8 @@ function orderOf(Gen, def) {
         {!readOnly && <button onClick={() => self.setState({ preview: false, confirm: true })} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>교관에게 제출</button>}
       </>}>
         <div style={{ fontSize: 12, color: C.sub, marginBottom: 10 }}>[{task.code}] {task.title} · 근거: {task.hqOrderNo} · 지도: {task.area}</div>
-        <P t="1. 상황">{body(o.situation)}</P>
+        <P t="준비명령 (1단계 · 예상 임무 — 준비 지시)">{body(wnoText)}</P>
+        <P t="1. 상황">{body(situationText(o))}</P>
         <P t="2. 임무">{body(mission)}</P>
         <P t="3. 실시">
           <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14 }}>가. 작전개념{appr ? ` (승인 방책: 방책 ${appr})` : ''}</div>
@@ -262,14 +297,22 @@ function orderOf(Gen, def) {
         </P>
         <P t="4. 지속지원">{body(o.sustain)}</P>
         <P t="5. 지휘 및 통신">{body(o.c2)}</P>
-        <P t={`부록 · 도/서식 (${annexOn.filter(Boolean).length} / 7 첨부)`}>
-          {ANNEXES.map(([n], i) => (
+        <P t={`부록 · 도/서식 (${annexOn.filter(Boolean).length} / ${ANNEXES.length} 첨부)`}>
+          {ANNEXES.map(([n, kind], i) => (
             <div key={n} style={{ display: 'flex', gap: 8, fontSize: 13, paddingLeft: 14, borderBottom: '1px solid #EEF0EC', padding: '6px 0 6px 14px' }}>
               <span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>
-              <span style={{ color: !annexDoc[i] ? C.warn : annexOn[i] ? '#3E5A27' : C.sub }}>{!annexDoc[i] ? '미작성' : `${annexOn[i] ? '첨부' : '미첨부'} · v${annexDoc[i].version}`}</span>
+              <span style={{ color: !annexDoc[i] ? C.warn : annexOn[i] ? '#3E5A27' : C.sub }}>{!annexDoc[i] ? '미작성' : `${annexOn[i] ? '첨부' : '미첨부'} · ${kind === 'sync' ? annexDoc[i].version : `v${annexDoc[i].version}`}`}</span>
             </div>
           ))}
         </P>
+        {annexOn[ANNEXES.length - 1] && (
+          <P t={`부록 ${ANNEXES.length} · 동시통합도 · 결심지원형판 (4단계${syncCoa ? ` · 방책 ${syncCoa}` : ''})`}>
+            {syncRows.length > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14 }}><thead><tr>{['시간 · 사건', '아군 행동', '적 대응', '아군 역대응', '결정적'].map((h) => <th key={h} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2', textAlign: 'left' }}>{h}</th>)}</tr></thead>
+              <tbody>{syncRows.map((r, i) => <tr key={i}>{[r.time, r.own, r.enemy, r.counter, r.key ? '★' : ''].map((x, j) => <td key={j} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{x}</td>)}</tr>)}</tbody></table>}
+            {syncCells > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14, marginTop: 8 }}><thead><tr><th style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>기능 ＼ 국면</th>{[1, 2, 3, 4].map((c) => <th key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>{c}국면</th>)}</tr></thead>
+              <tbody>{SYNC_FN.map((f, i) => <tr key={f}><td style={{ border: '1px solid #D3D8D0', padding: '3px 6px', fontWeight: 600 }}>{f}</td>{[0, 1, 2, 3].map((c) => <td key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{String(war.sync?.[`${i}-${c}`] || '')}</td>)}</tr>)}</tbody></table>}
+          </P>
+        )}
       </Sheet>
     );
 
@@ -332,9 +375,10 @@ function orderOf(Gen, def) {
       items: v.items.map((x, i) => ({ ...x, pick: () => self.setState({ item: i, note: '' }), dot: DOT[status[i]][0], dotB: DOT[status[i]][1] })),
       fw: v.fw.map((f, i) => ({ ...f, pick: () => save({ fw: i }), bg: fwi === i ? '#F1F5EC' : '#FFFFFF', bd: fwi === i ? '#4A6B2F' : '#C2C9BF', fw: fwi === i ? '700' : '400' })),
       cells: FWS[fwi][1],
-      attach: v.attach.map((a, i) => {
-        const d = annexDoc[i];
-        return { ...a, on: annexOn[i], box: annexOn[i] ? '#4A6B2F' : '#FFFFFF', note: d ? `v${d.version} · 작성됨` : '미작성', noteColor: d ? '#59625C' : '#9A5B00', pick: () => toggleAnnex(i) };
+      // 시안의 7종 + 부록 8 (동시통합도 · 결심지원형판 — 4단계에서)
+      attach: ANNEXES.map(([name], i) => {
+        const d = annexDoc[i], a = v.attach[i] || { n: i + 1, name };
+        return { ...a, n: i + 1, name, on: annexOn[i], box: annexOn[i] ? '#4A6B2F' : '#FFFFFF', note: d ? (d.sync ? d.version : `v${d.version} · 작성됨`) : '미작성', noteColor: d ? '#59625C' : '#9A5B00', pick: () => toggleAnnex(i) };
       }),
       $t: texts({
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
@@ -350,6 +394,8 @@ function orderOf(Gen, def) {
           case 'button:나. 예하부대 과업': return subBtn(1);
           case 'button:다. 협조지시': return subBtn(2);
           case 'section#11': return item === 2 && part === 0 ? undefined : { style: { display: 'none' } };
+          // 시안의 「n / 7 첨부」 는 글자에 7 이 박혀 있다 — 숨기고 $after 가 부록 수 (8) 로 다시 쓴다
+          case (def ? 'span#33' : 'span#32'): return { hidden: true };
           case (def ? 'section#30' : 'section#29'): return { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '2px', flex: '1 0 auto' } };
           case 'textarea#17': return { ...field(o.intent, (x) => save({ intent: x }), readOnly), 'aria-label': '지휘관 의도 · 목적' };
           case 'textarea#19': return { ...field(o.keytasks, (x) => save({ keytasks: x }), readOnly), 'aria-label': '주요과업' };
@@ -371,6 +417,7 @@ function orderOf(Gen, def) {
       },
       $after: (key) => {
         if (key === 'section#11') return panel;
+        if (key === (def ? 'span#33' : 'span#32')) return <span key="annex-count" style={{ fontSize: 12, color: '#59625C' }}>{annexOn.filter(Boolean).length} / {ANNEXES.length} 첨부 · 제출 시 버전 고정</span>;
         if (key === 'span#14' && !readOnly && appr) return <div><button onClick={reimport} style={{ ...BTN, height: 36, fontSize: 12, marginTop: 4 }}>승인 방책 · 2단계 내용 다시 불러오기</button></div>;
         if (key === 'div#1') return <>{self.state.preview && preview}{self.state.confirm && !readOnly && confirm}{askSheet}</>;
         return null;

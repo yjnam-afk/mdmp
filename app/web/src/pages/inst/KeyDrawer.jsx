@@ -15,7 +15,7 @@ const FIELDS = {
   4: { key: 'war', items: COAS.map((k) => [`revised.${k}`, `보완된 방책 ${k}`, 'text']), only: ['행동–대응–역대응 기록표', '통합전투력운용도표'] },
   5: { key: 'dec', items: [...COAS.flatMap((k) => [[`pros.${k}.pro`, `방책 ${k} 장점`, 'text'], [`pros.${k}.con`, `방책 ${k} 단점`, 'text']]), ['recommend', '건의 방책 · 근거', 'text']], only: ['평가요소 · 가중치 비교표'] },
   6: { key: 'dec', items: [['decision', '지휘관 결심', 'text'], ['adjust', '조정 · 보완된 방책 사항', 'text']] },
-  7: { key: 'ord', items: [['situation', '1. 상황', 'text'], ['mission', '2. 임무', 'text'], ['intent', '지휘관 의도 · 목적', 'text'], ['keytasks', '핵심과업', 'text'], ['endstate', '최종상태', 'text'], ['concept.0', '3.가 작전개념 1)', 'text'], ['concept.1', '3.가 작전개념 2)', 'text'], ['concept.2', '3.가 작전개념 3)', 'text'], ['subTasks', '3.나 예하부대 과업', 'text'], ['coord', '3.다 협조지시', 'text'], ['sustain', '4. 지속지원', 'text'], ['c2', '5. 지휘통신', 'text']], only: ['부록 (도/서식 · 전투편성)'] }
+  7: { key: 'ord', items: [['sitEnemy', '1. 상황 가. 적군', 'text'], ['sitOwn', '1. 상황 나. 아군', 'text'], ['sitAttach', '1. 상황 다. 배속 및 파견', 'text'], ['mission', '2. 임무', 'text'], ['intent', '지휘관 의도 · 목적', 'text'], ['keytasks', '핵심과업', 'text'], ['endstate', '최종상태', 'text'], ['concept.0', '3.가 작전개념 1)', 'text'], ['concept.1', '3.가 작전개념 2)', 'text'], ['concept.2', '3.가 작전개념 3)', 'text'], ['subTasks', '3.나 예하부대 과업', 'text'], ['coord', '3.다 협조지시', 'text'], ['sustain', '4. 지속지원', 'text'], ['c2', '5. 지휘통신', 'text']], only: ['부록 (도/서식 · 전투편성)'] }
 };
 const get = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
 const set = (o, path, v) => {

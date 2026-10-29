@@ -240,7 +240,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
   return (
     <div role={inline ? 'region' : 'dialog'} aria-label="상급부대 작전명령" style={inline ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink } : { position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(26,33,29,0.5)', display: 'flex', justifyContent: 'center', fontFamily: font, color: C.ink }}>
       <div style={{ width: inline ? '100%' : 'min(960px, 100%)', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 8 : 0, overflow: 'hidden' }}>
-        <header style={{ height: inline ? 52 : 64, flex: 'none', background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 16px' }}>
+        <header style={{ height: inline ? 40 : 64, flex: 'none', background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 16px' }}>
           <div style={{ flex: 1, minWidth: 0, display: inline ? 'none' : 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 12, color: '#A9B3A9' }}>상급부대 계획 · 명령{bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}</span>
             <span style={{ fontSize: 18, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title || '작전명령'}</span>

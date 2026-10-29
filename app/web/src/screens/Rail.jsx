@@ -37,6 +37,8 @@ function railOf(Gen, title) {
       }),
       $el: els({
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
+        // 도/서식 보관함: 도/서식은 3단계 방책수립부터 — 1 · 2단계 바에는 없다 (교관 2026-10-29 「여기에 계속 있어야 하나」)
+        ...(act.every((n) => n <= 2) ? { 'a#5': { hidden: true } } : {}),
         // 반 가르기: 단계 바는 App.jsx 가 전체 폭 위에 하나 (full) 그린다 — 단계 화면 안의 것은 숨긴다
         ...(ctx.split && !self.props.full ? { 'nav:MDMP 단계': { hidden: true } } : {})
       }),

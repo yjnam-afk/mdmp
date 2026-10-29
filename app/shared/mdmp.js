@@ -26,7 +26,14 @@ export const LAYERS = [
 export const STUDENT_LAYERS = LAYERS.filter((l) => l.key !== 'enemy');
 export const MAP_LAYERS = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
 // 부록 7종 (7단계) ↔ 도/서식
-export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2']];
+export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2'], ['동시통합도 · 결심지원형판', 'sync']];
+// 7단계 1. 상황 — 가. 적군 · 나. 아군 · 다. 배속 및 파견 세 칸 (sitEnemy · sitOwn · sitAttach); 옛 답안의 한 칸 (situation) 도 읽는다
+export const SIT = [['sitEnemy', '가. 적군'], ['sitOwn', '나. 아군'], ['sitAttach', '다. 배속 및 파견']];
+export function situationText(o = {}) {
+  const parts = SIT.filter(([k]) => String(o[k] || '').trim());
+  if (!parts.length) return String(o.situation || '').trim();
+  return SIT.map(([k, n]) => `${n}\n${String(o[k] || '').trim() || '(미작성)'}`).join('\n\n');
+}
 // recommended object count per layer (도/서식 편집기 「권장 lo–hi · 현재 n」)
 export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
 
@@ -180,7 +187,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   // 7단계
   const an = Array.isArray(o.annex) ? o.annex : [];
   const ms = w5.every(Boolean) ? missionSentence(m) : '';
-  out.push(it(5, 'ord.situation', '1. 상황', o.situation));
+  out.push(it(5, 'ord.situation', '1. 상황', situationText(o)));
   out.push(it(5, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 재기술 임무 연결)` : '')));
   out.push(it(5, 'ord.intent', '지휘관 의도', s_(o.intent) || s_(o.keytasks) || s_(o.endstate) ? `목적: ${s_(o.intent) || '(미기재)'} · 핵심과업: ${s_(o.keytasks) || '(미기재)'} · 최종상태: ${s_(o.endstate) || '(미기재)'}` : ''));
   out.push(it(5, 'ord.concept', '3.가 작전개념', (o.concept || []).some(s_) ? (o.concept || []).map((x, i) => `${i + 1}) ${s_(x) || '(미기재)'}`).join(' / ') : ''));
@@ -188,7 +195,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   out.push(it(5, 'ord.coord', '3.다 협조지시', o.coord));
   out.push(it(5, 'ord.sustain', '4. 지속지원', o.sustain));
   out.push(it(5, 'ord.c2', '5. 지휘통신', o.c2));
-  out.push(it(5, 'ord.annex', '부록', an.some(Boolean) ? `${an.filter(Boolean).length} / 7 · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
+  out.push(it(5, 'ord.annex', '부록', an.some(Boolean) ? `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
   return out;
 }
 

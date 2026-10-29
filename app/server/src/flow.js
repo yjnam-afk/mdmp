@@ -25,6 +25,7 @@ export const flow = express.Router();
 
 // ── 과제 출제
 const TEXT = { title: 80, scenario: 120, unit: 60, hqOrderNo: 60, area: 80, hqOrder: 20000, enemyInfo: 20000, currentEval: 20000 };
+const SEED_NO = /^\[연대\]\s*작전명령\s*제\s*\d*\s*호$/; // seed.js 의 예시 명령 번호
 const COLS = { title: 'title', scenario: 'scenario', unit: 'unit', hqOrderNo: 'hq_order_no', area: 'area', hqOrder: 'hq_order', enemyInfo: 'enemy_info', currentEval: 'current_eval' };
 function taskFields(b, t) {
   const out = {};
@@ -422,7 +423,10 @@ function saveHq(t, raw, name, mergeDrawn = true, keep = null) {
   run('UPDATE tasks SET hq_bundle = ?, hq_meta = ?, hq_show = ? WHERE id = ?', J(b), J(meta), J(show), t.id);
   // the order's 표제 is the task's 상급부대 계획 · 명령 번호 and 도엽 · 축척 (what students see in 1단계)
   const h = b.header || {};
-  const no = [h.issuing_unit, h.order_number].filter(Boolean).join(' ');
+  // 표제가 없는 묶음 (그림 투명도만 · 옛 변환) 은 묶음 이름이 곧 명령 이름 — 예시값 (「[연대] 작전명령 제n호」) 이나 빈 칸이면 그것으로
+  // (교관 2026-10-29: 1단계 카드의 명령 번호가 문제지의 명령과 달랐다)
+  const cur = String(t.hq_order_no || '').trim();
+  const no = [h.issuing_unit, h.order_number].filter(Boolean).join(' ') || (!cur || SEED_NO.test(cur) ? meta.name : '');
   if (no) run('UPDATE tasks SET hq_order_no = ? WHERE id = ?', no.slice(0, 60), t.id);
   if (h.map_ref) run('UPDATE tasks SET area = ? WHERE id = ?', h.map_ref.slice(0, 80), t.id);
   const br = b.manual_opord.nodes.length ? briefFromOrder(P(t.brief, {}), briefOf(b)) : mergeBrief(P(t.brief, {}), briefOf(b));
@@ -959,6 +963,13 @@ for (const t of all("SELECT id, brief FROM tasks WHERE status IN ('draft', 'sche
   br.enemyOob = br.enemyOob.filter((u) => u?.source !== 'doctrine');
   br.oobDoctrineCleared = true;
   run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
+}
+// 상급부대 명령 묶음은 있는데 명령 번호가 예시값 (「[연대] 작전명령 제n호」) 그대로인 과제: 묶음 이름으로 (1단계 카드 ↔ 문제지 일치)
+for (const t of all('SELECT id, hq_meta, hq_order_no FROM tasks WHERE hq_meta IS NOT NULL')) {
+  const m = P(t.hq_meta, {});
+  const cur = String(t.hq_order_no || '').trim();
+  if (m.header?.order_number || !m.name || (cur && !SEED_NO.test(cur))) continue;
+  run('UPDATE tasks SET hq_order_no = ? WHERE id = ?', String(m.name).slice(0, 60), t.id);
 }
 // orders read with an older orderGeo (draft · scheduled): read their coordinates again — 별지 투명도 · 적 편제 · 작전지역
 for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle IS NOT NULL AND status IN ('draft', 'scheduled')")) {

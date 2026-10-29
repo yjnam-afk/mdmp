@@ -196,7 +196,7 @@ function stepLines(tab, sub, def) {
         ['3.다 협조지시', or(o.coord)],
         ['4. 지속지원', or(o.sustain)],
         ['5. 지휘통신', or(o.c2)],
-        ['부록', `${an.filter(Boolean).length} / 7 · ` + (an.some(Boolean) ? ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : '없음')]
+        ['부록', `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + (an.some(Boolean) ? ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : '없음')]
       ];
     }
     default: return [];
