@@ -98,7 +98,9 @@ function coaOf(Gen, def) {
       <div key="coa-actions" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" onClick={() => nav('Overlay', { layer: 'friendly', coa: k })} style={btn(true)} title="지도 위에 기동을 그리고, 편집기 안에서 화력 · 방호 · 정보 · 지속지원 · 지휘통제 층을 바꿔 그립니다">✎ 방책도 그리기</button>
-          <span style={{ fontSize: 12, color: C.sub }}>편집기 안에서 층 (기동 · 화력 · 방호 …) 과 방책을 바꾸고, 전투편성표 · 보관함도 거기서 엽니다</span>
+          <button type="button" onClick={() => nav('TaskOrg', { coa: k })} style={btn(false)} title="이 방책의 전투편성 (편제 트리) — 방책도의 편제 판에 올라갑니다">전투편성표</button>
+          <button type="button" onClick={() => nav('Library', { coa: k })} style={btn(false)}>도/서식 보관함</button>
+          <span style={{ fontSize: 12, color: C.sub }}>편집기는 창처럼 열립니다 · 저장하면 이 화면으로 돌아옵니다</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 12, color: C.sub }}>
           <span>작성 현황</span>

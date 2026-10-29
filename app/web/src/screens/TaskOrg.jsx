@@ -35,7 +35,8 @@ export const symOf = (u) => ({ echelon: u.echelon || echOfName(u.name), branch: 
 export const sidcOf = (u) => { const s = symOf(u); return buildSidc('blue', s.echelon, s.branch, s.hq); };
 
 // 부호 그림 (aetem OrbatTree Sym · OrderDoc OSym — the symbol set loads on first use, so retry a few times)
-// 그린 픽셀의 테두리를 재서 칸에 맞춘다 — 제대 표시 (대대 ‖) · 지휘소 깃대는 부호 틀 밖으로 나가 잘렸다 (교관 2026-10-29 「대대본부 짤린다」)
+// 부호는 모두 같은 크기 (틀 0.7 × 칸) — 칸 밖으로 나가는 것 (대대본부: 제대 ‖ 표시 + 지휘소 깃대) 은 줄이지 않고 칸을 그만큼 키운다
+// (교관 2026-10-29 「대대본부 단대부호는 왜 쪼마낳게 나오는데」)
 export function Sym({ sidc, size = 32 }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -43,22 +44,21 @@ export function Sym({ sidc, size = 32 }) {
     const draw = () => {
       const c = ref.current; if (!c) return;
       const dpr = window.devicePixelRatio || 1;
-      const S = size * 3;
-      const off = document.createElement('canvas'); off.width = S * dpr; off.height = S * dpr;
+      const S = size * 3, off = document.createElement('canvas'); off.width = S * dpr; off.height = S * dpr;
       const octx = off.getContext('2d'); octx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let ok = false;
-      try { ok = drawMilitarySymbol(octx, S / 2, S / 2, size, 'blue', sidc, 'normal', false); } catch { ok = false; }
+      try { ok = drawMilitarySymbol(octx, S / 2, S / 2, size * 0.7, 'blue', sidc, 'normal', false); } catch { ok = false; }
       if (ok === false && tries++ < 10) { t = setTimeout(draw, 300); return; }
       const W = off.width, H = off.height, d = octx.getImageData(0, 0, W, H).data;
       let x0 = W, y0 = H, x1 = -1, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      c.width = size * dpr; c.height = size * dpr;
-      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
-      if (x1 < 0) return;
-      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, pad = 1.5 * dpr;
-      const k = Math.min((c.width - 2 * pad) / bw, (c.height - 2 * pad) / bh, 1);
-      const dw = bw * k, dh = bh * k;
-      ctx.drawImage(off, x0, y0, bw, bh, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+      const cx = W / 2, cy = H / 2, pad = 2 * dpr;
+      // the cell: at least size × size, grown to hold whatever reaches past it (kept centred on the symbol frame)
+      const rx = x1 < 0 ? 0 : Math.max(cx - x0, x1 + 1 - cx) + pad, ry = x1 < 0 ? 0 : Math.max(cy - y0, y1 + 1 - cy) + pad;
+      const cw = Math.max(size * dpr, Math.ceil(rx * 2)), ch = Math.max(size * dpr, Math.ceil(ry * 2));
+      c.width = cw; c.height = ch; c.style.width = (cw / dpr) + 'px'; c.style.height = (ch / dpr) + 'px';
+      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(off, cx - cw / 2, cy - ch / 2, cw, ch, 0, 0, cw, ch);
     };
     draw();
     return () => clearTimeout(t);
@@ -678,15 +678,18 @@ function orgOf(Gen, def) {
     const parentOpts = cur ? units.filter((u) => u.id !== cur.id && !isBelow(units, u.id, cur.id)) : [];
     const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [], si = cur ? sibs.indexOf(cur) : -1;
     const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
-    const canSave = !readOnly && !s.saving && dirty;
+    const canSave = !readOnly && !s.saving;
+    const close = () => ctx.nav('COA', { coa });
+    // 저장 → 이 방책의 전투편성으로 고정하고 3단계로 돌아간다; 바뀐 게 없으면 그냥 닫는다
     const save = async () => {
       if (!canSave) return;
+      if (!dirty) { close(); return; }
       self.setState({ saving: true });
       try {
         const o = await store.saveOrg({ coa, units: units.map(clean) });
         writeDraft(sub.id, coa, null);
         self.setState({ saving: false });
-        E.msg(`방책 ${coa}의 전투편성으로 저장했습니다 (v${o.version}) · 방책도 편집기의 편제 판에 바로 반영됩니다`);
+        close();
       } catch (e) {
         self.setState({ saving: false });
         E.msg(`저장하지 못했습니다 (${e.message}) · 편집 내용은 이 단말에 보관됩니다`);
@@ -713,7 +716,8 @@ function orgOf(Gen, def) {
         ' 정보': '',
         '전투편성 (방책 1)': `전투편성 (방책 ${coa})`,
         '부대명 (펜으로 쓰기)': '부대명',
-        '새 버전으로 저장': s.saving ? '저장 중…' : `방책 ${coa} 전투편성으로 저장`
+        '새 버전으로 저장': s.saving ? '저장 중…' : `방책 ${coa} 전투편성으로 저장`,
+        '방책수립으로': '닫기'
       }),
       $el: (key, idx) => {
         switch (key) {
@@ -725,17 +729,14 @@ function orgOf(Gen, def) {
           case 'div#4': return { className: 'to-head' };
           case 'h2#55': case 'div#56': case 'div#62': case 'label#66': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true };
-          case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용이 없습니다' : undefined };
+          case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용이 없습니다 · 닫습니다' : undefined };
           default: return undefined;
         }
       },
       $after: (key) => {
         switch (key) {
           // 꼬리줄: 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 — 편집기끼리 오간다 (Overlay 와 짝)
-          case 'a:방책수립으로': return [
-            <button key="ov" type="button" onClick={() => ctx.nav('Overlay', { layer: 'friendly', coa })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontWeight: 600, color: C.ink, fontFamily: 'inherit', flex: 'none' }}>방책도 편집기</button>,
-            <button key="lib" type="button" onClick={() => ctx.nav('Library', { coa })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontWeight: 600, color: C.ink, fontFamily: 'inherit', flex: 'none' }}>도/서식 보관함</button>
-          ];
+          // 꼬리줄에 다른 편집기 · 보관함 단추 없음 — 3단계에서 열렸다 닫히는 창 (교관 2026-10-29)
           // 방책 선택 (header, beside the title)
           case 'div#5': return null;
           // 편제 목록 (왼쪽 칸 · aetem 편제 관리): 이 과제의 방책마다 전투편성 — 저장 버전 · 부대 수

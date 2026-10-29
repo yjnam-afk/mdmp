@@ -184,6 +184,11 @@ export interface OverlayEditorCanvasProps {
   // imports pages/ (EnemyOobPanel lives in pages/planning). Wired to the editor via the
   // drawing's store the host passes in (onPlace → setPendingOob/setTool, placed ← store.shapes).
   rightPanel?: ReactNode
+  // MDMP: 편제 옆칸 (왼쪽 레일 「편제」 — 레이어 · 보관함과 같은 자리): the host's 전투편성 → 지도 배치 panel (screens/Overlay.jsx OobPanel)
+  orbatPanel?: ReactNode
+  // MDMP 학생 편집기 간소화 (교관 2026-10-29 「편집기 자체가 뭔가 이상한데 · 숲 바탕은 대체 뭐고」): 위 줄은 지명 · 격자만, 「도구」 「레이어」 토글 없음,
+  // 레일은 선택 · 편제 · 레이어 · 그리기 도구 (그룹 · 부호 보관함 없음)
+  simple?: boolean
   // Called once the MapLibre map finishes loading (style ready) — for adding extra layers.
   onMapReady?: (map: maplibregl.Map) => void
   // OPLAN 문서 지명(contents.gazetteer) — 있으면 툴바에 「OPLAN 지명」 ON/OFF 가 생긴다(지도 참조 레이어).
@@ -416,7 +421,7 @@ const archiveName = (picked: OverlayShape[], all: OverlayShape[]): string => {
 export default function OverlayEditorCanvas({
   scn, overlayId, situationId, store, area, source, chromeless,
   toolFilter, defaultUnitSide, expectMissing, hideImport, seedShapes, seedLayers, seedWhenEmpty, normalizeLoaded,
-  headerExtra, rightPanel, onMapReady, onMapRemove, oplanPlaces, displaceShapes, hideShapeIds, showCompass = true, compassOffset,
+  headerExtra, rightPanel, orbatPanel, simple = false, onMapReady, onMapRemove, oplanPlaces, displaceShapes, hideShapeIds, showCompass = true, compassOffset,
   disableScrollZoom, onSaved,
   persistence, camera, referenceOverlays, hideSave, onChange, controlRef, viewOnly, hostHint,
 }: OverlayEditorCanvasProps) {
@@ -593,6 +598,9 @@ export default function OverlayEditorCanvas({
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [objectsOpen, setObjectsOpen] = useState(false)
+  const [orbatOpen, setOrbatOpen] = useState(false)   // MDMP: 편제 옆칸
+  const orbatOpenRef = useRef(false)
+  orbatOpenRef.current = orbatOpen
   const [drawerKey, setDrawerKey] = useState<DrawerKey | null>(null)
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; shapeId: string } | null>(null)
   // 레일 포인트 단추가 곧바로 집을 도식 — 마지막으로 쓴 것(처음엔 목표).
@@ -623,12 +631,20 @@ export default function OverlayEditorCanvas({
     return () => ro.disconnect()
   }, [])
   // 옆칸은 레일 옆 같은 자리에 겹쳐 뜬다 — 한 번에 하나만 연다(목업도 그렇다).
-  const openPane = (which: DrawerKey | 'layers' | 'groups' | 'archive' | null) => {
+  const openPane = (which: DrawerKey | 'layers' | 'groups' | 'archive' | 'orbat' | null) => {
     setObjectsOpen(which === 'layers')
     setGroupsOpen(which === 'groups')
     setArchiveOpen(which === 'archive')
-    setDrawerKey(which === 'layers' || which === 'groups' || which === 'archive' ? null : which)
+    setOrbatOpen(which === 'orbat')
+    setDrawerKey(which === 'layers' || which === 'groups' || which === 'archive' || which === 'orbat' ? null : which)
   }
+  // MDMP: 편제 옆칸 opens by itself once the drawing is in (wide layout only — on a tablet a pane covers the map)
+  const orbatAutoRef = useRef(false)
+  useEffect(() => {
+    if (!orbatPanel || !hydrated || orbatAutoRef.current) return
+    orbatAutoRef.current = true
+    if (!narrowRef.current) openPane('orbat')
+  }, [orbatPanel, hydrated])
   const seenShapeIdsRef = useRef<Set<string> | null>(null)
   useEffect(() => {
     if (!hydrated) { seenShapeIdsRef.current = null; return }
@@ -639,6 +655,7 @@ export default function OverlayEditorCanvas({
     fresh.forEach(s => seen.add(s.id))
     if (fresh.every(isRefShape)) return   // MDMP: reference layers loaded / toggled — not something the user drew
     if (narrowRef.current) return   // MDMP port: on a tablet the layer drawer would cover the map after every shape
+    if (simple || orbatOpenRef.current) return   // MDMP 학생 편집기: 레이어 옆칸이 저절로 열리지 않는다 (편제 옆칸을 닫아 버린다)
     openPane('layers')
   }, [hydrated, shapes])
   // 마지막으로 고른 도형 — 오른쪽 단추 메뉴가 기댈 자리. 우클릭 한 번에 선택이 풀리는
@@ -2759,7 +2776,7 @@ export default function OverlayEditorCanvas({
   // MDMP port: tablet — a left pane (레이어 · 그룹 · 보관함 · 도구 서랍) and the right 세부 속성 칸 never show together, at any
   // width. A new selection closes the left pane (the properties of what was just picked win); while a left pane is open, or a
   // drawing tool is in use (다른 작업 중), the right one waits.
-  const leftPaneOpen = objectsOpen || groupsOpen || archiveOpen || !!drawerKey
+  const leftPaneOpen = objectsOpen || groupsOpen || archiveOpen || orbatOpen || !!drawerKey
   const rightPaneId = selectedShape?.id ?? selectedGroup?.id ?? null
   useEffect(() => {
     if (rightPaneId && leftPaneOpen) openPane(null)
@@ -2956,7 +2973,7 @@ export default function OverlayEditorCanvas({
     ...(oplanPlaces?.length ? [{ key: 'oplan', label: '명령서 지명', title: '작전명령서에서 추출한 지명(격자 칸) 표시', on: oplanNames, onClick: () => setOplanNames(v => !v) }] : []),
     ...(!noTiles ? [{ key: 'sat3d', label: '위성 3D', title: sat3d ? '2D 지도로 전환' : '위성 3D 미리보기', on: sat3d, onClick: handleSat3d, busy: terrainLoading, disabled: terrainLoading }] : []),
     { key: 'symfixed', label: '부호 크기 고정', title: '부호·점표지를 축척과 무관하게 일정 크기로 표시', on: symFixed, onClick: toggleSymFixed },
-  ]
+  ].filter((t) => !simple || t.key === 'names' || t.key === 'grid')
   const placeKindChecks = PLACE_KINDS.map((k) => (
     <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: placeNames ? 'pointer' : 'not-allowed' }}>
       <input type="checkbox" checked={placeKinds[k]} disabled={!placeNames}
@@ -3023,11 +3040,11 @@ export default function OverlayEditorCanvas({
     return (['line', 'polygon', 'circle', 'point', 'unit'] as DrawerKey[]).find(drawerHasItems) ?? null
   }
   const menuItems = (<>
-    {canDraw && firstDrawer() && <button className={`mi${drawerKey ? ' is-on' : ''}`}
+    {canDraw && !simple && firstDrawer() && <button className={`mi${drawerKey ? ' is-on' : ''}`}
       onClick={() => openPane(drawerKey ? null : firstDrawer())}
       title="도구 서랍 열기/닫기">도구</button>}
-    <button className={`mi${objectsOpen ? ' is-on' : ''}`} onClick={() => setObjectsOpen(v => !v)}
-      title="레이어 옆칸 열기/닫기">레이어</button>
+    {!simple && <button className={`mi${objectsOpen ? ' is-on' : ''}`} onClick={() => setObjectsOpen(v => !v)}
+      title="레이어 옆칸 열기/닫기">레이어</button>}
     {mapToggles}
   </>)
 
@@ -3148,6 +3165,10 @@ export default function OverlayEditorCanvas({
             layersOpen={objectsOpen}
             groupsOpen={groupsOpen}
             archiveOpen={archiveOpen}
+            orbatOpen={orbatOpen}
+            hasOrbat={!!orbatPanel}
+            simple={simple}
+            onToggleOrbat={() => openPane(orbatOpen ? null : 'orbat')}
             onSelect={(id) => { pickTool(id); openPane(drawerFor(id)) }}
             onOpenPoint={() => {
               if (drawerKey === 'point') { openPane(null); return }
@@ -3182,6 +3203,16 @@ export default function OverlayEditorCanvas({
             onSetLayerOpacity={setLayerOpacity}
             onKeep={keepIds}
           />
+        )}
+
+        {orbatOpen && orbatPanel && (
+          <aside className="ov-pane ov-pane-orbat">
+            <div className="ov-pane-hd">
+              <span className="ov-pane-ti">편제</span>
+              <button className="ov-pane-x" onClick={() => openPane(null)} title="닫기" aria-label="닫기">✕</button>
+            </div>
+            <div className="ov-pane-list">{orbatPanel}</div>
+          </aside>
         )}
 
         {archiveOpen && canDraw && (

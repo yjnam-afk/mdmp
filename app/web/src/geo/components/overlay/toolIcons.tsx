@@ -1,7 +1,7 @@
 // 도구 아이콘 표 — 레일 단추와 썸네일이 같이 쓴다. 목업과 같은 선 아이콘(stroke, 24 뷰박스).
 import type { PrimitiveTool } from '@geo/store/overlayEditor'
 
-export type IconId = PrimitiveTool | 'point' | 'layers' | 'groups' | 'archive'
+export type IconId = PrimitiveTool | 'point' | 'layers' | 'groups' | 'archive' | 'orbat'
 
 // 아이콘 — 목업과 같은 선 아이콘(stroke 1.8, 20px). 서랍 경유로만 쓰이는 도구
 // (decorated_line·axis_arrow·attack_axis)는 레일에 두지 않는다 — 그래서 Partial 이다.
@@ -21,4 +21,6 @@ export const TOOL_ICON: Partial<Record<IconId, React.ReactNode>> = {
   layers: <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></>,
   groups: <><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" /></>,
   archive: <path d="m12 3.5 2.7 5.6 6.1.9-4.4 4.3 1 6.2-5.4-2.9-5.4 2.9 1-6.2-4.4-4.3 6.1-.9L12 3.5Z" />,
+  // MDMP: 편제 (전투편성 트리 → 지도 배치) — 상급 상자 아래 예하 둘
+  orbat: <><rect x="8" y="3" width="8" height="5" rx="1" /><rect x="2.5" y="15" width="8" height="5" rx="1" /><rect x="13.5" y="15" width="8" height="5" rx="1" /><path d="M12 8v3.5M6.5 15v-3.5h11V15" /></>,
 }

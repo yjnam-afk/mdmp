@@ -293,7 +293,8 @@ function TextAsk({ map, kind, at, n, color, value, onChange, onOk, onCancel }: {
 }
 
 /** The original map buttons (확대 · 축소 · ↺15° · ↻15° · N · 맞춤) and the ×zoom · bearing · 1:scale readout. */
-export function MapTools({ map, fit, top = 96, right = 32 }: { map: maplibregl.Map; fit: () => void; top?: number; right?: number }) {
+// simple (MDMP 학생 편집기): 확대 · 회전 단추 없이 「맞춤」 만 — 태블릿은 두 손가락으로 확대 · 회전한다 (교관 2026-10-29 「여기 영역은 필요한 영역이야?」)
+export function MapTools({ map, fit, top = 96, right = 32, simple = false }: { map: maplibregl.Map; fit: () => void; top?: number; right?: number; simple?: boolean }) {
   const z0 = useRef(map.getZoom())
   const [, tick] = useState(0)
   useEffect(() => { const f = () => tick((n) => n + 1); map.on('move', f); return () => { map.off('move', f) } }, [map])
@@ -306,11 +307,11 @@ export function MapTools({ map, fit, top = 96, right = 32 }: { map: maplibregl.M
   return createPortal(
     <>
       <div className="maptools" style={{ top, right }}>
-        <button type="button" onClick={() => ease({ zoom: z + 0.5 })} aria-label="확대">+</button>
-        <button type="button" onClick={() => ease({ zoom: z - 0.5 })} aria-label="축소">−</button>
-        <button type="button" className="ed-rot" onClick={() => ease({ bearing: map.getBearing() - 15 })} aria-label="왼쪽으로 15도 회전">↺15°</button>
-        <button type="button" className="ed-rot" onClick={() => ease({ bearing: map.getBearing() + 15 })} aria-label="오른쪽으로 15도 회전">↻15°</button>
-        <button type="button" onClick={() => ease({ bearing: 0 })} aria-label="북쪽을 위로 정렬">N</button>
+        {!simple && <button type="button" onClick={() => ease({ zoom: z + 0.5 })} aria-label="확대">+</button>}
+        {!simple && <button type="button" onClick={() => ease({ zoom: z - 0.5 })} aria-label="축소">−</button>}
+        {!simple && <button type="button" className="ed-rot" onClick={() => ease({ bearing: map.getBearing() - 15 })} aria-label="왼쪽으로 15도 회전">↺15°</button>}
+        {!simple && <button type="button" className="ed-rot" onClick={() => ease({ bearing: map.getBearing() + 15 })} aria-label="오른쪽으로 15도 회전">↻15°</button>}
+        {!simple && <button type="button" onClick={() => ease({ bearing: 0 })} aria-label="북쪽을 위로 정렬">N</button>}
         <button type="button" onClick={fit} aria-label="화면에 맞춤" style={{ fontSize: 12 }}>맞춤</button>
       </div>
       <span className="ed-readout" style={{ left: 30, bottom: 30 }}>×{(2 ** (z - z0.current)).toFixed(1)} · {b}° · 1:{nice.toLocaleString('en-US')}</span>

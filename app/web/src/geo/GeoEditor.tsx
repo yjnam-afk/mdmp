@@ -88,6 +88,10 @@ export interface GeoEditorProps {
   defaultUnitSide?: 'blue' | 'red'
   /** Extra controls injected at the left of the editor toolbar. */
   headerExtra?: ReactNode
+  /** MDMP: 편제 옆칸 content (왼쪽 레일 「편제」) — 전투편성 → 지도 배치 */
+  orbatPanel?: ReactNode
+  /** MDMP 학생 편집기 간소화 — OverlayEditorCanvas.simple · MapTools.simple */
+  simple?: boolean
   className?: string
   style?: CSSProperties
   /** MDMP 펜 도구 (PenPad.tsx): host toolbar state — pen / 형광 / 사각형 / 기호 놓기 / 문자 / 메모 핀 / 지우개, colour, width …
@@ -126,7 +130,7 @@ const idOf = (o: object) => { let n = arrIds.get(o); if (!n) { n = nextArrId++; 
 
 export default function GeoEditor({
   value, area, readOnly, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
-  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
+  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, simple, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
   images, onMap,
 }: GeoEditorProps) {
   const [map, setMap] = useState<maplibregl.Map | null>(null)
@@ -374,6 +378,8 @@ export default function GeoEditor({
           chromeless={chromeless}
           expectMissing
           headerExtra={headerExtra}
+          orbatPanel={orbatPanel}
+          simple={simple}
           defaultUnitSide={defaultUnitSide}
           onChange={onChangeCb}
           controlRef={controlRef}
@@ -382,7 +388,7 @@ export default function GeoEditor({
           source="draw"
         />
         {map && pen && !readOnly && <PenPad map={map} store={store} opts={pen} onPen={onPen} />}
-        {map && mapTools && <MapTools map={map} top={chromeless ? 112 : 124} right={chromeless ? 22 : 32} fit={() => {
+        {map && mapTools && <MapTools map={map} simple={simple} top={chromeless ? 112 : 124} right={chromeless ? 22 : 32} fit={() => {
           const c = cameraOf(area)
           if (c?.bounds) map.fitBounds(c.bounds as any, { bearing: c.bearing ?? 0, padding: 20, duration: 300 })
           else if (c?.center) map.easeTo({ center: c.center as any, zoom: c.zoom, bearing: c.bearing ?? 0, duration: 300 })

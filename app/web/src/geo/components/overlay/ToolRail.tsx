@@ -33,7 +33,7 @@ const DRAW_TOOLS: { id: PrimitiveTool; label: string; key: string }[] = [
   { id: 'unit', label: '부대', key: 'U' },
 ]
 
-export default function ToolRail({ tool, allow, canDraw = true, pointActive, layersOpen, groupsOpen, archiveOpen, onSelect, onOpenPoint, onToggleLayers, onToggleGroups, onToggleArchive }: {
+export default function ToolRail({ tool, allow, canDraw = true, pointActive, layersOpen, groupsOpen, archiveOpen, orbatOpen = false, hasOrbat = false, simple = false, onSelect, onOpenPoint, onToggleLayers, onToggleGroups, onToggleArchive, onToggleOrbat }: {
   tool: ToolId
   allow?: ToolId[]                 // 화면이 도구를 제한하면(IPB 등) 그 목록만 세운다
   // MDMP port: false = nothing can be drawn or placed here (보기 전용 · 선택만) — 그룹 · 보관함 are not offered
@@ -43,6 +43,12 @@ export default function ToolRail({ tool, allow, canDraw = true, pointActive, lay
   layersOpen: boolean
   groupsOpen: boolean
   archiveOpen: boolean
+  // MDMP: 편제 옆칸 (전투편성 → 지도 배치) — the host passes the panel; without one the button is not offered
+  orbatOpen?: boolean
+  hasOrbat?: boolean
+  onToggleOrbat?: () => void
+  // MDMP 학생 편집기: 선택 · 편제 · 레이어 · 그리기 도구만 (그룹 · 부호 보관함 없음)
+  simple?: boolean
   onSelect: (id: PrimitiveTool) => void
   onOpenPoint: () => void
   onToggleLayers: () => void
@@ -61,8 +67,10 @@ export default function ToolRail({ tool, allow, canDraw = true, pointActive, lay
       {usable('select') && (
         <Btn id="select" on={tool === 'select'} title="선택 (V)" onClick={() => onSelect('select')} />
       )}
+      {hasOrbat && simple && <Btn id="orbat" on={orbatOpen} title="편제" onClick={() => onToggleOrbat?.()} />}
       <Btn id="layers" on={layersOpen} title="레이어" onClick={onToggleLayers} />
-      {canDraw && (<>
+      {hasOrbat && !simple && <Btn id="orbat" on={orbatOpen} title="편제" onClick={() => onToggleOrbat?.()} />}
+      {canDraw && !simple && (<>
         <div className="rail-sep" />
         <Btn id="groups" on={groupsOpen} title="그룹 (G)" onClick={onToggleGroups} />
         <Btn id="archive" on={archiveOpen} title="보관함" onClick={onToggleArchive} />

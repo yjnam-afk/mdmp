@@ -259,3 +259,6 @@ input, textarea, button, select { font-family: inherit; }
   .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-list { grid-column: auto; flex-direction: column !important; align-items: stretch; flex-wrap: nowrap; padding: 10px 12px !important; overflow-y: auto; }
   .screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 44px !important; }
 }
+/* 편집기 편제 옆칸 (왼쪽 레일 「편제」): 밝은 판이 어두운 옆칸 안에 카드로 — 목록은 옆칸 스크롤에 맡긴다 */
+.geo-root .ov-pane-orbat .ov-pane-list > .ov-oob { width: calc(var(--pane-w) - 20px); }
+.geo-root .ov-pane-orbat .ov-oob [role="list"] { overflow: visible; }
