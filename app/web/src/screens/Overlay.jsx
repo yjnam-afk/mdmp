@@ -281,7 +281,8 @@ function overlayOf(Gen, def) {
           // the larger map box: the screen body scrolls instead of squeezing the rows above it
           case 'main#3': return { className: 'noshrink ov-main' };
           // 풀화면 편집기 (교관 2026-10-29 「편집기는 풀화면으로 쓰고 싶다」): 위 얇은 줄 (유형 탭 · 이름 · 연결 방책 · 함께 보이기) + 지도가 나머지 전부 — styles.css .scr-Overlay
-          case 'div#4': return { className: 'ov-title' };
+          // 제목 줄 없음 (교관 2026-10-29 「필요 영역이야?」): 종류 · 연결 방책은 아래 줄에 있고, 도형 수 · 저장 상태 알림은 꼬리줄로
+          case 'div#4': return { className: 'ov-title', style: { display: 'none' }, 'aria-hidden': true };
           case 'div#10': return { className: 'ov-types' };
           case 'div#12': return { className: 'ov-meta' };
           case 'section#72': return { className: 'ov-with' };
@@ -301,6 +302,11 @@ function overlayOf(Gen, def) {
           <button key="lib" type="button" onClick={() => nav('Library', s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined)} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>보관함</button>
         ];
         switch (key) {
+          // 꼬리줄 알림 (제목 줄에서 옮김): 도형 수 · 저장 상태
+          case 'span#84': return [
+            <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#F6E7C8' : '#DCE7D0', color: off ? '#7A4700' : '#2A3F1A', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' (과다)' : n < lo ? ' (부족)' : ''}`}</span>,
+            <span key="save" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: chip[1], color: chip[2], whiteSpace: 'nowrap', flex: 'none' }}>{chip[0]}</span>
+          ];
           case 'div#52': return hint ? <div style={{ fontSize: 12, color: C.sub, padding: '2px 4px' }}>{hint}{s.penSeen ? ` · 펜 연결됨 · 필압 ${s.pressure ? '켬' : '끔'}` : ''}</div> : null;
           case 'button:방책 3': return <>{coas.filter((c) => !['1', '2', '3'].includes(c)).map((c) => { const p = coaBtn(c); return <button key={c} {...p}>{coaLabel(c)}</button>; })}</>;
           case 'h2#80': return versions.length ? null : <div style={{ fontSize: 13, color: C.sub, padding: '8px 0', lineHeight: 1.5 }}>{given ? '교관 제공 · 버전 없음' : '아직 저장한 버전이 없습니다.'}</div>;

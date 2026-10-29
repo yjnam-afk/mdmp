@@ -1,23 +1,60 @@
-// 전투편성 편집기 (TaskOrg / DefTaskOrg)
-//   편성도: the units of the latest saved version for the COA (?coa=, default '1') — or the unsaved edits kept on this
-//           device (localStorage per answer · COA), or the prototype's default organization when nothing is saved yet.
-//           자동 정리 켬 → tree layout like the prototype (대대본부 – 예하 부대 – 배속 · 지원 부대 grid);
-//           자동 정리 끔 → every box keeps its own position (x, y saved with the unit).
-//   펜 도구: 상자 그리기 (draw a box → new unit under the box above it) · 연결선 (line box → box: the upper one becomes the
-//           상급 부대) · 필기 입력 (tap a box → write its name on it; the tablet handwriting / keyboard fills the field) ·
-//           선택 · 이동 (drag: auto → reorder / drop on a box = 예하로, free → move; lasso selects several) ·
-//           지우개 (rub over boxes → remove unit, over a line → cut the link; the pen's eraser end works in any mode)
-//           되돌리기 / 다시 (edit history) · 손바닥 방지 (wide touches ignored; after a pen was used, one finger pans)
-//           확대 · 축소 ×0.7–1.5 (buttons or two-finger pinch) · 맞춤 (fit the chart) · one finger / wheel pans
-//   부대 정보: 부대명 (text field in the 필기 입력 area) · 역할 · 지휘관 · 병력 · 주요 장비 · 편성 관계 · 지원 대상 부대 · 부여 임무
+// 전투편성 편집기 (TaskOrg / DefTaskOrg) — 편집기 전체 화면 (단계 바 없음 · 꼬리줄의 「방책수립으로」 로 돌아간다)
+//   편제 트리 (기본 · aetem BlueOrbatPanel / OrbatTree 처럼): the units of the latest saved version for the COA (?coa=,
+//           default '1') — or the unsaved edits kept on this device (localStorage per answer · COA), or the prototype's
+//           default organization when nothing is saved yet. 줄마다 연결선 (├ └) · ▶/▼ 접기 · 2525D 아군 부호 (제대 · 병과 ·
+//           본부 → buildSidc, 안 적었으면 부대명에서 읽는다 — OrderDoc 의 전투편성표 칸과 같은 규칙) · 부대명 · 역할 · 편성
+//           관계 · 병력. 줄을 누르면 고른다 (태블릿: 끌기 없음 — 교관 2026-10-29). 고른 줄 아래 단추: ＋ 예하 부대 · ＋ 같은 급 ·
+//           ▲ ▼ (형제 순서) · ✕ 삭제 (예하는 한 단계 올라감) · 되돌리기 / 다시.
+//   편성도 (보기): the prototype's box chart with the same units (부호 포함) — 누르면 고르고, 손가락 / 휠로 옮기고, 확대 · 축소 ·
+//           맞춤. 상자 · 선은 트리에서 고친다 (펜 도구 없음).
+//   부대 정보: 부대 부호 (제대 · 병과 · 본부) · 부대명 · 지휘관 · 병력 · 주요 장비 · 역할 · 상급 부대 · 편성 관계 · 지원 대상 부대 · 부여 임무
 //   저장: 「새 버전으로 저장」 → store.saveOrg({coa, units}) (sub.orgs — the 7단계 부록 전투편성표 reads it)
-// Unit: { id, name, role, rel, cmd, strength, mission, parent, support?, x?, y? }
-import { createRef } from 'react';
+//   꼬리줄: 방책수립으로 · 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 · 새 버전으로 저장
+// Unit: { id, name, role, rel, cmd, strength, mission, parent, support?, echelon?, branch?, hq?, x?, y? }
+import { createRef, useEffect, useRef } from 'react';
 import { register } from './registry.jsx';
 import GenTaskOrg from './gen/TaskOrg.jsx';
 import GenDefTaskOrg from './gen/DefTaskOrg.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
+import { drawMilitarySymbol } from '@geo/lib/editor/symbols';
+import { buildSidc } from '@geo/lib/sidc/sidcCode';
+
+// ── 부호: 제대 · 병과 (2525D 코드 — 편집기 unitOptions 의 부분집합 · 대대급 전투편성에 쓰는 것)
+const ECHS = [['12', '분대'], ['14', '소대'], ['15', '중대'], ['16', '대대'], ['17', '연대'], ['18', '여단'], ['21', '사단']];
+const BRS = [['121100', '보병'], ['121102', '기계화보병'], ['120500', '기갑 (전차)'], ['121300', '정찰'], ['120400', '대전차'], ['130300', '포병'], ['130301', '자주포'], ['130800', '박격포'],
+  ['140700', '공병'], ['111000', '통신'], ['130100', '방공'], ['140100', '화생방'], ['120600', '항공'], ['121900', '드론'], ['151000', '정보'], ['141200', '헌병'], ['161300', '의무'], ['161100', '정비'], ['163400', '보급'], ['163600', '수송']];
+const ECH_NAME = Object.fromEntries(ECHS), BR_NAME = Object.fromEntries(BRS);
+// 안 적은 제대 · 병과는 부대명에서 (OrderDoc 전투편성표 칸과 같은 규칙)
+const ECH_WORD = [['군단', '22'], ['사단', '21'], ['여단', '18'], ['연대', '17'], ['대대', '16'], ['중대', '15'], ['소대', '14'], ['분대', '12']];
+const BR_WORD = [[/자주포/, '130301'], [/박격포|화기/, '130800'], [/포병|포대|사포|곡사/, '130300'], [/대전차|무반동/, '120400'], [/전차|기갑/, '120500'], [/기계화|기보/, '121102'],
+  [/정찰|수색/, '121300'], [/정보/, '151000'], [/공병/, '140700'], [/통신/, '111000'], [/방공|대공/, '130100'], [/화학|화생방/, '140100'], [/항공|헬기/, '120600'], [/드론|무인/, '121900'],
+  [/헌병/, '141200'], [/의무/, '161300'], [/정비/, '161100'], [/보급|군수/, '163400'], [/수송/, '163600']];
+const echOfName = (n) => (ECH_WORD.find(([w]) => (n || '').includes(w)) || [null, '15'])[1];
+const brOfName = (n) => (BR_WORD.find(([re]) => re.test(n || '')) || [null, '121100'])[1];
+const symOf = (u) => ({ echelon: u.echelon || echOfName(u.name), branch: u.branch || brOfName(u.name), hq: typeof u.hq === 'boolean' ? u.hq : /본부/.test(u.name || '') });
+const sidcOf = (u) => { const s = symOf(u); return buildSidc('blue', s.echelon, s.branch, s.hq); };
+
+// 부호 그림 (aetem OrbatTree Sym · OrderDoc OSym — the symbol set loads on first use, so retry a few times)
+function Sym({ sidc, size = 32 }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let t = 0, tries = 0;
+    const draw = () => {
+      const c = ref.current; if (!c) return;
+      const dpr = window.devicePixelRatio || 1;
+      c.width = size * dpr; c.height = size * dpr;
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size);
+      let ok = false;
+      try { ok = drawMilitarySymbol(ctx, size / 2, size / 2, size * 0.7, 'blue', sidc, 'normal', false); } catch { ok = false; }
+      if (ok === false && tries++ < 10) t = setTimeout(draw, 300);
+    };
+    draw();
+    return () => clearTimeout(t);
+  }, [sidc, size]);
+  return <canvas ref={ref} aria-hidden="true" style={{ width: size, height: size, flex: 'none' }} />;
+}
 
 // ── geometry (the prototype's chart: 730px wide content, 240×63 HQ box, 175×91 boxes, 14px connector drops)
 const CW = 730, GAP = 10, HQW = 240, HQH = 63, BH = 91, DROP = 14, LINEW = 175;
@@ -34,12 +71,12 @@ const chip = (role) => ROLE_COLOR[role] || ['#EADFCF', '#4A2E15'];
 const BLUE = '#1F5FA8';
 
 // the prototype's organization (공격 / 방어)
-const U = (id, name, role, rel, parent, support = '') => ({ id, name, role, rel, cmd: '', strength: '', mission: '', parent, support });
+const U = (id, name, role, rel, parent, support = '', echelon = '15', branch = '121100', hq = false) => ({ id, name, role, rel, cmd: '', strength: '', mission: '', parent, support, echelon, branch, hq });
 const DEFAULT = {
-  atk: [U('u0', '대대본부', '지휘', '편성', null), U('u1', '1중대', '조공', '편성', 'u0'), U('u2', '2중대', '주공', '편성', 'u0'), U('u3', '3중대', '예비', '편성', 'u0'), U('u4', '화기중대', '화력지원', '편성', 'u0'),
-    U('u5', '전차소대', '주공 지원', '배속', 'u2', 'u2'), U('u6', '공병소대', '장애물 개척', '배속', 'u2', 'u2'), U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0')],
-  def: [U('u0', '대대본부', '지휘', '편성', null), U('u1', '1중대', '경계', '편성', 'u0'), U('u2', '2중대', '주전투', '편성', 'u0'), U('u3', '3중대', '예비', '편성', 'u0'), U('u4', '화기중대', '화력지원', '편성', 'u0'),
-    U('u5', '전차소대', '역습 지원', '배속', 'u3', 'u3'), U('u6', '공병소대', '장애물 구축', '배속', 'u2', 'u2'), U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0')]
+  atk: [U('u0', '대대본부', '지휘', '편성', null, '', '16', '121100', true), U('u1', '1중대', '조공', '편성', 'u0'), U('u2', '2중대', '주공', '편성', 'u0'), U('u3', '3중대', '예비', '편성', 'u0'), U('u4', '화기중대', '화력지원', '편성', 'u0', '', '15', '130800'),
+    U('u5', '전차소대', '주공 지원', '배속', 'u2', 'u2', '14', '120500'), U('u6', '공병소대', '장애물 개척', '배속', 'u2', 'u2', '14', '140700'), U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0', '', '16', '130300')],
+  def: [U('u0', '대대본부', '지휘', '편성', null, '', '16', '121100', true), U('u1', '1중대', '경계', '편성', 'u0'), U('u2', '2중대', '주전투', '편성', 'u0'), U('u3', '3중대', '예비', '편성', 'u0'), U('u4', '화기중대', '화력지원', '편성', 'u0', '', '15', '130800'),
+    U('u5', '전차소대', '역습 지원', '배속', 'u3', 'u3', '14', '120500'), U('u6', '공병소대', '장애물 구축', '배속', 'u2', 'u2', '14', '140700'), U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0', '', '16', '130300')]
 };
 
 const isAtt = (u) => (u.rel || '편성') !== '편성';
@@ -48,9 +85,45 @@ const isFree = (units) => units.some((u) => num(u.x) && num(u.y));
 // a unit as saved (fixed key order, no empty position) — also the dirty comparison
 const clean = (u) => {
   const o = { id: u.id, name: u.name || '', role: u.role || '', rel: u.rel || '편성', cmd: u.cmd || '', strength: u.strength || '', mission: u.mission || '', parent: u.parent || null, support: u.support || '' };
+  if (u.echelon) o.echelon = String(u.echelon);
+  if (u.branch) o.branch = String(u.branch);
+  if (typeof u.hq === 'boolean') o.hq = u.hq;
   if (num(u.x) && num(u.y)) { o.x = Math.round(u.x); o.y = Math.round(u.y); }
   return o;
 };
+const VIEW = 'mdmp.taskorg.view';
+const readView = () => { try { return localStorage.getItem(VIEW) === 'chart' ? 'chart' : 'tree'; } catch { return 'tree'; } };
+
+// ── 편제 트리 줄 (aetem blueOrbat buildRows): 뿌리 (상급 없음) 부터 배열 순서대로, 접힌 줄의 예하는 건너뛴다
+function treeRows(units, collapsed) {
+  const by = new Map(units.map((u) => [u.id, u]));
+  const kids = new Map(units.map((u) => [u.id, []]));
+  const roots = [];
+  for (const u of units) { const p = u.parent && u.parent !== u.id ? by.get(u.parent) : null; if (p) kids.get(p.id).push(u); else roots.push(u); }
+  const out = [], seen = new Set();
+  const walk = (list, depth, guides) => {
+    list.forEach((u, i) => {
+      if (seen.has(u.id)) return;
+      seen.add(u.id);
+      const ch = kids.get(u.id), last = i === list.length - 1, col = collapsed.includes(u.id);
+      out.push({ u, depth, guides, last, hasKids: ch.length > 0, collapsed: col });
+      if (ch.length && !col) walk(ch, depth + 1, depth === 0 ? [] : [...guides, !last]);
+      else if (ch.length) { const hide = (l) => l.forEach((k) => { if (!seen.has(k.id)) { seen.add(k.id); hide(kids.get(k.id)); } }); hide(ch); } // 접힘: 예하는 보이지 않되 뿌리로 올라오지 않는다
+    });
+  };
+  walk(roots, 0, []);
+  for (const u of units) if (!seen.has(u.id)) walk([u], 0, []); // a cycle: show its units at the root
+  return out;
+}
+// the index after `id` and all its 예하 (where a new 같은 급 부대 goes)
+function subtreeEnd(units, id) {
+  const under = new Set([id]);
+  let grew = true;
+  while (grew) { grew = false; for (const u of units) if (!under.has(u.id) && under.has(u.parent)) { under.add(u.id); grew = true; } }
+  let end = 0;
+  units.forEach((u, i) => { if (under.has(u.id)) end = i + 1; });
+  return end;
+}
 const sameUnits = (a, b) => JSON.stringify((a || []).map(clean)) === JSON.stringify((b || []).map(clean));
 const latestOrg = (orgs, coa) => (orgs || []).filter((o) => String(o.coa) === coa).reduce((m, o) => (!m || o.version > m.version || (o.version === m.version && o.id > m.id) ? o : m), null);
 const DKEY = (sid, coa) => `mdmp.taskorg.${sid}.${coa}`;
@@ -320,6 +393,46 @@ function engine(self) {
     else next.push(u0);
     if (!sameUnits(next, units)) E.commit(next);
   };
+  // 트리 단추: ＋ 예하 부대 (고른 부대 아래, 그 예하 뒤) · ＋ 같은 급 (고른 부대의 상급 아래, 그 부대 묶음 뒤) · ▲ ▼ · 상급 바꾸기
+  E.addUnit = (selId, asKid) => {
+    const units = st().units, sel = units.find((u) => u.id === selId) || null;
+    const n = units.reduce((m, u) => Math.max(m, Number(String(u.id).replace(/\D/g, '')) || 0), -1) + 1;
+    const parent = sel ? (asKid ? sel.id : sel.parent || null) : (lay()?.main || null);
+    const pu = units.find((u) => u.id === parent) || null;
+    const pe = pu ? symOf(pu).echelon : '16';
+    const ei = ECHS.findIndex(([c]) => c === pe);
+    const echelon = ei > 0 ? ECHS[ei - 1][0] : ei === 0 ? ECHS[0][0] : '15';
+    const u = { id: 'u' + n, name: '', role: '', rel: '편성', cmd: '', strength: '', mission: '', parent, support: '', echelon, branch: '121100', hq: false };
+    const next = units.slice();
+    next.splice(sel ? subtreeEnd(units, sel.id) : units.length, 0, u);
+    E.commit(next, null, { selId: u.id, multi: [], editing: null, collapsed: st().collapsed.filter((c) => c !== parent) });
+    E.msg(`새 부대 · 상급 부대: ${pu?.name || '없음'} — 부대 정보 칸에 부대명을 적으세요`);
+    setTimeout(() => E.nameRef.current && E.nameRef.current.focus(), 0);
+  };
+  E.moveSib = (id, dir) => {
+    const units = st().units, u0 = units.find((u) => u.id === id);
+    if (!u0) return;
+    const sibs = units.filter((u) => (u.parent || null) === (u0.parent || null));
+    const i = sibs.indexOf(u0), j = i + dir;
+    if (j < 0 || j >= sibs.length) return;
+    // swap the two sibling subtrees' positions in the array
+    const blockOf = (s) => { const start = units.indexOf(s); return [start, subtreeEnd(units, s.id)]; };
+    const [a0, a1] = blockOf(sibs[i]), [b0, b1] = blockOf(sibs[j]);
+    const A = units.slice(a0, a1), B = units.slice(b0, b1);
+    const next = dir > 0 ? [...units.slice(0, a0), ...B, ...units.slice(a1, b0), ...A, ...units.slice(b1)] : [...units.slice(0, b0), ...A, ...units.slice(b1, a0), ...B, ...units.slice(a1)];
+    E.commit(next, null, { selId: id });
+  };
+  E.setParent = (id, pid) => {
+    const units = st().units, u0 = units.find((u) => u.id === id);
+    if (!u0 || (u0.parent || null) === (pid || null) || pid === id || (pid && isBelow(units, pid, id))) return;
+    const block = units.slice(units.indexOf(u0), subtreeEnd(units, id));
+    const rest = units.filter((u) => !block.includes(u));
+    const moved = block.map((u) => (u.id === id ? { ...u, parent: pid || null } : u));
+    const at = pid ? subtreeEnd(rest, pid) : rest.length;
+    E.commit([...rest.slice(0, at), ...moved, ...rest.slice(at)], null, { selId: id });
+    const pu = units.find((u) => u.id === pid);
+    E.msg(`${u0.name || '부대'} → 상급 부대: ${pu?.name || '없음'}`);
+  };
   E.toggleAuto = () => {
     const L = lay(), units = st().units;
     if (L.free) { E.commit(units.map((u) => { const { x, y, ...r } = u; return r; })); E.msg('자동 정리: 편성도를 다시 정렬했습니다'); }
@@ -358,7 +471,7 @@ function engine(self) {
     e.preventDefault();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     const p = E.pt(e), hit = E.hitBox(p);
-    const mode = ro ? 'view' : (e.buttons & 32) || e.button === 5 ? 'erase' : s.mode;
+    const mode = 'view'; // 편성도는 보기 · 고르기 · 옮겨 보기만 — 상자 · 선은 편제 트리에서 고친다 (펜 도구 없음)
     const touch = e.pointerType === 'touch';
     let kind = mode;
     if (touch && s.palm && E.penSeen) kind = hit && mode !== 'erase' && mode !== 'box' && mode !== 'link' ? (mode === 'move' ? 'move' : 'tap') : 'pan';
@@ -477,7 +590,8 @@ function Chart({ self, L, units, selId, multi, zoom, pan, vh, editing, readOnly 
         style={{ position: 'absolute', left: b.x, top: b.y, width: b.w, boxSizing: 'border-box', padding: hq ? '8px 12px' : '8px 10px', borderRadius: '4px', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: hq ? '3px' : '5px', minHeight: hq ? undefined : '84px',
           background: on || target === u.id || swap === u.id ? '#F1F5EC' : att ? '#FFFFFF' : '#DCE7F5', border: on || target === u.id ? '3px solid #4A6B2F' : att ? `2px dashed ${BLUE}` : `2px solid ${BLUE}`,
           opacity: gone ? 0.3 : 1, transform: mv ? `translate(${mdx}px, ${mdy}px)` : undefined, boxShadow: mv ? '0 6px 16px rgba(0,0,0,.18)' : undefined, zIndex: mv ? 3 : 1, touchAction: 'none', cursor: readOnly ? 'default' : 'pointer' }}>
-        <span style={{ fontSize: hq ? '15px' : '14px', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', color: u.name ? undefined : '#8A938C', visibility: editing === u.id ? 'hidden' : undefined }}>{name}</span>
+        <span style={{ position: 'absolute', right: 6, top: hq ? 4 : 6, pointerEvents: 'none' }}><Sym sidc={sidcOf(u)} size={hq ? 40 : 34} /></span>
+        <span style={{ fontSize: hq ? '15px' : '14px', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 40px)', color: u.name ? undefined : '#8A938C', visibility: editing === u.id ? 'hidden' : undefined }}>{name}</span>
         {hq ? <span style={{ fontSize: '12px', color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{u.role || '[역할]'} · 병력 {u.strength || '[ ]'}</span> : <>
           <span style={{ alignSelf: 'flex-start', padding: '2px 8px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', background: c[0], color: c[1], whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', boxSizing: 'border-box' }}>{u.role || '[역할]'}</span>
           <span style={{ fontSize: '12px', color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{att ? `${u.rel}${sup ? ` (${sup.name || '부대'})` : ''}` : `병력 ${u.strength || '[ ]'}`}</span>
@@ -523,6 +637,64 @@ function Chart({ self, L, units, selId, multi, zoom, pan, vh, editing, readOnly 
   );
 }
 
+// ── 편제 트리 (aetem OrbatTree: 연결선 ├ └ · 접기 · 부호) — 줄을 누르면 고른다
+const IND = 20, GUIDE = '#B8BFB5';
+const Guide = ({ on }) => <span style={{ width: IND, flex: 'none', alignSelf: 'stretch', position: 'relative' }}>{on && <span style={{ position: 'absolute', left: IND / 2, top: 0, bottom: 0, borderLeft: `1px solid ${GUIDE}` }} />}</span>;
+const Elbow = ({ cont }) => (
+  <span style={{ width: IND, flex: 'none', alignSelf: 'stretch', position: 'relative' }}>
+    <span style={{ position: 'absolute', left: IND / 2, top: 0, height: cont ? '100%' : '50%', borderLeft: `1px solid ${GUIDE}` }} />
+    <span style={{ position: 'absolute', left: IND / 2, top: '50%', width: IND / 2, borderTop: `1px solid ${GUIDE}` }} />
+  </span>
+);
+const TBTN = (dis) => ({ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', opacity: dis ? 0.45 : 1, flex: 'none' });
+function Tree({ self, units, selId, collapsed, readOnly }) {
+  const E = self._eng, by = new Map(units.map((u) => [u.id, u]));
+  const rows = treeRows(units, collapsed);
+  const flip = (id) => self.setState({ collapsed: collapsed.includes(id) ? collapsed.filter((c) => c !== id) : [...collapsed, id] });
+  const cur = by.get(selId) || null;
+  const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [];
+  const si = cur ? sibs.indexOf(cur) : -1;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div role="tree" aria-label="편제 트리" style={{ border: '1px solid #D3D8D0', borderRadius: 8, padding: 4, background: '#FBFCF8' }}>
+        {rows.map((r) => {
+          const u = r.u, on = u.id === selId, c = chip(u.role), att = isAtt(u), sup = u.support && by.get(u.support), sy = symOf(u);
+          return (
+            <div key={u.id} role="treeitem" aria-selected={on} aria-level={r.depth + 1} data-unit={u.id} onClick={() => E.select(u.id, { editing: null })}
+              style={{ display: 'flex', alignItems: 'stretch', minHeight: 48, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', boxShadow: on ? 'inset 0 0 0 2px #4A6B2F' : 'none', cursor: 'pointer' }}>
+              {r.guides.map((g, i) => <Guide key={i} on={g} />)}
+              {r.depth > 0 && <Elbow cont={!r.last} />}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, padding: '2px 8px 2px 2px' }}>
+                {r.hasKids
+                  ? <button type="button" aria-label={r.collapsed ? '펼치기' : '접기'} onClick={(e) => { e.stopPropagation(); flip(u.id); }} style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'transparent', color: '#59625C', fontSize: 10, flex: 'none' }}>{r.collapsed ? '▶' : '▼'}</button>
+                  : <span style={{ width: 28, flex: 'none' }} />}
+                <Sym sidc={sidcOf(u)} size={36} />
+                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '0 1 auto' }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8A938C' }}>{u.name || '(부대명)'}</span>
+                  <span style={{ fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{ECH_NAME[sy.echelon] || '제대'} · {BR_NAME[sy.branch] || '병과'}{sy.hq ? ' · 본부' : ''}</span>
+                </span>
+                {u.role && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: c[0], color: c[1], whiteSpace: 'nowrap', flex: 'none' }}>{u.role}</span>}
+                {att && <span style={{ fontSize: 12, color: '#7A4700', background: '#F6E7C8', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', flex: 'none' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
+                {u.strength && <span style={{ marginLeft: 'auto', fontSize: 12, color: C.sub, whiteSpace: 'nowrap', flex: 'none' }}>병력 {u.strength}</span>}
+              </div>
+            </div>
+          );
+        })}
+        {!rows.length && <div style={{ padding: 12, fontSize: 13, color: C.sub }}>부대가 없습니다 — 「＋ 부대」 로 더합니다.</div>}
+      </div>
+      {!readOnly && (
+        <div role="group" aria-label="편제 편집" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" style={TBTN(false)} onClick={() => E.addUnit(cur?.id || null, true)}>＋ 예하 부대</button>
+          <button type="button" style={TBTN(!cur)} disabled={!cur} onClick={() => cur && E.addUnit(cur.id, false)}>＋ 같은 급 부대</button>
+          <button type="button" aria-label="위로" style={{ ...TBTN(si <= 0), width: 44, padding: 0 }} disabled={si <= 0} onClick={() => cur && E.moveSib(cur.id, -1)}>▲</button>
+          <button type="button" aria-label="아래로" style={{ ...TBTN(si < 0 || si >= sibs.length - 1), width: 44, padding: 0 }} disabled={si < 0 || si >= sibs.length - 1} onClick={() => cur && E.moveSib(cur.id, 1)}>▼</button>
+          <button type="button" style={{ ...TBTN(!cur || units.length < 2), color: '#8C1D17', marginLeft: 'auto' }} disabled={!cur || units.length < 2} onClick={() => cur && E.erase(new Set([cur.id]), new Set())}>✕ 삭제</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const SEG_BTN = (on) => ({ height: '44px', padding: '0 14px', border: 'none', borderLeft: '1px solid #C2C9BF', fontSize: '14px', fontWeight: on ? '700' : '400', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D' });
 const BTN = { height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px' };
 
@@ -553,9 +725,17 @@ function orgOf(Gen, def) {
     const roles = ROLES[def ? 'def' : 'atk'];
     const roleList = cur && cur.role && !roles.includes(cur.role) ? [...roles, cur.role] : roles;
     const coas = (() => { const c = sub.steps?.coa?.coas; const l = Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; return l.includes(coa) ? l : [...l, coa]; })();
-    const hint = readOnly ? '제출한 답안입니다 · 편성도는 읽기 전용입니다 (확대 · 이동만 가능).'
-      : s.mode === 'move' && auto ? '펜으로 상자를 끌어 순서를 바꾸거나 다른 부대 위에 놓아 그 예하로 옮기고, 올가미로 여러 개를 선택합니다.' : undefined;
+    const view = s.view === 'chart' ? 'chart' : 'tree';
+    const hint = readOnly ? '제출한 답안입니다 · 읽기 전용입니다.'
+      : view === 'tree' ? '줄을 눌러 부대를 고르고, 아래 단추로 예하 부대를 더하거나 순서를 바꿉니다 · 제대 · 병과 · 역할 · 상급 부대는 부대 정보에서.'
+        : '편성도는 보기용입니다 — 누르면 고르고, 손가락 · 휠로 옮기고 두 손가락으로 확대 · 축소합니다. 상자 · 선은 편제 트리에서 고칩니다.';
+    const setView = (x) => { try { localStorage.setItem(VIEW, x); } catch { /* ignore */ } self.setState({ view: x }); };
     const canUndo = !readOnly && E.past.length > 0, canRedo = !readOnly && E.future.length > 0;
+    const sy = cur ? symOf(cur) : null;
+    const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
+    const parentOpts = cur ? units.filter((u) => u.id !== cur.id && !isBelow(units, u.id, cur.id)) : [];
+    const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
+    const vbtn = (x, label) => <button key={x} type="button" aria-pressed={view === x} onClick={() => setView(x)} style={{ ...SEG_BTN(view === x), padding: '0 14px', borderLeft: x === 'tree' ? 'none' : undefined }}>{label}</button>;
     const canSave = !readOnly && !s.saving && dirty;
     const save = async () => {
       if (!canSave) return;
@@ -591,15 +771,17 @@ function orgOf(Gen, def) {
       save,
       $t: texts({
         '전투편성 (방책 1)': `전투편성 (방책 ${coa})`,
+        '부대명 (펜으로 쓰기)': '부대명',
+        '두 손가락으로 확대·축소 · 한 손가락으로 이동 · 펜으로 그리기': '두 손가락으로 확대 · 축소 · 한 손가락으로 이동 · 상자를 누르면 고릅니다',
         '새 버전으로 저장': s.saving ? '저장 중…' : undefined
       }),
       $el: (key, idx) => {
         switch (key) {
-          case 'section:펜 도구': return readOnly ? { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }, 'aria-disabled': true } : undefined;
-          case 'div#9': return readOnly ? { style: { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '6px', opacity: 0.45, pointerEvents: 'none' } } : undefined;
-          case 'button#28': return readOnly ? { disabled: true, style: { ...BTN, ...{ background: sBg.snap, border: `1px solid ${sBd.snap}`, color: '#1A211D', opacity: 0.45 } } } : undefined;
-          case 'button:되돌리기': return { onClick: E.undo, disabled: !canUndo, style: { ...BTN, color: '#1A211D', opacity: canUndo ? 1 : 0.45 } };
-          case 'button:다시': return { onClick: E.redo, disabled: !canRedo, style: { ...BTN, color: '#1A211D', opacity: canRedo ? 1 : 0.45 } };
+          // 펜 도구 없음 (태블릿: 끌기 · 그리기 대신 트리 단추) · 확대 줄은 편성도 보기에서만
+          case 'section:펜 도구': return { style: { display: 'none' }, 'aria-hidden': true };
+          case 'div#30': return view === 'chart' ? { className: 'to-zoom', style: { display: 'flex', alignItems: 'center', gap: '6px', order: 1 } } : { style: { display: 'none' }, 'aria-hidden': true };
+          case 'section:편성도': return { className: 'to-tree' };
+          case 'section:부대 정보': return { className: 'to-info' };
           case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'span#63': return { style: { fontSize: '12px', color: '#59625C', width: '52px' } };
           // 부대명: the 필기 입력 area holds a text field (tablet handwriting / keyboard → text)
@@ -615,6 +797,11 @@ function orgOf(Gen, def) {
       },
       $after: (key) => {
         switch (key) {
+          // 꼬리줄: 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 — 편집기끼리 오간다 (Overlay 와 짝)
+          case 'a:방책수립으로': return [
+            <button key="ov" type="button" onClick={() => ctx.nav('Overlay', { layer: 'friendly', coa })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontWeight: 600, color: C.ink, fontFamily: 'inherit', flex: 'none' }}>방책도 편집기</button>,
+            <button key="lib" type="button" onClick={() => ctx.nav('Library', { coa })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontWeight: 600, color: C.ink, fontFamily: 'inherit', flex: 'none' }}>도/서식 보관함</button>
+          ];
           // 방책 선택 (header, beside the title)
           case 'div#5': return coas.length > 1 ? (
             <div role="group" aria-label="방책 선택" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden', flex: 'none' }}>
@@ -624,25 +811,60 @@ function orgOf(Gen, def) {
               ))}
             </div>
           ) : null;
-          case 'div#33': return <Chart self={self} L={L} units={units} selId={selId} multi={s.multi} zoom={s.zoom} pan={s.pan} vh={vh} editing={s.editing} readOnly={readOnly} />;
+          // 편성도 머리줄: 트리 | 편성도 · 되돌리기 · 다시 · 안내 (알림)
+          case 'div#30': return (
+            <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div role="group" aria-label="보기" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none' }}>{vbtn('tree', '편제 트리')}{vbtn('chart', '편성도')}</div>
+              {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#1A211D', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
+              {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#1A211D', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
+              <span role="status" style={{ flex: '1 1 240px', fontSize: 12, color: s.msg ? '#7A4700' : '#59625C', lineHeight: 1.4 }}>{s.msg || hint}</span>
+            </div>
+          );
+          case 'div#33': return <div key="body" className="to-body" style={{ order: 2 }}>{view === 'tree'
+            ? <Tree self={self} units={units} selId={selId} collapsed={s.collapsed || []} readOnly={readOnly} />
+            : <Chart self={self} L={L} units={units} selId={selId} multi={s.multi} zoom={s.zoom} pan={s.pan} vh={vh} editing={s.editing} readOnly={readOnly} />}</div>;
           case 'span#59': return (
             <input ref={E.nameRef} aria-label="부대명" value={cur ? cur.name || '' : ''} readOnly={readOnly || !cur}
               onChange={(e) => { if (!readOnly && cur) E.setField(cur.id, 'name', e.target.value); }}
               onFocus={() => self.setState({ nameFocus: true })} onBlur={() => self.setState({ nameFocus: false })}
               style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 10px 4px', border: 'none', background: 'transparent', fontSize: '15px', fontWeight: 600, color: C.ink, outline: 'none' }} />
           );
-          // 역할 (under the name / 지휘관 / 병력 row)
-          case 'div#56': return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          // 부대 부호 (제대 · 병과 · 본부) · 역할 · 상급 부대 (under the name / 지휘관 / 병력 row)
+          case 'div#56': return [
+            <div key="sym" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '12px', color: '#59625C', width: '52px' }}>부호</span>
+              {cur && <Sym sidc={sidcOf(cur)} size={48} />}
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#59625C', flex: '1 1 150px', minWidth: 0 }}>제대
+                <select value={sy?.echelon || '15'} disabled={readOnly || !cur} onChange={(e) => setSym('echelon', e.target.value)} style={sel}>
+                  {ECHS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                  {sy && !ECH_NAME[sy.echelon] && <option value={sy.echelon}>{sy.echelon}</option>}
+                </select>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#59625C', flex: '1 1 180px', minWidth: 0 }}>병과
+                <select value={sy?.branch || '121100'} disabled={readOnly || !cur} onChange={(e) => setSym('branch', e.target.value)} style={sel}>
+                  {BRS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                  {sy && !BR_NAME[sy.branch] && <option value={sy.branch}>{sy.branch}</option>}
+                </select>
+              </label>
+              <button type="button" aria-pressed={!!sy?.hq} disabled={readOnly || !cur} onClick={() => setSym('hq', !sy.hq)} style={{ ...TBTN(readOnly || !cur), background: sy?.hq ? '#4A6B2F' : '#FFFFFF', color: sy?.hq ? '#FFFFFF' : '#1A211D', border: `1px solid ${sy?.hq ? '#4A6B2F' : '#C2C9BF'}` }}>본부</button>
+            </div>,
+            <div key="role" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '12px', color: '#59625C', width: '52px' }}>역할</span>
-              <div role="group" aria-label="역할" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden' }}>
+              <div role="group" aria-label="역할" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden', flexWrap: 'wrap' }}>
                 {roleList.map((r) => { const on = !!cur && cur.role === r; return (
                   <button key={r} aria-pressed={on} disabled={readOnly || !cur} onClick={() => { if (cur && !on) E.commit(units.map((u) => (u.id === cur.id ? { ...u, role: r } : u))); }}
                     style={{ ...SEG_BTN(on), padding: '0 12px' }}>{r}</button>
                 ); })}
               </div>
+            </div>,
+            <div key="parent" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '12px', color: '#59625C', width: '52px' }}>상급 부대</span>
+              <select aria-label="상급 부대" value={cur?.parent || ''} disabled={readOnly || !cur} onChange={(e) => cur && E.setParent(cur.id, e.target.value || null)} style={{ ...sel, flex: '1 1 200px' }}>
+                <option value="">없음 (최상급)</option>
+                {parentOpts.map((u) => <option key={u.id} value={u.id}>{u.name || '(부대명)'}</option>)}
+              </select>
             </div>
-          );
+          ];
           // 지원 대상 부대 (after the 편성 관계 choice)
           case 'div#64': return (
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#59625C', flex: '1', minWidth: '220px' }}>
@@ -667,7 +889,7 @@ function orgOf(Gen, def) {
     const units = restore ? draft.units : saved ? saved.units : DEFAULT[ctx.task.type === 'def' ? 'def' : 'atk'];
     const pick = units[2] || units[0];
     return {
-      units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, palm: readPalm(), editing: null, saving: false, nameFocus: false,
+      units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, zoom: 1, mode: 'view', view: readView(), collapsed: [], palm: readPalm(), editing: null, saving: false, nameFocus: false,
       msg: restore ? '저장하지 않은 편집 내용을 이 단말에서 불러왔습니다 · 「새 버전으로 저장」으로 버전을 남기세요' : null
     };
   });

@@ -135,7 +135,7 @@ input, textarea, button, select { font-family: inherit; }
 /* 도/서식 편집기 (Overlay) 풀화면 (교관 2026-10-29): 단계 바 없음 · 위 얇은 줄 (제목 · 유형 탭 · 이름 · 연결 방책 · 함께 보이기) · 지도가 나머지 전부 · 버전 기록 숨김 */
 .screen.scr-Overlay nav[aria-label="MDMP 단계"] { display: none !important; }
 .screen.scr-Overlay .ov-main { padding: 6px 12px 8px !important; gap: 6px !important; }
-.screen.scr-Overlay .ov-title h1 { font-size: 16px !important; }
+.screen.scr-Overlay .ov-title { display: none !important; } /* 제목 줄 없음 — 알림은 꼬리줄 (2026-10-29) */
 .screen.scr-Overlay .ov-title > span:first-child { display: none; }
 .screen.scr-Overlay .ov-types button { height: 36px !important; font-size: 13px !important; }
 .screen.scr-Overlay .ov-meta input, .screen.scr-Overlay .ov-meta button { height: 38px !important; }
@@ -236,3 +236,12 @@ input, textarea, button, select { font-family: inherit; }
 .oed-col > .oed-work { flex: 1 1 auto; min-height: 320px; }
 @media (orientation: portrait) { .ia-steps button { padding: 0 9px !important; font-size: 13px !important; } }
 @media (orientation: portrait) { .ia-clock { display: none !important; } .ia-steps button { padding: 0 7px !important; } }
+/* 전투편성 편집기 (TaskOrg · DefTaskOrg): 도/서식 편집기처럼 전체 화면 — 단계 바 없음 (꼬리줄 「방책수립으로」), 제목 줄 · 꼬리줄 얇게 */
+.screen.scr-TaskOrg nav[aria-label="MDMP 단계"], .screen.scr-DefTaskOrg nav[aria-label="MDMP 단계"] { display: none !important; }
+.screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { padding: 6px 12px 8px !important; gap: 8px !important; }
+.screen.scr-TaskOrg main h1, .screen.scr-DefTaskOrg main h1 { font-size: 16px !important; }
+.screen.scr-TaskOrg main > div:first-child > div:first-child > span:first-child, .screen.scr-DefTaskOrg main > div:first-child > div:first-child > span:first-child { display: none; }
+.screen.scr-TaskOrg footer, .screen.scr-DefTaskOrg footer { height: 56px !important; padding: 0 12px !important; }
+.screen.scr-TaskOrg footer button, .screen.scr-TaskOrg footer a, .screen.scr-DefTaskOrg footer button, .screen.scr-DefTaskOrg footer a { height: 42px !important; }
+.screen.scr-TaskOrg footer > span, .screen.scr-DefTaskOrg footer > span { display: none; }
+.screen.scr-TaskOrg footer > :last-child, .screen.scr-DefTaskOrg footer > :last-child { margin-left: auto; }
