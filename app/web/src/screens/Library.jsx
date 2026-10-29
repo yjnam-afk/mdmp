@@ -148,6 +148,58 @@ function libraryOf(Gen, def) {
       </Modal>
     );
 
+    // ── 목록 (교관 2026-10-29 「보관함 UI/UX 이상 · 편집 안 먹힘」): 시안의 카드 격자 대신 방책별 묶음 — 줄마다 썸네일 · 이름 · 상태 · 「열기」 (링크가 아니라 단추로
+    //    바로 이동) · 「복제 ▾」 (복제할 방책 고르기). 맨 위 적 상황 (교관 제공) · 맨 아래 공통
+    const openCard = (c) => (c.given ? nav('Overlay', { layer: 'enemy' }) : c.kind === 'org' ? nav('TaskOrg', { coa: c.coa }) : c.kind === 'comp' ? nav('COA', { coa: c.coa }) : nav('Overlay', { layer: c.kind, coa: c.coa }));
+    const ORDER = ['org', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
+    const groups = [...coas.map((c) => ({ coa: c, label: coaLabel(c) })), { coa: 'common', label: '공통 (모든 방책에 보임)' }];
+    const rowsOf = (coa) => ORDER.map((k) => all.find((c) => c.kind === k && String(c.coa) === String(coa) && !c.missing)
+      || (coa !== 'common' ? { key: `${k}:${coa}:new`, kind: k, coa, missing: true, name: k === 'org' ? `전투편성 (${coaLabel(coa)})` : defaultName(k, coa), meta: '미작성 — 열면 새로 그립니다' } : null)).filter(Boolean);
+    const enemyCard = all.find((c) => c.given);
+    const row = (c) => (
+      <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, background: c.missing ? '#FAFBF8' : '#FFFFFF', border: `1px solid ${c.missing ? '#E9ECE5' : C.line}` }}>
+        <div role="button" aria-label={`${c.name} 크게 보기`} onClick={() => !c.missing && self.setState({ view: c.key })} style={{ flex: 'none', width: 96, height: 64, borderRadius: 6, overflow: 'hidden', border: '1px solid #E2E6DF', position: 'relative', background: '#F4F5F2', cursor: c.missing ? 'default' : 'pointer' }}>
+          {c.kind === 'org'
+            ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: C.sub }}>{c.missing ? '' : `부대 ${(c.o?.units || []).length}`}</div>
+            : !c.missing && <MapC data={mapData(c)} still hq={!!c.given} {...showProps(c)} />}
+        </div>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <b style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: c.missing ? C.sub : C.ink }}>{c.name}</b>
+          <span style={{ fontSize: 12, color: c.missing ? '#9A5B00' : C.sub }}>{c.meta}</span>
+        </div>
+        <button type="button" onClick={() => openCard(c)} disabled={ro && c.missing} style={{ ...(c.missing ? btn : btnDark), height: 40, padding: '0 14px', opacity: ro && c.missing ? 0.45 : 1 }}>{c.given ? '보기' : c.missing ? '작성' : '열기'}</button>
+        {!c.given && !c.missing && !ro && <button type="button" onClick={() => self.setState({ dup: s.dup === c.key ? null : c.key, note: null })} aria-expanded={s.dup === c.key} style={{ ...btn, height: 40 }}>복제 ▾</button>}
+      </div>
+    );
+    const dupBox = (c) => (s.dup === c.key ? (
+      <div key={c.key + ':dup'} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: '2px 10px 6px 118px', fontSize: 12, color: C.sub }}>
+        <span>복제할 방책 →</span>
+        {targets(c).map((to) => <button key={to} type="button" disabled={!!s.busy} onClick={() => duplicate(self, c, to)} style={{ ...btn, height: 36, padding: '0 10px' }}>{coaLabel(to)}</button>)}
+        {s.busy === c.key && <span>복제 중…</span>}
+      </div>
+    ) : null);
+    const noteOf = (c) => (s.note && s.note.key === c.key ? <div key={c.key + ':note'} role="status" style={{ fontSize: 12, color: /못했/.test(s.note.text) ? C.red : C.green, padding: '0 10px 6px 118px' }}>{s.note.text}</div> : null);
+    const list = (
+      <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 8 }}>{row(enemyCard)}</div>}
+        {groups.map((g) => {
+          const rows = rowsOf(g.coa);
+          if (!rows.length) return null;
+          const comp = all.find((c) => c.kind === 'comp' && String(c.coa) === String(g.coa));
+          return (
+            <div key={g.coa} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 8px 6px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px' }}>
+                <b style={{ fontSize: 15 }}>{g.label}</b>
+                <span style={{ fontSize: 12, color: C.sub }}>저장 {rows.filter((c) => !c.missing).length} / {rows.length}</span>
+                {comp && <button type="button" onClick={() => self.setState({ view: comp.key })} style={{ ...btn, height: 36, marginLeft: 'auto' }}>전체 겹쳐 보기</button>}
+              </div>
+              {rows.map((c) => [row(c), dupBox(c), noteOf(c)])}
+            </div>
+          );
+        })}
+      </div>
+    );
+
     return {
       cards: shown.map((c) => {
         const t = c.kind === 'comp' ? '합성' : typeName(c.kind);
@@ -160,7 +212,8 @@ function libraryOf(Gen, def) {
       $el: (key, idx) => {
         const c = idx && shown[idx[0]];
         switch (key) {
-          case 'section#10': return { className: 'lib-grid' }; // 가로: more tiles per row (styles.css)
+          case 'section#10': return { hidden: true }; // 시안의 카드 격자 — 대신 $after 의 방책별 목록
+          case 'div#8': return { hidden: true }; // 유형 필터 칩 — 묶음 목록에는 필요 없다
           case 'div#12': {
             if (!c) return undefined;
             const open = { onClick: () => self.setState({ view: c.key }), role: 'button', 'aria-label': `${c.name} 크게 보기`, title: '크게 보기' };
@@ -179,6 +232,7 @@ function libraryOf(Gen, def) {
         }
       },
       $after: (key, idx) => {
+        if (key === 'section#10') return list;
         const c = idx && shown[idx[0]];
         if (key === 'div#24' && c) {
           const note = s.note && s.note.key === c.key ? <div role="status" style={{ fontSize: 12, color: /못했/.test(s.note.text) ? C.red : C.green, lineHeight: 1.4 }}>{s.note.text}</div> : null;
