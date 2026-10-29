@@ -252,9 +252,12 @@ function overlayOf(Gen, def) {
       history: versions.map((o) => ({ label: `v${o.version}${o.auto ? ' (자동)' : ''} · ${when(o.createdAt)} · 객체 ${isGeo(o) ? (o.shapes || []).length : (o.strokes || []).length}${isGeo(o) ? '' : ' · 이전 형식'}` })),
       undo: () => ed.handle.current?.undo(),
       save: () => saveNow(self, true),
-      $t: texts({}),
+      // 연결 방책은 3단계에서 고른 방책으로 고정 — 편집기 안에서 바꾸지 않는다 (교관 2026-10-29 「뭔가 이상한데」: 선택이 두 군데 · 「공통」 은 기동에 안 맞음).
+      // 다른 방책에 같은 도면이 필요하면 보관함에서 복제. 이미 「공통」 으로 저장된 도면은 그대로 모든 방책에 보인다
+      $t: texts({ '연결 방책': `연결 방책 · ${coaLabel(s.coa)}${s.coa === 'common' ? ' (모든 방책에 보임)' : ' — 3단계에서 고른 방책'}` }),
       $el: (key, idx) => {
         switch (key) {
+          case 'div#17': return HIDE; // 공통 · 방책 n 단추 줄
           case 'input#14': return field(given ? TITLE.enemy : s.name, (x) => { self.setState({ name: x }); ed.changed = true; clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS); }, ro);
           case 'button:공통': return coaBtn('common', true);
           case 'button:방책 1': return coaBtn('1');
