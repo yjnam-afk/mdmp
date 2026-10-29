@@ -153,8 +153,9 @@ function libraryOf(Gen, def) {
     const openCard = (c) => (c.given ? nav('Overlay', { layer: 'enemy' }) : c.kind === 'org' ? nav('TaskOrg', { coa: c.coa }) : c.kind === 'comp' ? nav('COA', { coa: c.coa }) : nav('Overlay', { layer: c.kind, coa: c.coa }));
     const ORDER = ['org', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
     const groups = [...coas.map((c) => ({ coa: c, label: coaLabel(c) })), { coa: 'common', label: '공통 (모든 방책에 보임)' }];
-    const rowsOf = (coa) => ORDER.map((k) => all.find((c) => c.kind === k && String(c.coa) === String(coa) && !c.missing)
-      || (coa !== 'common' ? { key: `${k}:${coa}:new`, kind: k, coa, missing: true, name: k === 'org' ? `전투편성 (${coaLabel(coa)})` : defaultName(k, coa), meta: '미작성 — 열면 새로 그립니다' } : null)).filter(Boolean);
+    // 저장한 것만 (미작성 줄을 방책마다 7개씩 늘어놓지 않는다 — 교관 2026-10-29 「보관함 계속 이상함」); 새로 만들기는 「+ 새 도/서식」 하나
+    const rowsOf = (coa) => ORDER.map((k) => all.find((c) => c.kind === k && String(c.coa) === String(coa) && !c.missing)).filter(Boolean);
+    const nSaved = all.filter((c) => c.kind !== 'comp' && !c.given && !c.missing).length;
     const enemyCard = all.find((c) => c.given);
     const row = (c) => (
       <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, background: c.missing ? '#FAFBF8' : '#FFFFFF', border: `1px solid ${c.missing ? '#E9ECE5' : C.line}` }}>
@@ -182,6 +183,7 @@ function libraryOf(Gen, def) {
     const list = (
       <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 8 }}>{row(enemyCard)}</div>}
+        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 12, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 아직 없습니다. 3단계 「방책도 그리기」 로 그리면 여기 모이고, 다른 방책에 같은 도면이 필요하면 여기서 복제합니다.</div>}
         {groups.map((g) => {
           const rows = rowsOf(g.coa);
           if (!rows.length) return null;
@@ -190,7 +192,7 @@ function libraryOf(Gen, def) {
             <div key={g.coa} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 8px 6px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px' }}>
                 <b style={{ fontSize: 15 }}>{g.label}</b>
-                <span style={{ fontSize: 12, color: C.sub }}>저장 {rows.filter((c) => !c.missing).length} / {rows.length}</span>
+                <span style={{ fontSize: 12, color: C.sub }}>저장 {rows.length}종</span>
                 {comp && <button type="button" onClick={() => self.setState({ view: comp.key })} style={{ ...btn, height: 36, marginLeft: 'auto' }}>전체 겹쳐 보기</button>}
               </div>
               {rows.map((c) => [row(c), dupBox(c), noteOf(c)])}
