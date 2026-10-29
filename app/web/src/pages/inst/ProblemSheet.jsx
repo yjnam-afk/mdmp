@@ -235,7 +235,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
  />
               )}
             </div>
-            <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
+            {/* 학생: 작전지역 지도의 속성 패널 (작전지역 · 관심지역 · 구역 수치) 은 없다 — 지도만 (교관 2026-10-29 「지도의 속성정보는 안 나와도 돼」) */}
+            {!(student && tab === 1) && <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
               {tab === 1 ? <>
                 <div style={panel}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>작전지역 식별</b>
@@ -292,7 +293,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                     onUnits={(list) => api.put(`/tasks/${task.id}/hq/enemy`, { units: list }).then(setTask).catch((e) => setErr(e.message))} />
                 </div>
               </>}
-            </div>
+            </div>}
           </div>
         )}
       </div>
