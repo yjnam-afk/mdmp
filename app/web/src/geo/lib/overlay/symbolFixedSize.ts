@@ -7,7 +7,8 @@
 // sidc/flag.ts 의 '새로고침 전제' 1회 캐시와 달리 라이브 반영이다(토글 후
 // triggerRepaint 는 UI 쪽 몫).
 
-const KEY = 'aetem.overlay.symbol-fixed-size'
+// MDMP 는 기본이 줌 연동 (교관 2026-10-29 「줌인 줌아웃할 때 단대부호나 모든 부호들을 확대 축소해줘」) — 옛 aetem 키에 남은 고정값은 안 읽는다
+const KEY = 'mdmp.overlay.symbol-fixed-size'
 
 let fixed: boolean = (() => {
   try {

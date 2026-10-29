@@ -230,7 +230,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
             <div style={{ flex: 1.5, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <b style={{ color: C.ink, fontSize: 13 }}>전술 지도</b>
               {!hq ? map([], '전술 지도') : !bundle ? wait : (
-                <TacMap key={tab} bundle={bundle} layers={tacLayers} images={tacImages} pick={tab === 2 ? mapPick : null} docKey={'tac' + task.id + ':' + tab + ':' + (hq.savedAt || '')} label="전술 지도"
+                <TacMap key={tab} student={student} bundle={bundle} layers={tacLayers} images={tacImages} pick={tab === 2 ? mapPick : null} docKey={'tac' + task.id + ':' + tab + ':' + (hq.savedAt || '')} label="전술 지도"
                   onBig={() => setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: [] })}
  />
               )}
@@ -324,7 +324,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
             </button>
           </header>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-            {big.tac ? <TacMap full bundle={bundle} layers={big.tac} docKey={'pbbig' + task.id + big.label + (hq?.savedAt || '')} label={big.label} />
+            {big.tac ? <TacMap full student={student} bundle={bundle} layers={big.tac} docKey={'pbbig' + task.id + big.label + (hq?.savedAt || '')} label={big.label} />
               : <GeoEditorMap key={'big' + big.label + (hq?.savedAt || '')} overlays={hqOverlays(bundle, big.ids)} images={big.imgs} height="100%" chip={big.label} docKey={'pbbig' + task.id + big.label} label={big.label} />}
           </div>
         </div>

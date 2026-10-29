@@ -12,7 +12,8 @@ const GeoEditor = lazy(() => import('@geo/GeoEditor'));
 const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1d4ed8' : 'transparent', color: on ? '#FFFFFF' : '#E6EAE2' });
 
 // images: 지도에 맞춘 별지 그림 [{ key, url, corners, opacity }] (bundle.sheetGeo) — 적 상황 탭에 적 상황판 그림을 도형 아래 깐다
-export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images }) {
+// student: 학생 문제지의 지도 — 부호를 골라도 세부 속성 창이 안 뜬다 (styles.css .pb-student)
+export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images, student = false }) {
   const [hidden, setHidden] = useState({});
   const [pop, setPop] = useState(false);
   const [d3, setD3] = useState(false);
@@ -59,7 +60,7 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
             onMap={(m) => { mapRef.current = m; }} />
         </Suspense>
       ) : (
-        <GeoEditorMap key={docKey} className="pb-mini" overlays={ovs} images={images} height="100%" chip={label} docKey={docKey} label={label} onMap={(m) => { mapRef.current = m; setMapN((x) => x + 1); }} />
+        <GeoEditorMap key={docKey} className={'pb-mini' + (student ? ' pb-student' : '')} overlays={ovs} images={images} height="100%" chip={label} docKey={docKey} label={label} onMap={(m) => { mapRef.current = m; setMapN((x) => x + 1); }} />
       )}
       {/* 2D · 3D · 레이어 (왼쪽 위) */}
       <div style={{ position: 'absolute', left: 8, top: 8, zIndex: 5, display: 'flex', gap: 6, alignItems: 'flex-start' }}>

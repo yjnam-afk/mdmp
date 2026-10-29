@@ -41,6 +41,8 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 문제지 maps are previews: no toolbar · tool rail (지도 크게 보기 has them) — the map gets the height */
 .pb-mini .ov-bar, .pb-mini .rail { display: none !important; }
+/* 학생 지도 (pages/inst/TacMap student): 부호를 골라도 세부 속성 창 (ov-pane) 은 안 뜬다 — 교관 2026-10-29 「지도 상의 세부 속성 정보는 안 나와도 돼」 */
+.pb-student .ov-pane.at-right { display: none !important; }
 .pb-split { display: flex; gap: 10px; }
 @media (orientation: portrait) { .pb-split { flex-direction: column; } }
 /* 문제지 › 상급부대 계획 · 명령: 목록-상세 — 가로: items 32 % | the picked one · 세로: items as chips on top | the picked one below */
