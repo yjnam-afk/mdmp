@@ -113,6 +113,7 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 반 가르기의 꼬리줄: 안내 글 (필수 산출물 n종 · 자동 저장 안내) 은 위 칩 · 단계 바와 중복 — 단추만 (교관 2026-10-29 「이런 문장들 필요한거냐」) */
 .screen.split .split-main footer > span { display: none !important; }
+.screen.split .split-main footer > :last-child { margin-left: auto; }
 @container ans (max-width: 520px) {
   /* 제목 줄의 부제 · 꼬리줄의 안내 글: 한 글자씩 세로로 깨지지 않게 제 줄로 */
   .screen.split .split-main main > div:first-child > span { flex: 1 1 100% !important; }
