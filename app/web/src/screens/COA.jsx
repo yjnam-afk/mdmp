@@ -151,6 +151,7 @@ function coaOf(Gen, def) {
             return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);
           case 'a:보관함에서 불러오기': return { href: `Library.dc.html?coa=${k}` };
           case 'label#32': return { hidden: true }; // 작전개념 칸은 제 카드 (3.) 로
+          case 'div#19': return { className: 'coa-tabs', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } }; // 탭 줄 = 판의 윗변
           case 'section#22': return { className: 'coa-of' }; // 방책별 카드 묶음 (styles.css .coa-of — 교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」)
           // 시안의 도/서식 8칸 (빈 썸네일) 은 숨기고, 「겹쳐 보기」 를 큰 방책도로 — 지도 360px 이상
           case 'section#33': return { hidden: true };

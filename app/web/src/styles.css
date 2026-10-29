@@ -140,8 +140,13 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-main main > div:first-child { justify-content: flex-end; }
 /* 3단계 방책별 카드 묶음 (2. 작전의 틀 · 3. 작전개념 · 4. 방책도): 같은 초록 왼쪽 띠 · 연한 배경 · 좁은 간격으로 한 덩어리 — 탭의 방책 하나에 속한다
    (교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」) */
-.screen .coa-of { border-left: 4px solid #4A6B2F !important; background: #F8FAF5 !important; border-radius: 0 12px 12px 0 !important; margin-top: -6px !important; }
-.screen .coa-of:not(.coa-of-last) { border-bottom-color: #E3E8DE !important; }
+/* 탭 패널: 방책 탭 줄이 판의 윗변 (흰 바탕 · 위 · 좌우 테두리), 그 아래 2 · 3 · 4 카드는 테두리 없이 이어지는 한 판 — 카드 사이는 점선 */
+.screen .coa-tabs { background: #FFFFFF; border: 1px solid #D3D8D0; border-bottom: none; border-radius: 12px 12px 0 0; padding: 10px 14px 6px; }
+.screen .coa-tabs > span { flex: 1 1 100%; font-size: 12px !important; }
+.screen .coa-of { border: 1px solid #D3D8D0 !important; border-top: 1px dashed #D3D8D0 !important; border-radius: 0 !important; background: #FFFFFF !important; margin-top: -12px !important; }
+.screen.split .coa-of { margin-top: -8px !important; }
+.screen .coa-tabs + .coa-of, .screen .coa-tabs + * .coa-of:first-child { border-top: none !important; }
+.screen .coa-of.coa-of-last { border-radius: 0 0 12px 12px !important; }
 /* 답안지 반쪽: 여백 · 제목 · 꼬리 */
 .screen.split .split-main main { padding: 8px 12px !important; gap: 8px !important; }
 .screen.split .split-main main > div:first-child h1 { font-size: 17px !important; }
