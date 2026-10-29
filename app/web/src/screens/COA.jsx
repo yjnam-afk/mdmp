@@ -131,6 +131,8 @@ function coaOf(Gen, def) {
       }),
       $t: texts({
         '겹쳐 보기': `4. 방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
+        // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
+        '2. 작전의 틀 · 3. 작전개념': '2. 작전의 틀',
         '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
       }),
       $el: (key, idx) => {
@@ -145,6 +147,7 @@ function coaOf(Gen, def) {
           case 'textarea:방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지·격멸하는가':
             return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);
           case 'a:보관함에서 불러오기': return { href: `Library.dc.html?coa=${k}` };
+          case 'label#32': return { hidden: true }; // 작전개념 칸은 제 카드 (3.) 로
           // 시안의 도/서식 8칸 (빈 썸네일) 은 숨기고, 「겹쳐 보기」 를 큰 방책도로 — 지도 360px 이상
           case 'section#33': return { hidden: true };
           case 'section#49': return { className: 'coa-map', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: 'none', minHeight: '520px' } };
@@ -165,6 +168,17 @@ function coaOf(Gen, def) {
       },
       $after: (key) => {
         if (key === 'div#50') return chips;
+        if (key === 'section#22') return (
+          <section key="concept" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 16 }}>3. 작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
+              <span style={{ fontSize: 12, color: C.sub }}>Concept of Operations</span>
+            </div>
+            <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}
+              {...field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro)}
+              style={{ boxSizing: 'border-box', width: '100%', minHeight: 96, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', color: C.ink, resize: 'vertical', background: ro ? '#F4F5F2' : '#FFFFFF' }} />
+          </section>
+        );
         if (key === 'button:+ 방책 추가' && canDel) {
           return <button onClick={delCoa} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
