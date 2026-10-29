@@ -38,8 +38,13 @@ const MenuItem = ({ onClick, sub, children }) => (
 );
 const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>불러오는 중…</div>;
 
-export default function ProblemSheet({ task, editable, edit, setTask, rerender }) {
-  const [tab, setTab] = useState(0);
+// student: 학생 문제지 반쪽 (pages/student/ProblemPane.jsx) 이 이 같은 화면을 보기 전용으로 쓴다 — 교관이 출제에서 본 그대로 (교관 2026-10-29
+//   「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」). 머리 줄은 시나리오명 입력 · 문서 메뉴 대신 과제 요약 (유형 · 시나리오명 ·
+//   작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간 — 1단계 답안지의 요약 카드가 이리로) + 「접기」 (onFold). 편집 단추 · 입력은 글로.
+export default function ProblemSheet({ task, editable, edit, setTask, rerender, student = false, onFold, tab0 = 0, onTab }) {
+  const [tab, setTabState] = useState(tab0);
+  const setTab = (i) => { setTabState(i); onTab?.(i); };
+  if (student) editable = false;
   const [pop, setPop] = useState(null); // 'shelf' | 'sheets'
   const [doc, setDoc] = useState(null);
   const [err, setErr] = useState('');
@@ -151,11 +156,26 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender }
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* 훈련 시나리오명 · 「문서 ▾」 · the tabs (학생 1단계의 세 버튼) — one row in landscape, two in portrait (.pb-head) */}
       <div className="pb-head">
+        {student ? (
+          // 과제 요약 (학생): 유형 · 시나리오명 / 작전 부대 · 상급부대 계획 · 명령 · 작전 지역 · 제한시간 — 작전명령서 위
+          <div className="pb-scn pb-sum" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: task.type === 'def' ? '#DCE8F3' : '#F6DCD3', color: task.type === 'def' ? '#1F4E79' : '#8A2E14' }}>{task.type === 'def' ? '방어' : '공격'}</span>
+              <b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.scenario || task.title}</b>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', fontSize: 12, color: C.sub }}>
+              {[['작전 부대', task.unit], ['우리 부대 (명령서의)', brief.oursUnit], ['상급부대 계획 · 명령', task.hqOrderNo], ['작전 지역', task.area], ['제한시간', task.minutes ? (task.minutes % 60 ? `${Math.floor(task.minutes / 60)}시간 ${task.minutes % 60}분` : `${task.minutes / 60}시간`) : '']]
+                .filter(([, v]) => filled(v)).map(([n, v]) => <span key={n}>{n} <b style={{ color: C.ink }}>{v}</b></span>)}
+            </div>
+          </div>
+        ) : (
         <input {...field(task.scenario, (x) => edit({ scenario: x }), !editable)} aria-label="훈련 시나리오명" placeholder="훈련 시나리오명"
           className="pb-scn" style={{ ...box, minWidth: 0, height: 44, padding: '0 12px', fontSize: 15 }} />
+        )}
+        {student && onFold && <button type="button" className="pb-fold pp-fold" onClick={onFold} title="문제지 접기 — 답안지를 넓게" style={{ ...btn(false), height: 36, padding: '0 10px', fontSize: 13, flex: 'none' }}>접기 ▴</button>}
         <input ref={fileRef} type="file" accept=".hwpx,.pdf,.doc,.docx,.hwp,.odt,.rtf,.json" disabled={busy} onChange={pick} style={{ display: 'none' }} />
         {/* 문서: 가져오기 · 보관함 · 원문 · 빼기 in one menu */}
-        <div style={{ position: 'relative', flex: 'none' }}>
+        {!student && <div style={{ position: 'relative', flex: 'none' }}>
           <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ ...btn(!hq && editable), minWidth: 120, justifyContent: 'center' }}>{busy ? '문서 읽는 중…' : hq ? '문서 ▾' : '문서 가져오기 ▾'}</button>
           {menu && <>
             <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
@@ -167,7 +187,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender }
               {editable && hq && <ConfirmButton style={{ height: 48, padding: '0 12px', border: 'none', background: 'transparent', color: C.red, fontSize: 15, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 8 }} disabled={busy} ask="작전명령과 투명도를 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>빼기</ConfirmButton>}
             </div>
           </>}
-        </div>
+        </div>}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 6 }}>
         {TABS.map((n, i) => (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
@@ -183,11 +203,14 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender }
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {tab === 0 && <>
-          <div style={{ flex: 1, minHeight: 0 }}>
-            {editorReady ? (
+          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+            {/* 학생: 편집기가 아니라 보기 전용 명령서 (기본문 · 부록 · 투명도 — 목차 레일) — 교관 2026-10-29 「에디터가 바로 들어가면 어카냐, 학생 화면이야」 */}
+            {student ? (!bundle ? wait : <Suspense fallback={wait}><OrderDoc inline bundle={bundle} title={hq?.name} taskId={task.id} onClose={null} /></Suspense>)
+            : editorReady ? (
               <Suspense fallback={wait}>
                 <OpordHost key={epoch} embed kind="higher" title="상급부대 작전명령" bundle={hq ? bundle : null} readOnly={!editable} onSave={saveOrder} images={images}
-                  headingExtra={<>{units.length > 0 &&
+                  headingExtra={<>{student && brief.oursUnit && <span style={{ flex: 'none', fontSize: 12, color: C.sub }}>우리 부대 <b style={{ padding: '2px 8px', borderRadius: 999, background: C.greenL, color: C.ink, fontSize: 12 }}>{brief.oursUnit}</b></span>}
+                    {!student && units.length > 0 &&
                     // 우리 부대: one of the order's 예하부대 (3. 실시 다. 예하부대 과업) — students get its 과업 as theirs (작전지역 · 관심지역 = 그 대대 구역)
                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.sub, flex: 'none' }}>우리 부대
                       <select value={brief.oursUnit || ''} disabled={!editable || !units.length} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대"
@@ -224,7 +247,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender }
                   {az && !aoShape && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#7A4700' }}>※ {w}</span>)}
                   {az && !aoShape && az.battalions?.length > 0 && <span style={{ fontSize: 12, color: C.sub }}>이 작전투명도의 지경선 표기로 면이 닫히는 대대: {az.battalions.map((x) => '제' + x + '대대').join(' · ')} — 우리 부대를 그중에서 고르거나, 상급부대 계획 · 명령의 작전투명도 도면에서 지경선의 좌 · 우 부대 표기를 채우세요</span>}
                   {!az && !aoShape && <span style={{ fontSize: 12, color: C.sub }}>작전투명도에 지경선 (좌 · 우 대대 표기) · 전단 · 전투초가 그려지면 그 선으로 대대 면을 자릅니다</span>}
-                  {units.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>우리 부대
+                  {student && brief.oursUnit && <span style={{ fontSize: 13, color: C.sub }}>우리 부대 <b style={{ color: C.ink }}>{brief.oursUnit}</b></span>}
+                  {!student && units.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>우리 부대
                     <select value={brief.oursUnit || ''} disabled={!editable} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대 (작전지역)"
                       style={{ height: 40, flex: 1, padding: '0 8px', borderRadius: 8, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
                       <option value="">고르기</option>
@@ -236,13 +260,14 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender }
                     {editable && aoiShape && <button type="button" aria-pressed={aoEdit === 'aoi'} onClick={() => setAoEdit(aoEdit === 'aoi' ? null : 'aoi')} style={{ ...btn(aoEdit === 'aoi'), flex: 'none' }}>{aoEdit === 'aoi' ? '관심지역 편집 종료' : '관심지역 편집'}</button>}</div>
                   {editable && brief.aoiManual && <span style={{ fontSize: 12, color: C.sub }}>직접 고친 관심지역이라 여유 km를 바꿔도 다시 그리지 않습니다 · <button type="button" onClick={() => { setAoEdit(null); edit({ brief: { ...brief, aoiManual: null } }); }} style={{ border: 'none', background: 'none', color: '#1d4ed8', fontSize: 12, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>새 값으로 다시 그리기</button></span>}
                   <span style={{ fontSize: 13, color: aoiShape ? C.ink : C.sub }}>{aoiShape ? `${aoiShape.label?.text || '관심지역'} · ${aoiShape.points.length}지점` : '없음 · 우리 부대를 고르면 그 작전지역에서 넓힙니다'}</span>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) km
+                  {student ? <span style={{ fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) <b style={{ color: C.ink }}>{brief.aoiKm ?? '2'} km</b></span>
+                  : <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) km
                     <input type="number" min="0" max="20" step="0.5" value={brief.aoiKm ?? '2'} disabled={!editable} aria-label="관심지역 여유 km"
-                      onChange={(e) => edit({ brief: { ...brief, aoiKm: e.target.value } })} style={{ ...box, width: 80, height: 40, padding: '0 8px', fontSize: 14 }} /></label>
+                      onChange={(e) => edit({ brief: { ...brief, aoiKm: e.target.value } })} style={{ ...box, width: 80, height: 40, padding: '0 8px', fontSize: 14 }} /></label>}
                 </div>
                 {az?.zones?.length > 0 && <div style={panel}>
                   <b style={{ fontSize: 15 }}>책임지역 구역</b>
-                  {[['security_depth_km', '경계지역 깊이 (전단 앞)'], ['mba_depth_km', '주방어 깊이 (전단 뒤)'], ['forward_limit_km', '전방 한계 (전단 앞)']].map(([k, n]) => (
+                  {!student && [['security_depth_km', '경계지역 깊이 (전단 앞)'], ['mba_depth_km', '주방어 깊이 (전단 뒤)'], ['forward_limit_km', '전방 한계 (전단 앞)']].map(([k, n]) => (
                     <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>
                       <span style={{ flex: '0 0 150px' }}>{n}</span>
                       <input type="range" min="0.2" max={k === 'security_depth_km' ? Math.max(0.3, Math.round((frontOf(zd) - 0.1) * 10) / 10) : 10} step="0.1" value={zd[k] ?? (k === 'forward_limit_km' ? az.params?.front_edge_km ?? 3 : k === 'mba_depth_km' ? az.params?.mba_km ?? 3 : 1.5)} disabled={!editable}
