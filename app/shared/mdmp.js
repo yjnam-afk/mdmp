@@ -79,7 +79,9 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
       // 현행작전평가 · 최초 상황평가: 1단계 참모 활동 — 학생이 아군 현황 (문제지) 과 명령서를 보고 쓴다 (교관 2026-10-29 「1단계에서 입력했어야 · 5개잖아」).
       // 화면에서는 맨 앞 카드 둘이지만 여기서는 뒤 — 과제 설정 (config.outputs 의 '0-i' 키) 이 어긋나지 않게
       { name: '현행작전평가', done: filled(r.assess) },
-      { name: '최초 상황평가', done: filled(r.initial) }
+      { name: '최초 상황평가', done: filled(r.initial) },
+      // 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 (대상 · 요지) — 교관 2026-10-29 「체크박스가 전부야?」
+      { name: '참모 · 주요직위자 현상황 고지', done: all(r.briefTo, r.briefNote) }
     ],
     2: [
       { name: '문제규정', done: filled(m.problem) },
@@ -147,6 +149,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const it = (tab, key, label, text) => ({ tab, key, label, text: s_(text) });
   const out = [];
   // 1단계
+  out.push(it(0, 'rcv.brief', '참모 · 주요직위자 현상황 고지', s_(r.briefTo) || s_(r.briefNote) || s_(r.briefAt) ? `${s_(r.briefAt) ? s_(r.briefAt) + ' · ' : ''}대상 ${s_(r.briefTo) || '(미기재)'} — ${s_(r.briefNote) || '(미기재)'}` : ''));
   out.push(it(0, 'rcv.assess', '현행작전평가', r.assess));
   out.push(it(0, 'rcv.initial', '최초 상황평가', r.initial));
   out.push(it(0, 'rcv.guide', '지휘관 최초 계획지침', r.guide));

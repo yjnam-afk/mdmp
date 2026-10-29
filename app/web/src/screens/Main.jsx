@@ -99,7 +99,7 @@ function mainOf(Gen, def) {
     const save = (p) => store.saveStep('rcv', p);
     const filled = (x) => !!String(x || '').trim();
     const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const acts = [['참모 · 주요직위자 현상황 고지', !!d.briefed, 'rcv-b'], ['현행작전평가', filled(d.assess), 'rcv-0'], ['최초 상황평가', filled(d.initial), 'rcv-0b'], ['지휘관 최초 계획지침', filled(d.guide), 'rcv-1'], ['최초 시간사용계획', filled(d.tRecv) && filled(d.tH) && filled(d.tIssue), 'rcv-2'], ['최초 준비명령', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
+    const acts = [['참모 · 주요직위자 현상황 고지', filled(d.briefTo) && filled(d.briefNote), 'rcv-b'], ['현행작전평가', filled(d.assess), 'rcv-0'], ['최초 상황평가', filled(d.initial), 'rcv-0b'], ['지휘관 최초 계획지침', filled(d.guide), 'rcv-1'], ['최초 시간사용계획', filled(d.tRecv) && filled(d.tH) && filled(d.tIssue), 'rcv-2'], ['최초 준비명령', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
       .map(([name, on, id], i) => ({ name: `${i + 1} ${name}`, on, pick: () => go(id), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
     const open = self.state.ref;
     const kinds = savedKinds(sub);
@@ -165,8 +165,8 @@ function mainOf(Gen, def) {
       acts,
       progress: v.progress.map((x, i) => ({ ...x, count: sub.progress[i] ? `${sub.progress[i].have} / ${sub.progress[i].req}` : x.count })),
       $t: texts({
-        // 카드 번호: ① 현행작전평가 ② 최초 상황평가 뒤라 시안의 ①②③ 은 ③④⑤ (교리 순서 — 교관 2026-10-29 「순서가 그게 맞아?」)
-        '1': '3', '2': '4', '3': '5',
+        // 카드 번호: ① 고지 ② 현행작전평가 ③ 최초 상황평가 뒤라 시안의 ①②③ 은 ④⑤⑥ (교리 순서 — 교관 2026-10-29 「순서가 그게 맞아?」)
+        '1': '4', '2': '5', '3': '6',
         '[훈련 시나리오명]': task.scenario,
         '[보병대대(증강)]': task.unit,
         '[연대] 제[ ]호': task.hqOrderNo,
@@ -233,13 +233,26 @@ function mainOf(Gen, def) {
                 style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
             </section>
           );
+          const inp = { boxSizing: 'border-box', height: 46, padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', color: '#1A211D', background: readOnly ? '#F4F5F2' : '#FFFFFF', minWidth: 0 };
           return [
-            <label key="rcv-b" id="rcv-b" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, fontSize: 14, cursor: readOnly ? 'default' : 'pointer' }}>
-              <input type="checkbox" checked={!!d.briefed} disabled={readOnly} onChange={(e) => save({ briefed: e.target.checked })} style={{ width: 20, height: 20 }} aria-label="참모 · 주요직위자 현상황 고지" />
-              <span style={{ flex: 1 }}><b>참모 · 주요직위자 현상황 고지</b> <span style={{ color: '#59625C', fontSize: 12 }}>— 명령 수령을 알리고 현 상황을 고지했음 (산출물 없음 · 확인만)</span></span>
-            </label>,
-            card('rcv-0', 1, '현행작전평가', '문제지의 아군 현황을 보고 · 포함요소 · 평가방법: 추후 확정', '현행작전평가', '아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산의 현재 상태를 평가합니다', d.assess, 'assess'),
-            card('rcv-0b', 2, '최초 상황평가', '명령서 · 현행작전평가를 보고 · 포함요소 · 평가방법: 추후 확정', '최초 상황평가', '새 임무가 요구하는 것, 가용 시간, 정보 공백, 즉시 조치할 것을 적습니다', d.initial, 'initial')
+            // ① 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 — 언제 · 누구에게 · 무엇을 (명령 요지 · 집결 · 즉시 조치) (교관 2026-10-29 「체크박스가 전부야?」)
+            <section key="rcv-b" id="rcv-b" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span>
+                <h2 style={{ margin: 0, fontSize: 16, flex: 1 }}>참모 · 주요직위자 현상황 고지</h2>
+                <span style={{ fontSize: 11, color: '#59625C' }}>명령 수령을 알리고 상황 · 집결 · 즉시 조치를 고지 · 포함요소 · 평가방법: 추후 확정</span>
+              </div>
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>고지 시각
+                  <DTPick value={d.briefAt} onChange={(x) => save({ briefAt: x })} readOnly={readOnly} label="고지 시각" /></label>
+                <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>고지 대상
+                  <input aria-label="고지 대상" placeholder="예: 참모 전원 · 중대장 · 지원부대장" {...field(d.briefTo, (x) => save({ briefTo: x }), readOnly)} style={inp} /></label>
+              </div>
+              <textarea aria-label="고지 요지" rows={3} placeholder="수령한 명령의 요지 (임무 · 작전 유형 · H시) · 집결 시간 · 장소 · 즉시 조치할 일" {...field(d.briefNote, (x) => save({ briefNote: x }), readOnly)}
+                style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
+            </section>,
+            card('rcv-0', 2, '현행작전평가', '문제지의 아군 현황을 보고 · 포함요소 · 평가방법: 추후 확정', '현행작전평가', '아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산의 현재 상태를 평가합니다', d.assess, 'assess'),
+            card('rcv-0b', 3, '최초 상황평가', '명령서 · 현행작전평가를 보고 · 포함요소 · 평가방법: 추후 확정', '최초 상황평가', '새 임무가 요구하는 것, 가용 시간, 정보 공백, 즉시 조치할 것을 적습니다', d.initial, 'initial')
           ];
         }
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;

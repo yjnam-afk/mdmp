@@ -9,7 +9,7 @@ import { C } from '../ui.jsx';
 const COAS = ['1', '2', '3'];
 // 단계 → 저장 키 · 글 칸 [경로, 이름, 꼴] · 학생 화면에서만 쓰는 항목
 const FIELDS = {
-  1: { key: 'rcv', items: [['assess', '현행작전평가', 'text'], ['initial', '최초 상황평가', 'text'], ['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 명령 수령 시각', 'short'], ['tH', 'H시 (작전 개시 · 방어 준비 완료)', 'short'], ['tIssue', '작전명령 하달 시각 (대대 계획 마감)', 'short'], ['wnoMission', '준비명령 · 임무', 'short'], ['wnoOrder', '준비명령 · 지시 사항', 'text']] },
+  1: { key: 'rcv', items: [['briefAt', '현상황 고지 · 시각', 'short'], ['briefTo', '현상황 고지 · 대상', 'short'], ['briefNote', '현상황 고지 · 요지', 'text'], ['assess', '현행작전평가', 'text'], ['initial', '최초 상황평가', 'text'], ['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 명령 수령 시각', 'short'], ['tH', 'H시 (작전 개시 · 방어 준비 완료)', 'short'], ['tIssue', '작전명령 하달 시각 (대대 계획 마감)', 'short'], ['wnoMission', '준비명령 · 임무', 'short'], ['wnoOrder', '준비명령 · 지시 사항', 'text']] },
   2: { key: 'msn', items: [['who', '재기술 임무 · 누가', 'short'], ['when', '언제', 'short'], ['where', '어디서', 'short'], ['what', '무엇을', 'short'], ['why', '왜', 'short'], ['problem', '문제규정', 'text'], ['must', '제한사항 · 준수', 'text'], ['mustNot', '제한사항 · 금지', 'text'], ['facts', '사실 · 가정', 'text'], ['intent', '최초 지휘관 의도', 'text'], ['guide2', '계획지침', 'text'], ['ccir', 'CCIR · EEFI', 'text']], only: ['과업 목록 (명시 · 묵시 · 필수)'] },
   3: { key: 'coa', items: COAS.map((k) => [`concept.${k}`, `방책 ${k} 작전개념`, 'text']), only: ['상대적 전투력 비교', '작전의 틀', '도/서식'] },
   4: { key: 'war', items: COAS.map((k) => [`revised.${k}`, `보완된 방책 ${k}`, 'text']), only: ['행동–대응–역대응 기록표', '통합전투력운용도표'] },

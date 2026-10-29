@@ -50,6 +50,13 @@ const S_STYLE = {
   div65: { padding: '8px 12px', borderRadius: '8px', background: '#F4F5F2', fontSize: '14px', lineHeight: '1.5', color: '#59625C' }
 };
 const smallBtn = { height: 32, padding: '0 6px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
+// 전술임무과업 (교리 목록 — 시안의 예시 칩 7개를 대신한다, 교관 2026-10-29): 카드 안에서 고른다 (msn.tasks[i].tmtName) · 옛 답안의 tmt (예시 칩 번호) 도 읽는다
+const TMT_LIST = {
+  '공격 과업': ['공격', '점령', '확보', '격멸', '격파', '돌파', '침투', '포위', '우회', '소탕', '추격', '탈취', '봉쇄', '고립', '차단', '고착', '견제', '교란', '전과확대', '연결', '통과', '정찰', '수색'],
+  '방어 과업': ['방어', '지연', '철수', '역습', '저지', '경계 (전방)', '경계 (측방)', '경계 (후방)', '엄호', '차장', '교대', '후퇴'],
+  '공통': ['지원', '예비', '기만', '감시', '집결', '이동']
+};
+const selStyle = { height: 40, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', color: C.ink, minWidth: 0 };
 const W5 = ['who', 'when', 'where', 'what', 'why'];
 const W5_LABEL = { who: '[누가]', when: '[언제]', where: '[어디서]', what: '[무엇을]', why: '[왜]' };
 
@@ -66,6 +73,8 @@ function missionOf(Gen, def) {
     const sel = st.sel !== undefined && st.sel !== null && st.sel < tasks.length ? st.sel : tasks.length ? 0 : null;
     const cur = sel !== null ? tasks[sel] : null;
     const tmtName = (i) => (i !== null && i !== undefined ? v.tmt[i]?.name : '') || '';
+    const tmtOf = (t) => t.tmtName || tmtName(t.tmt);
+    const tmtGroups = def ? ['방어 과업', '공격 과업', '공통'] : ['공격 과업', '방어 과업', '공통'];
 
     const updateTask = (i, patch) => { if (ro) return; save({ tasks: tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)) }); };
     const addTask = (kind, text = '', src) => {
@@ -126,8 +135,25 @@ function missionOf(Gen, def) {
       onPointerUp: (e) => { const d = self.state.drag; if (!d) return; const el = document.elementFromPoint(e.clientX, e.clientY); if (el?.closest?.('[data-drop="essential"]')) updateTask(d.i, { essential: true }); self.setState({ drag: null }); },
       onPointerCancel: () => self.setState({ drag: null })
     });
+    // 과업 카드 = 과업 하나: 문장 (여러 줄) · 필수 토글 · 삭제 / 전술임무과업 (교리 목록) · 과업 목적 — 전부 카드 안에서 (교관 2026-10-29 「과업분석 UI 변경」)
     const chip = (t, i) => (
-      <div key={i} onClick={() => select(i)} style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 40, borderRadius: 6, background: t.kind === '명시' ? '#FBEFC9' : '#F4F5F2', border: `1.5px solid ${sel === i ? C.green : 'transparent'}`, opacity: drag && drag.i === i ? 0.5 : 1, boxSizing: 'border-box' }}>
+      <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 4, borderRadius: 8, padding: '0 6px 6px 0', background: t.kind === '명시' ? '#FBEFC9' : '#F4F5F2', border: `1.5px solid ${sel === i ? C.green : 'transparent'}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 40 }}>
+          {chipRow1(t, i)}
+        </div>
+        <div style={{ display: 'flex', gap: 6, paddingLeft: 22, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
+          <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, flex: '0 1 150px', fontWeight: tmtOf(t) ? 600 : 400 }}>
+            <option value="">전술임무과업 고르기</option>
+            {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
+            {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
+          </select>
+          <input aria-label="과업 목적" placeholder="과업 목적 (왜 이 과업을 수행하는가)" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)}
+            style={{ ...selStyle, flex: '1 1 180px' }} />
+        </div>
+      </div>
+    );
+    const chipRow1 = (t, i) => (
+      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 40, flex: 1, minWidth: 0, opacity: drag && drag.i === i ? 0.5 : 1, boxSizing: 'border-box' }}>
         <span aria-label="필수과업 칸으로 끌기" title="필수과업 칸으로 끌어 지정" {...grip(i)}
           style={{ flex: 'none', width: 22, alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 14, touchAction: 'none', cursor: ro ? 'default' : 'grab', userSelect: 'none' }}>⠿</span>
         <textarea aria-label={`${t.kind}과업`} placeholder="과업 내용" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 10)))} autoFocus={st.focus === i} onFocus={() => select(i)} onBlur={() => { if (self.state.focus !== null && self.state.focus !== undefined) self.setState({ focus: null }); }}
@@ -148,7 +174,7 @@ function missionOf(Gen, def) {
         {ess.map(([t, i]) => (
           <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, padding: '4px 8px', borderRadius: 6, border: `1.5px solid ${sel === i ? C.green : '#C9D4BE'}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 1, color: C.ink }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>{t.text || '(내용 없음)'}</span>
-            <span style={{ fontSize: 11, color: C.sub }}>{t.kind}과업 · {tmtName(t.tmt) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
+            <span style={{ fontSize: 11, color: C.sub }}>{t.kind}과업 · {tmtOf(t) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
           </button>
         ))}
       </div>
@@ -199,7 +225,7 @@ function missionOf(Gen, def) {
         '가. 작전개념': conceptSub ? conceptSub.label : '',
         '[연대장 의도 — 목적 · 핵심과업 · 최종상태]': conceptSub ? units(conceptSub.units) : '',
         '펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.': ro ? '제출한 답안입니다 · 읽기 전용입니다.' : '문장을 누르면 형광 표시되고 아래 명시과업으로 옮겨집니다. 다시 누르면 표시와 과업이 함께 지워집니다.',
-        '(예시 · 교리 목록으로 교체)': cur ? `(선택 과업: ${(cur.text || '내용 없음').slice(0, 24)}${(cur.text || '').length > 24 ? '…' : ''})` : '(과업 카드를 선택하세요)',
+        '과업 카드를 끌어와 지정': '카드의 「필수」 를 누르거나 끌어와 지정',
         '5W 요소 0 / 5': `5W 요소 ${nW} / 5`,
         '[누가]은(는) [언제] [어디서] [무엇을] 하여 [왜] 한다.': sentence
       }),
@@ -216,6 +242,8 @@ function missionOf(Gen, def) {
           case 'button:+ 과업 추가': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('명시')), 'aria-label': '명시과업 추가' };
           case 'button:+ 과업 추가~2': return { onClick: () => (ro ? self.setState({ note: '제출한 답안은 수정할 수 없습니다.' }) : addTask('추정')), 'aria-label': '추정과업 추가' };
           case 'div#41': return { 'data-drop': 'essential', style: { ...S_STYLE.div41, ...(drag ? { border: '1.5px dashed #4A6B2F', background: drag.over ? '#E3ECD8' : '#F4F7F0' } : {}) } };
+          // 시안의 전술임무과업 칩 줄 · 과업 목적 칸은 카드 안으로 들어갔다 — 숨김 (안내 글은 $after 에서 그대로)
+          case 'div#44': return { hidden: true };
           case 'input:과업 목적': return { ...field(cur ? cur.purpose : '', (x) => updateTask(sel, { purpose: x }), ro || !cur), placeholder: cur ? '과업 목적 (왜 이 과업을 수행하는가)' : '과업 카드를 선택하면 그 과업의 목적을 적습니다' };
           case 'textarea:예: 시간 · 통제선 준수': return field(m.must, (x) => save({ must: x }), ro);
           case 'textarea:예: 사격 금지 지역': return field(m.mustNot, (x) => save({ mustNot: x }), ro);
