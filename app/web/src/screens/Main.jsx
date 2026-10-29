@@ -167,7 +167,8 @@ function mainOf(Gen, def) {
       progress: v.progress.map((x, i) => ({ ...x, count: sub.progress[i] ? `${sub.progress[i].have} / ${sub.progress[i].req}` : x.count })),
       $t: texts({
         // 카드 번호: ① 고지 ② 현행작전평가 ③ 최초 상황평가 뒤라 시안의 ①②③ 은 ④⑤⑥ (교리 순서 — 교관 2026-10-29 「순서가 그게 맞아?」)
-        '1': '4', '2': '5', '3': '6',
+        // 번호는 「n. 제목」 글로 — 3 · 5단계와 같은 규칙 (교관 2026-10-29 「항목 넘버링이 화면마다 다르다」); 시안의 동그라미 번호는 숨긴다 ($el)
+        '지휘관 최초 계획지침': '4. 지휘관 최초 계획지침', '최초 시간사용계획': '5. 최초 시간사용계획', '준비명령': '6. 준비명령',
         '[훈련 시나리오명]': task.scenario,
         '[보병대대(증강)]': task.unit,
         '[연대] 제[ ]호': task.hqOrderNo,
@@ -200,6 +201,7 @@ function mainOf(Gen, def) {
           case 'span#24': return { hidden: true };
           // 시간은 글칸이 아니라 D일 기준 날짜 + 시각 선택기 (DTPick, $after) — 교관 2026-10-29 「여기 텍스트 필드가 맞아?」; 저장 형식은 「D-1 08:00」 그대로
           case 'input:예: D-1 08:00': case 'input:예: D일 06:00': case 'input:예: D일 18:00 (진지 편성 완료)': return { hidden: true };
+          case 'span#29': case 'span#34': case 'span#45': return { hidden: true }; // 시안의 동그라미 번호 — 제목에 「n.」 로
           // 시간 줄: 세 칸 (수령 · H시 · 하달) — 좁으면 줄바꿈, 칸마다 최소 200px
           case 'div#37': return { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } };
           case 'label#38': case 'label#39': return { style: { flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#59625C' } };
@@ -226,8 +228,7 @@ function mainOf(Gen, def) {
           const card = (id, n, title, note, label, ph, val, k) => (
             <section key={id} id={id} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{n}</span>
-                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>{title}</h2>
+                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>{n}. {title}</h2>
                 <span style={{ fontSize: 11, color: '#59625C', flex: '0 1 auto', textAlign: 'right' }}>{note}</span>
               </div>
               <textarea aria-label={label} rows={3} placeholder={ph} {...field(val, (x) => save({ [k]: x }), readOnly)}
@@ -239,8 +240,7 @@ function mainOf(Gen, def) {
             // ① 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 — 언제 · 누구에게 · 무엇을 (명령 요지 · 집결 · 즉시 조치) (교관 2026-10-29 「체크박스가 전부야?」)
             <section key="rcv-b" id="rcv-b" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>1</span>
-                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>참모 · 주요직위자 현상황 고지</h2>
+                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>1. 참모 · 주요직위자 현상황 고지</h2>
                 <span style={{ fontSize: 11, color: '#59625C', flex: '0 1 auto', textAlign: 'right' }}>명령 수령 · 상황 · 집결 · 즉시 조치를 알림</span>
               </div>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
