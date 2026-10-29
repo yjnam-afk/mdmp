@@ -123,8 +123,8 @@ function mainOf(Gen, def) {
     const issueNote = third === null ? ''
       : filled(d.tIssue) && issue0 !== null && issue === null ? '작전명령 하달 시각은 수령 시각과 H시 사이여야 합니다'
       : issue === null ? `작전명령 하달 시각을 정하세요 — 원칙 (1/3) 대로면 ${fmtDT(third)}까지`
-      : over ? `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 (1/3 = ${fmtDur(avail / 3)}) 을 ${fmtDur(left - avail / 3)} 넘었습니다`
-      : `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 (1/3) 안`;
+      : over ? `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 (1/3 = ${fmtDur(avail / 3)} · ${fmtDT(third)}까지) 을 ${fmtDur(left - avail / 3)} 넘었습니다`
+      : `내 배분: 대대 ${fmtDur(left)} (${Math.round(left / avail * 100)}%) · 예하 중대 ${fmtDur(right)} (${Math.round(right / avail * 100)}%) — 원칙 (1/3 · ${fmtDT(third)}까지) 안`;
     const note2 = timeNote || issueNote;
     const timeWarn = avail !== null && (avail <= 0 || avail < 180 || r === null || h === null) || over || (filled(d.tIssue) && issue0 !== null && issue === null && third !== null);
 
@@ -170,7 +170,7 @@ function mainOf(Gen, def) {
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
         '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
-        '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)} · ${fmtDT(third)}까지` : undefined,
+        '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)}` : undefined,
         '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
