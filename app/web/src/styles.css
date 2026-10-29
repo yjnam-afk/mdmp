@@ -132,6 +132,21 @@ input, textarea, button, select { font-family: inherit; }
   /* 3단계 방책수립: 큰 방책도 지도가 2열 흐름 (column-count) 안에서는 캔버스가 만들어지지 않는다 — 넓어도 한 열 */
   .screen.split.split-COA .split-main main { column-count: 1; }
 }
+/* 도/서식 편집기 (Overlay) 풀화면 (교관 2026-10-29): 단계 바 없음 · 위 얇은 줄 (제목 · 유형 탭 · 이름 · 연결 방책 · 함께 보이기) · 지도가 나머지 전부 · 버전 기록 숨김 */
+.screen.scr-Overlay nav[aria-label="MDMP 단계"] { display: none !important; }
+.screen.scr-Overlay .ov-main { padding: 6px 12px 8px !important; gap: 6px !important; }
+.screen.scr-Overlay .ov-title h1 { font-size: 16px !important; }
+.screen.scr-Overlay .ov-title > span:first-child { display: none; }
+.screen.scr-Overlay .ov-types button { height: 36px !important; font-size: 13px !important; }
+.screen.scr-Overlay .ov-meta input, .screen.scr-Overlay .ov-meta button { height: 38px !important; }
+.screen.scr-Overlay .ov-meta { gap: 8px !important; }
+.screen.scr-Overlay .ov-with { padding: 6px 12px !important; gap: 6px !important; order: 10; }
+.screen.scr-Overlay .ov-with button { height: 34px !important; font-size: 12px !important; }
+.screen.scr-Overlay .ov-map { order: 20; }
+.screen.scr-Overlay .ov-map ~ div { display: none !important; } /* 지도 뒤의 펜 안내 글 — 편집기 자체 안내로 충분 */
+.screen.scr-Overlay .ov-ver { display: none !important; }
+.screen.scr-Overlay footer { height: 56px !important; padding: 0 12px !important; }
+.screen.scr-Overlay footer button, .screen.scr-Overlay footer a { height: 42px !important; }
 /* 답안지 반쪽의 단계 제목 줄 (「3단계 · 방책수립 COA Development」): 단계 바에 이미 있다 — 제목 · 영문 부제는 빼고 「필수 산출물 n / m」 칩만
    (교관 2026-10-29 「위에 단계 이름이 있는데 각 화면마다 적어야 하나」) */
 .screen.split .split-main main > div:first-child > h1 { display: none !important; }

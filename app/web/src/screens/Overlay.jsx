@@ -162,7 +162,7 @@ function overlayOf(Gen, def) {
       self.componentWillUnmount = () => { flush(self); if (prev) prev.call(self); };
     }
     const ed = self.ed;
-    const { task, sub } = ctx;
+    const { task, sub, nav } = ctx;
     const s = self.state;
     const given = s.type === 'enemy'; // 적 상황 — the instructor's, read-only
     const ro = ctx.readOnly || given;
@@ -273,12 +273,17 @@ function overlayOf(Gen, def) {
             return { onPointerDown: (e) => startDrag(self, e, i, pal[i]), style: { height: '44px', padding: '0 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '600', opacity: usePalette ? '1' : '0.45', background: on ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', border: `1.5px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, touchAction: 'none' } };
           }
           // the map box: the geo editor (its own 확대 · 회전 · 맞춤 tools) — the prototype's map controls are not needed
-          case 'div#52': return { style: { height: 'max(480px, calc(100dvh / var(--z, 1) - 300px))', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
+          case 'div#52': return { className: 'ov-map', style: { height: 'max(420px, calc(100dvh / var(--z, 1) - 250px))', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
           case 'dc-import#54': return { geoEdit };
           // the larger map box: the screen body scrolls instead of squeezing the rows above it
-          case 'main#3': return { className: 'noshrink' };
+          case 'main#3': return { className: 'noshrink ov-main' };
+          // 풀화면 편집기 (교관 2026-10-29 「편집기는 풀화면으로 쓰고 싶다」): 위 얇은 줄 (유형 탭 · 이름 · 연결 방책 · 함께 보이기) + 지도가 나머지 전부 — styles.css .scr-Overlay
+          case 'div#4': return { className: 'ov-title' };
+          case 'div#10': return { className: 'ov-types' };
+          case 'div#12': return { className: 'ov-meta' };
+          case 'section#72': return { className: 'ov-with' };
           case 'div#55': case 'div#60': case 'div#61': case 'div#69': case 'div#70': return HIDE;
-          case 'section#79': return { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '0', overflowX: 'hidden', overflowY: 'auto' } };
+          case 'section#79': return { className: 'ov-ver', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '0', overflowX: 'hidden', overflowY: 'auto' } };
           case 'button:복원': { const o = versions[idx[0]]; return { onClick: () => o && restore(self, o), disabled: ro || !isGeo(o), title: o && !isGeo(o) ? '이전 형식은 불러올 수 없습니다' : undefined }; }
           case 'button:새 버전으로 저장': {
             const ok = !ro && !s.saving && (s.pending || !!latest?.auto);
@@ -288,6 +293,10 @@ function overlayOf(Gen, def) {
         }
       },
       $after: (key) => {
+        if (key === 'a:방책수립으로') return [
+          <button key="org" type="button" onClick={() => nav('TaskOrg', s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined)} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>전투편성표</button>,
+          <button key="lib" type="button" onClick={() => nav('Library', s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined)} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>보관함</button>
+        ];
         switch (key) {
           case 'div#52': return hint ? <div style={{ fontSize: 12, color: C.sub, padding: '2px 4px' }}>{hint}{s.penSeen ? ` · 펜 연결됨 · 필압 ${s.pressure ? '켬' : '끔'}` : ''}</div> : null;
           case 'button:방책 3': return <>{coas.filter((c) => !['1', '2', '3'].includes(c)).map((c) => { const p = coaBtn(c); return <button key={c} {...p}>{coaLabel(c)}</button>; })}</>;
