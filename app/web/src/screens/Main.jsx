@@ -102,8 +102,10 @@ function mainOf(Gen, def) {
     // 최초 시간사용계획: 가용시간 = H시 − 수령 시각 → 대대 1/3 · 예하 중대 2/3
     const r = parseDT(d.tRecv), h = parseDT(d.tH);
     const avail = r !== null && h !== null ? h - r : null;
-    const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '「D-1 08:00」 · 「D일 06:00」 형식으로 입력하면 시간을 나눠 드립니다'
-      : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다' : '';
+    // 막대는 「가용 시간 (H시 − 수령) 의 1/3 · 2/3」 — 가용 시간을 같이 보여 주고, 비현실적으로 짧으면 (3시간 미만) 확인하라고 알린다 (교관 2026-10-29 「8분 · 16분이 이해가 안 가」)
+    const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 날 · 시각으로 골라 주세요'
+      : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다'
+      : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다 (수령 ${d.tRecv} → H시 ${d.tH}) — 보통 수령은 D-1, H시는 D일입니다. 두 시각을 확인하세요` : '';
 
     const hq = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
     // 별지 그림 (문서에서 가져온 투명도 그림) — 정보 부록의 것은 적 상황 · 정보에
@@ -146,6 +148,7 @@ function mainOf(Gen, def) {
         '[도엽 · 축척]': task.area,
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
+        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail > 0 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
         '대대 계획수립 1/3': avail > 0 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)} · 작전명령 하달 ${fmtDT(r + Math.floor(avail / 3))}까지` : undefined,
         '예하 중대 준비 2/3': avail > 0 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)} · ${fmtDT(r + Math.floor(avail / 3))} → ${fmtDT(h)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
