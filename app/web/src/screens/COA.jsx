@@ -151,9 +151,10 @@ function coaOf(Gen, def) {
             return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);
           case 'a:보관함에서 불러오기': return { href: `Library.dc.html?coa=${k}` };
           case 'label#32': return { hidden: true }; // 작전개념 칸은 제 카드 (3.) 로
+          case 'section#22': return { className: 'coa-of' }; // 방책별 카드 묶음 (styles.css .coa-of — 교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」)
           // 시안의 도/서식 8칸 (빈 썸네일) 은 숨기고, 「겹쳐 보기」 를 큰 방책도로 — 지도 360px 이상
           case 'section#33': return { hidden: true };
-          case 'section#49': return { className: 'coa-map', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: 'none', minHeight: '520px' } };
+          case 'section#49': return { className: 'coa-map coa-of coa-of-last', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: 'none', minHeight: '520px' } };
           // 높이는 고정값 — flex: 1 이면 넓은 배치 (main 이 block) 에서 높이가 정해지지 않아 지도 안쪽이 0px 가 된다
           case 'div#53': return { style: { flex: 'none', height: '420px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' } };
           case 'a#38': { const o = savedOf(TL[idx[0]]); return { title: o ? `방책 ${k} · ${o.coa === 'common' ? '공통 · ' : ''}v${o.version} 열기` : `방책 ${k} · 새로 작성` }; }
@@ -172,7 +173,7 @@ function coaOf(Gen, def) {
       $after: (key, idx) => {
         if (key === 'div#50') return chips;
         if (key === 'section#22') return (
-          <section key="concept" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
+          <section key="concept" className="coa-of" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>3. 작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
               <span style={{ fontSize: 12, color: C.sub }}>Concept of Operations</span>
@@ -182,10 +183,9 @@ function coaOf(Gen, def) {
               style={{ boxSizing: 'border-box', width: '100%', minHeight: 96, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', color: C.ink, resize: 'vertical', background: ro ? '#F4F5F2' : '#FFFFFF' }} />
           </section>
         );
-        // 탭마다 × (방책이 셋 이상일 때)
-        if (key === 'button#20' && canDel && !ro) {
-          const n = coas[idx[0]];
-          return <button key={'del' + n} type="button" aria-label={`방책 ${n} 삭제`} title={`방책 ${n} 삭제`} onClick={() => delCoaOf(n)} style={{ width: 28, height: 48, marginLeft: -6, marginRight: 2, border: 'none', background: 'transparent', color: C.sub, fontSize: 16, cursor: 'pointer', flex: 'none' }}>×</button>;
+        // 「+ 방책 추가」 옆에 「방책 n 삭제」 — 지금 선택한 방책 (탭 사이의 × 는 어느 탭 것인지 모호했다, 교관 2026-10-29)
+        if (key === 'button:+ 방책 추가' && canDel) {
+          return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`선택한 방책 ${k}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
         if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
         if (key === 'dc-import#54' && !shown.length) {
