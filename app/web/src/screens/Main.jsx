@@ -56,7 +56,8 @@ export function BriefView({ brief, skip = [], onDoc }) {
 // D일 기준 시각 선택기: 「D-1 08:00」 ↔ (날 D-3…D+3, 시각 HH:MM) — 글로 치지 않는다 (교관 2026-10-29); 빈 시각이면 빈 값
 // 날 선택지: 수령은 D-3 ~ D일 · 작전 개시 (H시) 는 정의상 D일 하나 · 방어 준비 완료는 D-1 · D일 (교관 2026-10-29 「H시 D+3 이게 맞다고?」)
 const DAYS = [-3, -2, -1, 0];
-const DAYS_H_ATK = [0], DAYS_H_DEF = [-1, 0];
+// 작전 개시: D일이 기본, 2제대 · 후속 대대는 D+1 · D+2 (교관 2026-10-29 「작전개시 D일로 하는 것도 맞아?」) · 방어 준비 완료: D-1 · D일
+const DAYS_H_ATK = [0, 1, 2], DAYS_H_DEF = [-1, 0];
 const dayText = (n) => (n === 0 ? 'D일' : n < 0 ? `D${n}` : `D+${n}`);
 // 분 (D일 00:00 = 0) → 「D-1 15:20」 — 1/3–2/3 원칙으로 셈한 작전명령 하달 마감 시각 표시용 (학생 입력 아님)
 const fmtDT = (m) => { const day = Math.floor(m / 1440); const rest = m - day * 1440; return `${dayText(day)} ${String(Math.floor(rest / 60)).padStart(2, '0')}:${String(Math.round(rest % 60)).padStart(2, '0')}`; };
@@ -66,7 +67,7 @@ function splitDT(s, days = DAYS) {
   if (!m) return { day: 0, time: '' };
   const day = m[1] ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : 0;
   const time = m[3] !== undefined ? `${String(Math.min(23, Number(m[3]))).padStart(2, '0')}:${m[4] || '00'}` : '';
-  return { day: days.includes(day) ? day : days[days.length - 1], time };
+  return { day: days.includes(day) ? day : days.includes(0) ? 0 : days[days.length - 1], time };
 }
 export function DTPick({ value, onChange, readOnly, label, days = DAYS }) {
   const parsed = splitDT(value, days);
@@ -110,7 +111,7 @@ function mainOf(Gen, def) {
     const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 날 · 시각으로 골라 주세요'
       : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다'
       : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다 (수령 ${d.tRecv} → H시 ${d.tH}) — 보통 수령은 D-1, H시는 D일입니다. 두 시각을 확인하세요`
-      : avail > 0 ? `작전명령 하달 ${fmtDT(r + Math.floor(avail / 3))}까지 (대대 1/3) · 예하 중대 준비 ${fmtDT(r + Math.floor(avail / 3))} → ${fmtDT(h)} (2/3)` : '';
+      : avail >= 180 ? `작전명령 하달 ${fmtDT(r + Math.floor(avail / 3))}까지 (대대 1/3) · 예하 중대 준비 ${fmtDT(r + Math.floor(avail / 3))} → ${fmtDT(h)} (2/3)` : '';
     const timeWarn = avail !== null && (avail <= 0 || avail < 180 || r === null || h === null);
 
     const hq = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
@@ -154,9 +155,9 @@ function mainOf(Gen, def) {
         '[도엽 · 축척]': task.area,
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
-        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail > 0 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
-        '대대 계획수립 1/3': avail > 0 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)}` : undefined,
-        '예하 중대 준비 2/3': avail > 0 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)}` : undefined,
+        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
+        '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 1/3 · ${fmtDur(avail / 3)}` : undefined,
+        '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 2/3 · ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
