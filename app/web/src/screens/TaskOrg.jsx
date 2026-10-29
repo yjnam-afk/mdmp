@@ -88,9 +88,13 @@ const clean = (u) => {
   if (u.echelon) o.echelon = String(u.echelon);
   if (u.branch) o.branch = String(u.branch);
   if (typeof u.hq === 'boolean') o.hq = u.hq;
+  if (u.pers && PERS.some(([k]) => u.pers[k] !== '' && u.pers[k] != null)) o.pers = Object.fromEntries(PERS.map(([k]) => [k, u.pers[k] === '' || u.pers[k] == null ? '' : String(u.pers[k])]));
   if (num(u.x) && num(u.y)) { o.x = Math.round(u.x); o.y = Math.round(u.y); }
   return o;
 };
+// 인원 (aetem 편제 관리: 장교 · 부사관 · 병 → 계; 빈 칸 = 미설정)
+const PERS = [['off', '장교'], ['nco', '부사관'], ['enl', '병']];
+const persTotal = (u) => { const p = u.pers || {}; const v = PERS.map(([k]) => p[k]).filter((x) => x !== '' && x != null && Number.isFinite(Number(x))); return v.length ? v.reduce((a, x) => a + Number(x), 0) : null; };
 const VIEW = 'mdmp.taskorg.view';
 const readView = () => { try { return localStorage.getItem(VIEW) === 'chart' ? 'chart' : 'tree'; } catch { return 'tree'; } };
 
@@ -647,53 +651,49 @@ const Elbow = ({ cont }) => (
   </span>
 );
 const TBTN = (dis) => ({ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', opacity: dis ? 0.45 : 1, flex: 'none' });
-function Tree({ self, units, selId, collapsed, readOnly }) {
+function Tree({ self, units, selId, collapsed }) {
   const E = self._eng, by = new Map(units.map((u) => [u.id, u]));
   const rows = treeRows(units, collapsed);
   const flip = (id) => self.setState({ collapsed: collapsed.includes(id) ? collapsed.filter((c) => c !== id) : [...collapsed, id] });
-  const cur = by.get(selId) || null;
-  const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [];
-  const si = cur ? sibs.indexOf(cur) : -1;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div role="tree" aria-label="편제 트리" style={{ border: '1px solid #D3D8D0', borderRadius: 8, padding: 4, background: '#FBFCF8' }}>
-        {rows.map((r) => {
-          const u = r.u, on = u.id === selId, c = chip(u.role), att = isAtt(u), sup = u.support && by.get(u.support), sy = symOf(u);
-          return (
-            <div key={u.id} role="treeitem" aria-selected={on} aria-level={r.depth + 1} data-unit={u.id} onClick={() => E.select(u.id, { editing: null })}
-              style={{ display: 'flex', alignItems: 'stretch', minHeight: 48, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', boxShadow: on ? 'inset 0 0 0 2px #4A6B2F' : 'none', cursor: 'pointer' }}>
-              {r.guides.map((g, i) => <Guide key={i} on={g} />)}
-              {r.depth > 0 && <Elbow cont={!r.last} />}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, padding: '2px 8px 2px 2px' }}>
-                {r.hasKids
-                  ? <button type="button" aria-label={r.collapsed ? '펼치기' : '접기'} onClick={(e) => { e.stopPropagation(); flip(u.id); }} style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'transparent', color: '#59625C', fontSize: 10, flex: 'none' }}>{r.collapsed ? '▶' : '▼'}</button>
-                  : <span style={{ width: 28, flex: 'none' }} />}
-                <Sym sidc={sidcOf(u)} size={36} />
-                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '0 1 auto' }}>
-                  <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8A938C' }}>{u.name || '(부대명)'}</span>
-                  <span style={{ fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{ECH_NAME[sy.echelon] || '제대'} · {BR_NAME[sy.branch] || '병과'}{sy.hq ? ' · 본부' : ''}</span>
-                </span>
-                {u.role && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: c[0], color: c[1], whiteSpace: 'nowrap', flex: 'none' }}>{u.role}</span>}
-                {att && <span style={{ fontSize: 12, color: '#7A4700', background: '#F6E7C8', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', flex: 'none' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
-                {u.strength && <span style={{ marginLeft: 'auto', fontSize: 12, color: C.sub, whiteSpace: 'nowrap', flex: 'none' }}>병력 {u.strength}</span>}
-              </div>
+    <div role="tree" aria-label="편제 트리" style={{ border: '1px solid #D3D8D0', borderRadius: 8, padding: 4, background: '#FBFCF8' }}>
+      {rows.map((r) => {
+        const u = r.u, on = u.id === selId, c = chip(u.role), att = isAtt(u), sup = u.support && by.get(u.support), pt = persTotal(u);
+        return (
+          <div key={u.id} role="treeitem" aria-selected={on} aria-level={r.depth + 1} data-unit={u.id} onClick={() => E.select(u.id, { editing: null })}
+            style={{ display: 'flex', alignItems: 'stretch', minHeight: 46, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', boxShadow: on ? 'inset 0 0 0 2px #4A6B2F' : 'none', cursor: 'pointer' }}>
+            {r.guides.map((g, i) => <Guide key={i} on={g} />)}
+            {r.depth > 0 && <Elbow cont={!r.last} />}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, padding: '2px 10px 2px 2px' }}>
+              {r.hasKids
+                ? <button type="button" aria-label={r.collapsed ? '펼치기' : '접기'} onClick={(e) => { e.stopPropagation(); flip(u.id); }} style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'transparent', color: '#59625C', fontSize: 10, flex: 'none' }}>{r.collapsed ? '▶' : '▼'}</button>
+                : <span style={{ width: 28, flex: 'none' }} />}
+              <Sym sidc={sidcOf(u)} size={36} />
+              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8A938C', flex: '1 1 80px', minWidth: 0 }}>{u.name || '(부대명)'}</span>
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexWrap: 'wrap', flex: '0 1 auto', minWidth: 0 }}>
+                {u.role && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: c[0], color: c[1], whiteSpace: 'nowrap' }}>{u.role}</span>}
+                {att && <span style={{ fontSize: 12, color: '#7A4700', background: '#F6E7C8', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
+                {(pt != null || u.strength) && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', minWidth: 48, textAlign: 'right' }}>{pt != null ? `${pt}명` : u.strength}</span>}
+              </span>
             </div>
-          );
-        })}
-        {!rows.length && <div style={{ padding: 12, fontSize: 13, color: C.sub }}>부대가 없습니다 — 「＋ 부대」 로 더합니다.</div>}
-      </div>
-      {!readOnly && (
-        <div role="group" aria-label="편제 편집" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" style={TBTN(false)} onClick={() => E.addUnit(cur?.id || null, true)}>＋ 예하 부대</button>
-          <button type="button" style={TBTN(!cur)} disabled={!cur} onClick={() => cur && E.addUnit(cur.id, false)}>＋ 같은 급 부대</button>
-          <button type="button" aria-label="위로" style={{ ...TBTN(si <= 0), width: 44, padding: 0 }} disabled={si <= 0} onClick={() => cur && E.moveSib(cur.id, -1)}>▲</button>
-          <button type="button" aria-label="아래로" style={{ ...TBTN(si < 0 || si >= sibs.length - 1), width: 44, padding: 0 }} disabled={si < 0 || si >= sibs.length - 1} onClick={() => cur && E.moveSib(cur.id, 1)}>▼</button>
-          <button type="button" style={{ ...TBTN(!cur || units.length < 2), color: '#8C1D17', marginLeft: 'auto' }} disabled={!cur || units.length < 2} onClick={() => cur && E.erase(new Set([cur.id]), new Set())}>✕ 삭제</button>
-        </div>
-      )}
+          </div>
+        );
+      })}
+      {!rows.length && <div style={{ padding: 12, fontSize: 13, color: C.sub }}>부대가 없습니다 — 「＋ 예하 부대」 로 더합니다.</div>}
     </div>
   );
 }
+// SIDC 읽기 (aetem SidcReadout): 1003 10 0 0 · 제대 · 병과 · 0000 — 제대 · 병과 자리를 짙게
+const SidcReadout = ({ sidc }) => (
+  <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#8A938C', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
+    {sidc.slice(0, 4)} {sidc.slice(4, 6)} {sidc.slice(6, 7)} {sidc.slice(7, 8)} <b style={{ color: '#1F5FA8' }}>{sidc.slice(8, 10)}</b> <b style={{ color: '#1F5FA8' }}>{sidc.slice(10, 16)}</b> {sidc.slice(16)}
+  </span>
+);
+const CARD = { border: '1px solid #D3D8D0', borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, background: '#FFFFFF' };
+const CARD_H = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, color: C.ink };
+const LBL = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub, minWidth: 0 };
+const RL = { ...LBL, flex: '1 1 120px' }; // a label in a row (flex-basis is width there, not height)
+const INP = { height: 42, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', fontFamily: 'inherit', minWidth: 0, width: '100%' };
 
 const SEG_BTN = (on) => ({ height: '44px', padding: '0 14px', border: 'none', borderLeft: '1px solid #C2C9BF', fontSize: '14px', fontWeight: on ? '700' : '400', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D' });
 const BTN = { height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px' };
@@ -734,6 +734,7 @@ function orgOf(Gen, def) {
     const sy = cur ? symOf(cur) : null;
     const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
     const parentOpts = cur ? units.filter((u) => u.id !== cur.id && !isBelow(units, u.id, cur.id)) : [];
+    const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [], si = cur ? sibs.indexOf(cur) : -1;
     const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
     const vbtn = (x, label) => <button key={x} type="button" aria-pressed={view === x} onClick={() => setView(x)} style={{ ...SEG_BTN(view === x), padding: '0 14px', borderLeft: x === 'tree' ? 'none' : undefined }}>{label}</button>;
     const canSave = !readOnly && !s.saving && dirty;
@@ -750,7 +751,6 @@ function orgOf(Gen, def) {
         E.msg(`저장하지 못했습니다 (${e.message}) · 편집 내용은 이 단말에 보관됩니다`);
       }
     };
-    const fieldOf = (k) => field(cur ? cur[k] : '', (x) => cur && E.setField(cur.id, k, x), readOnly || !cur);
     const noop = () => {};
 
     return {
@@ -766,10 +766,10 @@ function orgOf(Gen, def) {
       fit: E.fit,
       zoomText: s.zoom.toFixed(1),
       ...(readOnly ? { setBox: noop, setLink: noop, setWrite: noop, setMove: noop, setErase: noop } : {}),
-      sel: { name: cur ? cur.name || '(부대명 없음)' : '부대' },
-      relations: REL.map((n) => { const on = cur && (cur.rel || '편성') === n; return { name: n, bg: on ? '#4A6B2F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A211D', fw: on ? '700' : '400' }; }),
+      sel: { name: '부대 편집' },
       save,
       $t: texts({
+        ' 정보': '',
         '전투편성 (방책 1)': `전투편성 (방책 ${coa})`,
         '부대명 (펜으로 쓰기)': '부대명',
         '두 손가락으로 확대·축소 · 한 손가락으로 이동 · 펜으로 그리기': '두 손가락으로 확대 · 축소 · 한 손가락으로 이동 · 상자를 누르면 고릅니다',
@@ -782,15 +782,9 @@ function orgOf(Gen, def) {
           case 'div#30': return view === 'chart' ? { className: 'to-zoom', style: { display: 'flex', alignItems: 'center', gap: '6px', order: 1 } } : { style: { display: 'none' }, 'aria-hidden': true };
           case 'section:편성도': return { className: 'to-tree' };
           case 'section:부대 정보': return { className: 'to-info' };
+          case 'div#4': return { className: 'to-head' };
+          case 'h2#55': case 'div#56': case 'div#62': case 'label#66': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true };
-          case 'span#63': return { style: { fontSize: '12px', color: '#59625C', width: '52px' } };
-          // 부대명: the 필기 입력 area holds a text field (tablet handwriting / keyboard → text)
-          case 'div:필기 입력 영역': return { role: undefined, 'aria-label': undefined, onClick: () => E.nameRef.current && E.nameRef.current.focus() };
-          case 'span#59': return (cur && cur.name) || s.nameFocus ? { style: { display: 'none' } } : undefined;
-          case 'input:[계급 · 성명]': return fieldOf('cmd');
-          case 'input:[인원 / 장비]': return fieldOf('strength');
-          case 'textarea:예: 주공 · 목표 1 확보': case 'textarea:예: BP 1 · 접근로 A 차단': return fieldOf('mission');
-          case 'button#65': { const n = REL[idx[0]]; return { onClick: () => { if (!readOnly && cur && cur.rel !== n) E.commit(units.map((u) => (u.id === cur.id ? { ...u, rel: n } : u))); }, 'aria-pressed': !!cur && (cur.rel || '편성') === n, disabled: readOnly || !cur }; }
           case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용이 없습니다' : undefined };
           default: return undefined;
         }
@@ -803,17 +797,24 @@ function orgOf(Gen, def) {
             <button key="lib" type="button" onClick={() => ctx.nav('Library', { coa })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontWeight: 600, color: C.ink, fontFamily: 'inherit', flex: 'none' }}>도/서식 보관함</button>
           ];
           // 방책 선택 (header, beside the title)
-          case 'div#5': return coas.length > 1 ? (
-            <div role="group" aria-label="방책 선택" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden', flex: 'none' }}>
-              {coas.map((c, i) => (
-                <button key={c} aria-pressed={c === coa} onClick={() => { if (c !== coa) ctx.nav('TaskOrg', { coa: c }); }}
-                  style={{ height: '44px', padding: '0 12px', border: 'none', borderLeft: i ? '1px solid #C2C9BF' : 'none', fontSize: '13px', background: c === coa ? '#1F2A24' : '#FFFFFF', color: c === coa ? '#FFFFFF' : '#1A211D', fontWeight: c === coa ? 700 : 400 }}>방책 {c}</button>
-              ))}
-            </div>
-          ) : null;
+          case 'div#5': return null;
+          // 편제 목록 (왼쪽 칸 · aetem 편제 관리): 이 과제의 방책마다 전투편성 — 저장 버전 · 부대 수
+          case 'div#4': return (
+            <section key="list" className="to-list" aria-label="편제 목록" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ ...CARD_H, marginBottom: 2 }}><span>편제 목록 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>방책 {coas.length}</span></span></div>
+              {coas.map((c) => { const o = latestOrg(sub.orgs, c), on = c === coa; return (
+                <button key={c} type="button" aria-pressed={on} onClick={() => { if (!on) ctx.nav('TaskOrg', { coa: c }); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '6px 10px', borderRadius: 8, border: on ? '1px solid #4A6B2F' : '1px solid #E3E7E0', background: on ? '#F1F5EC' : '#FFFFFF', color: C.ink, fontFamily: 'inherit', textAlign: 'left' }}>
+                  <span style={{ fontSize: 14, fontWeight: on ? 700 : 500, flex: 1 }}>방책 {c}</span>
+                  <span style={{ fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{on ? `부대 ${units.length}${saved ? ` · v${saved.version}` : ''}` : o ? `부대 ${(o.units || []).length} · v${o.version}` : '미작성'}</span>
+                </button>
+              ); })}
+            </section>
+          );
           // 편성도 머리줄: 트리 | 편성도 · 되돌리기 · 다시 · 안내 (알림)
           case 'div#30': return (
             <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 15, fontWeight: 700, marginRight: 4 }}>편제 트리 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>부대 {units.length}{(() => { const t = units.map(persTotal).filter((x) => x != null); return t.length ? ` · 인원 ${t.reduce((a, x) => a + x, 0)}` : ''; })()}</span></span>
               <div role="group" aria-label="보기" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none' }}>{vbtn('tree', '편제 트리')}{vbtn('chart', '편성도')}</div>
               {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#1A211D', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
               {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#1A211D', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
@@ -821,61 +822,92 @@ function orgOf(Gen, def) {
             </div>
           );
           case 'div#33': return <div key="body" className="to-body" style={{ order: 2 }}>{view === 'tree'
-            ? <Tree self={self} units={units} selId={selId} collapsed={s.collapsed || []} readOnly={readOnly} />
+            ? <Tree self={self} units={units} selId={selId} collapsed={s.collapsed || []} />
             : <Chart self={self} L={L} units={units} selId={selId} multi={s.multi} zoom={s.zoom} pan={s.pan} vh={vh} editing={s.editing} readOnly={readOnly} />}</div>;
-          case 'span#59': return (
-            <input ref={E.nameRef} aria-label="부대명" value={cur ? cur.name || '' : ''} readOnly={readOnly || !cur}
-              onChange={(e) => { if (!readOnly && cur) E.setField(cur.id, 'name', e.target.value); }}
-              onFocus={() => self.setState({ nameFocus: true })} onBlur={() => self.setState({ nameFocus: false })}
-              style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 10px 4px', border: 'none', background: 'transparent', fontSize: '15px', fontWeight: 600, color: C.ink, outline: 'none' }} />
-          );
-          // 부대 부호 (제대 · 병과 · 본부) · 역할 · 상급 부대 (under the name / 지휘관 / 병력 row)
-          case 'div#56': return [
-            <div key="sym" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '12px', color: '#59625C', width: '52px' }}>부호</span>
-              {cur && <Sym sidc={sidcOf(cur)} size={48} />}
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#59625C', flex: '1 1 150px', minWidth: 0 }}>제대
-                <select value={sy?.echelon || '15'} disabled={readOnly || !cur} onChange={(e) => setSym('echelon', e.target.value)} style={sel}>
-                  {ECHS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-                  {sy && !ECH_NAME[sy.echelon] && <option value={sy.echelon}>{sy.echelon}</option>}
-                </select>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#59625C', flex: '1 1 180px', minWidth: 0 }}>병과
-                <select value={sy?.branch || '121100'} disabled={readOnly || !cur} onChange={(e) => setSym('branch', e.target.value)} style={sel}>
-                  {BRS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-                  {sy && !BR_NAME[sy.branch] && <option value={sy.branch}>{sy.branch}</option>}
-                </select>
-              </label>
-              <button type="button" aria-pressed={!!sy?.hq} disabled={readOnly || !cur} onClick={() => setSym('hq', !sy.hq)} style={{ ...TBTN(readOnly || !cur), background: sy?.hq ? '#4A6B2F' : '#FFFFFF', color: sy?.hq ? '#FFFFFF' : '#1A211D', border: `1px solid ${sy?.hq ? '#4A6B2F' : '#C2C9BF'}` }}>본부</button>
-            </div>,
-            <div key="role" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '12px', color: '#59625C', width: '52px' }}>역할</span>
-              <div role="group" aria-label="역할" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden', flexWrap: 'wrap' }}>
-                {roleList.map((r) => { const on = !!cur && cur.role === r; return (
-                  <button key={r} aria-pressed={on} disabled={readOnly || !cur} onClick={() => { if (cur && !on) E.commit(units.map((u) => (u.id === cur.id ? { ...u, role: r } : u))); }}
-                    style={{ ...SEG_BTN(on), padding: '0 12px' }}>{r}</button>
-                ); })}
+          // 부대 편집 (aetem 편제 관리 오른쪽 칸): 단추 줄 · 부대 정보 (부호 · SIDC · 제대 · 병과 · 부대명 · 지휘소 · 상급 부대) · 편성 · 인원
+          case 'h2#55': {
+            const setP = (k, val) => cur && E.setField(cur.id, 'pers', { ...(cur.pers || {}), [k]: val });
+            const tot = cur ? persTotal(cur) : null;
+            const kidsTot = cur ? units.filter((u) => u.parent === cur.id).map(persTotal).filter((x) => x != null) : [];
+            const pbtn = (label, on, fn, dis) => <button key={label} type="button" disabled={dis} aria-pressed={on} onClick={fn} style={{ ...TBTN(dis), height: 38, background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', border: `1px solid ${on ? '#4A6B2F' : '#C2C9BF'}` }}>{label}</button>;
+            return [<h2 key="hd" style={{ margin: 0, fontSize: 16 }}>부대 편집</h2>, ...(!cur ? [<div key="empty" style={{ padding: 20, textAlign: 'center', fontSize: 13, color: C.sub }}>부대를 고르면<br />여기서 고칩니다.</div>] : [
+              !readOnly && <div key="act" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {pbtn('＋ 예하 부대', false, () => E.addUnit(cur.id, true), false)}
+                {pbtn('＋ 같은 급 부대', false, () => E.addUnit(cur.id, false), false)}
+                <button type="button" aria-label="위로" disabled={si <= 0} onClick={() => E.moveSib(cur.id, -1)} style={{ ...TBTN(si <= 0), height: 38, width: 42, padding: 0 }}>▲</button>
+                <button type="button" aria-label="아래로" disabled={si < 0 || si >= sibs.length - 1} onClick={() => E.moveSib(cur.id, 1)} style={{ ...TBTN(si < 0 || si >= sibs.length - 1), height: 38, width: 42, padding: 0 }}>▼</button>
+              </div>,
+              <div key="info" style={CARD}>
+                <div style={CARD_H}><span>부대 정보</span>{!readOnly && units.length > 1 && <button type="button" onClick={() => E.erase(new Set([cur.id]), new Set())} style={{ ...TBTN(false), height: 32, fontSize: 12, color: '#8C1D17', border: '1px solid #E3C9C5' }}>부대 삭제</button>}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Sym sidc={sidcOf(cur)} size={44} />
+                  <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur.name || '(부대명)'}</span>
+                    <SidcReadout sidc={sidcOf(cur)} />
+                    <span style={{ fontSize: 11, color: C.sub }}>{['아', ECH_NAME[sy.echelon] || sy.echelon, BR_NAME[sy.branch] || sy.branch, sy.hq ? '지휘소' : null].filter(Boolean).join(' · ')}</span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <label style={RL}>제대
+                    <select value={sy.echelon} disabled={readOnly} onChange={(e) => setSym('echelon', e.target.value)} style={INP}>
+                      {ECHS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                      {!ECH_NAME[sy.echelon] && <option value={sy.echelon}>{sy.echelon}</option>}
+                    </select>
+                  </label>
+                  <label style={RL}>병과
+                    <select value={sy.branch} disabled={readOnly} onChange={(e) => setSym('branch', e.target.value)} style={INP}>
+                      {BRS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                      {!BR_NAME[sy.branch] && <option value={sy.branch}>{sy.branch}</option>}
+                    </select>
+                  </label>
+                </div>
+                <label style={LBL}>부대명
+                  <input ref={E.nameRef} aria-label="부대명" value={cur.name || ''} readOnly={readOnly} placeholder="예: 1중대" onChange={(e) => { if (!readOnly) E.setField(cur.id, 'name', e.target.value); }} style={INP} />
+                </label>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                  <div style={{ ...LBL, flex: '0 0 auto' }}>지휘소
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 42, fontSize: 14, color: C.ink }}><input type="checkbox" checked={!!sy.hq} disabled={readOnly} onChange={(e) => setSym('hq', e.target.checked)} style={{ width: 20, height: 20 }} />본부</label>
+                  </div>
+                  <label style={RL}>상급 부대
+                    <select aria-label="상급 부대" value={cur.parent || ''} disabled={readOnly} onChange={(e) => E.setParent(cur.id, e.target.value || null)} style={INP}>
+                      <option value="">없음 (최상급)</option>
+                      {parentOpts.map((u) => <option key={u.id} value={u.id}>{u.name || '(부대명)'}</option>)}
+                    </select>
+                  </label>
+                </div>
+              </div>,
+              <div key="org" style={CARD}>
+                <div style={CARD_H}><span>편성</span></div>
+                <div style={{ ...LBL, flex: 'none' }}>역할
+                  <div role="group" aria-label="역할" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    {roleList.map((r) => pbtn(r, cur.role === r, () => { if (cur.role !== r) E.commit(units.map((u) => (u.id === cur.id ? { ...u, role: r } : u))); }, readOnly))}
+                  </div>
+                </div>
+                <div style={{ ...LBL, flex: 'none' }}>편성 관계
+                  <div role="group" aria-label="편성 관계" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    {REL.map((n) => pbtn(n, (cur.rel || '편성') === n, () => { if (cur.rel !== n) E.commit(units.map((u) => (u.id === cur.id ? { ...u, rel: n } : u))); }, readOnly))}
+                  </div>
+                </div>
+                {isAtt(cur) && <label style={LBL}>지원 대상 부대
+                  <select value={cur.support || ''} disabled={readOnly} onChange={(e) => E.commit(units.map((u) => (u.id === cur.id ? { ...u, support: e.target.value } : u)))} style={INP}>
+                    <option value="">없음</option>
+                    {units.filter((u) => u.id !== cur.id).map((u) => <option key={u.id} value={u.id}>{u.name || '(부대명)'}</option>)}
+                  </select>
+                </label>}
+                <label style={LBL}>지휘관<input value={cur.cmd || ''} readOnly={readOnly} placeholder="[계급 · 성명]" onChange={(e) => E.setField(cur.id, 'cmd', e.target.value)} style={INP} /></label>
+                <label style={LBL}>부여 임무 · 비고<textarea value={cur.mission || ''} readOnly={readOnly} placeholder={def ? '예: BP 1 · 접근로 A 차단' : '예: 주공 · 목표 1 확보'} onChange={(e) => E.setField(cur.id, 'mission', e.target.value)} style={{ ...INP, height: 72, padding: '8px 10px', resize: 'vertical' }} /></label>
+              </div>,
+              <div key="pers" style={CARD}>
+                <div style={CARD_H}><span>인원</span></div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {PERS.map(([k, n]) => <label key={k} style={RL}>{n}<input type="number" min={0} step={1} inputMode="numeric" value={cur.pers?.[k] ?? ''} readOnly={readOnly} onChange={(e) => setP(k, e.target.value)} style={INP} /></label>)}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ color: C.sub }}>계</span><b>{tot == null ? '미설정' : `${tot}명`}</b></div>
+                {kidsTot.length > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: C.sub }}><span>예하 합</span><span>{kidsTot.reduce((a, x) => a + x, 0)}명</span></div>}
+                <label style={LBL}>병력 · 주요 장비<input value={cur.strength || ''} readOnly={readOnly} placeholder="[인원 / 장비]" onChange={(e) => E.setField(cur.id, 'strength', e.target.value)} style={INP} /></label>
               </div>
-            </div>,
-            <div key="parent" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '12px', color: '#59625C', width: '52px' }}>상급 부대</span>
-              <select aria-label="상급 부대" value={cur?.parent || ''} disabled={readOnly || !cur} onChange={(e) => cur && E.setParent(cur.id, e.target.value || null)} style={{ ...sel, flex: '1 1 200px' }}>
-                <option value="">없음 (최상급)</option>
-                {parentOpts.map((u) => <option key={u.id} value={u.id}>{u.name || '(부대명)'}</option>)}
-              </select>
-            </div>
-          ];
-          // 지원 대상 부대 (after the 편성 관계 choice)
-          case 'div#64': return (
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#59625C', flex: '1', minWidth: '220px' }}>
-              지원 대상 부대
-              <select value={cur?.support || ''} disabled={readOnly || !cur} onChange={(e) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, support: e.target.value } : u)))}
-                style={{ flex: '1', minWidth: 0, height: '44px', boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '14px', color: '#1A211D', background: '#FFFFFF' }}>
-                <option value="">없음</option>
-                {units.filter((u) => u.id !== cur?.id).map((u) => <option key={u.id} value={u.id}>{u.name || '(부대명)'}</option>)}
-              </select>
-            </label>
-          );
+            ])];
+          }
           default: return null;
         }
       }

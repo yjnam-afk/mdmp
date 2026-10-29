@@ -245,3 +245,17 @@ input, textarea, button, select { font-family: inherit; }
 .screen.scr-TaskOrg footer button, .screen.scr-TaskOrg footer a, .screen.scr-DefTaskOrg footer button, .screen.scr-DefTaskOrg footer a { height: 42px !important; }
 .screen.scr-TaskOrg footer > span, .screen.scr-DefTaskOrg footer > span { display: none; }
 .screen.scr-TaskOrg footer > :last-child, .screen.scr-DefTaskOrg footer > :last-child { margin-left: auto; }
+/* 전투편성표 (aetem 편제 관리: 편제 목록 | 편제 트리 | 부대 편집) — 칸마다 따로 스크롤, 화면은 고정 높이.
+   가로 넓은 화면 3열 · 그 밖 (세로 태블릿) 2열: 방책 목록은 가로 한 줄, 트리 | 부대 편집 */
+.screen.scr-TaskOrg > div:first-child, .screen.scr-DefTaskOrg > div:first-child { overflow: hidden !important; }
+.screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { display: grid !important; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; column-count: auto !important; flex: 1 1 auto !important; overflow: hidden !important; min-height: 0; }
+.screen.scr-TaskOrg main > *, .screen.scr-DefTaskOrg main > * { margin-bottom: 0 !important; min-height: 0; }
+.screen.scr-TaskOrg main > .to-head, .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-head, .screen.scr-DefTaskOrg main > .to-list { grid-column: 1 / -1; column-span: none; }
+.screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-list { flex-direction: row !important; align-items: center; flex-wrap: wrap; padding: 6px 10px !important; }
+.screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 38px !important; }
+.screen.scr-TaskOrg main > .to-tree, .screen.scr-TaskOrg main > .to-info, .screen.scr-DefTaskOrg main > .to-tree, .screen.scr-DefTaskOrg main > .to-info { overflow-y: auto; }
+@media (orientation: landscape) and (min-width: 1100px) {
+  .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: 180px minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); }
+  .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-list { grid-column: auto; flex-direction: column !important; align-items: stretch; flex-wrap: nowrap; padding: 10px 12px !important; overflow-y: auto; }
+  .screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 44px !important; }
+}
