@@ -239,7 +239,7 @@ function missionOf(Gen, def) {
         switch (key) {
           case 'section:주요 활용자료': return ctx.split ? (
             <div key="g1" style={{ background: '#F4F7F0', border: '1px solid #C9D6BC', borderRadius: 10, padding: '8px 14px', fontSize: 13, lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {[['1단계 현행작전평가 · 최초 상황평가', String(sub.steps.rcv?.assess || '')], ['1단계 지휘관 최초 계획지침', guide]].map(([n, v]) => (
+              {[['1단계 현행작전평가', String(sub.steps.rcv?.assess || '')], ['1단계 최초 상황평가', String(sub.steps.rcv?.initial || '')], ['1단계 지휘관 최초 계획지침', guide]].map(([n, v]) => (
                 <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
                   <b style={{ flex: 'none', color: '#3E5A27' }}>{n}</b>
                   <span style={{ minWidth: 0, color: v.trim() ? C.ink : C.sub, whiteSpace: 'pre-wrap' }}>{v.trim() ? v.trim() : '아직 작성하지 않음 — 1단계에서 작성하면 여기 보입니다'}</span>
