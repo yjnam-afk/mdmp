@@ -59,18 +59,18 @@ function coaOf(Gen, def) {
       save({ coas: [...coas, n] });
       pickCoa(n);
     };
-    // 삭제는 마지막 방책 (둘은 남긴다) — 단추는 방책이 셋 이상이면 늘 보이고 무엇이 지워지는지 이름을 단다 (교관 2026-10-29 「UX가 이상하다」)
-    const last = coas[coas.length - 1];
-    const kept = sub.overlays.filter((o) => o.coa === last).length + sub.orgs.filter((o) => o.coa === last).length;
-    const delCoa = () => {
+    // 삭제: 어느 방책이든 (둘은 남긴다) — 탭마다 × (교관 2026-10-29 「왜 방책 3만 나오지」). 번호는 그대로라 사이가 빌 수 있다 (저장된 도/서식이 번호로 묶여 있어서)
+    const delCoaOf = (n) => {
       if (ro) return roNote();
-      const msg = `방책 ${last}을(를) 삭제할까요? 작전의 틀 · 작전개념 입력이 지워집니다.` + (kept ? `
-저장된 방책 ${last} 도/서식 ${kept}건은 보관함에 남고, 방책 ${last}을(를) 다시 추가하면 다시 연결됩니다.` : '');
+      if (coas.length <= 2) return self.setState({ note: '방책은 둘 이상 남겨야 합니다 (방책 비교)' });
+      const kept = sub.overlays.filter((o) => o.coa === n).length + sub.orgs.filter((o) => o.coa === n).length;
+      const msg = `방책 ${n}을(를) 삭제할까요? 작전의 틀 · 작전개념 입력이 지워집니다.` + (kept ? `
+저장된 방책 ${n} 도/서식 ${kept}건은 보관함에 남고, 방책 ${n}을(를) 다시 추가하면 다시 연결됩니다.` : '');
       if (!window.confirm(msg)) return;
-      const omit = (o) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== last));
-      const rest = coas.filter((x) => x !== last);
+      const omit = (o) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== n));
+      const rest = coas.filter((x) => x !== n);
       save({ coas: rest, fw: omit(fwAll), cells: omit(cellsAll), concept: omit(conceptAll) });
-      if (k === last) pickCoa(rest[rest.length - 1]);
+      if (k === n) pickCoa(rest[rest.length - 1]);
     };
     const canDel = coas.length > 2;
 
@@ -169,7 +169,7 @@ function coaOf(Gen, def) {
           default: return undefined;
         }
       },
-      $after: (key) => {
+      $after: (key, idx) => {
         if (key === 'div#50') return chips;
         if (key === 'section#22') return (
           <section key="concept" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
@@ -182,8 +182,10 @@ function coaOf(Gen, def) {
               style={{ boxSizing: 'border-box', width: '100%', minHeight: 96, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', color: C.ink, resize: 'vertical', background: ro ? '#F4F5F2' : '#FFFFFF' }} />
           </section>
         );
-        if (key === 'button:+ 방책 추가' && canDel) {
-          return <button key="del" onClick={delCoa} title="마지막 방책을 지웁니다 · 방책은 둘 이상 남깁니다" style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {last} 삭제</button>;
+        // 탭마다 × (방책이 셋 이상일 때)
+        if (key === 'button#20' && canDel && !ro) {
+          const n = coas[idx[0]];
+          return <button key={'del' + n} type="button" aria-label={`방책 ${n} 삭제`} title={`방책 ${n} 삭제`} onClick={() => delCoaOf(n)} style={{ width: 28, height: 48, marginLeft: -6, marginRight: 2, border: 'none', background: 'transparent', color: C.sub, fontSize: 16, cursor: 'pointer', flex: 'none' }}>×</button>;
         }
         if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
         if (key === 'dc-import#54' && !shown.length) {
