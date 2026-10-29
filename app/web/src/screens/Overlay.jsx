@@ -5,7 +5,7 @@
 //   drag onto the map places) / 되돌리기 · 다시 → the editor (pen modes and canvas tools); 확대 · 회전 · 맞춤 are the editor's
 //   own map tools. 함께 보이기 → other layers' latest drawings + 상급부대 투명도 as locked reference layers.
 //   자동 저장: every change is kept on this device at once and saved to the server a moment later as the open 자동 저장
-//   version (POST overlays {format:'geo', auto:true}); 「새 버전으로 저장」 fixes it — the next change starts a new version.
+//   version (POST overlays {format:'geo', auto:true}); 「방책 n에 저장」 fixes it as the COA's 도/서식 (a numbered version; the next change starts a new one).
 //   적 방책: given by the instructor (상급부대 투명도 · 정보 부록) — shown read-only, nothing to draw.
 import { register } from './registry.jsx';
 import GenOverlay from './gen/Overlay.jsx';
@@ -94,7 +94,7 @@ async function saveNow(self, manual) {
   try {
     const o = await store.saveOverlay({ layer, coa, name, format: 'geo', shapes: v.shapes, layers: v.layers, auto: !manual });
     if (!ed.changed) dropDraft(sub.id, layer, coa);
-    if (self.state.type === layer && self.state.coa === coa) self.setState({ saving: false, pending: ed.changed, savedAt: o.createdAt, msg: manual ? `v${o.version}로 고정했습니다 · 다음 수정부터 새 버전이 됩니다` : '' });
+    if (self.state.type === layer && self.state.coa === coa) self.setState({ saving: false, pending: ed.changed, savedAt: o.createdAt, msg: manual ? `${coa === 'common' ? '공통 도/서식' : `방책 ${coa}`}의 ${TAB_NAME[layer]} 도/서식으로 저장했습니다 (v${o.version})` : '' });
     else self.setState({ saving: false });
   } catch (e) {
     ed.changed = true;
@@ -328,7 +328,8 @@ function overlayOf(Gen, def) {
       save: () => saveNow(self, true),
       // 연결 방책은 3단계에서 고른 방책으로 고정 — 편집기 안에서 바꾸지 않는다 (교관 2026-10-29 「뭔가 이상한데」: 선택이 두 군데 · 「공통」 은 기동에 안 맞음).
       // 다른 방책에 같은 도면이 필요하면 보관함에서 복제. 이미 「공통」 으로 저장된 도면은 그대로 모든 방책에 보인다
-      $t: texts({ '연결 방책': `연결 방책 · ${coaLabel(s.coa)}${s.coa === 'common' ? ' (모든 방책에 보임)' : ' — 3단계에서 고른 방책'}` }),
+      // 저장 단추는 「이 방책에 저장」 — 버전 번호는 뒤에서만 센다 (교관 2026-10-29 「지금의 방책에 추가해야 하는 거 아냐」)
+      $t: texts({ '연결 방책': `연결 방책 · ${coaLabel(s.coa)}${s.coa === 'common' ? ' (모든 방책에 보임)' : ' — 3단계에서 고른 방책'}`, '새 버전으로 저장': s.saving ? '저장 중…' : given ? '교관 제공' : s.coa === 'common' ? '공통 도/서식으로 저장' : `방책 ${s.coa}에 저장` }),
       $el: (key, idx) => {
         switch (key) {
           case 'div#17': return HIDE; // 공통 · 방책 n 단추 줄

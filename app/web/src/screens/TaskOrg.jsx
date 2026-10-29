@@ -7,8 +7,8 @@
 //           ▲ ▼ (형제 순서) · ✕ 삭제 (예하는 한 단계 올라감) · 되돌리기 / 다시.
 //   (편성도 상자 그림은 없다 — 교관 2026-10-29 「전투편성표 이게 뭐야」 · 좁은 칸에서 잘림; 편제 트리 하나)
 //   부대 정보: 부대 부호 (제대 · 병과 · 본부) · 부대명 · 지휘관 · 병력 · 주요 장비 · 역할 · 상급 부대 · 편성 관계 · 지원 대상 부대 · 부여 임무
-//   저장: 「새 버전으로 저장」 → store.saveOrg({coa, units}) (sub.orgs — the 7단계 부록 전투편성표 reads it)
-//   꼬리줄: 방책수립으로 · 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 · 새 버전으로 저장
+//   저장: 「방책 n 전투편성으로 저장」 → store.saveOrg({coa, units}) (sub.orgs — the 7단계 부록 전투편성표 reads it)
+//   꼬리줄: 방책수립으로 · 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 · 방책 n 전투편성으로 저장
 // Unit: { id, name, role, rel, cmd, strength, mission, parent, support?, echelon?, branch?, hq?, x?, y? }
 import { createRef, useEffect, useRef } from 'react';
 import { register } from './registry.jsx';
@@ -686,7 +686,7 @@ function orgOf(Gen, def) {
         const o = await store.saveOrg({ coa, units: units.map(clean) });
         writeDraft(sub.id, coa, null);
         self.setState({ saving: false });
-        E.msg(`방책 ${coa} 전투편성을 v${o.version}으로 저장했습니다`);
+        E.msg(`방책 ${coa}의 전투편성으로 저장했습니다 (v${o.version}) · 방책도 편집기의 편제 판에 바로 반영됩니다`);
       } catch (e) {
         self.setState({ saving: false });
         E.msg(`저장하지 못했습니다 (${e.message}) · 편집 내용은 이 단말에 보관됩니다`);
@@ -713,7 +713,7 @@ function orgOf(Gen, def) {
         ' 정보': '',
         '전투편성 (방책 1)': `전투편성 (방책 ${coa})`,
         '부대명 (펜으로 쓰기)': '부대명',
-        '새 버전으로 저장': s.saving ? '저장 중…' : undefined
+        '새 버전으로 저장': s.saving ? '저장 중…' : `방책 ${coa} 전투편성으로 저장`
       }),
       $el: (key, idx) => {
         switch (key) {
@@ -859,7 +859,7 @@ function orgOf(Gen, def) {
     const pick = units[2] || units[0];
     return {
       units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, zoom: 1, mode: 'view', collapsed: [], palm: readPalm(), editing: null, saving: false, nameFocus: false,
-      msg: restore ? '저장하지 않은 편집 내용을 이 단말에서 불러왔습니다 · 「새 버전으로 저장」으로 버전을 남기세요' : null
+      msg: restore ? `저장하지 않은 편집 내용을 이 단말에서 불러왔습니다 · 「방책 ${coa} 전투편성으로 저장」을 누르세요` : null
     };
   });
   class Org extends W {
