@@ -649,6 +649,8 @@ function drawSkinAmplifiers(ctx: CanvasRenderingContext2D, x: number, y: number,
   const put = (text: string | undefined, tx: number, ty: number, align: CanvasTextAlign, base: CanvasTextBaseline) => {
     if (!text) return
     ctx.textAlign = align; ctx.textBaseline = base
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineJoin = 'round'   // 지형 바탕에서 읽히게 흰 테
+    ctx.strokeText(text, tx, ty)
     ctx.fillText(text, tx, ty)
   }
   put(amp.reinforcedReduced, right, upperMid, 'left', 'middle')
@@ -728,5 +730,7 @@ export function drawMilitarySymbol(ctx: CanvasRenderingContext2D, x: number, y: 
   drawBranchIcon(ctx, x, y, size, parts.branchKey, strokeColor, side)
   drawEchelonMarker(ctx, x, y, size, parts.echelon, strokeColor)
   ctx.restore()
+  // 단대호·소속(부호 옆 글자) — 레거시 벡터 경로도 그린다(운용자 2026-10-21 「단대부호에 소속 표시 꼭」)
+  if (amp) drawSkinAmplifiers(ctx, x, y, size, amp)
   return true
 }

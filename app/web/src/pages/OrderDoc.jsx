@@ -3,7 +3,7 @@
 //   부록    manual_opord.annexDocRich (opara · table · inline unit symbols osym · odrawing = that 투명도 sheet on the map)
 //   투명도  every shown sheet on the map (the ported overlay editor, read-only, 레이어 panel to toggle sheets)
 // Lazy-load it: it pulls the map code. Students get only the shown sheets (GET /tasks/:id/hq filters them).
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { GeoEditorMap, GeoMap, hqOverlays } from '../map/geo.jsx';
 import { drawMilitarySymbol } from '@geo/lib/editor/symbols';
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
@@ -21,7 +21,7 @@ function Node({ n, d, i }) {
   const head = n.title || (kids.length ? n.body : '');
   const text = n.title ? n.body : kids.length ? '' : n.body;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingLeft: d ? 18 : 0 }}>
+    <div id={d === 0 ? 'od-' + n.id : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingLeft: d ? 18 : 0 }}>
       <div style={{ display: 'flex', gap: 8, fontSize: d ? 15 : 16, lineHeight: 1.7, fontWeight: head ? 700 : 400 }}>
         <span style={{ flex: 'none', minWidth: 26 }}>{mark(d, i)}</span>
         <span style={{ whiteSpace: 'pre-wrap' }}>{head || text}</span>
@@ -132,7 +132,7 @@ function Annexes({ doc, bundle, images }) {
         const d = a.indent || 0;
         if (!a.body) {
           // 부록 / 부록 안의 항목 제목
-          if (d === 0) { annex += 1; counters.length = 0; return <h3 key={k} style={{ margin: '18px 0 4px', fontSize: 17, borderBottom: `2px solid ${C.ink}`, paddingBottom: 4 }}>부록 「{KO[annex] || annex + 1}」 <Inline c={b.content} /></h3>; }
+          if (d === 0) { annex += 1; counters.length = 0; return <h3 key={k} id={'od-' + (a.pid || 'anx' + annex)} style={{ margin: '18px 0 4px', fontSize: 17, borderBottom: `2px solid ${C.ink}`, paddingBottom: 4 }}>부록 「{KO[annex] || annex + 1}」 <Inline c={b.content} /></h3>; }
           counters.length = 0;
           return <h4 key={k} style={{ margin: '10px 0 2px', fontSize: 15 }}><Inline c={b.content} /></h4>;
         }
@@ -165,14 +165,78 @@ export function ImageZoom({ src, title, onClose }) {
 }
 
 const TABS = ['기본문', '부록', '투명도'];
+// 목차 (inline 레일): the 항 of the 기본문, then each 부록 — click = scroll to that heading (the 작전명령 편집기's 목차 레일)
+function tocOf(o) {
+  const out = (o.nodes || []).map((n, i) => ({ id: 'od-' + n.id, label: `${i + 1}. ${n.title || n.body || ''}`, num: String(i + 1) }));
+  let annex = -1;
+  for (const b of o.annexDocRich?.content || []) {
+    const a = b.attrs || {};
+    if (b.type !== 'opara' || a.body || (a.indent || 0) !== 0) continue;
+    annex += 1;
+    const t = (b.content || []).map((x) => x.text || '').join('');
+    out.push({ id: 'od-' + (a.pid || 'anx' + annex), annex: true, label: `부록 「${KO[annex] || annex + 1}」 ${t}`, num: KO[annex] || String(annex + 1) });
+  }
+  return out;
+}
 // taskId: the 별지 그림 come from GET /tasks/:id/hq/img/:sheet
-// inline: 반 가르기의 문제지 반쪽 안에 (팝업이 답안지를 가리면 안 된다 — 교관 2026-10-28) — 제 자리를 채우고 머리 줄이 작다
+// inline: 반 가르기의 문제지 반쪽 안에 (팝업이 답안지를 가리면 안 된다 — 교관 2026-10-28) — 제 자리를 채우고, 탭 대신 기본문 → 부록 연속 문서 + 왼쪽 목차 레일
+//   (2026-10-28 「목차 있잖아」 · 「태블릿이야」 — 펼침 메뉴 아님 — 투명도 탭 없음: 문제지의 작전지역 지도 · 적 상황 탭이 지도를 맡는다)
 export default function OrderDoc({ bundle, title, onClose, taskId, inline = false }) {
   const images = useHqImages(taskId, taskId ? bundle : null);
   const [tab, setTab] = useState('기본문');
   const o = bundle.manual_opord || {};
   const ov = hqOverlays(bundle);
   useEffect(() => { if (inline) return undefined; const k = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, inline]);
+  // 목차 띠 (태블릿 — 펼침 메뉴 대신 늘 보이는 왼쪽 띠, 번호만 — 본문 폭을 살린다 2026-10-28): 항 1~5 · 부록 가~마, 누르면 그 제목으로
+  // 스크롤, 스크롤에 따라 지금 읽는 항이 강조되고 그 이름이 제목 줄에 나온다
+  const bodyRef = useRef(null);
+  const [active, setActive] = useState(null);
+  const entries = inline ? tocOf(o) : [];
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!inline || !el) return undefined;
+    const spy = () => {
+      const top = el.getBoundingClientRect().top + 8;
+      let cur = entries[0]?.id || null;
+      for (const e of entries) { const h = el.querySelector('#' + e.id); if (h && h.getBoundingClientRect().top <= top) cur = e.id; }
+      setActive(cur);
+    };
+    spy();
+    el.addEventListener('scroll', spy, { passive: true });
+    return () => el.removeEventListener('scroll', spy);
+  }, [inline, entries.length]);
+  if (inline) {
+    const go = (id) => bodyRef.current?.querySelector('#' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const item = (e) => {
+      const on = active === e.id;
+      return (
+        <button key={e.id} type="button" onClick={() => go(e.id)} aria-current={on ? 'true' : undefined} title={e.label} aria-label={e.label}
+          style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#4A6B2F' : 'transparent'}`, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', color: on ? '#2A3F1A' : e.annex ? C.sub : C.ink, fontSize: e.annex ? 13 : 14, fontWeight: on ? 700 : 600, fontFamily: e.annex ? 'inherit' : "'IBM Plex Mono', monospace", cursor: 'pointer' }}>
+          {e.num}
+        </button>
+      );
+    };
+    const cur = entries.find((e) => e.id === active);
+    return (
+      <div role="region" aria-label="상급부대 작전명령" style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink }}>
+        <div style={{ width: '100%', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+          <header style={{ height: 44, flex: 'none', background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#E9C46A' }}>{cur ? cur.label : ''}</b>{cur ? ' · ' : ''}<span style={{ color: '#A9B3A9' }}>{title || '작전명령'}</span></span>
+            {onClose && <button type="button" onClick={onClose} style={{ height: 36, padding: '0 10px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>핵심 항목</button>}
+          </header>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+            <nav aria-label="목차" style={{ flex: 'none', width: 44, minHeight: 0, overflowY: 'auto', padding: 2, borderRight: `1px solid ${C.line}`, background: '#F7F8F5', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+              {entries.map((e, i) => <Fragment key={e.id}>{e.annex && !entries[i - 1]?.annex && <span aria-hidden style={{ width: 24, borderTop: `1px solid ${C.line}`, margin: '4px 0' }} />}{item(e)}</Fragment>)}
+            </nav>
+            <div ref={bodyRef} style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', padding: '12px 12px 40px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
+              {o.annexDocRich && <Annexes doc={o.annexDocRich} bundle={bundle} images={images} />}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div role={inline ? 'region' : 'dialog'} aria-label="상급부대 작전명령" style={inline ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink } : { position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(26,33,29,0.5)', display: 'flex', justifyContent: 'center', fontFamily: font, color: C.ink }}>
       <div style={{ width: inline ? '100%' : 'min(960px, 100%)', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 8 : 0, overflow: 'hidden' }}>
@@ -183,7 +247,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
           </div>
           {TABS.map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${tab === t ? C.gold : '#5A685F'}`, background: tab === t ? C.gold : 'transparent', color: tab === t ? C.dark : '#E6EAE2', fontSize: 14, fontWeight: tab === t ? 700 : 500, cursor: 'pointer' }}>{t}{t === '투명도' ? ` ${ov.length}` : ''}</button>)}
           {inline && <span style={{ flex: 1 }} />}
-          <button onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, cursor: 'pointer' }}>{inline ? '원문 닫기' : '닫기'}</button>
+          <button onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, cursor: 'pointer' }}>닫기</button>
         </header>
         {tab === '투명도' ? (
           <div style={{ flex: 1, minHeight: 0 }}>

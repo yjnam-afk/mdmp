@@ -89,6 +89,18 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: landscape) and (min-width: 1100px) {
   .home-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
+/* 내 과제 가로: 위쪽(요약 타일 · 과제 진행 흐름)이 화면 절반을 먹지 않게 낮춘다 — 타일은 이름·값 한 줄, 흐름 단계는 번호·이름·담당
+   한 줄. 세로(태블릿)는 시안 그대로 */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .home-tiles > div { flex-direction: row !important; align-items: baseline; justify-content: space-between; gap: 8px !important; padding: 7px 12px !important; }
+  .home-tiles > div > span:last-child { font-size: 18px !important; }
+  .home-flow { padding: 6px 14px 7px !important; gap: 3px !important; }
+  .home-flow > div:last-child > div { flex-direction: row !important; justify-content: center; gap: 7px !important; padding: 4px 6px !important; }
+  .home-flow > div:last-child > div > span:first-child { width: 20px !important; height: 20px !important; font-size: 11px !important; }
+  .home-flow > div:last-child > div > span:last-child { font-size: 11px !important; }
+}
+/* 내 과제 › 교관 공지 · 알림: 상자가 낮을 때 (가로) 잘리지 않고 안에서 스크롤 */
+.home-notices { overflow-y: auto !important; }
 /* 과제 출제 › 평가: the 출제 의도 메모 keeps four lines, the 루브릭 gets the rest */
 .screen .ia-memo { flex: none !important; }
 .screen .ia-memo textarea { flex: none !important; height: 96px; min-height: 96px !important; }

@@ -153,7 +153,10 @@ const Wired = wire(GenStudentHome, (self) => {
       '읽지 않음 2': `읽지 않음 ${unread}`
     }),
     $el: els({
+      'section:요약': { className: 'home-tiles' }, // 가로: label · value on one line (styles.css)
+      'section:과제 진행 흐름': { className: 'home-flow' }, // 가로: one-line steps so the top stays low
       'section:과제 목록': { className: 'home-grid' }, // 가로: task cards in two columns
+      'section:교관 공지': { className: 'home-notices' }, // the list scrolls when the box is short (가로) instead of clipping
       'a:내 과제': { href: '/' },
       'a:평가 결과': linkTo((x) => x.v.status === '평가 완료', 'Result'),
       'a:학습자료': linkTo((x) => x.t.status === 'released', 'Learn'),

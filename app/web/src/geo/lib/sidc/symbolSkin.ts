@@ -19,7 +19,7 @@ interface SkinEntry {
 }
 
 let byUnit = new Map<string, SkinEntry>() // `${unit_code}|${side}`
-let byBranch = new Map<string, SkinEntry>() // `${branch6}|${side}`
+let byBranch = new Map<string, SkinEntry>() // `${branch6 | entity:mod4}|${side}`
 let byObstacle = new Map<string, SkinEntry>() // `${obstacle key}|${side}` — 녹화 재생 장애물(FP-059 W13)
 const imageByUrl = new Map<string, SkinEntry>() // 같은 그림 주소는 다시 읽지 않는다(?v= 가 바뀌면 새 주소)
 let loaded = false
@@ -129,7 +129,8 @@ export function resolveSkinImage(sidc: string, side: string, unitCode?: string):
     if (ex) return ex.ready ? ex.img : null
   }
   if (!sidc || sidc.length !== 20) return null
-  const e = byBranch.get(`${sidc.slice(10, 16)}|${side}`)
+  const entity = sidc.slice(10, 16)
+  const e = byBranch.get(`${entity}:${sidc.slice(16, 20)}|${side}`) ?? byBranch.get(`${entity}|${side}`)
   return e && e.ready ? e.img : null
 }
 

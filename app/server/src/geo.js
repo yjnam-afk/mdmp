@@ -35,7 +35,29 @@ delete UNIT_LABELS._source;
 export const geo = express.Router();
 geo.get('/map-config', need(), (_req, res) => res.json(MAP_CONFIG));
 geo.get('/labels/units', need(), (_req, res) => res.json(UNIT_LABELS));
-geo.get('/symbols', need(), (_req, res) => res.json([]));
+// 부호 명부 (aetem /api/symbols · symbol_skins 의 읽기 부분집합): 시드 json 그대로 — 커스텀 부호(99xxxx 등 23종)의 그림 규격(spec)이
+// 없으면 편집기가 옛 벡터 방식으로 그려 단대부호가 다르게 보인다 (2026-10-28). 명부 수정 API 는 없다 (시드가 정본).
+const SYMBOLS = JSON.parse(fs.readFileSync(new URL('../py/diagram/data/symbol_registry_seed.json', import.meta.url), 'utf8')).symbols
+  .map((s) => ({ ...s, current_version: s.spec ? 1 : null, spec: s.spec || null, meaning: s.meaning || null }));
+const symbolRow = (s, withSpec) => (withSpec ? s : { ...s, spec: null });
+geo.get('/symbols', need(), (req, res) => {
+  const withSpec = req.query.include === 'spec';
+  const en = req.query.enabled;
+  res.json(SYMBOLS.filter((s) => (en === undefined || String(s.enabled) === String(en)) && (!req.query.category || s.category === req.query.category)).map((s) => symbolRow(s, withSpec)));
+});
+geo.get('/symbols/:code', need(), (req, res) => {
+  const s = SYMBOLS.find((x) => x.code === req.params.code);
+  if (!s) return res.status(404).json({ error: `부호 ${req.params.code} 없음` });
+  res.json(s);
+});
+geo.get('/symbols/:code/revisions/:version', need(), (req, res) => {
+  // 시드에는 revision 이 하나뿐 — 도면이 더 뒤 판(예: 992300 v2) 을 고정해도 같은 규격을 준다 (없으면 옛 벡터 방식으로 떨어진다)
+  const s = SYMBOLS.find((x) => x.code === req.params.code && x.spec);
+  const v = Number(req.params.version);
+  if (!s || !(v >= 1)) return res.status(404).json({ error: `부호 ${req.params.code} v${req.params.version} 없음` });
+  res.json({ version: v, spec: s.spec, note: null, created_at: '2026-07-10T00:00:00Z' });
+});
+geo.get('/symbol-skins/active', need(), (_req, res) => res.json({ set: null, items: [] })); // 부대 그림 묶음 없음 — 표준 부호로
 
 // /tiles/* and /fonts/*.pbf → the tile mirror (streamed; map images only, no auth)
 const agents = { 'http:': new http.Agent({ keepAlive: true, maxSockets: 32 }), 'https:': new https.Agent({ keepAlive: true, maxSockets: 32, rejectUnauthorized: process.env.MDMP_TILE_INSECURE !== '1' }) };
