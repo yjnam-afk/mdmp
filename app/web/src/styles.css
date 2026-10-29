@@ -74,16 +74,19 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 반 가르기 (App.jsx StudentPage · pages/student/ProblemPane.jsx): 문제지 반쪽 + 그 단계 화면 — 가로: 왼쪽 44 % | 오른쪽 · 세로: 위 42 % /
    아래, 문제지를 접으면 한 줄. 단계 화면은 제 반쪽을 꽉 채우고 (머리 · 단계 바 · 꼬리는 그대로) 몸통이 안에서 스크롤 */
-.screen.split { display: flex; height: calc(100vh / var(--z, 1)); height: calc(100dvh / var(--z, 1)); overflow: hidden; }
-.screen.split > .pp { flex: 0 0 44%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; border-right: 1px solid #C2C9BF; }
-.screen.split > .pp .pp-fold { display: none; }
-.screen.split > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.screen.split > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
+.screen.split { display: flex; flex-direction: column; height: calc(100vh / var(--z, 1)); height: calc(100dvh / var(--z, 1)); overflow: hidden; }
+/* 단계 바 (머리 · 7단계) 는 전체 폭 위에 하나 — 그 아래가 문제지 | 답안지 (2026-10-29) */
+.screen.split > nav[aria-label="MDMP 단계"] { flex: none; }
+.screen.split > .split-row { flex: 1 1 auto; min-height: 0; display: flex; }
+.screen.split .split-row > .pp { flex: 0 0 44%; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; border-right: 1px solid #C2C9BF; }
+.screen.split .split-row > .pp .pp-fold { display: none; }
+.screen.split .split-row > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.screen.split .split-row > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
 @media (orientation: portrait) {
-  .screen.split { flex-direction: column; }
-  .screen.split > .pp { flex: 0 0 42%; border-right: none; border-bottom: 1px solid #C2C9BF; }
-  .screen.split > .pp.folded { flex: 0 0 auto; }
-  .screen.split > .pp .pp-fold { display: inline-block; }
+  .screen.split > .split-row { flex-direction: column; }
+  .screen.split .split-row > .pp { flex: 0 0 42%; border-right: none; border-bottom: 1px solid #C2C9BF; }
+  .screen.split .split-row > .pp.folded { flex: 0 0 auto; }
+  .screen.split .split-row > .pp .pp-fold { display: inline-block; }
 }
 /* 첫 화면 (내 과제 · 과제 현황): task cards two per row in landscape */
 @media (orientation: landscape) and (min-width: 1100px) {

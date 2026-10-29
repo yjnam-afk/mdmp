@@ -35,7 +35,11 @@ function railOf(Gen, title) {
         '02:31:40': ctx.keyMode ? '모범답안' : sub.status === 'submitted' ? '00:00:00' : remaining(sub.startedAt, task.minutes),
         '자동 저장됨': save[0]
       }),
-      $el: els({ 'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } } }),
+      $el: els({
+        'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
+        // 반 가르기: 단계 바는 App.jsx 가 전체 폭 위에 하나 (full) 그린다 — 단계 화면 안의 것은 숨긴다
+        ...(ctx.split && !self.props.full ? { 'nav:MDMP 단계': { hidden: true } } : {})
+      }),
       // 닫기 (오른쪽 끝): 남은 입력을 보내고 내 과제로 (모범답안: 답안 평가로)
       $after: (key) => key === 'div#10' ? (
         <a key="close" href={ctx.homeHref || '/'} aria-label={ctx.keyMode ? '닫기 · 답안 평가' : '닫기 · 내 과제'} onClick={() => ctx.store?.flush?.()}

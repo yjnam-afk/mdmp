@@ -29,6 +29,7 @@ import StudentQnA from './pages/student/QnA.jsx';
 import ProblemPane from './pages/student/ProblemPane.jsx';
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order'];
+const RAIL_STEP = { Main: '1', Mission: '2', COA: '3', Wargame: '4', Decision: '5,6', Order: '7' }; // 시안의 <Rail active> 와 같다
 
 export const STUDENT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order', 'Overlay', 'TaskOrg', 'Library'];
 export const INSTRUCTOR_SCREENS = ['InstQueue', 'Instructor', 'InstLearn'];
@@ -102,10 +103,13 @@ function StudentPage({ user, keyMode = false }) {
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/'
   };
   const page = <S key={screen + JSON.stringify(query)} />;
+  // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);
+  // 단계 화면 안의 제 단계 바는 screens/Rail.jsx 가 숨긴다 (full 이 아닌 것)
+  const TopRail = SCREENS[protoName('Rail', A.task.type)];
   return (
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen' + l2 + (split ? ' split' : '')}>
-        {split ? <><ProblemPane task={A.task} /><div className="split-main">{page}</div></> : page}
+        {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row"><ProblemPane task={A.task} /><div className="split-main">{page}</div></div></> : page}
       </div>
     </ScreenCtx.Provider>
   );
