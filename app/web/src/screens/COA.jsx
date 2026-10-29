@@ -38,7 +38,7 @@ function coaOf(Gen, def) {
   return wire(Gen, (self, v) => {
     const ctx = self.context;
     if (!ctx || ctx.role !== 'student') return {};
-    const { sub, store, readOnly: ro } = ctx;
+    const { sub, store, readOnly: ro, nav } = ctx;
     const d = sub.steps.coa || {};
     const save = (p) => store.saveStep('coa', p);
     const st = self.state;
@@ -87,6 +87,30 @@ function coaOf(Gen, def) {
     const nSaved = need.filter((key) => savedOf(key)).length;
     const shown = VT.filter((key) => st.v[key] && data[key]?.shapes?.length);
 
+    // 4. 방책 도/서식 (교관 2026-10-29 「방책과 방책 도/서식이 난감」): 시안의 빈 썸네일 8칸 대신 큰 방책도 지도 하나 (시안의 「겹쳐 보기」 를 키운다)
+    //    + 그 아래 도/서식 8종 상태 칩 — 누르면 그 도/서식 편집기 (전투편성은 전투편성 편집기 · 적 방책은 보기)
+    const tileName = (i) => v.tiles?.[i]?.name || v.tiles?.[i]?.title || TL[i];
+    const chips = (
+      <div key="layer-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+        <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>작성</span>
+        {TL.map((key, i) => {
+          const o = savedOf(key);
+          const isEnemy = key === 'enemy';
+          const done = isEnemy || !!o;
+          const status = isEnemy ? '교관 제공' : o ? `v${o.version}${o.coa === 'common' ? ' 공통' : ''}` : '미작성';
+          const go = () => (key === 'org' ? nav('TaskOrg', { coa: k }) : nav('Overlay', { layer: key, coa: k }));
+          return (
+            <button key={key} type="button" onClick={go} title={isEnemy ? '적 방책 (교관 제공) 보기' : o ? `방책 ${k} · ${status} 열기` : `방책 ${k} · 새로 작성`}
+              style={{ height: 40, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${done ? '#C9D6BC' : '#E4C98A'}`, background: done ? '#FFFFFF' : '#FFFBF2', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: C.ink }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: done ? '#8DB86B' : '#E4C98A', flex: 'none' }} />
+              <b>{tileName(i)}</b><span style={{ color: done ? C.sub : '#9A5B00' }}>{status}</span>{!isEnemy && <span aria-hidden="true" style={{ color: C.sub }}>✎</span>}
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => nav('Library', { coa: k })} style={{ height: 40, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', marginLeft: 'auto' }}>보관함에서 불러오기</button>
+      </div>
+    );
+
     return {
       coaName: '방책 ' + k,
       coaTabs: coas.map((n) => ({ name: '방책 ' + n, pick: () => pickCoa(n), bg: k === n ? '#F1F5EC' : '#FFFFFF', border: k === n ? '2px solid #4A6B2F' : '1px solid #C2C9BF', fw: k === n ? '700' : '500' })),
@@ -106,6 +130,7 @@ function coaOf(Gen, def) {
         };
       }),
       $t: texts({
+        '겹쳐 보기': `4. 방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
         '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
       }),
       $el: (key, idx) => {
@@ -120,6 +145,11 @@ function coaOf(Gen, def) {
           case 'textarea:방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지·격멸하는가':
             return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);
           case 'a:보관함에서 불러오기': return { href: `Library.dc.html?coa=${k}` };
+          // 시안의 도/서식 8칸 (빈 썸네일) 은 숨기고, 「겹쳐 보기」 를 큰 방책도로 — 지도 360px 이상
+          case 'section#33': return { hidden: true };
+          case 'section#49': return { className: 'coa-map', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: 'none', minHeight: '520px' } };
+          // 높이는 고정값 — flex: 1 이면 넓은 배치 (main 이 block) 에서 높이가 정해지지 않아 지도 안쪽이 0px 가 된다
+          case 'div#53': return { style: { flex: 'none', height: '420px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' } };
           case 'a#38': { const o = savedOf(TL[idx[0]]); return { title: o ? `방책 ${k} · ${o.coa === 'common' ? '공통 · ' : ''}v${o.version} 열기` : `방책 ${k} · 새로 작성` }; }
           case 'div#41': return savedOf('org') ? undefined : { style: { width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', opacity: 0.35 } };
           // tile thumbnails: a still image of that layer (적 방책: the 상급부대 투명도) · 겹쳐 보기: a plain movable map
@@ -134,6 +164,7 @@ function coaOf(Gen, def) {
         }
       },
       $after: (key) => {
+        if (key === 'div#50') return chips;
         if (key === 'button:+ 방책 추가' && canDel) {
           return <button onClick={delCoa} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }

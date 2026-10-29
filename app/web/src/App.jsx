@@ -108,7 +108,7 @@ function StudentPage({ user, keyMode = false }) {
   const TopRail = SCREENS[protoName('Rail', A.task.type)];
   return (
     <ScreenCtx.Provider value={ctx}>
-      <div className={'screen' + l2 + (split ? ' split' : '')}>
+      <div className={'screen' + l2 + (split ? ' split split-' + screen : '')}>
         {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row"><ProblemPane task={A.task} /><div className="split-main">{page}</div></div></> : page}
       </div>
     </ScreenCtx.Provider>

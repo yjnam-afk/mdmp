@@ -129,7 +129,15 @@ input, textarea, button, select { font-family: inherit; }
   .screen.split .split-main main { display: block !important; flex: 1 0 auto !important; overflow: visible !important; column-count: 2; column-gap: 12px; }
   .screen.split .split-main main > * { break-inside: avoid; margin-bottom: 12px; }
   .screen.split .split-main main > :first-child { column-span: all; }
+  /* 3단계 방책수립: 큰 방책도 지도가 2열 흐름 (column-count) 안에서는 캔버스가 만들어지지 않는다 — 넓어도 한 열 */
+  .screen.split.split-COA .split-main main { column-count: 1; }
 }
+/* 답안지 반쪽의 단계 제목 줄 (「3단계 · 방책수립 COA Development」): 단계 바에 이미 있다 — 제목 · 영문 부제는 빼고 「필수 산출물 n / m」 칩만
+   (교관 2026-10-29 「위에 단계 이름이 있는데 각 화면마다 적어야 하나」) */
+.screen.split .split-main main > div:first-child > h1 { display: none !important; }
+.screen.split .split-main main > div:first-child > span:not([style*="background"]) { display: none !important; }
+.screen.split .split-main main > div:first-child:not(:has(span[style*="background"])) { display: none !important; }
+.screen.split .split-main main > div:first-child { justify-content: flex-end; }
 /* 답안지 반쪽: 여백 · 제목 · 꼬리 */
 .screen.split .split-main main { padding: 8px 12px !important; gap: 8px !important; }
 .screen.split .split-main main > div:first-child h1 { font-size: 17px !important; }
