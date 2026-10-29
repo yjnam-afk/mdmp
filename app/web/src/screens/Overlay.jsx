@@ -260,7 +260,7 @@ function overlayOf(Gen, def) {
           case 'button:방책 1': return coaBtn('1');
           case 'button:방책 2': return coaBtn('2');
           case 'button:방책 3': return coaBtn('3');
-          case 'section:펜 도구': return ro ? { 'aria-disabled': true, style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', opacity: 0.5, pointerEvents: 'none' } } : undefined;
+          case 'section:펜 도구': return HIDE; // 시안의 도구판 — 편집기 자체 도구를 쓴다 (교관 2026-10-29 「편집기 툴 그대로 쓰면 안 돼, 전체를」)
           case 'button#39': return { onClick: () => self.setState({ w: idx[0] }), 'aria-pressed': s.w === idx[0] };
           case 'button:되돌리기': { const ok = !ro && s.canUndo[0]; return { onClick: () => ed.handle.current?.undo(), disabled: !ok, style: sty(undoBtn, ok) }; }
           case 'button:다시': { const ok = !ro && s.canUndo[1]; return { onClick: () => ed.handle.current?.redo(), disabled: !ok, style: sty(undoBtn, ok) }; }
@@ -273,7 +273,7 @@ function overlayOf(Gen, def) {
             return { onPointerDown: (e) => startDrag(self, e, i, pal[i]), style: { height: '44px', padding: '0 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '600', opacity: usePalette ? '1' : '0.45', background: on ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', border: `1.5px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, touchAction: 'none' } };
           }
           // the map box: the geo editor (its own 확대 · 회전 · 맞춤 tools) — the prototype's map controls are not needed
-          case 'div#52': return { style: { height: '480px', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
+          case 'div#52': return { style: { height: 'max(480px, calc(100dvh / var(--z, 1) - 300px))', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
           case 'dc-import#54': return { geoEdit };
           // the larger map box: the screen body scrolls instead of squeezing the rows above it
           case 'main#3': return { className: 'noshrink' };

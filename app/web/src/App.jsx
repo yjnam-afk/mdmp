@@ -92,7 +92,8 @@ function StudentPage({ user, keyMode = false }) {
   const S = SCREENS[protoName(screen, A.task.type)];
   // 반 가르기 (styles.css .split): 문제지 반쪽 + 답안지 반쪽 — 그 밖 (도/서식 편집기 · 보관함) 은 전체 폭 (가로 2열 .l2 는 보관함 빼고)
   const split = SPLIT_SCREENS.includes(screen);
-  const l2 = screen === 'Library' || split ? '' : ' l2';
+  // 도/서식 편집기 (Overlay) 는 편집기 자체가 화면을 채운다 — 2열 흐름 없음 (교관 2026-10-29 「편집기 툴 그대로 쓰면 안 돼, 전체를」)
+  const l2 = screen === 'Library' || screen === 'Overlay' || split ? '' : ' l2';
   // 답안지 모드의 닫기: 연 곳으로 (과제 출제 3단계 산출물 · 답안 평가) — 연 쪽이 sessionStorage 에 적어 둔다 (keyBack)
   let back = `/i/${taskId}/InstQueue`;
   try { back = sessionStorage.getItem('mdmp.keyBack.' + taskId) || back; } catch { /* 비공개 창 */ }
