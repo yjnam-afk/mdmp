@@ -197,7 +197,7 @@ function mainOf(Gen, def) {
           case 'input:예: D-1 08:00': case 'input:예: D일 06:00': case 'input:예: D일 18:00 (진지 편성 완료)': return { hidden: true };
           // 시간 줄: 세 칸 (수령 · H시 · 하달) — 좁으면 줄바꿈, 칸마다 최소 200px
           case 'div#37': return { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } };
-          case 'label#38': case 'label#39': return { style: { flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#59625C' } };
+          case 'label#38': case 'label#39': return { style: { flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#59625C' } };
           // 막대 = 학생이 정한 실제 배분 (하달 시각이 있을 때) · 1/3 을 넘으면 왼쪽이 경고색 · 좁은 쪽 글은 줄임표
           case 'div#41': return issue !== null ? { title: `대대 계획수립 ${fmtDur(left)} (${Math.round(left / avail * 100)}%)${over ? ' · 1/3 초과' : ''}`, style: { flex: `${left} 1 0`, minWidth: 0, background: over ? '#9A5B00' : '#4A6B2F', color: '#FFFFFF', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
           case 'div#42': return issue !== null ? { title: `예하 중대 준비 ${fmtDur(right)} (${Math.round(right / avail * 100)}%)`, style: { flex: `${right} 1 0`, minWidth: 0, background: '#DCE4D2', color: '#2A3F1A', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
@@ -220,7 +220,7 @@ function mainOf(Gen, def) {
         if (key === 'div#40' && note2) return <span key="tnote" role={timeWarn ? 'alert' : 'status'} style={{ fontSize: 12, color: timeWarn ? C.warn : '#59625C' }}>{note2}</span>;
         // 세 번째 칸 (학생의 결정): 작전명령 하달 시각 = 대대 계획 마감 — 수령 · H시를 고른 뒤에
         if (key === 'label#39') return (
-          <label key="tIssue" style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>
+          <label key="tIssue" style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>
             작전명령 하달 (대대 계획 마감 · 학생이 정함)
             <DTPick value={d.tIssue} onChange={(x) => save({ tIssue: x })} readOnly={readOnly || third === null} label="작전명령 하달" days={DAYS_ISSUE} />
           </label>
