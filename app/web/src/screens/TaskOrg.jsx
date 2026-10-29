@@ -5,8 +5,7 @@
 //           본부 → buildSidc, 안 적었으면 부대명에서 읽는다 — OrderDoc 의 전투편성표 칸과 같은 규칙) · 부대명 · 역할 · 편성
 //           관계 · 병력. 줄을 누르면 고른다 (태블릿: 끌기 없음 — 교관 2026-10-29). 고른 줄 아래 단추: ＋ 예하 부대 · ＋ 같은 급 ·
 //           ▲ ▼ (형제 순서) · ✕ 삭제 (예하는 한 단계 올라감) · 되돌리기 / 다시.
-//   편성도 (보기): the prototype's box chart with the same units (부호 포함) — 누르면 고르고, 손가락 / 휠로 옮기고, 확대 · 축소 ·
-//           맞춤. 상자 · 선은 트리에서 고친다 (펜 도구 없음).
+//   (편성도 상자 그림은 없다 — 교관 2026-10-29 「전투편성표 이게 뭐야」 · 좁은 칸에서 잘림; 편제 트리 하나)
 //   부대 정보: 부대 부호 (제대 · 병과 · 본부) · 부대명 · 지휘관 · 병력 · 주요 장비 · 역할 · 상급 부대 · 편성 관계 · 지원 대상 부대 · 부여 임무
 //   저장: 「새 버전으로 저장」 → store.saveOrg({coa, units}) (sub.orgs — the 7단계 부록 전투편성표 reads it)
 //   꼬리줄: 방책수립으로 · 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 · 새 버전으로 저장
@@ -95,8 +94,6 @@ const clean = (u) => {
 // 인원 (aetem 편제 관리: 장교 · 부사관 · 병 → 계; 빈 칸 = 미설정)
 const PERS = [['off', '장교'], ['nco', '부사관'], ['enl', '병']];
 const persTotal = (u) => { const p = u.pers || {}; const v = PERS.map(([k]) => p[k]).filter((x) => x !== '' && x != null && Number.isFinite(Number(x))); return v.length ? v.reduce((a, x) => a + Number(x), 0) : null; };
-const VIEW = 'mdmp.taskorg.view';
-const readView = () => { try { return localStorage.getItem(VIEW) === 'chart' ? 'chart' : 'tree'; } catch { return 'tree'; } };
 
 // ── 편제 트리 줄 (aetem blueOrbat buildRows): 뿌리 (상급 없음) 부터 배열 순서대로, 접힌 줄의 예하는 건너뛴다
 function treeRows(units, collapsed) {
@@ -570,77 +567,6 @@ function engine(self) {
   return E;
 }
 
-// ── chart (replaces the prototype's static chart in the same place, same look)
-function Chart({ self, L, units, selId, multi, zoom, pan, vh, editing, readOnly }) {
-  const E = self._eng, a = E.act, by = new Map(units.map((u) => [u.id, u]));
-  const moving = a && a.kind === 'move' && a.moved ? a.group : null;
-  const mdx = moving ? a.cur[0] - a.start[0] : 0, mdy = moving ? a.cur[1] - a.start[1] : 0;
-  const erasing = a && a.kind === 'erase' ? a : null;
-  const target = a && (a.kind === 'link' || a.kind === 'move') ? a.target : null;
-  const swap = a && a.kind === 'move' ? a.swap : null;
-  const sel = new Set(multi.length ? multi : selId ? [selId] : []);
-  const showAtt = (p) => L.free || self.state.mode === 'link' || self.state.mode === 'erase' || p.child === selId || p.parent === selId;
-  const box = (u) => {
-    const b = L.box[u.id]; if (!b) return null;
-    const on = sel.has(u.id), att = b.kind === 'att', hq = b.kind === 'hq';
-    const c = chip(u.role);
-    const gone = erasing && erasing.units.has(u.id);
-    const mv = moving && moving.has(u.id);
-    const sup = u.support && by.get(u.support);
-    const name = u.name || '(부대명)';
-    return (
-      <button key={u.id} data-unit={u.id} tabIndex={0} aria-pressed={on}
-        onClick={(e) => { if (e.detail === 0) E.select(u.id); }}
-        style={{ position: 'absolute', left: b.x, top: b.y, width: b.w, boxSizing: 'border-box', padding: hq ? '8px 12px' : '8px 10px', borderRadius: '4px', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: hq ? '3px' : '5px', minHeight: hq ? undefined : '84px',
-          background: on || target === u.id || swap === u.id ? '#F1F5EC' : att ? '#FFFFFF' : '#DCE7F5', border: on || target === u.id ? '3px solid #4A6B2F' : att ? `2px dashed ${BLUE}` : `2px solid ${BLUE}`,
-          opacity: gone ? 0.3 : 1, transform: mv ? `translate(${mdx}px, ${mdy}px)` : undefined, boxShadow: mv ? '0 6px 16px rgba(0,0,0,.18)' : undefined, zIndex: mv ? 3 : 1, touchAction: 'none', cursor: readOnly ? 'default' : 'pointer' }}>
-        <span style={{ position: 'absolute', right: 6, top: hq ? 4 : 6, pointerEvents: 'none' }}><Sym sidc={sidcOf(u)} size={hq ? 40 : 34} /></span>
-        <span style={{ fontSize: hq ? '15px' : '14px', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 40px)', color: u.name ? undefined : '#8A938C', visibility: editing === u.id ? 'hidden' : undefined }}>{name}</span>
-        {hq ? <span style={{ fontSize: '12px', color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{u.role || '[역할]'} · 병력 {u.strength || '[ ]'}</span> : <>
-          <span style={{ alignSelf: 'flex-start', padding: '2px 8px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', background: c[0], color: c[1], whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', boxSizing: 'border-box' }}>{u.role || '[역할]'}</span>
-          <span style={{ fontSize: '12px', color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{att ? `${u.rel}${sup ? ` (${sup.name || '부대'})` : ''}` : `병력 ${u.strength || '[ ]'}`}</span>
-        </>}
-      </button>
-    );
-  };
-  const eb = editing && L.box[editing];
-  const hb = a && a.hit && L.box[a.hit.id];
-  return (
-    <div ref={E.vp} onPointerDown={E.down} onPointerMove={E.move} onPointerUp={E.up} onPointerCancel={E.up} onWheel={E.wheel}
-      style={{ position: 'relative', height: vh, overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', flex: 'none' }}>
-      <div ref={E.inner} style={{ position: 'absolute', left: 0, top: 0, width: CW, height: L.contentH, transformOrigin: '50% 0', transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
-        <svg width={CW} height={L.contentH} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none' }} aria-hidden="true">
-          {L.rects.map((r, i) => <rect key={i} x={r[0]} y={r[1]} width={r[2]} height={r[3]} fill={BLUE} shapeRendering="crispEdges" />)}
-          {L.paths.filter((p) => !p.att || showAtt(p)).map((p, i) => (
-            <path key={i} d={p.d} fill="none" stroke={erasing && erasing.links.has(p.child) ? C.red : BLUE} strokeWidth={p.att ? 1.5 : 2} strokeDasharray={p.dash ? '6 4' : undefined} opacity={p.att ? 0.8 : 1} />
-          ))}
-          {erasing && L.links.filter((l) => erasing.links.has(l.child) && !l.att).map((l, i) => l.own.map((s, j) => <line key={i + '-' + j} x1={s[0]} y1={s[1]} x2={s[2]} y2={s[3]} stroke={C.red} strokeWidth="4" />))}
-        </svg>
-        {!L.free && (
-          <div style={{ position: 'absolute', left: 0, top: L.divY, width: CW, display: 'flex', alignItems: 'center', gap: '10px', pointerEvents: 'none' }}>
-            <span style={{ fontSize: '13px', fontWeight: '600' }}>배속 · 지원 부대</span>
-            <div style={{ flex: '1', height: '1px', background: '#D3D8D0' }} />
-          </div>
-        )}
-        {units.map(box)}
-        <svg width={CW} height={L.contentH} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none', zIndex: 4 }} aria-hidden="true">
-          {a && (a.kind === 'box' || a.kind === 'lasso') && a.moved && <polyline points={a.pts.map((q) => q.join(',')).join(' ')} fill={a.kind === 'lasso' ? 'rgba(74,107,47,.08)' : 'none'} stroke={a.kind === 'lasso' ? C.green : C.dark} strokeWidth="2" strokeDasharray={a.kind === 'lasso' ? '5 4' : undefined} strokeLinejoin="round" strokeLinecap="round" />}
-          {a && a.kind === 'box' && a.moved && (() => { const xs = a.pts.map((q) => q[0]), ys = a.pts.map((q) => q[1]); return <rect x={Math.min(...xs)} y={Math.min(...ys)} width={Math.max(...xs) - Math.min(...xs)} height={Math.max(...ys) - Math.min(...ys)} fill="rgba(220,231,245,.5)" stroke={BLUE} strokeWidth="1.5" strokeDasharray="6 4" />; })()}
-          {a && a.kind === 'link' && a.moved && hb && <line x1={hb.x + hb.w / 2} y1={hb.y + hb.h / 2} x2={a.cur[0]} y2={a.cur[1]} stroke={BLUE} strokeWidth="2.5" strokeLinecap="round" />}
-          {erasing && erasing.pts.length > 1 && <polyline points={erasing.pts.map((q) => q.join(',')).join(' ')} fill="none" stroke="#8A938C" strokeOpacity=".45" strokeWidth="14" strokeLinejoin="round" strokeLinecap="round" />}
-        </svg>
-        {eb && !readOnly && (
-          <input autoFocus aria-label="부대명 (상자 위 필기)" placeholder="부대명 쓰기" value={by.get(editing)?.name || ''}
-            onChange={(e) => E.setField(editing, 'name', e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') self.setState({ editing: null }); }}
-            onBlur={() => self.setState({ editing: null })}
-            style={{ position: 'absolute', zIndex: 5, left: eb.x + 6, top: eb.y + 5, width: eb.w - 12, height: 28, boxSizing: 'border-box', padding: '0 6px', border: '1.5px dashed #8FA17D', borderRadius: 6, background: '#FBFCF8', fontSize: eb.kind === 'hq' ? 15 : 14, fontWeight: 700, color: C.ink, outline: 'none' }} />
-        )}
-      </div>
-    </div>
-  );
-}
-
 // ── 편제 트리 (aetem OrbatTree: 연결선 ├ └ · 접기 · 부호) — 줄을 누르면 고른다
 const IND = 20, GUIDE = '#B8BFB5';
 const Guide = ({ on }) => <span style={{ width: IND, flex: 'none', alignSelf: 'stretch', position: 'relative' }}>{on && <span style={{ position: 'absolute', left: IND / 2, top: 0, bottom: 0, borderLeft: `1px solid ${GUIDE}` }} />}</span>;
@@ -725,18 +651,13 @@ function orgOf(Gen, def) {
     const roles = ROLES[def ? 'def' : 'atk'];
     const roleList = cur && cur.role && !roles.includes(cur.role) ? [...roles, cur.role] : roles;
     const coas = (() => { const c = sub.steps?.coa?.coas; const l = Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; return l.includes(coa) ? l : [...l, coa]; })();
-    const view = s.view === 'chart' ? 'chart' : 'tree';
-    const hint = readOnly ? '제출한 답안입니다 · 읽기 전용입니다.'
-      : view === 'tree' ? '줄을 눌러 부대를 고르고, 아래 단추로 예하 부대를 더하거나 순서를 바꿉니다 · 제대 · 병과 · 역할 · 상급 부대는 부대 정보에서.'
-        : '편성도는 보기용입니다 — 누르면 고르고, 손가락 · 휠로 옮기고 두 손가락으로 확대 · 축소합니다. 상자 · 선은 편제 트리에서 고칩니다.';
-    const setView = (x) => { try { localStorage.setItem(VIEW, x); } catch { /* ignore */ } self.setState({ view: x }); };
+    const hint = readOnly ? '제출한 답안입니다 · 읽기 전용입니다.' : '줄을 눌러 부대를 고르고, 오른쪽 부대 편집에서 예하 부대를 더하거나 순서 · 제대 · 병과 · 역할 · 상급 부대를 고칩니다.';
     const canUndo = !readOnly && E.past.length > 0, canRedo = !readOnly && E.future.length > 0;
     const sy = cur ? symOf(cur) : null;
     const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
     const parentOpts = cur ? units.filter((u) => u.id !== cur.id && !isBelow(units, u.id, cur.id)) : [];
     const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [], si = cur ? sibs.indexOf(cur) : -1;
     const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
-    const vbtn = (x, label) => <button key={x} type="button" aria-pressed={view === x} onClick={() => setView(x)} style={{ ...SEG_BTN(view === x), padding: '0 14px', borderLeft: x === 'tree' ? 'none' : undefined }}>{label}</button>;
     const canSave = !readOnly && !s.saving && dirty;
     const save = async () => {
       if (!canSave) return;
@@ -772,14 +693,13 @@ function orgOf(Gen, def) {
         ' 정보': '',
         '전투편성 (방책 1)': `전투편성 (방책 ${coa})`,
         '부대명 (펜으로 쓰기)': '부대명',
-        '두 손가락으로 확대·축소 · 한 손가락으로 이동 · 펜으로 그리기': '두 손가락으로 확대 · 축소 · 한 손가락으로 이동 · 상자를 누르면 고릅니다',
         '새 버전으로 저장': s.saving ? '저장 중…' : undefined
       }),
       $el: (key, idx) => {
         switch (key) {
           // 펜 도구 없음 (태블릿: 끌기 · 그리기 대신 트리 단추) · 확대 줄은 편성도 보기에서만
           case 'section:펜 도구': return { style: { display: 'none' }, 'aria-hidden': true };
-          case 'div#30': return view === 'chart' ? { className: 'to-zoom', style: { display: 'flex', alignItems: 'center', gap: '6px', order: 1 } } : { style: { display: 'none' }, 'aria-hidden': true };
+          case 'div#30': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'section:편성도': return { className: 'to-tree' };
           case 'section:부대 정보': return { className: 'to-info' };
           case 'div#4': return { className: 'to-head' };
@@ -811,19 +731,16 @@ function orgOf(Gen, def) {
               ); })}
             </section>
           );
-          // 편성도 머리줄: 트리 | 편성도 · 되돌리기 · 다시 · 안내 (알림)
+          // 편제 트리 머리줄: 제목 · 부대 수 · 되돌리기 · 다시 · 안내 (알림)
           case 'div#30': return (
             <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 15, fontWeight: 700, marginRight: 4 }}>편제 트리 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>부대 {units.length}{(() => { const t = units.map(persTotal).filter((x) => x != null); return t.length ? ` · 인원 ${t.reduce((a, x) => a + x, 0)}` : ''; })()}</span></span>
-              <div role="group" aria-label="보기" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none' }}>{vbtn('tree', '편제 트리')}{vbtn('chart', '편성도')}</div>
               {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#1A211D', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
               {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#1A211D', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
               <span role="status" style={{ flex: '1 1 240px', fontSize: 12, color: s.msg ? '#7A4700' : '#59625C', lineHeight: 1.4 }}>{s.msg || hint}</span>
             </div>
           );
-          case 'div#33': return <div key="body" className="to-body" style={{ order: 2 }}>{view === 'tree'
-            ? <Tree self={self} units={units} selId={selId} collapsed={s.collapsed || []} />
-            : <Chart self={self} L={L} units={units} selId={selId} multi={s.multi} zoom={s.zoom} pan={s.pan} vh={vh} editing={s.editing} readOnly={readOnly} />}</div>;
+          case 'div#33': return <Tree key="tree" self={self} units={units} selId={selId} collapsed={s.collapsed || []} />;
           // 부대 편집 (aetem 편제 관리 오른쪽 칸): 단추 줄 · 부대 정보 (부호 · SIDC · 제대 · 병과 · 부대명 · 지휘소 · 상급 부대) · 편성 · 인원
           case 'h2#55': {
             const setP = (k, val) => cur && E.setField(cur.id, 'pers', { ...(cur.pers || {}), [k]: val });
@@ -921,7 +838,7 @@ function orgOf(Gen, def) {
     const units = restore ? draft.units : saved ? saved.units : DEFAULT[ctx.task.type === 'def' ? 'def' : 'atk'];
     const pick = units[2] || units[0];
     return {
-      units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, zoom: 1, mode: 'view', view: readView(), collapsed: [], palm: readPalm(), editing: null, saving: false, nameFocus: false,
+      units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, zoom: 1, mode: 'view', collapsed: [], palm: readPalm(), editing: null, saving: false, nameFocus: false,
       msg: restore ? '저장하지 않은 편집 내용을 이 단말에서 불러왔습니다 · 「새 버전으로 저장」으로 버전을 남기세요' : null
     };
   });
