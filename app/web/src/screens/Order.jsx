@@ -190,7 +190,7 @@ function orderOf(Gen, def) {
     const sitSrc = { sitEnemy: String(brief.enemy || '').trim() || hq1.sitEnemy || enemyText, sitOwn: String(brief.friendly || '').trim() || hq1.sitOwn || '', sitAttach: hq1.sitAttach || '' };
     // 2단계 CCIR · 1단계 시간계획 → 3.다 협조지시 · 5. 지휘통신 (교관 2026-10-29 「학생이 쓰는 내용이 명령서에 부합해야」)
     const ccirText = filled(msn.ccir) ? `CCIR · EEFI: ${msn.ccir.trim()}` : '';
-    const timeText = filled(rcv.tRecv) || filled(rcv.tH) ? `시간계획: 상급부대 명령 수령 ${filled(rcv.tRecv) ? rcv.tRecv.trim() : '(미기재)'} · ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${filled(rcv.tH) ? rcv.tH.trim() : '(미기재)'}` : '';
+    const timeText = filled(rcv.tRecv) || filled(rcv.tH) ? `시간계획: 상급부대 명령 수령 ${filled(rcv.tRecv) ? rcv.tRecv.trim() : '(미기재)'}${filled(rcv.tIssue) ? ` · 대대 작전명령 하달 ${rcv.tIssue.trim()}` : ''} · ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${filled(rcv.tH) ? rcv.tH.trim() : '(미기재)'}` : '';
     const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '(미기재)'} — ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '(미기재)'}` : '';
 
     const reimport = () => {

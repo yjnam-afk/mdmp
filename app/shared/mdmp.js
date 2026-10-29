@@ -74,7 +74,7 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
   return {
     1: [
       { name: '지휘관 최초 계획지침', done: filled(r.guide) },
-      { name: '최초 시간사용계획', done: all(r.tRecv, r.tH) },
+      { name: '최초 시간사용계획', done: all(r.tRecv, r.tH, r.tIssue) },
       { name: '준비명령', done: all(r.wnoMission, r.wnoOrder) }
     ],
     2: [
@@ -144,7 +144,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const out = [];
   // 1단계
   out.push(it(0, 'rcv.guide', '지휘관 최초 계획지침', r.guide));
-  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) ? `수령 ${s_(r.tRecv) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
+  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) || s_(r.tIssue) ? `수령 ${s_(r.tRecv) || '(미기재)'} → 작전명령 하달 ${s_(r.tIssue) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
   out.push(it(0, 'rcv.wno', '준비명령', s_(r.wnoMission) || s_(r.wnoOrder) ? `${s_(r.wnoMission) || '(미기재)'} — ${s_(r.wnoOrder) || '(미기재)'}` : ''));
   // 2단계
   const tasks = (Array.isArray(m.tasks) ? m.tasks : []).filter((t) => t && s_(t.text));
