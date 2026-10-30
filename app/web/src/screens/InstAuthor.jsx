@@ -215,6 +215,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
               <div style={{ padding: '10px 14px', borderBottom: '1px solid #E2E6DF' }}>
                 <b style={{ fontSize: 15 }}>요구 산출물 · 모범답안 <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</span></b>
                 <div style={{ fontSize: 12, color: '#59625C', marginTop: 2 }}>켠 항목만 학생 화면 · 모범답안에 입력란이 나옵니다</div>
+                {/* 진행 중 · 마감 · 결과 공개 과제는 요구 산출물을 바꾸지 않는다 (학생이 쓰는 중 — 체크가 안 눌려 고장처럼 보였다, 교관 2026-10-30) · 모범답안은 그대로 쓴다 */}
+                {!editable && <div role="note" style={{ fontSize: 12, color: '#7A4700', background: '#FFF8E6', border: '1px solid #E4C98A', borderRadius: 6, padding: '6px 8px', marginTop: 6, lineHeight: 1.4 }}>공개된 과제라 요구 산출물은 바꿀 수 없습니다 (학생이 작성 중) · 모범답안은 오른쪽에서 그대로 씁니다</div>}
               </div>
               <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px 10px 10px' }}>
                 {[1, 2, 3, 4, 5, 6, 7].map((n) => {
