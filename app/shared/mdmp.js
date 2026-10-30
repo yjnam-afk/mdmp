@@ -174,7 +174,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   out.push(it(0, 'rcv.wno', '준비명령', s_(r.wnoMission) || s_(r.wnoOrder) ? `${s_(r.wnoMission) || '(미기재)'} — ${s_(r.wnoOrder) || '(미기재)'}` : ''));
   // 2단계
   const tasks = (Array.isArray(m.tasks) ? m.tasks : []).filter((t) => t && s_(t.text));
-  const fmt = (list) => list.map((t) => s_(t.text) + (s_(t.purpose) ? ` (목적: ${s_(t.purpose)})` : '') + (t.essential ? ' ★' : '')).join(' · ');
+  const fmt = (list) => list.map((t) => s_(t.text) + (t.essential ? ' ★' : '')).join(' · ');
   const w5 = [m.who, m.when, m.where, m.what, m.why].map(s_);
   out.push(it(1, 'msn.mission', '재기술 임무', w5.every(Boolean) ? missionSentence(m) : w5.some(Boolean) ? w5.map((x) => x || '(미기재)').join(' / ') + ' (5W 일부 미기재)' : ''));
   out.push(it(1, 'msn.problem', '문제규정', m.problem));
@@ -201,7 +201,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '행동–대응–역대응', ''));
   const syncBy = w.sync && Object.values(w.sync).some((v) => v && typeof v === 'object') ? Object.entries(w.sync).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.values(v).filter((x) => s_(x)).length]) : [['1', Object.values(w.sync || {}).filter((x) => s_(x)).length]];
   const syncText = syncBy.filter(([, n]) => n).map(([k, n]) => `방책 ${k}: ${n}칸`).join(' · ');
-  out.push(it(3, 'war.sync', '통합전투력운용도표', syncText));
+  out.push(it(3, 'war.sync', '동시통합', syncText));
   // 통합화력운용도표 (화력 층의 표적 줄마다 타격 수단 · 우선순위 · 결심지점 · 결심 조건) · 통합지속지원도표 (기능 × 사건 칸) · 기타 결과물
   const FIRE_F = [['means', '타격'], ['prio', '우선'], ['dp', '결심지점'], ['cond', '조건']];
   const fireText = Object.entries(w.fire || {}).map(([k, v]) => {
@@ -251,38 +251,27 @@ export const COMMON = ['용어 · 부호', '단계 간 연계', '적합성', '�
 export const RUBRIC_DEFAULT = {
   atk: {
     areas: [
-      { name: '1 계획·명령수령', w: 10, desc: '현상황 고지 · 현행작전평가 · 최초 상황평가 · 지휘관 최초 계획지침 · 최초 시간사용계획 · 준비명령' },
-      { name: '2 임무분석', w: 30, desc: '문제규정 · 과업 목록(명시 · 묵시 · 필수) · 제한사항(준수 · 금지) · 사실 · 가정 · 재기술 임무 · 최초 지휘관 의도 · 계획지침 · CCIR/EEFI' },
-      { name: '3 방책수립', w: 20, desc: '상대적 전투력 비교 · 방책별 작전의 틀 · 작전개념 · 도/서식(전투편성 포함)' },
-      { name: '4 방책분석', w: 20, desc: '행동–대응–역대응 기록표 · 통합전투력운용도표 · 통합화력운용도표 · 통합지속지원도표 · 보완된 방책' },
-      { name: '5~6 비교·승인', w: 10, desc: '방책별 장 · 단점 · 평가요소/가중치 비교표 · 건의 방책 · 근거 · 승인 방책 · 지휘관 결심 · 조정 · 보완 사항' },
-      { name: '7 명령완성', w: 10, desc: '작전명령서 5개항(상황 가 · 나 · 다 · 임무 · 실시 · 지속지원 · 지휘통신) · 지휘관 의도 · 예하부대 과업 · 부록 7종' }
+      { name: '1 계획·명령수령', w: 10, desc: '지휘관 최초 계획지침 · 시간사용계획 · 준비명령 수령' },
+      { name: '2 임무분석', w: 30, desc: '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI' },
+      { name: '3 방책수립', w: 20, desc: '상대적 전투력 · 작전의 틀 · 작전개념 · 도/서식 7종' },
+      { name: '4 방책분석', w: 20, desc: '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책' },
+      { name: '5~6 비교·승인', w: 10, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항' },
+      { name: '7 명령완성', w: 10, desc: '5개항 · 주요과업 · 작전개념 · 부록 7종' }
     ],
     fatal: ['의도–실시 불일치', '필수과업 누락', '통제수단 미설정', '도/서식 간 모순']
   },
   def: {
     areas: [
-      { name: '1 계획·명령수령', w: 10, desc: '현상황 고지 · 현행작전평가 · 최초 상황평가 · 지휘관 최초 계획지침 · 최초 시간사용계획(방어 준비 완료 기준) · 준비명령' },
-      { name: '2 임무분석', w: 30, desc: '문제규정 · 과업 목록(명시 · 묵시 · 필수) · 제한사항(준수 · 금지) · 사실 · 가정 · 재기술 임무 · 최초 지휘관 의도 · 계획지침 · CCIR/EEFI' },
-      { name: '3 방책수립', w: 20, desc: '상대적 전투력 비교 · 방책별 작전의 틀(경계 · 주방어 · 예비/역습) · 작전개념 · 도/서식(전투편성 포함)' },
-      { name: '4 방책분석', w: 20, desc: '행동–대응–역대응 기록표 · 통합전투력운용도표 · 통합화력운용도표 · 통합지속지원도표 · 보완된 방책' },
-      { name: '5~6 비교·승인', w: 10, desc: '방책별 장 · 단점 · 평가요소/가중치 비교표 · 건의 방책 · 근거 · 승인 방책 · 지휘관 결심 · 조정 · 보완 사항' },
-      { name: '7 명령완성', w: 10, desc: '작전명령서 5개항(상황 가 · 나 · 다 · 임무 · 실시 · 지속지원 · 지휘통신) · 지휘관 의도 · 예하부대 과업 · 부록 7종' }
+      { name: '1 계획·명령수령', w: 10, desc: '지휘관 최초 계획지침 · 시간사용계획(방어 준비 완료 기준) · 준비명령 수령' },
+      { name: '2 임무분석', w: 30, desc: '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI' },
+      { name: '3 방책수립', w: 20, desc: '상대적 전투력 · 작전의 틀(경계 · 주방어 · 예비/역습) · 작전개념 · 도/서식 7종' },
+      { name: '4 방책분석', w: 20, desc: '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책' },
+      { name: '5~6 비교·승인', w: 10, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항' },
+      { name: '7 명령완성', w: 10, desc: '5개항 · 주요과업 · 작전개념 · 부록 7종' }
     ],
     fatal: ['경계–주전투 연계 부재', '철수 기준 미설정', '역습 조건 미설정', '도/서식 간 모순']
   }
 };
-// 저장된 루브릭 (과제마다 tasks.rubric) 의 영역 설명이 예전 기본값이면 지금 기본값으로 — 교관이 고친 설명은 그대로 둔다.
-// 학생 산출물이 바뀌면 (2026-10-30: 1단계 체크 · 4단계 결과물 표 · 7단계 작전명령서) 기본 설명만 따라 바뀐다
-const OLD_DESC = new Set(['지휘관 최초 계획지침 · 시간사용계획 · 준비명령 수령', '지휘관 최초 계획지침 · 시간사용계획(방어 준비 완료 기준) · 준비명령 수령',
-  '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI', '상대적 전투력 · 작전의 틀 · 작전개념 · 도/서식 7종',
-  '상대적 전투력 · 작전의 틀(경계 · 주방어 · 예비/역습) · 작전개념 · 도/서식 7종', '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책',
-  '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항', '5개항 · 주요과업 · 작전개념 · 부록 7종']);
-export function freshRubric(rub, type = 'atk') {
-  const R = RUBRIC_DEFAULT[type] || RUBRIC_DEFAULT.atk;
-  if (!rub || !Array.isArray(rub.areas)) return R;
-  return { ...rub, areas: rub.areas.map((a, i) => (a && R.areas[i] && a.name === R.areas[i].name && (!a.desc || OLD_DESC.has(a.desc)) ? { ...a, desc: R.areas[i].desc } : a)) };
-}
 // {total, done, gradeIndex, grade, capped, pass} from area grade indexes {areaIdx: gradeIdx} and fatal tags
 export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.areas) {
   let total = 0, done = 0;
