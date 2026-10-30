@@ -656,6 +656,8 @@ export default function OverlayEditorCanvas({
     if (!narrowRef.current && !noAutoPane) openPane('orbat')
   }, [orbatPanel, hydrated])
   const seenShapeIdsRef = useRef<Set<string> | null>(null)
+  // MDMP: 방금 놓은 도형 — 놓자마자 선택돼도 왼쪽 패널 (도구 서랍 · 편제) 을 닫지 않는다 (교관 2026-10-30 「오브젝트 하나 넣을 때마다 패널이 닫히냐」)
+  const justPlacedRef = useRef<Set<string>>(new Set())
   useEffect(() => {
     if (!hydrated) { seenShapeIdsRef.current = null; return }
     const seen = seenShapeIdsRef.current
@@ -663,6 +665,7 @@ export default function OverlayEditorCanvas({
     const fresh = shapes.filter(s => !seen.has(s.id))
     if (!fresh.length) return
     fresh.forEach(s => seen.add(s.id))
+    justPlacedRef.current = new Set(fresh.filter(s => !isRefShape(s)).map(s => s.id))
     if (fresh.every(isRefShape)) return   // MDMP: reference layers loaded / toggled — not something the user drew
     if (narrowRef.current) return   // MDMP port: on a tablet the layer drawer would cover the map after every shape
     if (simple || orbatOpenRef.current) return   // MDMP 학생 편집기: 레이어 옆칸이 저절로 열리지 않는다 (편제 옆칸을 닫아 버린다)
@@ -2798,7 +2801,7 @@ export default function OverlayEditorCanvas({
   const leftPaneOpen = objectsOpen || groupsOpen || archiveOpen || orbatOpen || importOpen || !!drawerKey
   const rightPaneId = selectedShape?.id ?? selectedGroup?.id ?? null
   useEffect(() => {
-    if (rightPaneId && leftPaneOpen) openPane(null)
+    if (rightPaneId && leftPaneOpen && !justPlacedRef.current.has(rightPaneId)) openPane(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rightPaneId])
   const showRightPane = !leftPaneOpen && tool === 'select'
