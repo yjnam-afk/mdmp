@@ -144,7 +144,7 @@ function StudentPage({ user, keyMode = false }) {
     embed: keyMode && query.embed === '1',
     nav: (to, q) => { const p = new URLSearchParams(q || {}); if (keyMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
+    home: () => (keyMode && query.embed === '1' ? window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin) : nav(keyMode ? back : '/')), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});
