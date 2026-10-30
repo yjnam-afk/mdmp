@@ -104,6 +104,9 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
     4: [
       { name: '행동–대응–역대응 기록표', done: rows.some((x) => x && all(x.time, x.own, x.enemy, x.counter)) },
       { name: '통합전투력운용도표', done: syncMax(sync) >= 24 },
+      // 결과물 표 (방책마다): 어느 방책이든 한 줄 · 한 칸이라도 적으면 (2026-10-30 — 편집기 그림이 아니라 표)
+      { name: '통합화력운용도표', done: Object.values(w.fire || {}).some((rows) => Array.isArray(rows) && rows.some((r) => r && Object.values(r).some(filled))) },
+      { name: '통합지속지원도표', done: Object.values(w.sust || {}).some((m) => m && typeof m === 'object' && Object.values(m).some(filled)) },
       { name: '보완된 방책', done: Object.values(w.revised || {}).some(filled) }
     ],
     5: [
