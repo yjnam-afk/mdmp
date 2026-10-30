@@ -358,6 +358,8 @@ function overlayOf(Gen, def) {
     const item = usePalette && s.sym >= 0 ? pal[s.sym] || null : null;
     const bundle = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
     const enemyIds = bundle ? enemySheets(bundle, task) : [];
+    // 작전지역 · 관심지역 층 (1단계 화면과 같은 규칙 — screens/Main.jsx aoIds)
+    const aoIds = bundle ? (bundle.drawing?.layers || []).filter((l) => !enemyIds.includes(l.id) && (l.id === 'ipb_ao' || /작전지역|관심지역|책임지역/.test(l.name || ''))).map((l) => l.id) : [];
     // reference layers: 상급부대 투명도 (적 상황 sheets when 적 방책 is open) + the other layers checked in 함께 보이기
     const refAll = layerData(sub.overlays, s.coa);
     // 편제는 한 번 놓으면 그 방책의 모든 층에서 쓴다 (교관 2026-10-29): 기동 방책도의 편제 부대 (oobId) 를 다른 층에 참조로 늘 얹는다
@@ -372,7 +374,8 @@ function overlayOf(Gen, def) {
       ...(s.pv ? [{ key: 'pv:' + s.pv.id, label: `미리보기 · ${importLabel(s.pv)}`, color: LAYER_COLOR[s.pv.layer] || '#1A211D', shapes: s.pv.shapes || [], layers: s.pv.layers || [], opacity: 0.6 }] : []),
       ...orbatRef,
       // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
-      ...(bundle && (!embedded || given || s.vis.hq) ? hqOverlays(bundle, given ? enemyIds : undefined).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: given ? 1 : 0.55, hidden: !given && !embedded })) : []),
+      // 방책도 밑에는 작전지역 · 관심지역 경계만 (교관 2026-10-30 「작전지역, 관심지역만 확인하면 되는거 아녔나」) — 칸의 「작전지역」 칩으로 켜고 끈다 (처음엔 켬) · 적 방책 탭은 상급부대 적 상황 그대로
+      ...(bundle && (given || s.vis.hq !== false) ? hqOverlays(bundle, given ? enemyIds : aoIds).map((o) => ({ ...o, label: given ? `상급부대 · ${o.label}` : '작전지역 · 관심지역', opacity: given ? 1 : 0.8 })) : []),
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && k !== 'enemy' && s.vis[k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${TAB_NAME[k]} (${coaLabel(refAll[k].coa)})`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
     ];
@@ -437,11 +440,12 @@ function overlayOf(Gen, def) {
     // 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 여기 하나 · 오른쪽 서식도 따라 바뀐다) · 「+」 = 방책 추가 (3단계)
     const picker = embedded && !given ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.filter((k) => k !== ctx.mapPane?.pendingDel).map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} {...longPress(() => ctx.mapPane?.menu?.(k), () => (ctx.mapPane.select || ctx.mapPane.setCoa)(k))}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 (최대 5개)">+</button> : null}{ctx.mapPane?.menu ? <button type="button" className="ed-coa-more" onClick={() => ctx.mapPane.menu(s.coa)} aria-label={`${coaLabel(s.coa)} 메뉴`}>⋯</button> : null}</div> : null;
     // 칸 (보기만): 층 줄 = 투명도 켜기 · 끄기 칩 — 누르면 켜지고 다시 누르면 꺼진다 (여러 개 · 그린 것이 없는 층은 흐리게) · 상급부대 투명도 칩
-    const toggleVis = (k) => self.setState({ vis: { ...s.vis, [k]: !(k === 'hq' ? s.vis.hq : s.vis[k] !== false) } });
+    const toggleVis = (k) => self.setState({ vis: { ...s.vis, [k]: !(s.vis[k] !== false) } });
+    const hasAo = aoIds.length > 0 && hqOverlays(bundle, aoIds).length > 0;
     const visChips = (
       <div className="ed-bar-tabs ed-vis-chips" role="group" aria-label="투명도 겹쳐 보기">
         {sheets.map((k) => { const has = hasOf(k); const on = has && s.vis[k] !== false; return <button key={k} type="button" aria-pressed={on} disabled={!has} className={on ? 'is-on' : undefined} onClick={() => toggleVis(k)}>{TAB_NAME[k]}</button>; })}
-        {bundle ? <button type="button" aria-pressed={!!s.vis.hq} className={s.vis.hq ? 'is-on' : undefined} onClick={() => toggleVis('hq')}>상급부대</button> : null}
+        {hasAo ? <button type="button" aria-pressed={s.vis.hq !== false} className={s.vis.hq !== false ? 'is-on' : undefined} onClick={() => toggleVis('hq')}>작전지역</button> : null}
       </div>
     );
     const layerTabs = embedded ? visChips : (
