@@ -4,7 +4,7 @@
 //   (전술 지도 + 적 편제 · 적 부대 배치) — 교관 2026-10-29 「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」.
 //   가로: 왼쪽 44 % (경계를 끌어 20~70 %) · 세로: 위 42 %. 접기 · 펼치기는 경계 손잡이의 단추 하나 (「◂ 문제지」 / 「문제지 ▸」) — 접힌 상태 · 펼친 상태 · 가로 · 세로
 //   어디서나 같은 자리 (교관 2026-10-30 「문제지 펼치기 접기도 통일성이 없긴 하네」); 접으면 문제지는 사라지고 손잡이만 남는다. 명령서 묶음이 없는 과제는 글 탭.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { C, Pre } from '../../screens/common.jsx';
 import { BriefView } from '../../screens/Main.jsx';
 import ProblemSheet from '../inst/ProblemSheet.jsx';
@@ -22,17 +22,32 @@ export default function ProblemPane({ task }) {
   const [w, setW] = useState(() => pct('.w', 44));
   const [h, setH] = useState(() => pct('.h', 42));
   const dragStart = (e) => {
-    if (e.target.closest && e.target.closest('.pp-tog')) return; // 접기 단추는 끌기가 아니다
     const el = e.currentTarget, row = el.parentElement; if (!row || e.button) return;
+    const onTog = !!(e.target.closest && e.target.closest('.pp-tog'));
+    const x0 = e.clientX, y0 = e.clientY;
     const portrait = window.matchMedia('(orientation: portrait)').matches;
-    el.setPointerCapture(e.pointerId); e.preventDefault();
+    // 창 단위로 듣는다 (포인터 캡처를 걸면 단추의 click 이 손잡이로 넘어가 접기가 안 된다) · 단추 위에서는 기본 동작을 막지 않는다
+    if (!onTog) e.preventDefault();
     let last = null;
-    const move = (ev) => { const r = row.getBoundingClientRect(); const v = Math.round(portrait ? (ev.clientY - r.top) / r.height * 100 : (ev.clientX - r.left) / r.width * 100); last = Math.min(70, Math.max(20, v)); (portrait ? setH : setW)(last); };
-    const up = () => { el.removeEventListener('pointermove', move); if (last != null) ls.set(key + (portrait ? '.h' : '.w'), String(last)); };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up, { once: true });
-    el.addEventListener('pointercancel', up, { once: true });
+    dragged.current = false; // 단추 위에서도 끌면 폭 조절, 움직이지 않고 떼면 접기/펼치기 (교관 2026-10-30 「문제지 폭 이제 조정 못하는겨?」)
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!dragged.current && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      dragged.current = true;
+      const r = row.getBoundingClientRect();
+      const v = Math.round(portrait ? (ev.clientY - r.top) / r.height * 100 : (ev.clientX - r.left) / r.width * 100);
+      last = Math.min(70, Math.max(20, v));
+      (portrait ? setH : setW)(last);
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (last != null) ls.set(key + (portrait ? '.h' : '.w'), String(last));
+      if (!onTog) dragged.current = false;
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
+  const dragged = useRef(false);
   const [, tick] = useState(0);
   useEffect(() => { ls.set(key + '.tab', String(tab)); }, [tab]);
   useEffect(() => { ls.set(key + '.fold', folded ? '1' : '0'); }, [folded]);
@@ -62,7 +77,7 @@ export default function ProblemPane({ task }) {
         {!folded && <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: plain ? 'auto' : 'hidden', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>}
       </aside>
       <div className={'pp-handle' + (folded ? ' folded' : '')} role="separator" aria-label={folded ? '문제지 접힘' : '문제지 폭 조절 — 끌어서'} title={folded ? undefined : '끌어서 문제지 폭 조절'} onPointerDown={folded ? undefined : dragStart}>
-        <button type="button" className="pp-tog" aria-pressed={folded} onClick={() => setFolded(!folded)} aria-label={folded ? '문제지 펼치기' : '문제지 접기 — 답안지를 넓게'}>
+        <button type="button" className="pp-tog" aria-pressed={folded} onClick={() => { if (dragged.current) { dragged.current = false; return; } setFolded(!folded); }} title={folded ? '누르면 문제지 펼치기' : '누르면 접기 · 끌면 폭 조절'} aria-label={folded ? '문제지 펼치기' : '문제지 접기 — 답안지를 넓게'}>
           <span className="pp-tog-h">{folded ? '문제지 ▸' : '◂ 문제지'}</span><span className="pp-tog-v">{folded ? '문제지 ▾' : '▴ 문제지'}</span>
         </button>
       </div>

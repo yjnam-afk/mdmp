@@ -191,7 +191,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-row > .pp-handle { flex: none; width: 26px; cursor: col-resize; touch-action: none; background: #D3D8D0; position: relative; }
 .screen.split .split-row > .pp-handle.folded { cursor: default; }
 .screen.split .split-row > .pp.folded { display: none !important; }
-.screen.split .split-row > .pp-handle > .pp-tog { position: absolute; left: 0; top: 50%; width: 26px; height: 112px; margin-top: -56px; padding: 0; border: none; border-radius: 6px; background: #1F2A24; color: #E6EAE2; font: 700 12px/1 inherit; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.screen.split .split-row > .pp-handle > .pp-tog { position: absolute; left: 0; top: 50%; width: 26px; height: 112px; margin-top: -56px; padding: 0; border: none; border-radius: 6px; background: #1F2A24; color: #E6EAE2; font: 700 12px/1 inherit; font-family: inherit; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
 .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { writing-mode: vertical-rl; letter-spacing: 1px; }
 .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-v { display: none; }
 @media (orientation: portrait) {
