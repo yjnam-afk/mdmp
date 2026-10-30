@@ -75,6 +75,14 @@ function wargameOf(Gen, def) {
     const setRow = (i, p) => { if (readOnly) return; const a = padded(); a[i] = { ...a[i], ...p }; save({ rows: { ...allRows, [coa]: a } }); };
     const addRow = () => { if (readOnly) return; save({ rows: { ...allRows, [coa]: [...padded(), { ...EMPTY_ROW }] } }); };
     const row = (i) => rows[i] || EMPTY_ROW;
+    // 사건 삭제 (교관 2026-10-30 「추가는 있는데 삭제는 없냐」): 줄을 빼고, 그 사건 열 (e{j}) 에 적은 결과물은 한 칸씩 당긴다
+    const delRow = (i) => {
+      if (readOnly) return;
+      const a = padded(); a.splice(i, 1);
+      const shift = (m) => { if (!m || typeof m !== 'object') return m; const out = {}; for (const [k, v] of Object.entries(m)) { const mm = k.match(/^(\d+)-e(\d+)$/); if (!mm) { out[k] = v; continue; } const j = Number(mm[2]); if (j === i) continue; out[`${mm[1]}-e${j > i ? j - 1 : j}`] = v; } return out; };
+      const sy = w.sync && typeof w.sync === 'object' ? w.sync : {}, su = w.sust && typeof w.sust === 'object' ? w.sust : {};
+      save({ rows: { ...allRows, [coa]: a }, sync: { ...sy, [coa]: shift(sy[coa]) }, sust: { ...su, [coa]: shift(su[coa]) } });
+    };
     const written = rows.filter((r) => r && (filled(r.time) || filled(r.own) || filled(r.enemy) || filled(r.counter))).length;
     const keys = rows.filter((r) => r && r.key).length;
 
@@ -284,6 +292,9 @@ function wargameOf(Gen, def) {
           case 'textarea:아군 행동': return field(row(i).own, (x) => setRow(i, { own: x }), readOnly);
           case 'textarea:적 대응': return field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly);
           case 'textarea:아군 역대응 및 결과': return field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly);
+          // 기록표 줄: 삭제 ✕ 칸 하나 더 (머리줄도)
+          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: readOnly ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'center' } };
+          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: readOnly ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'stretch' } };
           case 'label#37': return { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : 'transparent' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '44px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
@@ -307,6 +318,7 @@ function wargameOf(Gen, def) {
       $after: (key, idx) => {
         if (key === 'div#4') return stageBar;
         if (key === 'div#17') return [prepHead, refBlock, stageNav(0)];
+        if (key === 'label#37' && !readOnly) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #E3C9C5', background: '#FFFFFF', color: '#8C1D17', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
         if (key === 'button:+ 사건 추가') return stageNav(1);
         if (key === 'div#39') return syncGrid;
         if (key === 'section#38') return resultCards() ? [...resultCards(), <div key="nav3" style={{ ...SEC, flexDirection: 'row', padding: '8px 18px' }}>{stageNav(2)}</div>] : null;
