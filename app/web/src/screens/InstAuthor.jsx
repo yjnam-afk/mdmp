@@ -155,7 +155,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'a:과제 출제': { hidden: true },
       'a:답안 평가': { hidden: true },
       // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리 줄 안 (아래 $after div#3) — 본문 위 한 줄을 비운다
-      'nav:출제 단계': { hidden: true },
+      'nav:출제 단계': { hidden: true }, 'header#2': { className: 'au-hd' }, // 세로: 제목 한 줄 · 단계 탭 다음 줄 (태블릿 점검 — 제목이 「테스트 / 대대 방」 으로 잘렸다)
       'span#7': { className: 'ia-clock' },
       'input#20': { ...field(t.title, (x) => c.edit({ title: x }), !editable), 'aria-label': '과제명' },
       'input#42': { ...field(t.scenario, (x) => c.edit({ scenario: x }), !editable), 'aria-label': '훈련 시나리오명' },

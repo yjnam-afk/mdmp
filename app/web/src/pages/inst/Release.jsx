@@ -116,7 +116,7 @@ export default function Page() {
             {tiles.map(([k, v, col]) => (
               <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
-                <span style={{ fontFamily: mono, fontSize: 20, fontWeight: 600, color: col }}>{v}</span>
+                <span style={{ fontFamily: mono, fontSize: 20, fontWeight: 600, color: col, whiteSpace: 'nowrap' }}>{v}</span>
               </div>
             ))}
           </div>

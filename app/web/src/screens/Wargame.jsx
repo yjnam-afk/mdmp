@@ -133,7 +133,7 @@ function wargameOf(Gen, def) {
     const sustAll = w.sust && typeof w.sust === 'object' ? w.sust : {};
     const sust = sustAll[coa] && typeof sustAll[coa] === 'object' ? sustAll[coa] : {};
     const SUST_FN = ['보급', '수송', '정비', '의무'];
-    const SUST_PH = { 보급: '품목 · 양 · 어느 보급소에서', 수송: '수단 · 경로 · 시기', 정비: '우선순위 · 정비소', 의무: '후송 경로 · 구호소' }; // 칸은 국면마다의 운용 (글) — 위치 좌표가 아니다 (교관 2026-10-30 「접적 이동에 위치값 들어가는 거야?」)
+    const SUST_PH = { 보급: '품목 · 양', 수송: '수단 · 경로', 정비: '우선순위', 의무: '후송 · 구호소' }; // 칸이 좁아 짧게 (태블릿 점검) // 칸은 국면마다의 운용 (글) — 위치 좌표가 아니다 (교관 2026-10-30 「접적 이동에 위치값 들어가는 거야?」)
     const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
     const syncGrid = (
       <div key="sync-grid" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -329,3 +329,10 @@ input, textarea, button, select { font-family: inherit; }
 /* 작은 글씨 올리기 (교관 2026-10-30 「태블릿에서 글씨가 작다」): 화면 곳곳의 10 · 11px 안내 · 칩 → 12px, 12px → 13px (시안 · 화면의 인라인 글씨 크기) */
 .screen [style*="font-size: 10px"], .screen [style*="font-size: 11px"] { font-size: 12px !important; }
 .screen [style*="font-size: 12px"] { font-size: 13px !important; }
+/* 한글이 글자 중간에서 줄바꿈되지 않게 (「요 / 청」 · 「도/서 / 식」 — 2026-10-30 태블릿 점검): 띄어쓰기에서만 접고, 한 낱말이 줄보다 길 때만 쪼갠다 */
+.screen { word-break: keep-all; overflow-wrap: break-word; }
+/* 과제 출제 머리줄 (세로): 제목이 단계 탭에 밀려 잘렸다 — 두 줄로 (2026-10-30 태블릿 점검) */
+@media (orientation: portrait) {
+  .screen .au-hd { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 6px; }
+  .screen .au-hd > :first-child { flex: 1 1 100% !important; }
+}

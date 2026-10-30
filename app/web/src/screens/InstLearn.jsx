@@ -144,6 +144,8 @@ function learnOf(Gen, def) {
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {
           case 'section:후보 답안': return { style: LIST };
+          // 교관 해설 칸: 시안은 flex 1 · 최소 높이 0 이라 세로 태블릿에서 0 으로 줄어 아래 선택 칩에 덮였다 (2026-10-30 태블릿 점검)
+          case 'label#48': return { style: { display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '12px', color: '#59625C', flex: '1 0 auto', minHeight: '120px' } };
           case 'div#14': {
             const it = item(c), on = s.cur === c.id;
             // 카드를 누르면 이 답안을 편집 대상(자료 편집)으로 고르고 학습 포인트 · 선정 사유 칸을 펼친다 — 다시 누르면 접기
@@ -154,8 +156,8 @@ function learnOf(Gen, def) {
           case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#59625C' : C.warn } };
           case 'button:A': return { 'aria-pressed': !!(A && A.id === c.id), 'aria-label': `답안 ${c.code}를 A로 비교` };
           case 'button:B': return { 'aria-pressed': !!(B && B.id === c.id), 'aria-label': `답안 ${c.code}를 B로 비교` };
-          case 'dc-import#30': return mapOf(A, detA);
-          case 'dc-import#34': return mapOf(B, detB, { showFire: true }); // 두 답안을 같은 레이어로 비교
+          case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
+          case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true }; // 두 답안을 같은 레이어로 비교
           case 'div#29': return detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : undefined;
           case 'div#33': return detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : undefined;
           case 'span#39': { const g = A && A.scores[idx[0]]; return { title: A && GRADES[g] ? `A 등급 ${GRADES[g][0]}` : '' }; }

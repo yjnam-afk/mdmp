@@ -214,6 +214,7 @@ function queueOf(Gen, def) {
       $t: (k) => {
         if (titleText[k]) return titleText[k];
         if (k === '점수 분포 (채점 완료 12)') return `점수 분포 (채점 완료 ${done.length})`;
+        if (k === '단계별 필수 산출물 (1~7)') return '단계별 산출물'; // 머리가 두 줄로 접혔다 (태블릿 점검)
         if (k === '2차 채점 표본 3건 · 평가자 간 일치도 계산에 사용') return note;
         return undefined;
       },
@@ -226,7 +227,7 @@ function queueOf(Gen, def) {
           case 'span#24': { const r = shown[idx[0]]; return r && r.weak.length ? { title: r.weak.join('\n') } : undefined; }
           case 'span#28': { const r = shown[idx[0]]; const p = r && r.progress[idx[1]]; return p ? { style: DOT(p.have < p.req), title: `${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}` } : undefined; }
           case 'span#30': { const r = shown[idx[0]]; return r && r.grade && r.grade.includes('(상한)') ? { title: '치명적 오류 태그 — 등급 상한 B- 적용' } : undefined; }
-          case 'dc-import#46': return { data: detail ? layerData(detail.submission.overlays, coa) : {} };
+          case 'dc-import#46': return { data: detail ? layerData(detail.submission.overlays, coa) : {}, lite: true }; // 작은 미리보기 칸: 편집기 도구줄 없이 지도만 (태블릿 점검 — 도구줄이 칸 밖으로 잘렸다)
           case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel };
           case 'a:다음 미채점 답안': return { onClick: (e) => { e.preventDefault(); nextUngraded(); } };
           case 'button:루브릭 편집': return { onClick: openRubric, 'aria-haspopup': 'dialog' };

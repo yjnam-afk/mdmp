@@ -75,6 +75,8 @@ export default function Page() {
         {msg && <Notice kind={msg[0]}>{msg[1]}</Notice>}
       </section>
 
+      {/* 「내 질문」 머리와 목록을 한 덩어리로 — 가로 2열 흐름에서 머리만 왼쪽, 목록은 오른쪽으로 갈라졌다 (태블릿 점검) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, columnSpan: 'all' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
         <h2 style={{ ...h2, flex: 1 }}>내 질문</h2>
         {list && list.length > 0 && <span style={{ fontSize: 13, color: C.sub }}>{list.length}건 · 답변 완료 {answered} · 답변 대기 {list.length - answered}</span>}
@@ -99,6 +101,7 @@ export default function Page() {
           ) : <span style={{ fontSize: 13, color: C.sub }}>답변 대기</span>}
         </section>
       ))}
+      </div>
     </Frame>
   );
 }
