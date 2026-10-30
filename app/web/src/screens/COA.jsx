@@ -107,7 +107,7 @@ function coaOf(Gen, def) {
     };
     const rowBtn = (key, name, st) => (
       <button key={key} type="button" onClick={() => openSheet(key)} title={key === 'enemy' ? '적 방책 — 교관 제공 (보기)' : `${name} 열기`}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.line}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+        style={{ flex: '1 1 150px', minWidth: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.line}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: st === null ? '#E4C98A' : '#8DB86B', flex: 'none' }} />
         <span style={{ fontWeight: 600 }}>{name}</span>
         <span style={{ fontSize: 12, color: st === null ? '#9A5B00' : C.sub }}>{st === null ? '미작성' : st}</span>

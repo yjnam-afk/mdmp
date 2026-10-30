@@ -94,7 +94,8 @@ export function DTPick({ value, onChange, readOnly, label, days = DAYS, defaultD
 function mainOf(Gen, def) {
   return wire(Gen, (self, v) => {
     const ctx = self.context;
-    if (!ctx || ctx.role !== 'student') return {};
+    // 1단계는 주요 활동 (체크) + 세 카드만 — 시안 아래의 단계별 산출물 · 작성할 도/서식 칸은 어디서나 뺀다 (운용자 2026-10-30 「3개만」)
+    if (!ctx || ctx.role !== 'student') return { $el: (key) => (key === 'div#48' ? { hidden: true } : undefined) };
     const { task, sub, store, readOnly } = ctx;
     const d = sub.steps.rcv || {};
     const save = (p) => store.saveStep('rcv', p);
@@ -193,13 +194,13 @@ function mainOf(Gen, def) {
           case `button:${REF[0]}`: return ctx.split ? { hidden: true } : refBtn(0);
           case `button:${REF[1]}`: return ctx.split ? { hidden: true } : refBtn(1);
           case `button:${REF[2]}`: return ctx.split ? { hidden: true } : refBtn(2);
-          case 'div#48': return ctx.split ? { hidden: true } : undefined;
+          case 'div#48': return { hidden: true };
           // 과제 요약 카드 (작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간): 작전명령서 내용 — 반 가르기에서는 문제지 쪽에 있으니 뺀다
           // (교관 2026-10-29 「우측 부분은 작전명령서 내에 포함되는거」) · 제한시간은 단계 바의 시계
           case 'section#7': return ctx.split ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
-          case 'section:주요 활동': return { style: { display: 'flex', alignItems: 'center', gap: '4px 10px', flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px' } };
+          case 'section:주요 활동': return { style: { display: 'flex', alignItems: 'center', gap: '2px 14px', flexWrap: 'wrap', padding: '8px 16px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px' } };
           case 'button#25': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
           case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 우리 글로
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
@@ -232,9 +233,9 @@ function mainOf(Gen, def) {
         if (key === 'span#24') {
           const nOn = acts.filter((x, i) => x.on || ticks[i]).length;
           return [
-            <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 4, whiteSpace: 'nowrap' }}>주요 활동 <b style={{ color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</b></span>,
+            <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#1A211D', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</span></span>,
             ...acts.map((a, i) => { const on = a.on || !!ticks[i]; return (
-              <label key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 10px 0 6px', borderRadius: 999, border: `1px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, background: on ? '#F1F5EC' : '#FFFFFF', fontSize: 12, color: '#1A211D', cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+              <label key={i} style={{ flex: '1 1 150px', minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#1A211D' : '#59625C', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
                 <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, accentColor: '#4A6B2F' }} />
                 <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>
               </label>
