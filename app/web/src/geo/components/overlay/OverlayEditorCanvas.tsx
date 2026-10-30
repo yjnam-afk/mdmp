@@ -99,8 +99,11 @@ export function toolName(t: ToolId): string {
   if (t.startsWith('preset:')) return PRESET_META[t.slice(7) as PresetId]?.label ?? t.slice(7)
   return PRIM_NAME[t] ?? t
 }
-export function drawHint(t: ToolId, have: number): string {
+// MDMP (태블릿 · 교관 2026-10-30 「오브젝트들이 제대로 안 올라간다」): 한 번 누르면 바로 놓이는 도구 — 크기 · 방향은 놓은 뒤 손잡이로
+export const isOneTap = (t: ToolId) => t === 'unit' || t === 'circle' || (FINALIZE_AT[t] === 2 && !IS_MULTI.has(t) && t !== 'preset:obstacle_lane')
+export function drawHint(t: ToolId, have: number, oneTap = false): string {
   const nm = toolName(t)
+  if (oneTap && isOneTap(t)) return `${nm} · 놓을 자리를 누르세요 (크기 · 방향은 놓은 뒤 손잡이로)`
   if (t === 'unit') return have ? `${nm} · 방향 쪽을 한 번 더 누르세요 (같은 자리 = 방향 없음)` : `${nm} · 놓을 자리를 누르세요 → 방향 쪽을 한 번 더 누릅니다`
   if (t === 'label') return `${nm} · 글자를 넣을 자리를 누르면 오른쪽에 입력란이 열립니다`
   if (t === 'circle') return have ? `${nm} · 반지름이 될 지점을 누르세요` : `${nm} · 중심을 누르고 → 반지름 지점을 누릅니다`
@@ -602,6 +605,7 @@ export default function OverlayEditorCanvas({
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [objectsOpen, setObjectsOpen] = useState(false)
   const [orbatOpen, setOrbatOpen] = useState(false)   // MDMP: 편제 옆칸
+  const simpleRef = useRef(simple); simpleRef.current = simple
   const orbatOpenRef = useRef(false)
   orbatOpenRef.current = orbatOpen
   const [importOpen, setImportOpen] = useState(false)   // MDMP: 가져오기 옆칸
@@ -2125,6 +2129,14 @@ export default function OverlayEditorCanvas({
 
       if (IS_MULTI.has(t)) return
 
+      // MDMP 한 번 누르기 (simple): 부대 = 방향 없음 (같은 점 한 번 더) · 원 · 크기/방향이 있는 포인트 = 둘째 점을 오른쪽 48px 에 — 바로 지도에 놓인다
+      if (simpleRef.current && isOneTap(t) && (store.getState().draft?.points.length ?? 0) === 1) {
+        const d0 = store.getState().draft!.points[0]
+        if (t === 'unit') appendDraftPoint(d0)
+        else { const p0 = map.project([d0[0], d0[1]]); const ll = map.unproject([p0.x + 48, p0.y]); appendDraftPoint([ll.lng, ll.lat] as LonLat) }
+        cursorRef.current = null; snapshotForUndo(); finalizeDraft()
+        return
+      }
       const finalizeAt = FINALIZE_AT[t]
       const newLen = store.getState().draft?.points.length ?? 0
 
@@ -3411,7 +3423,7 @@ export default function OverlayEditorCanvas({
           )}
           {/* MDMP port: how-to line — a drawing tool is active (what to tap next), or nothing drawn yet (where the tools are). */}
           {!viewOnly && hydrated && !pendingOob && (tool !== 'select'
-            ? <div className="ov-howto" role="status">{drawHint(tool, draft?.points.length ?? 0)}<button type="button" onClick={() => { cursorRef.current = null; cancelDraft(); setTool('select') }}>그리기 끝</button></div>
+            ? <div className="ov-howto" role="status">{drawHint(tool, draft?.points.length ?? 0, simple)}<button type="button" onClick={() => { cursorRef.current = null; cancelDraft(); setTool('select') }}>그리기 끝</button></div>
             : !hostHint && !shapes.some((s) => !isRefShape(s)) && <div className="ov-howto idle" role="note">왼쪽 도구(선·화살표 · 다각형 · 원 · 포인트 · 라벨 · 부대)를 누른 뒤 지도를 눌러 그립니다</div>)}
           {/* Draft action bar — only multi-point tools need explicit finalize.
               N-th-click tools (circle/label/OBJ/BP/...) auto-finalize when the
