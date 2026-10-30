@@ -86,6 +86,13 @@ function createStore(taskId, key = false) {
       set({ sub: recompute({ ...state.sub, orgs: [...state.sub.orgs.filter((x) => x.id !== o.id), o] }) });
       return o;
     },
+    // 방책 삭제 (뒤 번호 당김 — 서버가 steps · 도/서식 · 전투편성을 한 번에 옮긴다) → 다시 읽기
+    async deleteCoa(coa) {
+      await flush();
+      const r = await api.post(`/submissions/${state.sub.id}/coa/delete`, { coa });
+      await load();
+      return r;
+    },
     async submit() {
       await flush();
       const s = await api.post(`/submissions/${state.sub.id}/submit`);

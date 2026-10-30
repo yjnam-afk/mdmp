@@ -62,18 +62,17 @@ function coaOf(Gen, def) {
       save({ coas: [...coas, n].sort((a, b) => Number(a) - Number(b)) });
       pickCoa(n);
     };
-    // 삭제: 어느 방책이든 (둘은 남긴다) — 탭마다 × (교관 2026-10-29 「왜 방책 3만 나오지」). 번호는 그대로라 사이가 빌 수 있다 (저장된 도/서식이 번호로 묶여 있어서)
-    const delCoaOf = (n) => {
+    // 삭제: 어느 방책이든 (둘은 남긴다) — 뒤 번호는 당겨진다 (교관 2026-10-30 「2번을 지웠다고 1 다음에 3이 오는 게 이상」): 서버가 입력 · 도/서식 · 전투편성을 한 번에 옮긴다
+    const delCoaOf = async (n) => {
       if (ro) return roNote();
       if (coas.length <= 2) return self.setState({ note: '방책은 둘 이상 남겨야 합니다 (방책 비교)' });
       const kept = sub.overlays.filter((o) => o.coa === n).length + sub.orgs.filter((o) => o.coa === n).length;
-      const msg = `방책 ${n}을(를) 삭제할까요? 작전의 틀 · 작전개념 입력이 지워집니다.` + (kept ? `
-저장된 방책 ${n} 도/서식 ${kept}건은 보관함에 남고, 방책 ${n}을(를) 다시 추가하면 다시 연결됩니다.` : '');
+      const later = coas.filter((x) => Number(x) > Number(n));
+      const msg = `방책 ${n}을(를) 삭제할까요? 작전의 틀 · 작전개념 · 워게임 입력이 지워집니다.` + (kept ? `
+저장된 방책 ${n} 도/서식 · 전투편성 ${kept}건도 지워집니다.` : '') + (later.length ? `
+뒤 방책 번호가 당겨집니다 (${later.map((x) => `방책 ${x} → 방책 ${Number(x) - 1}`).join(' · ')}).` : '');
       if (!window.confirm(msg)) return;
-      const omit = (o) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== n));
-      const rest = coas.filter((x) => x !== n);
-      save({ coas: rest, fw: omit(fwAll), cells: omit(cellsAll), concept: omit(conceptAll) });
-      if (k === n) pickCoa(rest[rest.length - 1]);
+      try { await store.deleteCoa(n); pickCoa(String(Math.min(Number(n), coas.length - 1))); } catch (e) { self.setState({ note: e.message || '삭제하지 못했습니다' }); }
     };
     const canDel = coas.length > 2;
 
@@ -114,9 +113,9 @@ function coaOf(Gen, def) {
       </button>
     );
     const sheetCard = (
-      <section key="sheets" className="coa-of coa-of-last" aria-label={`방책 ${k} 방책도`} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 18px 12px' }}>
+      <section key="sheets" className="coa-of" aria-label={`방책 ${k} 방책도`} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 18px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>4. 방책도 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
+          <h2 style={{ margin: 0, fontSize: 16 }}>방책 {k} 방책도</h2>
           <span style={{ fontSize: 12, color: C.sub }}>도/서식 {need.length}종 중 {nSaved}종 작성</span>
         </div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'stretch', flexWrap: 'wrap' }}>
@@ -157,7 +156,7 @@ function coaOf(Gen, def) {
         };
       }),
       $t: texts({
-        '겹쳐 보기': `4. 방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
+        '겹쳐 보기': `방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
         // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
         '2. 작전의 틀 · 3. 작전개념': '2. 작전의 틀',
         '전투력비': '전투력비 (아군 : 적)',
@@ -203,7 +202,7 @@ function coaOf(Gen, def) {
           );
         }
         if (key === 'section#22') return [
-          <section key="concept" className="coa-of" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
+          <section key="concept" className="coa-of coa-of-last" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>3. 작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
               <span style={{ fontSize: 12, color: C.sub }}>Concept of Operations</span>
@@ -211,14 +210,13 @@ function coaOf(Gen, def) {
             <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}
               {...field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro)}
               style={{ boxSizing: 'border-box', width: '100%', minHeight: 96, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', color: C.ink, resize: 'vertical', background: ro ? '#F4F5F2' : '#FFFFFF' }} />
-          </section>,
-          sheetCard
+          </section>
         ];
         // 「+ 방책 추가」 옆에 「방책 n 삭제」 — 지금 선택한 방책 (탭 사이의 × 는 어느 탭 것인지 모호했다, 교관 2026-10-29)
         if (key === 'button:+ 방책 추가' && canDel) {
           return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`선택한 방책 ${k}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
-        if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
+        if (key === 'div#19') return [st.note ? <span key="note" role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span> : null, sheetCard];
         return null;
       }
     };

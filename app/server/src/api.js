@@ -191,6 +191,41 @@ api.put('/submissions/:id/steps', need(), (req, res) => {
   res.json({ ok: true, updatedAt: row.updatedAt, progress: row.progress, outputs: row.outputs });
 });
 
+// 방책 삭제 + 뒤 번호 당기기 (교관 2026-10-30 「2번을 지웠다고 1 다음에 3이 오는 게 이상」): 번호가 데이터 키라서 steps 의 방책 키 ·
+//   도/서식 (overlays) · 전투편성 (orgs) 의 coa 를 한 트랜잭션으로 옮긴다. 지운 방책의 도/서식 · 전투편성은 지운다 (번호가 당겨지니 보관함에 남길 수 없다).
+api.post('/submissions/:id/coa/delete', need(), (req, res) => {
+  const s = writable(req);
+  const n = String(req.body?.coa || '');
+  if (!/^[1-9]$/.test(n)) throw new HttpError(400, '방책 번호가 올바르지 않습니다');
+  const steps = P(s.steps, {});
+  const c = steps.coa || {};
+  const coas = Array.isArray(c.coas) && c.coas.length ? c.coas.map(String) : ['1', '2', '3'];
+  if (!coas.includes(n)) throw new HttpError(404, '없는 방책입니다');
+  if (coas.length <= 2) throw new HttpError(409, '방책은 둘 이상 남겨야 합니다');
+  const ren = (k) => (/^[1-9]$/.test(String(k)) && Number(k) > Number(n) ? String(Number(k) - 1) : String(k));
+  const mapObj = (o) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return o; const out = {}; for (const [k, v] of Object.entries(o)) { if (k === n) continue; out[ren(k)] = v; } return out; };
+  const w = steps.war || null;
+  if (w && w.sync && typeof w.sync === 'object' && Object.values(w.sync).some((v) => typeof v === 'string')) { if (n === '1') w.sync = {}; } // 옛 평평한 통합전투력운용 = 방책 1 것
+  else if (w && w.sync) w.sync = mapObj(w.sync);
+  const keyed = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
+  for (const [step, keys] of Object.entries(keyed)) { if (!steps[step]) continue; for (const key of keys) if (steps[step][key] && typeof steps[step][key] === 'object') steps[step][key] = mapObj(steps[step][key]); }
+  steps.coa = { ...c, coas: coas.filter((k) => k !== n).map(ren) };
+  if (w) { if (String(w.coa) === n) delete w.coa; else if (w.coa) w.coa = ren(w.coa); }
+  const d = steps.dec || null;
+  if (d) { if (String(d.approved) === n) delete d.approved; else if (d.approved) d.approved = ren(d.approved); if (Array.isArray(d.crit)) d.crit = d.crit.map((r) => (r && r.vals && typeof r.vals === 'object' ? { ...r, vals: mapObj(r.vals) } : r)); }
+  tx(() => {
+    run('DELETE FROM overlays WHERE submission_id = ? AND coa = ?', s.id, n);
+    run('DELETE FROM orgs WHERE submission_id = ? AND coa = ?', s.id, n);
+    for (let x = Number(n) + 1; x <= 9; x++) {
+      run('UPDATE overlays SET coa = ? WHERE submission_id = ? AND coa = ?', String(x - 1), s.id, String(x));
+      run('UPDATE orgs SET coa = ? WHERE submission_id = ? AND coa = ?', String(x - 1), s.id, String(x));
+    }
+    const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['delete:' + n] });
+    run('UPDATE submissions SET steps = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(hist.slice(-2000)), now(), s.id);
+  });
+  res.json({ ok: true, coas: steps.coa.coas });
+});
+
 // 도/서식: list, save a new version
 api.get('/submissions/:id/overlays', need(), (req, res) => { const s = ownSub(req); res.json(overlaysOf(s.id)); });
 //   geo: { layer, coa, name, format:'geo', shapes, layers, auto } — auto (자동 저장) rewrites the current auto version in place;
