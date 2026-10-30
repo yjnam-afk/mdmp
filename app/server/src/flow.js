@@ -532,12 +532,31 @@ function saveSheetImages(taskId, images) {
   }
   return out;
 }
+// 조각 올리기 (?upload=<id>&part=<i>&parts=<n>): 앞단 프록시 (Codespaces nginx · 학교 프록시) 가 큰 요청을 413 으로 막는다 — 화면이 1 MB 씩
+// 나눠 보내고 여기서 모아 마지막 조각에서 한 번에 읽는다 (교관 2026-10-30 「요청에 실패했습니다 (HTTP 413 … nginx)」)
+const UPLOADS = new Map(); // upload id → { parts: Buffer[], at }
+function gatherPart(req) {
+  const id = String(req.query.upload || ''), parts = Number(req.query.parts), part = Number(req.query.part);
+  if (!id) return req.body;
+  if (!/^[\w-]{6,40}$/.test(id) || !(parts >= 1 && parts <= 64) || !(part >= 0 && part < parts)) throw new HttpError(400, '파일 조각이 올바르지 않습니다');
+  for (const [k, v] of UPLOADS) if (Date.now() - v.at > 10 * 60000) UPLOADS.delete(k);
+  const u = UPLOADS.get(id) || { parts: [], at: Date.now() };
+  u.parts[part] = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0); u.at = Date.now();
+  UPLOADS.set(id, u);
+  if (part < parts - 1) return null;
+  UPLOADS.delete(id);
+  if (u.parts.length !== parts || u.parts.some((x) => !x)) throw new HttpError(400, '파일 조각이 빠졌습니다 · 다시 올려 주세요');
+  return Buffer.concat(u.parts);
+}
 flow.post('/tasks/:id/hq/import', need('instructor'), express.raw({ type: () => true, limit: '40mb' }), async (req, res, next) => {
   try {
     const t = taskOf(req.params.id);
     hqEditable(t);
     const name = String(req.query.name || '문서').slice(0, 120);
     const ext = path.extname(name).toLowerCase();
+    const body = gatherPart(req);
+    if (body === null) return res.json({ pending: true });
+    req.body = body;
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, '파일이 비어 있습니다');
     if (ext === '.json') {
       let raw;
