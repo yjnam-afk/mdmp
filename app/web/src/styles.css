@@ -397,7 +397,4 @@ input, textarea, button, select { font-family: inherit; }
 .m-sheet-it.m-danger { color: #B42318; }
 .m-snack { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 16px; padding: 0 8px 0 18px; height: 48px; border-radius: 12px; background: #1F2A24; color: #FFFFFF; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
 .m-snack button { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #E9C46A; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
-/* 4단계 기록표: 줄 삭제 ✕ 는 고치고 있는 줄에만 (모바일 — 늘 보이는 삭제 열 없음) */
-.screen .war-row .war-del { opacity: 0; pointer-events: none; transition: opacity .15s; }
-.screen .war-row:focus-within .war-del { opacity: 1; pointer-events: auto; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-more { min-width: 34px; padding: 0; margin-left: 6px; font-size: 18px; font-weight: 700; color: #E6EAE2; border-left: 1px solid #5A685F; border-radius: 0 8px 8px 0; } /* 방책 메뉴 (삭제) — 탭과 떨어진 따로 단추 */
