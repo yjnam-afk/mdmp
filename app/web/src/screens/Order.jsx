@@ -117,7 +117,9 @@ const Card = ({ title, children }) => (
 
 // 7단계 작전명령 전체 미리보기 본문 — 학생 「전체 미리보기」 · 교관 답안 평가 (7단계 탭 「작전명령 보기」) 가 같이 쓴다
 export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
-  const o = sub.steps?.ord || {};
+  // 문서가 있으면 항목은 늘 문서에서 다시 뽑는다 (예전에 저장된 항목에 골격 기본 글자가 남아 있어도 바르게)
+  const o0 = sub.steps?.ord || {};
+  const o = o0.doc ? { ...o0, ...fieldsOfDoc(o0.doc) } : o0;
   const msn = sub.steps?.msn || {}, dec = sub.steps?.dec || {}, cs = sub.steps?.coa || {}, rcv = sub.steps?.rcv || {};
   const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
   const FWS = FW[def ? 'def' : 'atk'];
