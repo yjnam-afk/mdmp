@@ -295,6 +295,7 @@ function missionOf(Gen, def) {
       }),
       $el: (key) => {
         switch (key) {
+          case 'div#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 제목 줄 · 「필수 산출물 n / 6」 칩 — 단계 바 · 저장 상태와 중복 (교관 2026-10-30 「이건 뭐야」 「아직 삭제 안 되어 있네」)
           case 'span#7': return done ? { style: { ...S_STYLE.span7, background: C.greenL, color: '#3E5A27' }, title: `임무분석 필수 산출물 ${prog.req}종 작성 완료` } : { title: (sub.outputs?.[2] || []).filter((x) => !x.done).map((x) => x.name).join(' · ') + ' 미작성' };
           // 반 가르기: 주요 활용자료 (상급부대 명령 · 현행작전평가 = 문제지에 있다 · 1단계 지침 = 내 산출물) 는 빼고 1단계 지침 한 줄만 ($after)
           case 'section:주요 활용자료': return ctx.split ? { hidden: true } : undefined;

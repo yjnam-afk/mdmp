@@ -316,6 +316,7 @@ function overlayOf(Gen, def) {
   return wire(Gen, (self, v) => {
     const ctx = self.context;
     if (!ctx || ctx.role !== 'student') return {};
+    const backTo = (ctx.params || {}).back === 'Wargame' ? 'Wargame' : 'COA'; // 4단계 보완에서 열었으면 닫을 때 4단계로 (교관 2026-10-30 「보완된 방책은 방책을 다시 열어 수정」)
     if (!self.ed) {
       self.ed = { handle: { current: null }, timer: 0, changed: false, last: null, dragAt: 0 };
       const prev = self.componentWillUnmount;
@@ -416,7 +417,7 @@ function overlayOf(Gen, def) {
     const hasOf = (k) => (k === s.type ? n > 0 : !!refAll[k]?.shapes?.length);
     const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
-    const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav('COA', s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
+    const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
     const bar = (
       <div key="bar" className="ed-bar">
         <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>
@@ -426,7 +427,7 @@ function overlayOf(Gen, def) {
         <span className="ed-bar-sp" />
         <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
         {!given && !ro && <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button>}
-        <button type="button" className="ed-bar-x" onClick={closeNow} aria-label="닫기 · 방책수립으로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+        <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </div>
     );
 
@@ -496,7 +497,7 @@ function overlayOf(Gen, def) {
           case 'button:새 버전으로 저장': {
             // 저장 → 이 방책에 고정하고 3단계로 돌아간다 (교관 「저장 눌렀는데 왜 안 닫혀」); 바뀐 게 없으면 그냥 닫는다
             const ok = !ro && !s.saving;
-            const close = () => nav('COA', s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined);
+            const close = () => nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined);
             return { onClick: async () => { if (s.pending || ed.changed || !!latest?.auto) await saveNow(self, true); close(); }, disabled: !ok, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', ...(ok ? {} : { opacity: 0.45 }) } };
           }
           default: return undefined;
