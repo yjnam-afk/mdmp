@@ -10,17 +10,16 @@ import { DTPick } from '../../screens/Main.jsx';
 // 방책 = 답안지에서 만든 방책 (steps.coa.coas — 학생처럼 3단계에서 「+」 로 늘린다, 최대 5)
 const coasOf = (steps) => { const c = steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
 // 단계 → 저장 키 · 칸 [경로, 이름, 꼴 (short · text · check · dt = 학생과 같은 날 · 시각 고르기 · coa · ro = 읽기 전용)] · 학생 화면에서만 쓰는 항목 — 학생 화면이 저장하는 칸 그대로
-const ACTS = ['참모·주요직위자 현상황 고지', '현행작전평가', '최초 상황평가']; // 학생 1단계 주요 활동 글자 그대로
+const ACTS = ['참모 · 주요직위자 현상황 고지', '현행작전평가', '최초 상황평가'];
 const FIELDS = {
-  // 1단계: 학생 화면은 현상황 고지 · 현행작전평가 · 최초 상황평가가 체크 (rcv.acts) — 시각 칸은 학생과 같은 날 · 시각 고르기
-  1: { key: 'rcv', items: () => [...ACTS.map((n, i) => [`acts.${i}`, n, 'check']), ['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 명령 수령 시각', 'dt'], ['tH', 'H시 (작전 개시 · 방어 준비 완료)', 'dt'], ['tIssue', '작전명령 하달 시각 (대대 계획 마감)', 'dt'], ['wnoMission', '준비명령 · 임무', 'short'], ['wnoOrder', '준비명령 · 지시 사항', 'text']] },
-  2: { key: 'msn', items: () => [['who', '재기술 임무 · 누가', 'short'], ['when', '언제', 'short'], ['where', '어디서', 'short'], ['what', '무엇을', 'short'], ['why', '왜', 'short'], ['problem', '문제규정', 'text'], ['must', '제한사항 · 준수', 'text'], ['mustNot', '제한사항 · 금지', 'text'], ['facts', '사실 · 가정', 'text'], ['intent', '최초 지휘관 의도', 'text'], ['guide2', '계획지침', 'text'], ['ccir', 'CCIR · EEFI', 'text']], only: ['과업 목록 (명시 · 묵시 · 필수)'] },
-  3: { key: 'coa', items: (coas) => coas.map((k) => [`concept.${k}`, `방책 ${k} 작전개념`, 'text']), only: ['상대적 전투력 비교', '작전의 틀', '도/서식'] },
-  4: { key: 'war', items: (coas) => coas.map((k) => [`revised.${k}`, `보완된 방책 ${k}`, 'text']), only: ['행동–대응–역대응 기록표', '통합전투력운용도표', '통합화력운용도표', '통합지속지원도표'] },
+  1: { key: 'rcv', items: () => [...ACTS.map((n, i) => [`acts.${i}`, n, 'check']), ['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 상급부대 계획 · 명령 수령', 'dt'], ['tH', 'H시 — 작전 개시 · 방어 준비 완료', 'dt'], ['tIssue', '작전명령 하달 (대대 계획 마감)', 'dt'], ['wnoMission', '준비명령 · 예상 임무 및 작전 유형', 'short'], ['wnoOrder', '준비명령 · 준비 지시', 'text']] },
+  2: { key: 'msn', items: () => [['problem', '문제규정', 'text'], ['must', '제한사항 · 준수', 'text'], ['mustNot', '제한사항 · 금지', 'text'], ['facts', '사실 · 가정', 'text'], ['who', '재기술 임무 · 누가', 'short'], ['when', '언제', 'short'], ['where', '어디서', 'short'], ['what', '무엇을', 'short'], ['why', '왜', 'short'], ['intent', '최초 지휘관 의도 (목적 · 핵심과업 · 최종상태)', 'text'], ['guide2', '계획지침 (방책수립 방향)', 'text'], ['ccir', 'CCIR · EEFI', 'text']], only: ['과업 목록 (명시 · 묵시 · 필수 · 목적)'] },
+  3: { key: 'coa', items: (coas) => coas.map((k) => [`concept.${k}`, `방책 ${k} 작전개념`, 'text']), only: ['방책 추가 · 삭제', '상대적 전투력 비교', '작전의 틀', '도/서식 · 전투편성'] },
+  4: { key: 'war', items: (coas) => coas.map((k) => [`revised.${k}`, `보완된 방책 ${k}`, 'text']), only: ['행동–대응–역대응 기록표', '통합전투력운용도표', '통합화력운용도표', '통합지속지원도표', '기타 결과물'] },
   5: { key: 'dec', items: (coas) => [...coas.flatMap((k) => [[`pros.${k}.pro`, `방책 ${k} 장점`, 'text'], [`pros.${k}.con`, `방책 ${k} 단점`, 'text']]), ['recommend', '건의 방책 · 근거', 'text']], only: ['평가요소 · 가중치 비교표'] },
-  6: { key: 'dec', items: (coas) => [['approved', '승인 방책', 'coa'], ['decision', '지휘관 결심', 'text'], ['adjust', '조정 · 보완된 방책 사항', 'text']] },
-  // 7단계: 학생은 작전명령서 편집기 (steps.ord.doc) 에서 쓰고 칸은 그 문서에서 뽑힌다 — 여기서는 읽기만 (편집기는 「학생 화면에서 쓰기」)
-  7: { key: 'ord', items: () => [['sitEnemy', '1. 상황 가. 적군', 'ro'], ['sitOwn', '1. 상황 나. 아군', 'ro'], ['sitAttach', '1. 상황 다. 배속 및 파견', 'ro'], ['mission', '2. 임무', 'ro'], ['intent', '지휘관 의도 · 목적', 'ro'], ['keytasks', '핵심과업', 'ro'], ['endstate', '최종상태', 'ro'], ['concept.0', '3.가 작전개념 1)', 'ro'], ['concept.1', '3.가 작전개념 2)', 'ro'], ['concept.2', '3.가 작전개념 3)', 'ro'], ['subTasks', '3.나 예하부대 과업', 'ro'], ['coord', '3.다 협조지시', 'ro'], ['sustain', '4. 지속지원', 'ro'], ['c2', '5. 지휘통신', 'ro']], only: ['부록 (도/서식 · 전투편성)'] }
+  6: { key: 'dec', items: () => [['approved', '승인 방책', 'coa'], ['decision', '지휘관 결심', 'text'], ['adjust', '조정 · 보완된 방책 사항', 'text']] },
+  // 7단계는 학생처럼 작전명령서 편집기에서 쓴다 (steps.ord.doc) — 여기 칸은 그 문서에서 뽑은 채점 항목 (읽기 전용)
+  7: { key: 'ord', items: () => [['sitEnemy', '1. 상황 가. 적군', 'ro'], ['sitOwn', '1. 상황 나. 아군', 'ro'], ['sitAttach', '1. 상황 다. 배속 및 파견', 'ro'], ['mission', '2. 임무', 'ro'], ['intent', '지휘관 의도 · 목적', 'ro'], ['keytasks', '핵심과업', 'ro'], ['endstate', '최종상태', 'ro'], ['concept.0', '3.가 작전개념', 'ro'], ['subTasks', '3.나 예하부대 과업', 'ro'], ['coord', '3.다 협조지시', 'ro'], ['sustain', '4. 지속지원', 'ro'], ['c2', '5. 지휘통신', 'ro']], only: ['작전명령서 (1 ~ 5항 · 부록)'] }
 };
 const get = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
 const set = (o, path, v) => {
@@ -56,7 +55,7 @@ export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
         <button type="button" aria-label="닫기" onClick={() => { clearTimeout(timer.current); save(data).finally(onClose); }} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={{ fontSize: 12, color: C.sub }}>학생 답안지와 같은 칸입니다 · 학생에게는 보이지 않고 AI 비교의 기준이 됩니다 · 칸을 벗어나면 저장</span>
+        <span style={{ fontSize: 12, color: C.sub }}>{stage === 7 ? '학생과 같은 작전명령서 편집기에서 씁니다 · 아래는 문서에서 뽑은 비교 항목' : '학생 답안지와 같은 칸입니다 · 학생에게는 보이지 않고 AI 비교의 기준이 됩니다'}</span>
         {!data ? <span style={{ fontSize: 13, color: C.sub }}>불러오는 중…</span> : f.items(coas).map(([path, label, kind]) => {
           const val = get(data, path);
           const commit = () => { clearTimeout(timer.current); save(data); };
