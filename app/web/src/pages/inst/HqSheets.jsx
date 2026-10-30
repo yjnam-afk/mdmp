@@ -42,7 +42,7 @@ export default function HqSheets({ task, onTask, onClose, only, title = '투명�
   const flush = async () => { clearTimeout(timer.current); const v = pend.current; pend.current = null; if (v) await save(v); };
   const close = async () => { await flush(); onClose(); };
   const all = bundle?.drawing;
-  const d = only && all ? { shapes: (all.shapes || []).filter((x) => only.includes(x.layer)), layers: only.map((id) => (all.layers || []).find((l) => l.id === id) || IPB_SHEETS.find((l) => l.id === id) || { id, name: id, visible: true, opacity: 1 }) } : all;
+  const d = only && all ? { shapes: (all.shapes || []).filter((x) => only.includes(x.layer)), layers: only.map((id) => ({ ...((all.layers || []).find((l) => l.id === id) || IPB_SHEETS.find((l) => l.id === id) || { id, name: id, opacity: 1 }), visible: true })) } : all; // 편집할 시트는 늘 보이게 (저장된 숨김 상태로 열려 빈 지도처럼 보였다)
   const area = d?.shapes?.length ? boundsArea([d.shapes]) || DEFAULT_AREA : DEFAULT_AREA;
   return (
     <div role="dialog" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>

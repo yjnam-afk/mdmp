@@ -232,7 +232,11 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               <b style={{ color: C.ink, fontSize: 13 }}>전술 지도</b>
               {!hq ? map([], '전술 지도') : !bundle ? wait : (
                 <TacMap key={tab} student={student} bundle={bundle} layers={tacLayers} images={tacImages} pick={tab === 2 ? mapPick : null} docKey={'tac' + task.id + ':' + tab + ':' + (hq.savedAt || '')} label="전술 지도"
-                  onBig={() => setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: [] })}
+                  // 크게: 교관 (고칠 수 있을 때) = 그 탭의 투명도를 편집기 (그리기 도구 · 레이어 — HqSheets) 로 · 학생 · 읽기 전용 = 보기 지도
+                  // (교관 2026-10-30 「크게 보는데 왜 편집기 툴이 안 보이는데」 — editSheets 가 정의만 있고 이어진 곳이 없었다)
+                  onBig={() => (editable
+                    ? setPop({ label: tab === 1 ? '작전지역 지도 편집' : '적 상황 편집', only: [...new Set([...tacLayers.map((l) => l.of || l.id), tab === 1 ? 'ipb_ao' : 'ipb_enemy'])] })
+                    : setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: [] }))}
  />
               )}
             </div>
