@@ -301,7 +301,7 @@ function ImportPanel({ self }) {
       {s.pv && (
         <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: `1px solid ${C.line}`, background: '#F7F8F5' }}>
           <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 36, fontSize: 12, background: '#4A6B2F', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
-          {!empty && <button type="button" onClick={() => { if (window.confirm(`지금 그린 ${TAB_NAME[s.type]} 도/서식을 지우고 바꿀까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 36, fontSize: 12 }}>바꾸기</button>}
+          {!empty && <button type="button" onClick={() => { if (window.confirm(`${coaLabel(s.coa)} ${TAB_NAME[s.type]}에 지금 그려 둔 ${cur().shapes.length}개 도형을 모두 지우고, 고른 「${importLabel(s.pv)}」 의 도형으로 갈아 끼웁니다. 계속할까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 36, fontSize: 12 }}>바꾸기</button>}
           <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 36, fontSize: 12 }}>취소</button>
         </div>
       )}

@@ -132,7 +132,7 @@ function coaOf(Gen, def) {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button type="button" onClick={() => openSheet('friendly')} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>✎ 방책도 그리기</button>
-          {/* 도/서식 보관함은 편집기 머리줄 「보관함」 으로 (교관 2026-10-30 「도서식보관함은 편집툴과 함께 · 버튼 위치를 바꿔야」) — 여기엔 단추 없음 */
+          {/* 도/서식 보관함은 편집기 머리줄 「보관함」 으로 (교관 2026-10-30 「도서식보관함은 편집툴과 함께 · 버튼 위치를 바꿔야」) — 여기엔 단추 없음 */}
         </div>
       </section>
     );
