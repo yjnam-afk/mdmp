@@ -83,8 +83,6 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-row > .pp-col { flex: 0 0 var(--pp-w, 44%); min-width: 360px; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
 .screen.split .pp-col > .pp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
 /* 방책도 판 (4단계부터, 문제지 아래 · 별개): 머리줄 + 지도, 접으면 머리줄만 */
-.screen.split .pp-col > .pp-map { flex: 0 0 46%; min-height: 0; display: flex; flex-direction: column; background: #E6EAE0; border-top: 2px solid #C8CEC4; }
-.screen.split .pp-col > .pp-map.alone { flex: 1 1 0; border-top: none; }
 .screen.split .split-row > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .screen.split .split-row > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
 /* 태블릿 반 가르기: 내용 아닌 띠 (단계 바 · 탭 줄 · 제목 · 요약 카드 · 꼬리) 를 납작하게 — 답안 칸이 화면의 대부분 (교관 2026-10-29
@@ -203,7 +201,6 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: portrait) {
   .screen.split > .split-row { flex-direction: column; }
   .screen.split .split-row > .pp-col { flex: 0 0 var(--pp-h, 42%); min-width: 0; min-height: 400px; }
-  .screen.split .pp-col > .pp-map { flex: 0 0 50%; } /* 최소 크기 = ProblemPane PP_MIN */
   .screen.split .split-row > .pp-handle { width: auto; height: 26px; cursor: row-resize; }
   .screen.split .split-row > .pp-handle { flex-direction: row; gap: 12px; }
   .screen.split .split-row > .pp-handle > .pp-tog { width: 140px; height: 26px; margin: 0; }

@@ -9,20 +9,15 @@ import { C, Pre } from '../../screens/common.jsx';
 import { BriefView } from '../../screens/Main.jsx';
 import ProblemSheet from '../inst/ProblemSheet.jsx';
 import EnemyEval from '../EnemyEval.jsx';
-import { AtkMap, DefMap } from '../../screens/registry.jsx';
-import { layerData } from '../../screens/maps.jsx';
 
 const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
 // 문제지 최소 크기 px [가로 폭, 세로 높이] — styles.css .pp min-width · min-height 와 같은 값
 const PP_MIN = [360, 400];
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* 비공개 창 */ } } };
 
-export default function ProblemPane({ task, sub = null, coa: coaProp = null, step = 1 }) {
+export default function ProblemPane({ task }) {
   const key = 'mdmp.pp.' + task.id;
   const [tab, setTab] = useState(() => Math.min(2, Number(ls.get(key + '.tab')) || 0));
-  const [mcoa, setMcoa] = useState(null);
-  const [mapOpen, setMapOpenState] = useState(() => ls.get(key + '.map') !== '0');
-  const setMapOpen = (v) => { setMapOpenState(v); ls.set(key + '.map', v ? '1' : '0'); };
   const [folded, setFolded] = useState(() => ls.get(key + '.fold') === '1');
   // 폭 (가로 %) · 높이 (세로 %) — 경계를 끌어 조절 (교관 2026-10-29 「좌측 영역을 닫거나 폭을 조정하거나」), 20~70 %
   const pct = (k, d) => { const n = Number(ls.get(key + k)); return n >= 20 && n <= 70 ? n : d; };
@@ -65,31 +60,9 @@ export default function ProblemPane({ task, sub = null, coa: coaProp = null, ste
   const small = { height: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
   const tabBtn = (i) => ({ ...small, border: `1.5px solid ${tab === i ? '#1F2A24' : '#C2C9BF'}`, background: tab === i ? '#1F2A24' : '#FFFFFF', color: tab === i ? '#FFFFFF' : '#1A211D', fontWeight: tab === i ? 700 : 500 });
   const plain = !task.hq; // 명령서 묶음이 없는 과제: 글 탭 (옛 모양)
-  // 방책도 판 (교관 2026-10-30 「방책 수립 이후 좌측에 방책도 · 문제지도 보고 방책도 보고 · 문제지 안에 섞지 말 것 · 화면이 문제지잖아」):
-  //   4단계부터 왼쪽 기둥의 아래쪽에 문제지와 별개의 판 — 머리줄 (방책 고르기 · 접기) + 그 방책의 층을 겹친 지도
-  const coasOfSub = (() => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; })();
-  const hasSheets = !!(sub && (sub.overlays || []).some((o) => o.layer !== 'enemy' && (o.shapes || []).length));
-  const showMap = !!sub && !plain && Number(String(step).split(',')[0]) >= 4;
-  // 먼저 보여 줄 방책: 4단계 = 워게임 중인 방책 · 5단계부터 = 승인 방책 (없으면 주소의 방책 → 첫 방책); 학생이 고르면 그것
-  const stepN = Number(String(step).split(',')[0]);
-  const autoCoa = stepN === 4 ? String(sub?.steps?.war?.coa || '') : stepN >= 5 ? String(sub?.steps?.dec?.approved || '') : '';
-  const mapCoa = coasOfSub.includes(mcoa) ? mcoa : coasOfSub.includes(autoCoa) ? autoCoa : coasOfSub.includes(String(coaProp)) ? String(coaProp) : coasOfSub[0];
-  const MapC = task.type === 'def' ? DefMap : AtkMap;
-  const mapPanel = showMap ? (
-    <aside className={'pp-map' + (folded ? ' alone' : '')} aria-label="방책도">
-      <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '6px 8px', flex: 'none' }}>
-        <b style={{ fontSize: 14, marginRight: 4 }}>방책도</b>
-        {coasOfSub.map((c) => <button key={c} type="button" aria-pressed={mapCoa === c} onClick={() => { setMcoa(c); setMapOpen(true); }} style={{ ...small, height: 32, padding: '0 10px', border: `1.5px solid ${mapCoa === c ? '#4A6B2F' : '#C2C9BF'}`, background: mapCoa === c ? '#F1F5EC' : '#FFFFFF', fontWeight: mapCoa === c ? 700 : 500 }}>방책 {c}</button>)}
-        <span style={{ fontSize: 12, color: C.sub }}>저장된 층을 겹친 모습</span>
-      </div>
-      <div style={{ flex: 1, minHeight: 0, margin: '0 8px 8px', borderRadius: 8, overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' }}>
-        <MapC key={'pm' + mapCoa} data={layerData(sub.overlays || [], mapCoa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />
-      </div>
-    </aside>
-  ) : null;
+  // 방책도는 왼쪽에 두지 않는다 (교관 2026-10-30 「방책도를 왼쪽에서 빼야겠는데」) — 보는 건 4단계 준비 카드의 미리보기 · 편집기
   const noop = () => {};
-  const mapShown = showMap && mapOpen;
-  const colOpen = !folded || mapShown;
+  const colOpen = !folded;
   let body = null;
   if (!folded) {
     body = plain
@@ -109,15 +82,11 @@ export default function ProblemPane({ task, sub = null, coa: coaProp = null, ste
         )}
         {!folded && <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>}
       </aside>}
-      {mapShown && mapPanel}
       </div>
       <div className={'pp-handle' + (colOpen ? '' : ' folded')} role="separator" aria-label={colOpen ? '왼쪽 폭 조절 — 끌어서' : '왼쪽 접힘'} title={colOpen ? '끌어서 폭 조절' : undefined} onPointerDown={colOpen ? dragStart : undefined}>
         <button type="button" className="pp-tog" aria-pressed={!folded} onClick={() => { if (dragged.current) { dragged.current = false; return; } setFolded(!folded); }} title={folded ? '누르면 문제지 펼치기' : '누르면 문제지 접기 · 끌면 폭 조절'} aria-label={folded ? '문제지 펼치기' : '문제지 접기'}>
           <span className="pp-tog-h">{folded ? '문제지 ▸' : '◂ 문제지'}</span><span className="pp-tog-v">{folded ? '문제지 ▾' : '▴ 문제지'}</span>
         </button>
-        {showMap && <button type="button" className="pp-tog pp-tog-map" aria-pressed={mapOpen} onClick={() => { if (dragged.current) { dragged.current = false; return; } setMapOpen(!mapOpen); }} title={mapOpen ? '누르면 방책도 접기' : '누르면 방책도 펼치기'} aria-label={mapOpen ? '방책도 접기' : '방책도 펼치기'}>
-          <span className="pp-tog-h">{mapOpen ? '◂ 방책도' : '방책도 ▸'}</span><span className="pp-tog-v">{mapOpen ? '▴ 방책도' : '방책도 ▾'}</span>
-        </button>}
       </div>
     </>
   );

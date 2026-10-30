@@ -1,11 +1,12 @@
 // 4단계 방책분석 (Wargame / DefWargame) → steps.war { stage, coa, method, enemyCoa, rows:{coa:[…]}, sync:{'r-c'}, revised:{coa} }
 //   카드 (교관 2026-10-30 「방책분석 화면 정리부터」): 1. 워게임 준비 (방책 · 방법 · 적 방책 · 참조 방책도 — 큰 지도) · 2. 행동–대응–역대응 기록표 ·
-//     3. 통합전투력운용도표 (결과물 칩) · 4. 보완된 방책. 시안의 절차 탭 (준비 · 실시 · 결과물 · 보완) 과 단계 테두리는 없앴다 (stage 는 저장만 남음)
+//     3. 통합전투력운용도표 (결과물 칩: 화력 · 지속지원 → 전체 화면 작성 창 steps.war.fire[coa][shapeId] · sust[coa]['r-e사건']) · 4. 보완된 방책. 시안의 절차 탭 (준비 · 실시 · 결과물 · 보완) 과 단계 테두리는 없앴다 (stage 는 저장만 남음)
 //   방책 1~3 = the student's COAs (steps.coa.coas) · 방법 (공격 지대별 / 방어 국면별 기본) · 적 방책 최유력/최위험 → stored
 //   참조 도/서식: the selected COA's latest 기동 + 적 방책 (최유력/최위험 by the overlay name, else the latest) on the map;
 //     the thumbnail opens a large view, 「지도 열기」 → 도/서식 편집기 (기동 · 그 방책)
 //   행동–대응–역대응 기록표 per COA (「+ 사건 추가」, 결정적 지점) · 통합전투력운용도표 6×4 · 결과물 칩 = saved 화력 / 지속지원 도/서식
 //   보완된 방책 per COA · 「방책수립 도/서식에 반영」 → 방책수립 (그 방책)
+import { createPortal } from 'react-dom';
 import { register, AtkMap, DefMap } from './registry.jsx';
 import { layerData } from './maps.jsx';
 import { latLonToMgrs } from '@geo/lib/utm';
@@ -13,7 +14,7 @@ import GenWargame from './gen/Wargame.jsx';
 import GenDefWargame from './gen/DefWargame.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, Panel } from './common.jsx';
-import { latestOverlays } from '../../../shared/mdmp.js';
+import { latestOverlays, LAYERS } from '../../../shared/mdmp.js';
 
 const STAGE_SECS = [['section#9', 'section#20'], ['section#26'], ['section#38'], ['section#52']];
 const STAGE_NOTE = [
@@ -63,9 +64,11 @@ function wargameOf(Gen, def) {
     const fr = lo.friendly;
     // the enemy is the instructor's 상급부대 투명도 (the map draws it); the student's 기동 of this COA on top
     const mapData = { friendly: layerData(sub.overlays || [], coa).friendly };
-    const refNote = fr
-      ? `상급부대 투명도(적 상황)와 기동 v${fr.version}을(를) 겹쳐 봅니다. 수정은 편집기에서 합니다.`
-      : '저장된 기동 방책도가 없습니다. 「방책도 편집기 열기」로 그립니다.';
+    // 저장된 층 (적 방책 빼고) 의 이름 · 판 — 「기동 v7」 만이 아니라 겹친 층 모두 (교관 2026-10-30 「왜 기동?」)
+    const savedLayers = LAYERS.filter((l) => l.key !== 'enemy' && l.key !== 'org' && lo[l.key]).map((l) => `${l.name.replace(' (방책도)', '')} v${lo[l.key].version}`);
+    const refNote = savedLayers.length
+      ? `상급부대 투명도(적 상황) 위에 ${coaLabel(coa)}의 저장된 층 (${savedLayers.join(' · ')}) 을 겹쳐 봅니다. 보기만 — 수정은 3단계 방책수립.`
+      : `${coaLabel(coa)}에 저장된 층이 없습니다. 3단계 방책수립에서 그립니다.`;
 
     // 행동–대응–역대응
     const allRows = w.rows && typeof w.rows === 'object' ? w.rows : {};
@@ -102,13 +105,11 @@ function wargameOf(Gen, def) {
     const syncCount = Object.entries(sync).filter(([k, v]) => filled(v) && COLS.some((c) => k.endsWith('-' + c.key))).length;
     const cellKeys = def ? ['input:적 접근', 'input:전초 · 저지', 'input:주전투 교전', 'input:역습 · 재편성'] : ['input:접적 이동', 'input:돌파', 'input:목표 확보', 'input:재편성'];
 
-    // 결과물 칩 → saved 도/서식 (화력 · 지속지원), 기타 → 도/서식 보관함
-    const OUT = [['fire', '통합화력운용도표'], ['sustain', '통합지속지원도표']];
-    const outs = v.outs.map((o, i) => {
-      if (i >= OUT.length) return o;
-      const ov = lo[OUT[i][0]];
-      return ov ? { ...o, st: `v${ov.version} · 저장됨`, bg: C.greenL, bd: C.green, sc: '#3E5A27' } : { ...o, st: '미작성', bg: '#FFFFFF', bd: '#C2C9BF', sc: '#59625C' };
-    });
+    // 결과물 칩 (시안대로): 화력 · 지속지원 → 전체 화면 작성 창 (교관 2026-10-30 「팝업 열어서 작성 완료하고 내려오는 구조」) · 「기타 결과물 +」 는 뺌 (학교 서식 확인 전)
+    const OUT = [['fire', '통합화력운용도표'], ['sust', '통합지속지원도표']];
+    const sheet = self.state.sheet || null; // 'fire' | 'sust' | null — 열린 작성 창
+    const openSheet = (k) => self.setState({ sheet: k });
+    const closeSheet = () => self.setState({ sheet: null });
 
     // 결과물 표 (교리: 통합화력운용도표 = 표적 표 (표적 · 위치 · 타격 수단 · 우선순위 · 결심지점/국면 · 결심 조건), 통합지속지원도표 = 기능 × 국면 표) — 방책마다 따로
     const fireAll = w.fire && typeof w.fire === 'object' ? w.fire : {};
@@ -136,15 +137,17 @@ function wargameOf(Gen, def) {
     );
     const setSust = (k, x) => { if (readOnly) return; save({ sust: { ...sustAll, [coa]: { ...sust, [k]: x } } }); };
     const sustCount = Object.values(sust).filter(filled).length;
+    const chipOf = (o, cnt, max) => (cnt >= max && max > 0 ? { ...o, st: '작성 완료', bg: C.greenL, bd: C.green, sc: '#3E5A27' } : cnt > 0 ? { ...o, st: '작성 중', bg: '#FFFBF2', bd: '#E4C98A', sc: '#9A5B00' } : { ...o, st: '미작성', bg: '#FFFFFF', bd: '#C2C9BF', sc: '#59625C' });
+    const fireFilled = fireRows.filter((r) => ['means', 'prio', 'dp', 'cond'].some((k) => filled(r[k]))).length;
+    const outs = v.outs.slice(0, OUT.length).map((o, i) => (i === 0 ? chipOf(o, fireCount ? fireFilled : 0, fireCount) : chipOf(o, sustCount, SUST_FN.length * COLS.length)));
     const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 6, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' };
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
-    const resultCards = () => (stage === 2 ? [ // 함수: SEC · stageNav · coaLabel 이 뒤에 정의된다
-      <section key="fire" style={{ ...SEC, flexDirection: 'column', gap: 6 }}>
+    // 작성 창의 본문 — 표적 찍기는 창 안이 아니라 칩 옆 (창 위에 편집기가 또 뜨지 않게)
+    const fireBody = (
+      <div key="fire" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>4. 통합화력운용도표 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2>
-          <span style={{ fontSize: 12, color: C.sub, flex: '1 1 260px' }}>표적은 지도에서 찍습니다 (화력 층 · 원형 · 사각 · 선 표적 · TRP) — 찍은 표적이 줄로 오고, 타격 수단 · 우선순위 · 결심지점 · 결심 조건을 여기서 적습니다</span>
+          <span style={{ fontSize: 13, color: C.sub, flex: '1 1 260px' }}>표적은 지도에서 찍습니다 (화력 층 · 원형 · 사각 · 선 표적 · TRP) — 찍은 표적이 줄로 오고, 타격 수단 · 우선순위 · 결심지점 · 결심 조건을 여기서 적습니다</span>
           <span style={{ fontSize: 12, color: fireCount ? '#3E5A27' : C.sub }}>표적 {fireCount}{lo.fire ? ` · 화력 층 v${lo.fire.version}` : ''}</span>
-          <button type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>표적 찍기 · 화력 층 편집기</button>
         </div>
         {fireRows.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
@@ -155,21 +158,38 @@ function wargameOf(Gen, def) {
                 ? <select key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} disabled={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn}><option value="">사건 고르기</option>{evCols.map((e) => <option key={e.key} value={`${e.i + 1}. ${e.label}`}>{e.i + 1}. {e.label}</option>)}{r[k] && !evCols.some((e) => `${e.i + 1}. ${e.label}` === r[k]) && <option value={r[k]}>{r[k]}</option>}</select>
                 : <input key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} placeholder={k === 'dp' ? '사건 · 결심지점' : ''} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn} />)))}
           </div>
-        ) : <div style={{ padding: '10px 4px', fontSize: 13, color: C.sub }}>{coaLabel(coa)} 화력 층에 찍은 표적이 아직 없습니다. 「표적 찍기」로 지도에 표적을 놓으면 여기 줄이 생깁니다.</div>}
-      </section>,
-      <section key="sust" style={{ ...SEC, flexDirection: 'column', gap: 6 }}>
+        ) : <div style={{ padding: '10px 4px', fontSize: 13, color: C.sub }}>{coaLabel(coa)} 화력 층에 찍은 표적이 아직 없습니다. 창을 닫고 「표적 찍기」로 지도에 표적을 놓으면 여기 줄이 생깁니다.</div>}
+      </div>
+    );
+    const sustBody = (
+      <div key="sust" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>5. 통합지속지원도표 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2>
-          <span style={{ fontSize: 12, color: C.sub }}>기능마다 국면별 운용 (보급로 · 보급소 · 수송 · 정비 · 환자 후송) · 지속지원 그림은 3단계 방책도의 지속지원 층</span>
+          <span style={{ fontSize: 13, color: C.sub }}>기능마다 사건 · 국면별 운용 (보급로 · 보급소 · 수송 · 정비 · 환자 후송) — 글로 적습니다</span>
           <span style={{ marginLeft: 'auto', fontSize: 12, color: sustCount ? '#3E5A27' : C.sub }}>작성 {sustCount} / {SUST_FN.length * COLS.length}</span>
-          <button type="button" onClick={() => nav('Overlay', { layer: 'sustain', coa })} style={{ height: 34, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>지속지원 층 그리기 (방책도 편집기)</button>
+
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: `72px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
           <span style={tHead}>기능</span>{COLS.map((c) => <span key={c.key} style={{ ...tHead, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
           {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c, ci) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sust[`${r}-${c.key}`] || ''} readOnly={readOnly} placeholder={ci === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c.key}`, e.target.value)} style={tIn} />)])}
         </div>
-      </section>
-    ] : null);
+      </div>
+    );
+
+    const MapV = def ? DefMap : AtkMap;
+    const bigMap = (k) => <MapV key={'big' + k} data={layerData(sub.overlays || [], k)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />;
+    const sheetTitle = sheet === 'map' ? '방책도 보기' : (OUT.find(([k]) => k === sheet) || [])[1];
+    const sheetEl = sheet && (sheet === 'map' || OUT.some(([k]) => k === sheet)) ? createPortal(
+      <div role="dialog" aria-modal="true" aria-label={sheet === 'map' ? '방책도 보기' : `${sheetTitle} 작성`} className="war-sheet" style={{ position: 'fixed', inset: 0, zIndex: 400, background: '#EEF1EA', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', height: 56, background: '#1F2A24', color: '#FFFFFF' }}>
+          <b style={{ fontSize: 16 }}>{sheetTitle}</b>
+          <span style={{ fontSize: 13, color: '#C9D1C6' }}>{coaLabel(coa)} · {sheet === 'map' ? '저장된 층을 겹친 모습 · 보기만 (수정은 3단계 방책수립)' : '자동 저장'}</span>
+          <span style={{ flex: 1 }} />
+          <button type="button" onClick={closeSheet} aria-label={sheet === 'map' ? '닫기 · 워게임으로' : '닫기 · 결과물 작성으로'} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: '1px solid #6B7A6E', background: 'transparent', color: '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
+        </div>
+        {sheet === 'map' ? <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>{bigMap(coa)}</div> : <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}>
+          <div style={{ ...card, padding: '12px 16px' }}>{sheet === 'fire' ? fireBody : sustBody}</div>
+        </div>}
+      </div>, document.body) : null;
 
     // 보완된 방책
     const revised = w.revised && typeof w.revised === 'object' ? w.revised : {};
@@ -203,11 +223,11 @@ function wargameOf(Gen, def) {
     const refBlock = (
       <div key="ref" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 14 }}>참조 방책도 — 왼쪽 「방책도」 판에서 {coaLabel(coa)} 을 봅니다 · 적 방책({worst ? '최위험' : '최유력'})</b>
+          <b style={{ fontSize: 14 }}>참조 방책도 — {coaLabel(coa)} + 적 방책({worst ? '최위험' : '최유력'})</b>
           <span style={{ fontSize: 12, color: C.sub, flex: 1 }}>{refNote}</span>
-          <button type="button" onClick={() => nav('Overlay', { layer: 'friendly', coa })} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>방책도 편집기 {readOnly ? '보기' : '열기'}</button>
+          <button type="button" onClick={() => openSheet('map')} aria-haspopup="dialog" title="방책도를 전체 화면으로 봅니다 (보기만)" style={{ height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>방책도 크게 보기</button>
         </div>
-        {/* 지도는 왼쪽 「방책도」 판에 (교관 2026-10-30 「방책을 왼쪽으로 보냈으니」) */}
+        <div style={{ height: 'clamp(260px, 40vh, 440px)', borderRadius: 8, overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' }}>{def ? <DefMap key={'pm' + coa} data={layerData(sub.overlays || [], coa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 /> : <AtkMap key={'pm' + coa} data={layerData(sub.overlays || [], coa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />}</div>
       </div>
     );
     const revisedList = (
@@ -256,7 +276,7 @@ function wargameOf(Gen, def) {
       outs,
       $t: texts({
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
-        '아군 행동 – 적 대응 – 아군 역대응 기록표': '2. 아군 행동 – 적 대응 – 아군 역대응 기록표', '통합전투력운용도표': '3. 통합전투력운용도표', '보완된 방책': '6. 보완된 방책',
+        '아군 행동 – 적 대응 – 아군 역대응 기록표': '2. 아군 행동 – 적 대응 – 아군 역대응 기록표', '통합전투력운용도표': '3. 통합전투력운용도표', '보완된 방책': '4. 보완된 방책',
         '방책수립 도/서식에 반영': `방책수립으로 (${coaLabel(coa)} 수정)`,
         1: coas[0], 2: coas[1] ?? '—', 3: coas[2] ?? '—',
         [`참조 도/서식 · 적 방책(최유력) + ${def ? '방어' : '아군'} 방책 1`]: `참조 도/서식 · 적 방책(${worst ? '최위험' : '최유력'}) + ${def ? '방어' : '아군'} 방책 ${coa}`,
@@ -282,12 +302,11 @@ function wargameOf(Gen, def) {
           case 'section#26': return secStyle(key, { ...SEC, flexDirection: 'column', gap: '6px' });
           case 'div#39': return { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' } };
           case 'h2#40': return { style: { margin: 0, fontSize: '16px', flex: '1 1 100%' } };
-          case 'a#42': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 칩 없음 — 표 카드로
           case 'section#38': return secStyle(key, { ...SEC, flexDirection: 'column', gap: '6px', flex: '1', minHeight: 'auto' });
           case 'section#52': return secStyle(key, { ...SEC, padding: '8px 18px 10px', flexDirection: 'column', gap: '4px' });
           case 'div#21': return { style: { display: 'none' } };
           case 'dc-import#22': return { data: {}, still: true, lite: true };
-          case 'a:지도 열기': return { onClick: (e) => { e.preventDefault(); nav('Overlay', { layer: 'friendly', coa }); } };
+          case 'a:지도 열기': return { onClick: (e) => { e.preventDefault(); openSheet('map'); } };
           case 'textarea:시간 및 사건': return field(row(i).time, (x) => setRow(i, { time: x }), readOnly);
           case 'textarea:아군 행동': return field(row(i).own, (x) => setRow(i, { own: x }), readOnly);
           case 'textarea:적 대응': return field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly);
@@ -298,13 +317,13 @@ function wargameOf(Gen, def) {
           case 'label#37': return { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : 'transparent' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '44px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
-          case 'span#41': return { style: { display: 'none' } };
+          case 'span#41': return { style: { fontSize: '12px', color: '#59625C', flex: 'none' } };
           case 'div#44': case 'div#50': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 국면 4열 — 사건 열 표로
-          case 'a#42_': {
+          case 'a#42': {
+            if (i >= OUT.length) return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 「기타 결과물 +」 — 학교 서식 확인 전엔 뺌
             const oc = outs[i] || {};
             const chipSt = { height: '40px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '999px', fontSize: '12px', fontWeight: '600', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: '#1A211D', background: oc.bg, border: `1.5px solid ${oc.bd}`, flex: '1 1 150px', minWidth: 0 };
-            if (i >= OUT.length) return { onClick: (e) => { e.preventDefault(); nav('Overlay', { layer: 'friendly', coa }); }, title: `그 밖의 결과물 — 방책 ${coa} 방책도 편집기에서 층 (정보 · 방호 · 지휘통제) 을 골라 그립니다`, style: chipSt };
-            return { onClick: (e) => { e.preventDefault(); nav('Overlay', { layer: OUT[i][0], coa }); }, title: `${OUT[i][1]} — 도/서식 편집기 (방책 ${coa})`, style: chipSt };
+            return { href: '#', role: 'button', 'aria-haspopup': 'dialog', onClick: (e) => { e.preventDefault(); openSheet(OUT[i][0]); }, title: `${OUT[i][1]} 작성 창 열기 (${coaLabel(coa)})`, style: { ...chipSt, flex: 'none' } };
           }
           case 'textarea:보완된 방책': return { ...field(revised[coa], (x) => save({ revised: { ...revised, [coa]: x } }), readOnly), 'aria-label': `방책 ${coa} 보완된 방책`, rows: stage === 3 ? 4 : 2 };
           case 'a:방책수립 도/서식에 반영': return { onClick: (e) => { e.preventDefault(); nav('COA', { coa }); }, title: `방책수립에서 방책 ${coa}의 작전개념 · 도/서식을 수정합니다` };
@@ -316,13 +335,14 @@ function wargameOf(Gen, def) {
         }
       },
       $after: (key, idx) => {
-        if (key === 'div#4') return stageBar;
+        if (key === 'div#4') return [stageBar, sheetEl];
         if (key === 'div#17') return [prepHead, refBlock, stageNav(0)];
         // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30)
         if (key === 'label#37' && !readOnly && n > 3) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #E3C9C5', background: '#FFFFFF', color: '#8C1D17', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
         if (key === 'button:+ 사건 추가') return stageNav(1);
         if (key === 'div#39') return syncGrid;
-        if (key === 'section#38') return resultCards() ? [...resultCards(), <div key="nav3" style={{ ...SEC, flexDirection: 'row', padding: '8px 18px' }}>{stageNav(2)}</div>] : null;
+        if (key === 'a#42' && idx && idx[0] === 0) return <button key="tgt" type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} title="지도에 표적을 찍습니다 (화력 층) — 찍은 표적이 통합화력운용도표의 줄이 됩니다" style={{ height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>표적 찍기 {fireCount ? `(${fireCount})` : ''}</button>;
+        if (key === 'section#38') return stage === 2 ? [<div key="nav3" style={{ ...SEC, flexDirection: 'row', padding: '8px 18px' }}>{stageNav(2)}</div>] : null;
         if (key === 'h2#54') return conceptBox;
         if (key === 'textarea:보완된 방책') return [revisedList, stageNav(3)];
         if (key === 'h2#27') return [

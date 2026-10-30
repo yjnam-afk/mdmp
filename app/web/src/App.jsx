@@ -110,7 +110,7 @@ function StudentPage({ user, keyMode = false }) {
   return (
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '')}>
-        {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row"><ProblemPane task={A.task} sub={A.sub} coa={query.coa} step={RAIL_STEP[screen]} /><div className="split-main">{page}</div></div></> : page}
+        {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row"><ProblemPane task={A.task} /><div className="split-main">{page}</div></div></> : page}
       </div>
     </ScreenCtx.Provider>
   );
