@@ -22,7 +22,7 @@ import { register, AtkMap, DefMap } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, parseDT, fmtDur, HomeLink, InstLinks } from './common.jsx';
+import { C, HomeLink, InstLinks } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { hqBundle } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
@@ -30,7 +30,7 @@ import { LAYER_COLOR } from '../map/layers.js';
 import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
 import { api, hhmm, mdhm, getToken } from '../data/api.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, ANNEXES } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, answerItems } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 
 const TOOLS = [['펜', '#C62828', 'pen'], ['형광', '#F2D94E', 'hl'], ['메모 핀', '#1E4A78', 'pin'], ['지우개', '#8B948C', 'erase']];
@@ -39,25 +39,23 @@ const LAYER_NAME = Object.fromEntries(LAY);
 const CHIP = { '완료': ['#DCE7D0', '#2A3F1A'], '채점 중': ['#F6E7C8', '#7A4700'], '미채점': ['#E2E6DF', '#3D4640'], '2차 필요': ['#FBE9E7', '#8C1D17'], '작성 중': ['#E2E6DF', '#3D4640'] };
 // AI 비교 verdict chips
 const VERDICT = { '일치': ['#DCE7D0', '#2A3F1A', '#4A6B2F'], '부분': ['#F6E7C8', '#7A4700', '#B8860B'], '누락': ['#FBE9E7', '#8C1D17', '#B3261E'], '상이': ['#E8E2F3', '#4A2E7A', '#6B4BA3'] };
-const ACTS = ['참모·주요직위자 현상황 고지', '현행작전평가', '최초 상황평가', '지휘관 최초계획 작성', '최초 준비명령 작성·하달'];
 // step-time bar segments (prototype order) ↔ stepTimes keys
 const BARS = [['div#48', '1', 'rcv'], ['div#49', '2 임무분석', 'msn'], ['div#50', '3 방책수립', 'coa'], ['div#51', '4', 'war'], ['div#52', '5·6', 'dec'], ['div#53', '7 명령', 'ord']];
 const BAR_BG = ['#6E8A55', '#4A6B2F', '#3A5525', '#2A3F1A', '#6E8A55', '#4A6B2F'];
 const STEP_LABEL = { rcv: '1단계 계획·명령수령', msn: '2단계 임무분석', coa: '3단계 방책수립', war: '4단계 방책분석', dec: '5·6단계 비교·승인', ord: '7단계 명령완성' };
 const FIELD = {
   acts: '주요 활동', guide: '지휘관 최초 계획지침', tRecv: '시간사용계획', tH: '시간사용계획', wnoMission: '준비명령', wnoOrder: '준비명령',
-  tasks: '과업 목록', must: '준수사항', mustNot: '금지사항', facts: '사실·가정', problem: '문제규정', who: '임무진술', when: '임무진술', where: '임무진술',
-  what: '임무진술', why: '임무진술', guide2: '계획지침', ccir: 'CCIR·EEFI',
+  tasks: '과업 목록', must: '준수사항', mustNot: '금지사항', facts: '사실 및 가정', problem: '문제규정', who: '임무진술', when: '임무진술', where: '임무진술',
+  what: '임무진술', why: '임무진술', guide2: '수정된 지휘관 계획지침', ccir: '최초 CCIR · EEFI',
   cp: '상대적 전투력', coas: '방책 목록', fw: '작전의 틀', cells: '작전의 틀',
   stage: '워게임 설정', coa: '워게임 설정', method: '방법 선택', enemyCoa: '워게임 설정', rows: '행동–대응–역대응', sync: '통합전투력운용도표', revised: '보완된 방책',
   pros: '장·단점', crit: '평가요소·가중치', recommend: '건의 방책', decision: '지휘관 결심', adjust: '조정·보완',
-  situation: '1. 상황', mission: '2. 임무', keytasks: '주요과업', endstate: '최종상태', subTasks: '예하부대 과업', coord: '협조지시', sustain: '지속지원', c2: '지휘통신', annex: '부록'
+  situation: '1. 상황', mission: '2. 임무', keytasks: '주요과업', endstate: '최종상태', subTasks: '예하부대 과업', coord: '협조지시', sustain: '지속지원', c2: '지휘 및 통신', annex: '부록'
 };
 const FIELD_BY_STEP = { msn: { intent: '최초 지휘관 의도' }, coa: { concept: '작전개념' }, ord: { intent: '지휘관 의도', concept: '작전개념', fw: '작전의 틀' } };
 
 const NA = '(미기재)';
 const s = (x) => (typeof x === 'string' ? x.trim() : x == null ? '' : String(x));
-const or = (x) => s(x) || NA;
 const BLIND_KEY = 'mdmp.inst.blind';
 const backupKey = (sid, kind) => `mdmp.grade.${sid}.${kind}`;
 const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -86,122 +84,15 @@ function mainCoa(sub) {
   return m ? m[1] : s(sub.steps?.war?.coa) || '1';
 }
 
-// 재기술 임무 from the 5W — like shared missionSentence, without doubling a particle the student already wrote (「대대는」)
-const mission5W = (m = {}) => {
-  const w = [m.who, m.when, m.where, m.what, m.why].map(s);
-  if (!w.every(Boolean)) return '';
-  const who = /[은는이가]$/.test(w[0]) ? w[0] : `${w[0]}은(는)`;
-  const where = /에서$/.test(w[2]) ? w[2] : `${w[2]}에서`;
-  const what = /하여$/.test(w[3]) ? w[3] : `${w[3]}하여`;
-  const why = /(한다|함)\.?$/.test(w[4]) ? w[4].replace(/\.?$/, '.') : `${w[4]}한다.`;
-  return `${who} ${w[1]} ${where} ${what} ${why}`;
-};
-
-// ── the student's answer per tab (rubric area) as read-only lines [label, text]
-function decTotals(d, coas) {
-  const crit = Array.isArray(d.crit) ? d.crit : [];
-  if (!crit.length) return null;
-  const rank = d.method === 'rank';
-  const tot = Object.fromEntries(coas.map((k) => [k, crit.reduce((x, c) => x + (rank ? Number(c.vals?.[k]) || 0 : (Number(c.w) || 0) * (Number(c.vals?.[k]) || 0)), 0)]));
-  const order = [...coas].sort((a, b) => (rank ? tot[a] - tot[b] : tot[b] - tot[a]));
-  return { rank, tot, pos: (k) => order.indexOf(k) + 1 };
-}
+// ── the student's answer per tab (rubric area) as read-only lines [label, text] — shared answerItems: 학생 화면의 항목 이름
+//    그대로 · AI 비교와 같은 항목 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
+const PROD_STEPS = [[1], [2], [3], [4], [5, 6], [7]];
 function stepLines(tab, sub, def) {
-  const S = sub.steps || {};
-  const r = S.rcv || {}, m = S.msn || {}, c = S.coa || {}, w = S.war || {}, d = S.dec || {}, o = S.ord || {};
   const out = sub.outputs || {};
-  const coas = coasOf(sub);
-  const prod = (ns) => {
-    const list = ns.flatMap((n) => out[n] || []);
-    const miss = list.filter((x) => !x.done).map((x) => x.name);
-    return ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
-  };
-  switch (tab) {
-    case 0: {
-      const a = Array.isArray(r.acts) ? r.acts : [];
-      const rv = parseDT(r.tRecv), h = parseDT(r.tH);
-      const avail = rv !== null && h !== null && h > rv ? h - rv : null;
-      const time = s(r.tRecv) || s(r.tH)
-        ? `수령 ${or(r.tRecv)} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${or(r.tH)}` + (avail ? ` · 가용 ${fmtDur(avail)} → 대대 1/3 ${fmtDur(avail / 3)} · 예하 중대 2/3 ${fmtDur(avail * 2 / 3)}` : '')
-        : NA;
-      return [
-        prod([1]),
-        ['주요 활동', `${a.filter(Boolean).length} / ${ACTS.length} 수행` + (a.some(Boolean) ? ' · ' + ACTS.filter((_, i) => a[i]).join(' · ') : '')],
-        ['지휘관 최초 계획지침', or(r.guide)],
-        ['최초 시간사용계획', time],
-        ['준비명령', s(r.wnoMission) || s(r.wnoOrder) ? `${or(r.wnoMission)} — ${or(r.wnoOrder)}` : NA]
-      ];
-    }
-    case 1: {
-      const tasks = (m.tasks || []).filter((t) => s(t.text));
-      const fmt = (list) => (list.length ? list.map((t) => s(t.text) + (t.essential ? ' ★' : '')).join(' · ') : NA);
-      return [
-        prod([2]),
-        ['재기술 임무', mission5W(m) || ([m.who, m.when, m.where, m.what, m.why].some(s) ? [m.who, m.when, m.where, m.what, m.why].map(or).join(' / ') + ' (5W 일부 미기재)' : NA)],
-        ['문제규정', or(m.problem)],
-        ['필수과업', fmt(tasks.filter((t) => t.essential))],
-        ['명시과업', fmt(tasks.filter((t) => t.kind !== '추정'))],
-        ['묵시과업', fmt(tasks.filter((t) => t.kind === '추정'))],
-        ['제한사항', s(m.must) || s(m.mustNot) ? `준수: ${or(m.must)} / 금지: ${or(m.mustNot)}` : NA],
-        ['사실 · 가정', or(m.facts)],
-        ['최초 지휘관 의도', or(m.intent)],
-        ['계획지침', or(m.guide2)],
-        ['CCIR · EEFI', or(m.ccir)]
-      ];
-    }
-    case 2: {
-      const cp = Array.isArray(c.cp) ? c.cp : [];
-      const FW = def ? ['경계', '주방어', '예비/역습'] : ['결정적 작전', '형성 작전', '지속 작전'];
-      return [
-        prod([3]),
-        ...cp.slice(0, 4).map((x, i) => [`상대적 전투력 ${i + 1}`, x ? `아 ${or(x.own)} : 적 ${or(x.enemy)} · ${or(x.ratio)} · ${or(x.eval)}` : NA]),
-        ...coas.flatMap((k) => [
-          [`방책 ${k} 작전의 틀`, (c.cells?.[k] || []).some(s) ? (c.cells[k] || []).map((x, i) => `${FW[i] || i + 1}: ${or(x)}`).join(' / ') : NA],
-          [`방책 ${k} 작전개념`, or(c.concept?.[k])]
-        ])
-      ];
-    }
-    case 3: {
-      const rows = Object.entries(w.rows || {}).flatMap(([k, list]) => (list || []).map((x, i) => [`방책 ${k} · 사건 ${i + 1}`, `${or(x.time)} · ${or(x.own)} → ${or(x.enemy)} → ${or(x.counter)}` + (x.key ? ' · 결정적 사건' : '')]));
-      const sync = Object.values(w.sync || {}).reduce((n, v) => n + (v && typeof v === 'object' ? Object.values(v).filter((x) => s(x)).length : s(v) ? 1 : 0), 0);
-      const rev = Object.entries(w.revised || {}).filter(([, x]) => s(x));
-      return [
-        prod([4]),
-        ...(rows.length ? rows : [['행동–대응–역대응', NA]]),
-        ['동시통합', `6개 기능 × 4개 국면 중 ${sync}/24칸 작성`],
-        ...(rev.length ? rev.map(([k, x]) => [`보완된 방책 ${k}`, x]) : [['보완된 방책', NA]])
-      ];
-    }
-    case 4: {
-      const T = decTotals(d, coas);
-      const crit = Array.isArray(d.crit) ? d.crit : [];
-      return [
-        prod([5, 6]),
-        ...coas.map((k) => [`방책 ${k}`, (T ? `${T.rank ? '순위 합계' : '가중 합계'} ${T.tot[k]} · ${T.pos(k)}순위 · ` : '') + `장점: ${or(d.pros?.[k]?.pro)} / 단점: ${or(d.pros?.[k]?.con)}`]),
-        ['평가요소', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${or(x.name)}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}`).join(' · ') : NA],
-        ['건의 근거', or(d.recommend)],
-        ['지휘관 결심', or(d.decision)],
-        ['조정 · 보완', or(d.adjust)]
-      ];
-    }
-    case 5: {
-      const an = Array.isArray(o.annex) ? o.annex : [];
-      const ms = mission5W(m);
-      return [
-        prod([7]),
-        ['1. 상황', or(o.situation)],
-        ['2. 임무', s(o.mission) || (ms ? `${ms} (2단계 재기술 임무 연결)` : NA)],
-        ['지휘관 의도', s(o.intent) || s(o.keytasks) || s(o.endstate) ? `목적: ${or(o.intent)} · 핵심과업: ${or(o.keytasks)} · 최종상태: ${or(o.endstate)}` : NA],
-        ['3.가 작전개념', (o.concept || []).some(s) ? (o.concept || []).map((x, i) => `${i + 1}) ${or(x)}`).join(' / ') : NA],
-        ['3.나 예하부대 과업', or(o.subTasks)],
-        ['3.다 협조지시', or(o.coord)],
-        ['4. 지속지원', or(o.sustain)],
-        ['5. 지휘통신', or(o.c2)],
-        ['부록', `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + (an.some(Boolean) ? ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : '없음')]
-      ];
-    }
-    default: return [];
-  }
+  const list = (PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
+  const miss = list.filter((x) => !x.done).map((x) => x.name);
+  const prod = ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
+  return [prod, ...answerItems(sub.steps || {}, coasOf(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA])];
 }
 
 // ── 작성 과정: start, step edits (history), 도/서식 · 전투편성 versions, submit — in time order

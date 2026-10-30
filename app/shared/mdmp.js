@@ -165,45 +165,50 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const r = steps.rcv || {}, m = steps.msn || {}, c = steps.coa || {}, w = steps.war || {}, d = steps.dec || {}, o = steps.ord || {};
   const it = (tab, key, label, text) => ({ tab, key, label, text: s_(text) });
   const out = [];
-  // 1단계
-    // 앞 셋은 체크 (rcv.acts) — 옛 답안의 글 칸이 있으면 그 글
-  const act = (i) => (r.acts && r.acts[i] ? '실시 (체크)' : '');
-  out.push(it(0, 'rcv.brief', '참모 · 주요직위자 현상황 고지', s_(r.briefTo) || s_(r.briefNote) || s_(r.briefAt) ? `${s_(r.briefAt) ? s_(r.briefAt) + ' · ' : ''}대상 ${s_(r.briefTo) || '(미기재)'} — ${s_(r.briefNote) || '(미기재)'}` : act(0)));
+  // 항목 이름 = 학생 화면의 카드 · 칸 이름 그대로 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
+  // 1단계 — 체크 목록 다섯 (rcv.acts · 옛 답안의 글 칸이 있으면 그 글) · 지침 · 시간사용계획 · 준비명령
+  // 3 · 4 는 손으로 정한 값이 없으면 지침 · 준비명령이 채워졌는지 (1단계 화면과 같은 규칙)
+  const auto = [false, false, false, !!s_(r.guide), !!(s_(r.wnoMission) && s_(r.wnoOrder))];
+  const act = (i) => (r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시 (체크)' : '';
+  out.push(it(0, 'rcv.brief', '참모·주요직위자 현상황 고지', s_(r.briefTo) || s_(r.briefNote) || s_(r.briefAt) ? `${s_(r.briefAt) ? s_(r.briefAt) + ' · ' : ''}대상 ${s_(r.briefTo) || '(미기재)'} — ${s_(r.briefNote) || '(미기재)'}` : act(0)));
   out.push(it(0, 'rcv.assess', '현행작전평가', r.assess || act(1)));
   out.push(it(0, 'rcv.initial', '최초 상황평가', r.initial || act(2)));
+  out.push(it(0, 'rcv.plan', '지휘관 최초계획 작성', act(3)));
+  out.push(it(0, 'rcv.wnoAct', '최초 준비명령 작성·하달', act(4)));
   out.push(it(0, 'rcv.guide', '지휘관 최초 계획지침', r.guide));
-  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) || s_(r.tIssue) ? `수령 ${s_(r.tRecv) || '(미기재)'} → 작전명령 하달 ${s_(r.tIssue) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
+  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) || s_(r.tIssue) ? `상급부대 계획 · 명령 수령 ${s_(r.tRecv) || '(미기재)'} → 작전명령 하달 ${s_(r.tIssue) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
   out.push(it(0, 'rcv.wno', '준비명령', s_(r.wnoMission) || s_(r.wnoOrder) ? `${s_(r.wnoMission) || '(미기재)'} — ${s_(r.wnoOrder) || '(미기재)'}` : ''));
-  // 2단계
+  // 2단계 — 화면 차례: 과업 분석 (필수 · 명시 · 추정) · 준수 · 금지 · 사실 및 가정 · 임무진술 · 문제규정 · 의도 · 계획지침 · CCIR
   const tasks = (Array.isArray(m.tasks) ? m.tasks : []).filter((t) => t && s_(t.text));
   const fmt = (list) => list.map((t) => s_(t.text) + (t.essential ? ' ★' : '')).join(' · ');
   const w5 = [m.who, m.when, m.where, m.what, m.why].map(s_);
-  out.push(it(1, 'msn.mission', '재기술 임무', w5.every(Boolean) ? missionSentence(m) : w5.some(Boolean) ? w5.map((x) => x || '(미기재)').join(' / ') + ' (5W 일부 미기재)' : ''));
-  out.push(it(1, 'msn.problem', '문제규정', m.problem));
   out.push(it(1, 'msn.essential', '필수과업', fmt(tasks.filter((t) => t.essential))));
   out.push(it(1, 'msn.specified', '명시과업', fmt(tasks.filter((t) => t.kind !== '추정'))));
-  out.push(it(1, 'msn.implied', '묵시과업', fmt(tasks.filter((t) => t.kind === '추정'))));
-  out.push(it(1, 'msn.limits', '제한사항', s_(m.must) || s_(m.mustNot) ? `준수: ${s_(m.must) || '(미기재)'} / 금지: ${s_(m.mustNot) || '(미기재)'}` : ''));
-  out.push(it(1, 'msn.facts', '사실 · 가정', m.facts));
+  out.push(it(1, 'msn.implied', '추정과업', fmt(tasks.filter((t) => t.kind === '추정'))));
+  out.push(it(1, 'msn.must', '준수사항', m.must));
+  out.push(it(1, 'msn.mustNot', '금지사항', m.mustNot));
+  out.push(it(1, 'msn.facts', '사실 및 가정', m.facts));
+  out.push(it(1, 'msn.mission', '임무진술', w5.every(Boolean) ? missionSentence(m) : w5.some(Boolean) ? ['누가', '언제', '어디서', '무엇을', '왜'].map((n, i) => `${n} ${w5[i] || '(미기재)'}`).join(' / ') : ''));
+  out.push(it(1, 'msn.problem', '문제규정', m.problem));
   out.push(it(1, 'msn.intent', '최초 지휘관 의도', m.intent));
-  out.push(it(1, 'msn.guide2', '계획지침', m.guide2));
-  out.push(it(1, 'msn.ccir', 'CCIR · EEFI', m.ccir));
-  // 3단계
+  out.push(it(1, 'msn.guide2', '수정된 지휘관 계획지침', m.guide2));
+  out.push(it(1, 'msn.ccir', '최초 CCIR · EEFI', m.ccir));
+  // 3단계 — 상대적 전투력 비교 결과 (방책 공통) · 방책마다 작전의 틀 · 작전개념
   const cp = Array.isArray(c.cp) ? c.cp : [];
   const FWS = COA_FW[def ? 'def' : 'atk'];
-  cp.slice(0, 4).forEach((x, i) => out.push(it(2, `coa.cp.${i}`, `상대적 전투력 ${i + 1}`, x && [x.own, x.enemy, x.ratio, x.eval].some(s_) ? `아 ${s_(x.own) || '(미기재)'} : 적 ${s_(x.enemy) || '(미기재)'} · ${s_(x.ratio) || '(미기재)'} · ${s_(x.eval) || '(미기재)'}` : '')));
+  cp.slice(0, 4).forEach((x, i) => out.push(it(2, `coa.cp.${i}`, `상대적 전투력 비교 결과 ${i + 1}`, x && [x.own, x.enemy, x.ratio, x.eval].some(s_) ? `아군 ${s_(x.own) || '(미기재)'} : 적 ${s_(x.enemy) || '(미기재)'} · ${s_(x.ratio) || '(미기재)'} · ${s_(x.eval) || '(미기재)'}` : '')));
   for (const k of coas) {
     const cells = Array.isArray(c.cells?.[k]) ? c.cells[k] : [];
     const fw = FWS[Number.isInteger(c.fw?.[k]) && FWS[c.fw[k]] ? c.fw[k] : 0];
-    out.push(it(2, `coa.cells.${k}`, `방책 ${k} 작전의 틀`, cells.some(s_) ? `${fw[0]} — ` + cells.map((x, i) => `${fw[1][i] || i + 1}: ${s_(x) || '(미기재)'}`).join(' / ') : ''));
-    out.push(it(2, `coa.concept.${k}`, `방책 ${k} 작전개념`, c.concept?.[k]));
+    out.push(it(2, `coa.cells.${k}`, `작전의 틀 (방책 ${k})`, cells.some(s_) ? `${fw[0]} — ` + cells.map((x, i) => `${fw[1][i] || i + 1}: ${s_(x) || '(미기재)'}`).join(' / ') : ''));
+    out.push(it(2, `coa.concept.${k}`, `작전개념 (방책 ${k})`, c.concept?.[k]));
   }
-  // 4단계
-  for (const [k, list] of Object.entries(w.rows || {})) (Array.isArray(list) ? list : []).forEach((x, i) => out.push(it(3, `war.rows.${k}.${i}`, `방책 ${k} · 사건 ${i + 1}`, x && [x.time, x.own, x.enemy, x.counter].some(s_) ? `${s_(x.time) || '(미기재)'} · ${s_(x.own) || '(미기재)'} → ${s_(x.enemy) || '(미기재)'} → ${s_(x.counter) || '(미기재)'}` + (x.key ? ' · 결정적 사건' : '') : '')));
-  if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '행동–대응–역대응', ''));
+  // 4단계 — 기록표 · 통합전투력운용도표 · 통합화력운용도표 · 통합지속지원도표 · 보완된 방책
+  for (const [k, list] of Object.entries(w.rows || {})) (Array.isArray(list) ? list : []).forEach((x, i) => out.push(it(3, `war.rows.${k}.${i}`, `아군 행동–적 대응–아군 역대응 (방책 ${k}) #${i + 1}`, x && [x.time, x.own, x.enemy, x.counter].some(s_) ? `${s_(x.time) || '(미기재)'} · ${s_(x.own) || '(미기재)'} → ${s_(x.enemy) || '(미기재)'} → ${s_(x.counter) || '(미기재)'}` + (x.key ? ' · 결정적 사건' : '') : '')));
+  if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '아군 행동–적 대응–아군 역대응 기록표', ''));
   const syncBy = w.sync && Object.values(w.sync).some((v) => v && typeof v === 'object') ? Object.entries(w.sync).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.values(v).filter((x) => s_(x)).length]) : [['1', Object.values(w.sync || {}).filter((x) => s_(x)).length]];
   const syncText = syncBy.filter(([, n]) => n).map(([k, n]) => `방책 ${k}: ${n}칸`).join(' · ');
-  out.push(it(3, 'war.sync', '동시통합', syncText));
+  out.push(it(3, 'war.sync', '통합전투력운용도표', syncText));
   // 통합화력운용도표 (화력 층의 표적 줄마다 타격 수단 · 우선순위 · 결심지점 · 결심 조건) · 통합지속지원도표 (기능 × 사건 칸) · 기타 결과물
   const FIRE_F = [['means', '타격'], ['prio', '우선'], ['dp', '결심지점'], ['cond', '조건']];
   const fireText = Object.entries(w.fire || {}).map(([k, v]) => {
@@ -220,28 +225,37 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const etc = Object.entries(w.etc || {}).flatMap(([k, list]) => (Array.isArray(list) ? list : []).filter((x) => x && (s_(x.title) || s_(x.text))).map((x) => `방책 ${k} ${s_(x.title) || '(제목 없음)'}: ${s_(x.text)}`));
   if (etc.length) out.push(it(3, 'war.etc', '기타 결과물', etc.join(' · ')));
   const rev = Object.entries(w.revised || {}).filter(([, x]) => s_(x));
-  if (rev.length) for (const [k, x] of rev) out.push(it(3, `war.revised.${k}`, `보완된 방책 ${k}`, x));
+  if (rev.length) for (const [k, x] of rev) out.push(it(3, `war.revised.${k}`, `보완된 방책 (방책 ${k})`, x));
   else out.push(it(3, 'war.revised', '보완된 방책', ''));
-  // 5·6단계
+  // 5·6단계 — 방책별 장점 · 단점 · 평가요소 · 가중치 비교표 · 총계 · 우선순위 · 건의 방책 · 근거 · 방책승인 · 지휘관 결심 · 조정 · 보완
   const crit = Array.isArray(d.crit) ? d.crit : [];
-  for (const k of coas) out.push(it(4, `dec.pros.${k}`, `방책 ${k}`, s_(d.pros?.[k]?.pro) || s_(d.pros?.[k]?.con) ? `장점: ${s_(d.pros?.[k]?.pro) || '(미기재)'} / 단점: ${s_(d.pros?.[k]?.con) || '(미기재)'}` : ''));
-  out.push(it(4, 'dec.crit', '평가요소', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${s_(x.name) || '(미기재)'}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}` + (coas.some((k) => s_(x.vals?.[k])) ? ' [' + coas.map((k) => `방책${k}:${s_(x.vals?.[k]) || '-'}`).join(' ') + ']' : '')).join(' · ') : ''));
-  out.push(it(4, 'dec.recommend', '건의 근거', d.recommend));
-  out.push(it(4, 'dec.approved', '승인 방책', d.approved && coas.includes(String(d.approved)) ? `방책 ${d.approved}` : ''));
+  for (const k of coas) out.push(it(4, `dec.pros.${k}`, `장점 · 단점 (방책 ${k})`, s_(d.pros?.[k]?.pro) || s_(d.pros?.[k]?.con) ? `장점: ${s_(d.pros?.[k]?.pro) || '(미기재)'} / 단점: ${s_(d.pros?.[k]?.con) || '(미기재)'}` : ''));
+  out.push(it(4, 'dec.crit', '평가요소 · 가중치 비교표', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${s_(x.name) || '(미기재)'}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}` + (coas.some((k) => s_(x.vals?.[k])) ? ' [' + coas.map((k) => `방책${k}:${s_(x.vals?.[k]) || '-'}`).join(' ') + ']' : '')).join(' · ') : ''));
+  if (crit.some((x) => coas.some((k) => s_(x.vals?.[k])))) {
+    const rank = d.method === 'rank';
+    const tot = Object.fromEntries(coas.map((k) => [k, crit.reduce((n, x) => n + (rank ? Number(x.vals?.[k]) || 0 : (Number(x.w) || 0) * (Number(x.vals?.[k]) || 0)), 0)]));
+    const order = [...coas].sort((a, b) => (rank ? tot[a] - tot[b] : tot[b] - tot[a]));
+    out.push(it(4, 'dec.total', '총계 · 우선순위', coas.map((k) => `방책 ${k}: ${tot[k]} (${order.indexOf(k) + 1}순위)`).join(' · ')));
+  } else out.push(it(4, 'dec.total', '총계 · 우선순위', ''));
+  out.push(it(4, 'dec.recommend', '건의 방책 · 근거', d.recommend));
+  out.push(it(4, 'dec.approved', '방책승인', d.approved && coas.includes(String(d.approved)) ? `방책 ${d.approved}` : ''));
   out.push(it(4, 'dec.decision', '지휘관 결심', d.decision));
-  out.push(it(4, 'dec.adjust', '조정 · 보완', d.adjust));
-  // 7단계
+  out.push(it(4, 'dec.adjust', '조정 · 보완된 방책 사항', d.adjust));
+  // 7단계 — 작전명령 5개항 (학생 미리보기와 같은 번호 · 이름)
   const an = Array.isArray(o.annex) ? o.annex : [];
   const ms = w5.every(Boolean) ? missionSentence(m) : '';
+  const ofw = FWS[def ? 0 : Math.min(2, Math.max(0, Number(o.fw) || 0))];
   out.push(it(5, 'ord.situation', '1. 상황', situationText(o)));
-  out.push(it(5, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 재기술 임무 연결)` : '')));
-  out.push(it(5, 'ord.intent', '지휘관 의도', s_(o.intent) || s_(o.keytasks) || s_(o.endstate) ? `목적: ${s_(o.intent) || '(미기재)'} · 핵심과업: ${s_(o.keytasks) || '(미기재)'} · 최종상태: ${s_(o.endstate) || '(미기재)'}` : ''));
-  out.push(it(5, 'ord.concept', '3.가 작전개념', (o.concept || []).some(s_) ? (o.concept || []).map((x, i) => `${i + 1}) ${s_(x) || '(미기재)'}`).join(' / ') : ''));
+  out.push(it(5, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 임무진술 연결)` : '')));
+  out.push(it(5, 'ord.intent', '3.가 (1) 지휘관 의도 · 목적', o.intent));
+  out.push(it(5, 'ord.keytasks', '3.가 (2) 주요과업', o.keytasks));
+  out.push(it(5, 'ord.endstate', '3.가 (3) 최종상태', o.endstate));
+  out.push(it(5, 'ord.concept', '3.가 (4) 작전개념', (o.concept || []).some(s_) ? `${ofw[0]} — ` + (o.concept || []).map((x, i) => `${ofw[1][i] || i + 1}: ${s_(x) || '(미기재)'}`).join(' / ') : ''));
   out.push(it(5, 'ord.subTasks', '3.나 예하부대 과업', o.subTasks));
   out.push(it(5, 'ord.coord', '3.다 협조지시', o.coord));
   out.push(it(5, 'ord.sustain', '4. 지속지원', o.sustain));
-  out.push(it(5, 'ord.c2', '5. 지휘통신', o.c2));
-  out.push(it(5, 'ord.annex', '부록', an.some(Boolean) ? `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
+  out.push(it(5, 'ord.c2', '5. 지휘 및 통신', o.c2));
+  out.push(it(5, 'ord.annex', '부록 · 도/서식', an.some(Boolean) ? `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
   return out;
 }
 
