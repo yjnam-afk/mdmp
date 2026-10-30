@@ -16,12 +16,11 @@ const fmt = (x) => String(Math.round(x * 100) / 100);
 const NUM = { height: '44px', boxSizing: 'border-box', padding: '0 6px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '14px', textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace" };
 const chipBtn = { height: 36, padding: '0 12px', borderRadius: 999, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, color: C.ink };
 
-// 승인 방책: stored, else 「방책 N」 in the 결심 text
-// 승인 방책 = 지휘관 결심 칸에 쓴 「방책 n」 (교관 2026-10-30 — 따로 고르는 단추 없음: 같은 것을 두 번 정하게 했다) · 없으면 옛 저장값
+// 승인 방책 = 6단계 「승인 방책」 칩으로 고른 것 (1순위라도 학생이 직접 고른다 — 교관 2026-10-30 ㅇㅇ) · 안 골랐으면 결심 글의 「방책 n」
 export function approvedCoa(dec = {}, coas = []) {
+  if (dec.approved && coas.includes(String(dec.approved))) return String(dec.approved);
   const m = String(dec.decision || '').match(/방책\s*(\d+)/);
-  if (m && coas.includes(m[1])) return m[1];
-  return dec.approved && coas.includes(String(dec.approved)) ? String(dec.approved) : null;
+  return m && coas.includes(m[1]) ? m[1] : null;
 }
 
 function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화면 (안의 approve(k) 와 이름이 겹치지 않게)
@@ -105,7 +104,20 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     // 승인 방책
     const appr = approvedCoa(d, coas);
     const decNamed = (String(d.decision || '').match(/방책\s*(\d+)/) || [])[1];
-    const approve = (k) => { if (readOnly) return; const p = { approved: k }; if (!filled(d.decision)) p.decision = `방책 ${k} 승인`; save(p); };
+    const approve = (k) => { if (!readOnly) save({ approved: k }); if (ctx.mapPane?.select) ctx.mapPane.select(k); }; // 왼쪽 편집기도 그 방책 // 결심 글은 학생이 쓴다 (자동으로 채우지 않음)
+    // 6단계 「승인 방책」 칩 — 칩마다 5단계 결과 (n순위) · 고른 칩이 최종 승인 방책 (결심 글과 달라도 경고 없음)
+    const apprChips = (
+      <div key="appr" role="group" aria-label="승인 방책" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>승인 방책</span>
+        {coas.map((k) => {
+          const j = cols.indexOf(k), p = j >= 0 ? prio[j] : null, on = appr === k;
+          return <button key={k} type="button" aria-pressed={on} disabled={readOnly} onClick={() => approve(k)}
+            style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1.5px solid ${on ? C.green : '#C2C9BF'}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: readOnly ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            방책 {k}{p ? <span style={{ fontSize: 12, fontWeight: 500, opacity: on ? 0.9 : 1, color: on ? '#FFFFFF' : p === 1 ? '#3E5A27' : C.sub }}>· {p}순위</span> : null}
+          </button>;
+        })}
+      </div>
+    );
     const recText = bestK ? `방책 ${bestK} — 비교표 1순위 (${score ? '점수법' : '순위법'} 총계 ${fmt(totals[best])})${filled(d.pros?.[bestK]?.pro) ? ` · 장점: ${d.pros[bestK].pro.trim()}` : ''}` : '';
     const small = { height: 36, padding: '0 10px', borderRadius: 8, fontSize: 12, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink };
 
@@ -176,6 +188,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         }
       },
       $after: (key, idx) => {
+        if (key === 'label#45' && approveMode) return apprChips; // 지휘관 결심 칸 바로 위
         // 순위법 · 점수법: 비교표 카드 머리줄 (교관 2026-10-30 「평가요소 가중치 비교표에 위치해야겠는데」) — 시안의 맨 위 제목 줄 단추는 제목 줄과 함께 숨는다
         if (key === 'span#19' && !approveMode) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
         const i = idx && idx[0];
