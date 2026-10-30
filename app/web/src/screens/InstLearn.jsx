@@ -142,6 +142,7 @@ function learnOf(Gen, def) {
         return undefined;
       },
       $el: (k, idx) => {
+        if (k === 'main#6') return { className: 'g-learn' }; // 가로: 후보 · 비교 | 태그 · 해설 두 칸이 화면을 채움 (styles.css)
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {

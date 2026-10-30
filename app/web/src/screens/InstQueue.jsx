@@ -221,6 +221,7 @@ function queueOf(Gen, def) {
         return undefined;
       },
       $el: (k, idx) => {
+        if (k === 'main#6') return { className: 'g-queue' }; // 가로: 목록 | 점수 분포 · 미리보기 두 칸이 화면을 채움 (styles.css)
         if (menu[k]) return menu[k];
         switch (k) {
           case 'section:제출 답안 목록': return { style: LIST_STYLE };
@@ -233,7 +234,9 @@ function queueOf(Gen, def) {
           // 답안이 없으면 누를 수 없게 (모바일 검수 2026-10-30) · 채점 완료가 없으면 점수 분포 칸 없음
           case 'section#32': return done.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true };
           case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel, ...(!sel ? { style: { flex: 'none', height: '48px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', padding: '0 20px', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
-          case 'a:다음 미채점 답안': return { onClick: (e) => { e.preventDefault(); nextUngraded(); }, ...(!rows.length ? { 'aria-disabled': true, style: { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '8px', background: '#1F2A24', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
+          // 주 단추 = 학생 화면 · 다른 교관 화면과 같은 초록 (시안은 검정 — 교관 2026-10-30 「단추 색 · 모양 통일」)
+          case 'a:다음 미채점 답안': { const st = { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center' };
+            return { onClick: (e) => { e.preventDefault(); nextUngraded(); }, style: rows.length ? st : { ...st, opacity: 0.4, pointerEvents: 'none' }, ...(!rows.length ? { 'aria-disabled': true } : {}) }; }
           case 'button:루브릭 편집': return { onClick: openRubric, 'aria-haspopup': 'dialog' };
           default: return undefined;
         }

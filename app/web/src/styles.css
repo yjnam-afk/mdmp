@@ -420,3 +420,32 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: portrait) { .screen .key-main { flex-direction: column !important; } .screen .key-side { width: auto !important; max-height: 34%; } }
 /* 과제 출제 본문: 넘치면 스크롤 (시안은 overflow hidden — 채점 기준 「치명적 오류」 줄이 잘렸다) */
 .screen .ia-scroll { overflow-y: auto !important; }
+/* 켜고 끄는 단추 안의 네모 (블라인드 채점 · 학습자료 후보 · 2차 채점 요청 · 자료집 포함 · 내보내기 옵션 …): 켜지면 초록으로만 칠해져 켜진 건지 몰랐다 → ✓ (교관 2026-10-30 「체크 표시를 진짜 체크로」) */
+button[aria-pressed] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(74, 107, 47)"] { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(74, 107, 47)"]::after { content: '✓'; color: #FFFFFF; font-size: 15px; font-weight: 800; line-height: 1; }
+/* 교관 결과 공개 · 질문 답변 (Frame fill): 가로에서 두 칸 격자 — 줄 높이가 남는 높이를 나눠 카드가 화면을 채운다 (두 단 흐름은 아래가 비었다) */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .l2f > main.l2g { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); column-count: auto; align-content: stretch; gap: 12px; }
+  .l2f > main.l2g > * { margin-bottom: 0; }
+  .l2f > main.l2g > :first-child { grid-column: 1 / -1; }
+  .l2f > main.l2g > :last-child:nth-child(even) { grid-column: 1 / -1; } /* 혼자 남은 마지막 카드는 가로 전체 (오른쪽 아래 한 칸이 비었다) */
+}
+/* 답안 평가 · 답안 목록 (가로): 두 단 흐름 (columns) 대신 두 칸 격자 — 짧은 쪽 칸 아래가 비었다 (교관 2026-10-30 「빈 공간 없애기」) */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .screen.l2 main.g-grade, .screen.l2 main.g-queue { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-count: auto; gap: 12px; align-items: stretch; }
+  .screen.l2 main.g-grade > *, .screen.l2 main.g-queue > * { margin-bottom: 0 !important; min-width: 0; }
+  .screen.l2 main.g-grade { grid-template-rows: auto minmax(0, 1fr); }
+  .screen.l2 main.g-grade > :first-child { grid-column: 1 / -1; }
+  .screen.l2 main.g-queue { grid-template-rows: auto auto minmax(0, 1fr); }
+  .screen.l2 main.g-queue > :nth-child(1) { grid-column: 1 / -1; }
+  .screen.l2 main.g-queue > :nth-child(2), .screen.l2 main.g-queue > :nth-child(3) { grid-column: 1; }
+  .screen.l2 main.g-queue > :nth-child(4) { grid-column: 2; grid-row: 2 / span 2; align-items: stretch; }
+  .screen.l2 main.g-queue > :nth-child(4) > * { height: auto; }
+  /* 학습자료: 왼쪽 = 학습 포인트 · 후보 목록 · 나란히 비교 / 오른쪽 = 태그 · 해설 (세 줄 높이로 늘어남) */
+  .screen.l2 main.g-learn { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto minmax(0, 1fr); column-count: auto; gap: 12px; align-items: stretch; }
+  .screen.l2 main.g-learn > * { margin-bottom: 0 !important; min-width: 0; }
+  .screen.l2 main.g-learn > :nth-child(1) { grid-column: 1 / -1; }
+  .screen.l2 main.g-learn > :nth-child(2), .screen.l2 main.g-learn > :nth-child(3) { grid-column: 1; }
+  .screen.l2 main.g-learn > :nth-child(4) { grid-column: 1; grid-row: 4; }
+  .screen.l2 main.g-learn > :nth-child(5) { grid-column: 2; grid-row: 2 / span 3; }
+}

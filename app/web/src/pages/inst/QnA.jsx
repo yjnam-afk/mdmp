@@ -85,7 +85,7 @@ export default function Page() {
   const stageCount = (i) => qs.filter((q) => q.stage === i).length;
 
   return (
-    <Frame title="질문 답변" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="질문 답변"
+    <Frame fill title="질문 답변" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="질문 답변"
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>질문 {qs.length}건 · 답변 대기 {waiting}건 · {blind ? '블라인드 (답안 코드 표시)' : '학생 이름 표시'}</span>

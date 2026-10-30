@@ -314,6 +314,8 @@ async function load(self) {
     let pending = false;
     if (bk && bk.g && (!g0.updatedAt || bk.at > Date.parse(g0.updatedAt))) { g = { ...g, ...bk.g }; pending = true; } else if (bk) writeJSON(backupKey(d.submission.id, kind), null);
     self.setState({ d, kind, g, coa: mainCoa(d.submission), statusLabel: d.submission.statusLabel, savedAt: g0.updatedAt || null, save: g0.updatedAt ? 'saved' : '' }, () => { if (pending) save(self); });
+    // 모범답안 (답안지 — is_key 제출): 항목마다 학생 답안 아래에 함께 (교관 2026-10-30 「답안평가 화면 말이 되니 · 답안지가 보이나」)
+    if (!self.state.key || self.state.keyTask !== ctx.task.id) api.get(`/tasks/${ctx.task.id}/keysub`).then((r) => { if (!self.dead) self.setState({ key: r.submission || null, keyTask: ctx.task.id }); }).catch(() => {});
   } catch (e) {
     if (!self.dead) self.setState({ err: e.status === 404 ? '답안이 없습니다' : e.message });
   }
@@ -448,6 +450,7 @@ function instructorOf(Gen, def) {
     const firstNote = second && first ? (() => { const r = computeGrade(first.scores, first.tags, areas); return `1차 ${r.grade ? r.grade + ' · ' + r.total + '점' : '미채점'} · `; })() : '';
 
     const lines = loaded ? stepLines(tab, sub, def) : [['', st.err || '불러오는 중…']];
+    const keyLines = new Map(loaded && st.key ? stepLines(tab, st.key, def).filter(([, t]) => t && t !== NA) : []);
 
     const aiOf = (label) => ai && (ai.items || []).find((x) => x.tab === tab && x.item === label);
     const aiCount = (v) => (ai ? (ai.items || []).filter((x) => x.verdict === v).length : 0);
@@ -477,7 +480,9 @@ function instructorOf(Gen, def) {
       prev: () => go(pos.prev), next: () => go(pos.next),
       tabs: areas.map((a, i) => ({ name: a.name, pick: () => self.setState({ tab: i }), bar: tab === i ? '#4A6B2F' : 'transparent', fw: tab === i ? '700' : '500', fg: tab === i ? '#1A211D' : '#59625C' })),
       isLayer: tab === 2 && !st.mapText, notLayer: tab !== 2 || st.mapText,
-      lines: lines.map(([label, text]) => ({ label, text })),
+      // 학생 답안 + 그 아래 모범답안 (같은 이름의 항목 · 산출물 줄 빼고)
+      lines: lines.map(([label, text]) => { const k = label && label !== '산출물' ? keyLines.get(label) : null;
+        return { label, text: k ? <><span style={{ display: 'block' }}>{text}</span><span style={{ display: 'block', marginTop: 6, padding: '6px 8px', borderRadius: 6, background: '#EEF4FB', color: '#1E4A78', fontSize: 13, lineHeight: 1.5 }}><b style={{ fontSize: 12 }}>모범답안</b> · {k}</span></> : text }; }),
       rubric, common, tags, total: res.total, done: res.done, grade: gradeTxt, gradeBg: gc[0], gradeFg: gc[1],
       cand, sec, candBox: cand ? '#4A6B2F' : '#FFFFFF', secBox: sec ? '#4A6B2F' : '#FFFFFF',
       toggleCand: () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })),
@@ -489,6 +494,7 @@ function instructorOf(Gen, def) {
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 720 > label.length * 9 + 40 ? `${label} · ${b.m}분` : label]; }))
       }),
       $el: (key, idx) => {
+        if (key === 'main#6') return { className: 'g-grade' }; // 가로: 답안 | 루브릭 두 칸이 같은 높이로 화면을 채움 (styles.css — 두 단 흐름은 왼쪽 아래가 비었다)
         switch (key) {
           case 'a:답안 평가': return { onClick: (e) => e.preventDefault(), 'aria-current': 'page' };
           case 'button:이전 답안': return { disabled: !loaded || pos.total < 2 };
@@ -520,7 +526,7 @@ function instructorOf(Gen, def) {
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '8px', overflow: 'hidden', background: '#E6EAE0' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
-          case 'div#39': return { ref: self.textBoxRef, style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', height: '300px', boxSizing: 'border-box', overflowY: 'auto', position: 'relative' } };
+          case 'div#39': return { ref: self.textBoxRef, style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 300, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
           case 'span#43': { const t = lines[idx[0]]; return t && t[1] === NA ? { style: { flex: '1', fontSize: '14px', lineHeight: '1.5', color: '#6B736D' } } : undefined; }
           case 'button:작성 과정 재생': return { onClick: () => loaded && self.setState({ replay: true }), disabled: !loaded };
           // the 소요시간 row holds the 「AI 비교」 button too: label left, buttons right

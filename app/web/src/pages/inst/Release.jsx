@@ -85,7 +85,7 @@ export default function Page() {
   const live = st === 'closed' || st === 'released';
 
   return (
-    <Frame title="마감 · 결과 공개" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="결과 공개"
+    <Frame fill title="마감 · 결과 공개" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="결과 공개"
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
