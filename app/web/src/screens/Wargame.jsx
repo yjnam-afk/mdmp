@@ -293,8 +293,8 @@ function wargameOf(Gen, def) {
           case 'textarea:적 대응': return field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly);
           case 'textarea:아군 역대응 및 결과': return field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly);
           // 기록표 줄: 삭제 ✕ 칸 하나 더 (머리줄도)
-          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: readOnly ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'center' } };
-          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: readOnly ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'stretch' } };
+          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: readOnly || n <= 3 ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'center' } };
+          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: readOnly || n <= 3 ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'stretch' } };
           case 'label#37': return { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : 'transparent' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '44px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
@@ -318,7 +318,8 @@ function wargameOf(Gen, def) {
       $after: (key, idx) => {
         if (key === 'div#4') return stageBar;
         if (key === 'div#17') return [prepHead, refBlock, stageNav(0)];
-        if (key === 'label#37' && !readOnly) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #E3C9C5', background: '#FFFFFF', color: '#8C1D17', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
+        // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30)
+        if (key === 'label#37' && !readOnly && n > 3) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #E3C9C5', background: '#FFFFFF', color: '#8C1D17', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
         if (key === 'button:+ 사건 추가') return stageNav(1);
         if (key === 'div#39') return syncGrid;
         if (key === 'section#38') return resultCards() ? [...resultCards(), <div key="nav3" style={{ ...SEC, flexDirection: 'row', padding: '8px 18px' }}>{stageNav(2)}</div>] : null;
