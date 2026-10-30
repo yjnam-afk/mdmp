@@ -108,6 +108,7 @@ function wargameOf(Gen, def) {
     const sustAll = w.sust && typeof w.sust === 'object' ? w.sust : {};
     const sust = sustAll[coa] && typeof sustAll[coa] === 'object' ? sustAll[coa] : {};
     const SUST_FN = ['보급', '수송', '정비', '의무'];
+    const SUST_PH = { 보급: '품목 · 양 · 어느 보급소에서', 수송: '수단 · 경로 · 시기', 정비: '우선순위 · 정비소', 의무: '후송 경로 · 구호소' }; // 칸은 국면마다의 운용 (글) — 위치 좌표가 아니다 (교관 2026-10-30 「접적 이동에 위치값 들어가는 거야?」)
     const PHASES = def ? ['적 접근', '전초 · 저지', '주전투 교전', '역습 · 재편성'] : ['접적 이동', '돌파', '목표 확보', '재편성'];
     const setSust = (k, x) => { if (readOnly) return; save({ sust: { ...sustAll, [coa]: { ...sust, [k]: x } } }); };
     const sustCount = Object.values(sust).filter(filled).length;
@@ -139,7 +140,7 @@ function wargameOf(Gen, def) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '72px repeat(4, minmax(0, 1fr))', gap: 6, alignItems: 'center' }}>
           <span style={tHead}>기능</span>{PHASES.map((p) => <span key={p} style={tHead}>{p}</span>)}
-          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...PHASES.map((p, c) => <input key={fn + c} aria-label={`${fn} · ${p}`} value={sust[`${r}-${c}`] || ''} readOnly={readOnly} onChange={(e) => setSust(`${r}-${c}`, e.target.value)} style={tIn} />)])}
+          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...PHASES.map((p, c) => <input key={fn + c} aria-label={`${fn} · ${p}`} value={sust[`${r}-${c}`] || ''} readOnly={readOnly} placeholder={c === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c}`, e.target.value)} style={tIn} />)])}
         </div>
       </section>
     ] : null);
