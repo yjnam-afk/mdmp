@@ -420,19 +420,29 @@ function overlayOf(Gen, def) {
     const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
-    const bar = (
+    const title = <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
+    const picker = embedded && ctx.mapPane?.pickable && !given ? <div className="ed-bar-tabs" role="group" aria-label="방책">{coas.map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} onClick={() => ctx.mapPane.setCoa(k)}>{coaLabel(k)}</button>)}</div> : null;
+    const layerTabs = (
+      <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
+        {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
+      </div>
+    );
+    const libBtn = !given && !ro ? <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button> : null;
+    const orgBtn = embedded && !given && !ro ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', { coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button> : null;
+    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기 (닫으면 이 단계로)" aria-label="크게 — 전체 화면 편집기">크게</button> : null;
+    const closeBtn = !embedded ? <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button> : null;
+    // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
+    const bar = embedded ? (
+      <div key="bar" className="ed-bar ed-bar-embed">
+        <div className="ed-bar-row">{title}{picker}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
+        {layerTabs}
+      </div>
+    ) : (
       <div key="bar" className="ed-bar">
-        <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>
-        {embedded && ctx.mapPane?.pickable && !given && <div className="ed-bar-tabs" role="group" aria-label="방책">{coas.map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} onClick={() => ctx.mapPane.setCoa(k)}>{coaLabel(k)}</button>)}</div>}
-        <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
-          {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
-        </div>
+        {title}{layerTabs}
         <span className="ed-bar-sp" />
         <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
-        {!given && !ro && <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button>}
-        {embedded && !given && !ro && <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', { coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button>}
-        {embedded && <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기 (닫으면 이 단계로)" aria-label="크게 — 전체 화면 편집기">크게</button>}
-        {!embedded && <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>}
+        {libBtn}{closeBtn}
       </div>
     );
 

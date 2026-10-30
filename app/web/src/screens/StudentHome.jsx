@@ -129,7 +129,7 @@ const Wired = wire(GenStudentHome, (self) => {
       const st = !cur ? 'todo' : i < cur.v.flow ? 'done' : i === cur.v.flow ? 'active' : 'todo';
       return { n: i + 1, name: f[0], who: f[1], bg: st === 'active' ? '#F1F5EC' : 'transparent', dotBg: st === 'done' ? '#4A6B2F' : st === 'active' ? '#E9C46A' : '#FFFFFF', dotFg: st === 'done' ? '#FFFFFF' : '#1A211D', dotBd: st === 'done' ? '#4A6B2F' : st === 'active' ? '#E9C46A' : '#C2C9BF' };
     }),
-    filters: FILTERS.map((n) => ({ name: n, pick: () => self.setState({ f: n }), bg: s.f === n ? '#1F2A24' : '#FFFFFF', fg: s.f === n ? '#FFFFFF' : '#1A211D', bd: s.f === n ? '#1F2A24' : '#C2C9BF', fw: s.f === n ? '700' : '500' })),
+    filters: FILTERS.map((n) => ({ name: n === '전체' ? `전체 ${all.length}` : `${n} ${count(n)}`, pick: () => self.setState({ f: n }), bg: s.f === n ? '#1F2A24' : '#FFFFFF', fg: s.f === n ? '#FFFFFF' : '#1A211D', bd: s.f === n ? '#1F2A24' : '#C2C9BF', fw: s.f === n ? '700' : '500' })),
     tasks: shown.map(({ t, v }) => {
       const on = t.id === selId, ch = CHIP[v.status];
       return {
@@ -153,8 +153,8 @@ const Wired = wire(GenStudentHome, (self) => {
       '읽지 않음 2': `읽지 않음 ${unread}`
     }),
     $el: els({
-      'section:요약': { className: 'home-tiles' }, // 가로: label · value on one line (styles.css)
-      'section:과제 진행 흐름': { className: 'home-flow' }, // 가로: one-line steps so the top stays low
+      'section:요약': { hidden: true }, // 숫자 타일 — 필터 칩의 수와 겹친다 (교관 2026-10-30 「상단 혼잡」)
+      'section:과제 진행 흐름': { hidden: true }, // 늘 같은 설명 — 카드의 단계 막대로 충분
       'section:과제 목록': { className: 'home-grid' }, // 가로: task cards in two columns
       'section:교관 공지': { className: 'home-notices' }, // the list scrolls when the box is short (가로) instead of clipping
       // 탑바의 평가 결과 · 학습자료 · 도/서식 보관함은 과제별 화면 — 어느 과제인지 애매해 카드의 단추로만 간다 (교관 2026-10-29 「메인 탑바도 저게 맞나」);
