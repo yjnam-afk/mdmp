@@ -139,8 +139,8 @@ function StudentPage({ user, keyMode = false }) {
           {hasMap ? <>
             <MapPane coa={mapCoa || coasOfSub(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} size={ppSize} />
             {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onClose={() => setPpOpen(false)} /></div>}
-          </> : <ProblemPane task={A.task} size={ppSize} />}
-          <PaneLine onSize={setPpSize} />
+          </> : <ProblemPane task={A.task} size={ppSize} onFold={(v) => setPpSize('fold', v, true)} />}
+          {hasMap || !ppSize.fold ? <PaneLine onSize={setPpSize} /> : null}
           <div className="split-main">{page}</div></div></> : page}
       </div>
     </ScreenCtx.Provider>
