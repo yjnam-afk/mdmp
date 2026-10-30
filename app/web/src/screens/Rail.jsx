@@ -20,7 +20,8 @@ function railOf(Gen, title) {
     const { task, sub } = ctx;
     const act = String(self.props.active ?? '').split(',').map(Number);
     const prog = sub.progress || [];
-    const steps = v.steps.map((s, i) => {
+    const steps = v.steps.map((s0, i) => {
+      const s = s0.n === 6 ? { ...s0, href: 'Approve.dc.html' } : s0; // 6단계는 제 화면
       if (act.includes(s.n)) return s;
       const p = prog[i];
       const done = p && p.req > 0 && p.have >= p.req;

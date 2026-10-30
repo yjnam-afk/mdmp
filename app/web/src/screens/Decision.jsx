@@ -1,4 +1,4 @@
-// 5·6단계 방책비교 · 방책승인 (Decision / DefDecision) → steps.dec { method, pros:{coa:{pro,con}}, crit:[{name, w, vals:{coa}}],
+// 5단계 방책비교 (Decision / DefDecision) · 6단계 방책승인 (Approve / DefApprove — 같은 시안, 3. 방책승인 카드만; 교관 2026-10-30 「분리하면 안 되나」) → steps.dec { method, pros:{coa:{pro,con}}, crit:[{name, w, vals:{coa}}],
 //   recommend, decision, approved, adjust }   (approved = 승인 방책 key, read by 7단계)
 //   순위법 / 점수법: 총계 = Σ 가중치 × 순위 (낮을수록 유리) | Σ 가중치 × 점수 (높을수록 유리) → 우선순위
 //   평가요소 chips: suggestions from that source (지휘관 계획지침 = 1·2단계 지침 문구, 작전 원칙, 전투수행기능, 방책 특성)
@@ -23,7 +23,7 @@ export function approvedCoa(dec = {}, coas = []) {
   return m && coas.includes(m[1]) ? m[1] : null;
 }
 
-function decisionOf(Gen, def) {
+function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화면 (안의 approve(k) 와 이름이 겹치지 않게)
   return wire(Gen, (self, v) => {
     const ctx = self.context;
     if (!ctx || ctx.role !== 'student') return {};
@@ -122,13 +122,18 @@ function decisionOf(Gen, def) {
         100: fmt(wsum),
         0: any[0] ? fmt(totals[0]) : '0', '0~2': any[1] ? fmt(totals[1]) : '0', '0~3': any[2] ? fmt(totals[2]) : '0',
         '-': prio[0] ? `${prio[0]}순위` : '-', '-~2': prio[1] ? `${prio[1]}순위` : '-', '-~3': prio[2] ? `${prio[2]}순위` : '-',
-        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : undefined
+        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : approveMode ? undefined : '비교 결과 (우선순위) 를 보고 6단계 방책승인에서 건의 · 결심합니다',
+        // 두 화면: 비교 (1 · 2) → 승인 (3 → 1)
+        ...(approveMode ? { '3. 방책승인': '1. 방책승인', '이전 · 방책분석': '이전 · 방책비교' } : { '다음 · 명령 완성': '다음 · 방책승인' })
       }),
       $el: (key, idx) => {
         const i = idx && idx[0];
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
-          case 'section#42': return { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } };
+          case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
+          case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
+          case 'a:다음 · 명령 완성': return approveMode ? undefined : { href: 'Approve.dc.html' };
+          case 'section#42': return approveMode ? { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
@@ -157,6 +162,14 @@ function decisionOf(Gen, def) {
       },
       $after: (key, idx) => {
         const i = idx && idx[0];
+        // 승인 화면: 비교 결과 (총계 · 우선순위) 를 카드 머리 아래에 — 5단계를 다시 열지 않아도 보이게
+        if (key === 'h2#43' && approveMode) return (
+          <div key="cmp" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, color: C.sub }}>
+            <span>5단계 비교 결과 ({score ? '점수법' : '순위법'})</span>
+            {cols.map((k, j) => k === undefined ? null : <span key={k} style={{ padding: '4px 10px', borderRadius: 999, background: prio[j] === 1 ? C.green : '#F4F5F2', color: prio[j] === 1 ? '#FFFFFF' : C.ink, fontWeight: prio[j] === 1 ? 700 : 500 }}>방책 {k} · 총계 {any[j] ? fmt(totals[j]) : '-'}{prio[j] ? ` · ${prio[j]}순위` : ''}</span>)}
+            {!complete && <span style={{ color: C.warn }}>비교표가 다 채워지지 않았습니다</span>}
+          </div>
+        );
         if (key === 'div#20') return (
           <>
             {picker}
@@ -192,3 +205,5 @@ function decisionOf(Gen, def) {
 }
 register('Decision', decisionOf(GenDecision, false));
 register('DefDecision', decisionOf(GenDefDecision, true));
+register('Approve', decisionOf(GenDecision, false, true));
+register('DefApprove', decisionOf(GenDefDecision, true, true));

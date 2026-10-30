@@ -70,22 +70,26 @@ export default function ProblemPane({ task, sub = null, coa: coaProp = null, ste
   const coasOfSub = (() => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; })();
   const hasSheets = !!(sub && (sub.overlays || []).some((o) => o.layer !== 'enemy' && (o.shapes || []).length));
   const showMap = !!sub && !plain && Number(String(step).split(',')[0]) >= 4;
-  const mapCoa = coasOfSub.includes(mcoa) ? mcoa : coasOfSub.includes(String(coaProp)) ? String(coaProp) : coasOfSub[0];
+  // 먼저 보여 줄 방책: 4단계 = 워게임 중인 방책 · 5단계부터 = 승인 방책 (없으면 주소의 방책 → 첫 방책); 학생이 고르면 그것
+  const stepN = Number(String(step).split(',')[0]);
+  const autoCoa = stepN === 4 ? String(sub?.steps?.war?.coa || '') : stepN >= 5 ? String(sub?.steps?.dec?.approved || '') : '';
+  const mapCoa = coasOfSub.includes(mcoa) ? mcoa : coasOfSub.includes(autoCoa) ? autoCoa : coasOfSub.includes(String(coaProp)) ? String(coaProp) : coasOfSub[0];
   const MapC = task.type === 'def' ? DefMap : AtkMap;
   const mapPanel = showMap ? (
-    <aside className={'pp-map' + (mapOpen ? '' : ' folded')} aria-label="방책도">
+    <aside className={'pp-map' + (folded ? ' alone' : '')} aria-label="방책도">
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '6px 8px', flex: 'none' }}>
         <b style={{ fontSize: 14, marginRight: 4 }}>방책도</b>
         {coasOfSub.map((c) => <button key={c} type="button" aria-pressed={mapCoa === c} onClick={() => { setMcoa(c); setMapOpen(true); }} style={{ ...small, height: 32, padding: '0 10px', border: `1.5px solid ${mapCoa === c ? '#4A6B2F' : '#C2C9BF'}`, background: mapCoa === c ? '#F1F5EC' : '#FFFFFF', fontWeight: mapCoa === c ? 700 : 500 }}>방책 {c}</button>)}
-        <span style={{ flex: 1 }} />
-        <button type="button" aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)} title={mapOpen ? '방책도 접기' : '방책도 펼치기'} style={{ ...small, height: 32, padding: '0 10px' }}>{mapOpen ? '▾ 접기' : '▸ 펼치기'}</button>
+        <span style={{ fontSize: 12, color: C.sub }}>저장된 층을 겹친 모습</span>
       </div>
-      {mapOpen && <div style={{ flex: 1, minHeight: 0, margin: '0 8px 8px', borderRadius: 8, overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' }}>
+      <div style={{ flex: 1, minHeight: 0, margin: '0 8px 8px', borderRadius: 8, overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' }}>
         <MapC key={'pm' + mapCoa} data={layerData(sub.overlays || [], mapCoa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />
-      </div>}
+      </div>
     </aside>
   ) : null;
   const noop = () => {};
+  const mapShown = showMap && mapOpen;
+  const colOpen = !folded || mapShown;
   let body = null;
   if (!folded) {
     body = plain
@@ -96,21 +100,24 @@ export default function ProblemPane({ task, sub = null, coa: coaProp = null, ste
   }
   return (
     <>
-      <div className={'pp-col' + (folded ? ' folded' : '')} style={{ '--pp-w': w + '%', '--pp-h': h + '%' }}>
-      <aside className="pp" aria-label="문제지">
+      <div className={'pp-col' + (colOpen ? '' : ' folded')} style={{ '--pp-w': w + '%', '--pp-h': h + '%' }}>
+      {!folded && <aside className="pp" aria-label="문제지">
         {plain && !folded && (
           <div className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', flex: 'none', flexWrap: 'wrap' }}>
             {TABS.map((n, i) => <button key={n} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} style={tabBtn(i)}>{n}</button>)}
           </div>
         )}
         {!folded && <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>}
-      </aside>
-      {!folded && mapPanel}
+      </aside>}
+      {mapShown && mapPanel}
       </div>
-      <div className={'pp-handle' + (folded ? ' folded' : '')} role="separator" aria-label={folded ? '문제지 접힘' : '문제지 폭 조절 — 끌어서'} title={folded ? undefined : '끌어서 문제지 폭 조절'} onPointerDown={folded ? undefined : dragStart}>
-        <button type="button" className="pp-tog" aria-pressed={folded} onClick={() => { if (dragged.current) { dragged.current = false; return; } setFolded(!folded); }} title={folded ? '누르면 문제지 펼치기' : '누르면 접기 · 끌면 폭 조절'} aria-label={folded ? '문제지 펼치기' : '문제지 접기 — 답안지를 넓게'}>
+      <div className={'pp-handle' + (colOpen ? '' : ' folded')} role="separator" aria-label={colOpen ? '왼쪽 폭 조절 — 끌어서' : '왼쪽 접힘'} title={colOpen ? '끌어서 폭 조절' : undefined} onPointerDown={colOpen ? dragStart : undefined}>
+        <button type="button" className="pp-tog" aria-pressed={!folded} onClick={() => { if (dragged.current) { dragged.current = false; return; } setFolded(!folded); }} title={folded ? '누르면 문제지 펼치기' : '누르면 문제지 접기 · 끌면 폭 조절'} aria-label={folded ? '문제지 펼치기' : '문제지 접기'}>
           <span className="pp-tog-h">{folded ? '문제지 ▸' : '◂ 문제지'}</span><span className="pp-tog-v">{folded ? '문제지 ▾' : '▴ 문제지'}</span>
         </button>
+        {showMap && <button type="button" className="pp-tog pp-tog-map" aria-pressed={mapOpen} onClick={() => { if (dragged.current) { dragged.current = false; return; } setMapOpen(!mapOpen); }} title={mapOpen ? '누르면 방책도 접기' : '누르면 방책도 펼치기'} aria-label={mapOpen ? '방책도 접기' : '방책도 펼치기'}>
+          <span className="pp-tog-h">{mapOpen ? '◂ 방책도' : '방책도 ▸'}</span><span className="pp-tog-v">{mapOpen ? '▴ 방책도' : '방책도 ▾'}</span>
+        </button>}
       </div>
     </>
   );

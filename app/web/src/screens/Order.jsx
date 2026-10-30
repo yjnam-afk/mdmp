@@ -390,6 +390,7 @@ function orderOf(Gen, def) {
         '교관에게 제출': ctx.keyMode ? '답안지 완료 · 돌아가기' : readOnly ? '제출 완료' : undefined
       }),
       $el: (key, idx) => {
+        if (key === 'a:이전') return { href: 'Approve.dc.html' }; // 6단계 방책승인 화면
         const i = idx && idx[0];
         switch (key) {
           case 'h1#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 단계 제목은 단계 바에 있다 (1~6단계와 같게)

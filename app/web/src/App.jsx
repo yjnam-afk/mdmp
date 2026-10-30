@@ -28,10 +28,10 @@ import Learn from './pages/student/Learn.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
 import ProblemPane from './pages/student/ProblemPane.jsx';
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
-const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order'];
-const RAIL_STEP = { Main: '1', Mission: '2', COA: '3', Wargame: '4', Decision: '5,6', Order: '7' }; // 시안의 <Rail active> 와 같다
+const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
+const RAIL_STEP = { Main: '1', Mission: '2', COA: '3', Wargame: '4', Decision: '5', Approve: '6', Order: '7' }; // 시안의 <Rail active> 와 같다
 
-export const STUDENT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order', 'Overlay', 'TaskOrg', 'Library'];
+export const STUDENT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order', 'Overlay', 'TaskOrg', 'Library'];
 export const INSTRUCTOR_SCREENS = ['InstQueue', 'Instructor', 'InstLearn'];
 const baseName = (n) => n.replace(/^Def(?!ault)/, '');
 const protoName = (screen, type) => (type === 'def' ? 'Def' + screen : screen);

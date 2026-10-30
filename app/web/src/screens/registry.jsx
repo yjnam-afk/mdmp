@@ -40,6 +40,8 @@ const pick = (name, Gen) => hintBox(function Screen(props) { const C = wired[nam
 export const AtkMap = pick('AtkMap', GenAtkMap);
 export const COA = pick('COA', GenCOA);
 export const Decision = pick('Decision', GenDecision);
+export const Approve = pick('Approve', GenDecision); // 6단계 방책승인 — 시안은 Decision 과 같다
+export const DefApprove = pick('DefApprove', GenDefDecision);
 export const DefCOA = pick('DefCOA', GenDefCOA);
 export const DefDecision = pick('DefDecision', GenDefDecision);
 export const DefInstLearn = pick('DefInstLearn', GenDefInstLearn);
@@ -69,4 +71,4 @@ export const Wargame = pick('Wargame', GenWargame);
 
 // the plain generated screens (prototype as drawn, no data) — /p/<Name>
 export const GEN = { AtkMap: GenAtkMap, COA: GenCOA, Decision: GenDecision, DefCOA: GenDefCOA, DefDecision: GenDefDecision, DefInstLearn: GenDefInstLearn, DefInstQueue: GenDefInstQueue, DefInstructor: GenDefInstructor, DefLibrary: GenDefLibrary, DefMain: GenDefMain, DefMap: GenDefMap, DefMission: GenDefMission, DefOrder: GenDefOrder, DefOverlay: GenDefOverlay, DefRail: GenDefRail, DefTaskOrg: GenDefTaskOrg, DefWargame: GenDefWargame, InstLearn: GenInstLearn, InstQueue: GenInstQueue, Instructor: GenInstructor, Library: GenLibrary, Main: GenMain, Mission: GenMission, Order: GenOrder, Overlay: GenOverlay, OverlayMap: GenOverlayMap, Rail: GenRail, TaskOrg: GenTaskOrg, Wargame: GenWargame, Login: GenLogin, StudentHome: GenStudentHome };
-export const SCREENS = { AtkMap, COA, Decision, DefCOA, DefDecision, DefInstLearn, DefInstQueue, DefInstructor, DefLibrary, DefMain, DefMap, DefMission, DefOrder, DefOverlay, DefRail, DefTaskOrg, DefWargame, InstLearn, InstQueue, Instructor, Library, Main, Mission, Order, Overlay, OverlayMap, Rail, TaskOrg, Wargame };
+export const SCREENS = { Approve, DefApprove, AtkMap, COA, Decision, DefCOA, DefDecision, DefInstLearn, DefInstQueue, DefInstructor, DefLibrary, DefMain, DefMap, DefMission, DefOrder, DefOverlay, DefRail, DefTaskOrg, DefWargame, InstLearn, InstQueue, Instructor, Library, Main, Mission, Order, Overlay, OverlayMap, Rail, TaskOrg, Wargame };

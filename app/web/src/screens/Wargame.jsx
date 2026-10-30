@@ -127,13 +127,11 @@ function wargameOf(Gen, def) {
     const refBlock = (
       <div key="ref" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 14 }}>참조 방책도 · {coaLabel(coa)} 기동 + 적 방책({worst ? '최위험' : '최유력'})</b>
+          <b style={{ fontSize: 14 }}>참조 방책도 — 왼쪽 「방책도」 판에서 {coaLabel(coa)} 을 봅니다 · 적 방책({worst ? '최위험' : '최유력'})</b>
           <span style={{ fontSize: 12, color: C.sub, flex: 1 }}>{refNote}</span>
           <button type="button" onClick={() => nav('Overlay', { layer: 'friendly', coa })} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>방책도 편집기 {readOnly ? '보기' : '열기'}</button>
         </div>
-        <div style={{ height: 'clamp(260px, 40vh, 460px)', borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
-          <MapOf def={def} data={mapData} />
-        </div>
+        {/* 지도는 왼쪽 「방책도」 판에 (교관 2026-10-30 「방책을 왼쪽으로 보냈으니」) */}
       </div>
     );
     const revisedList = (

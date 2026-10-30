@@ -14,7 +14,7 @@ export const STEPS = [
   { n: 3, key: 'coa', name: '방책수립', screen: 'COA' },
   { n: 4, key: 'war', name: '방책분석', screen: 'Wargame' },
   { n: 5, key: 'dec', name: '방책비교', screen: 'Decision' },
-  { n: 6, key: 'dec', name: '방책승인', screen: 'Decision' },
+  { n: 6, key: 'dec', name: '방책승인', screen: 'Approve' },
   { n: 7, key: 'ord', name: '명령완성·하달', screen: 'Order' }
 ];
 // 도/서식 8종 (layer keys) — 'org' is the 전투편성 (separate editor)
