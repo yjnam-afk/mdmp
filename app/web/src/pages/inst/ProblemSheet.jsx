@@ -335,7 +335,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         </div>
       )}
       {pop === 'shelf' && <ScenarioShelf task={task} onTask={(t) => { setTask(t); setEpoch((n) => n + 1); }} onClose={() => setPop(null)} />}
-      {pop?.only && <HqSheets task={task} only={pop.only} title={pop.label} onTask={setTask} onClose={() => setPop(null)} />}
+      {pop?.only && <HqSheets task={task} only={pop.only} title={pop.label} oob={pop.label === '적 상황 편집' ? (brief.enemyOob || []) : null} onTask={setTask} onClose={() => setPop(null)} />}
       {doc && <Suspense fallback={null}><OrderDoc bundle={doc} title={hq?.name} taskId={task.id} onClose={() => setDoc(null)} /></Suspense>}
     </div>
   );

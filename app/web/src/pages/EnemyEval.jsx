@@ -24,8 +24,8 @@ const ENTITY = [[/방사포/, '992300'], [/자주포/, '130301'], [/박격포|�
   [/기계화|기보/, '121102'], [/정찰/, '121300'], [/공병/, '140700'], [/통신/, '111000'], [/방공|대공|고사/, '130100'], [/화학|화생방/, '140100'], [/경보병/, '992100'],
   [/저격|특수/, '121700'], [/의무/, '161300'], [/정비/, '161100'], [/보급|군수/, '163400']];
 const entityOf = (name) => (ENTITY.find(([re]) => re.test(name || '')) || [null, '121100'])[1];
-const sidcOf = (u) => (/^\d{20}$/.test(u.sidc || '') ? u.sidc.slice(0, 8) + (ECH_CODE[u.echelon] || u.sidc.slice(8, 10)) + u.sidc.slice(10) : `10061000${ECH_CODE[u.echelon] || '00'}${entityOf(u.unit)}0000`);
-function Sym({ sidc, dashed, size = 36 }) {
+export const sidcOf = (u) => (/^\d{20}$/.test(u.sidc || '') ? u.sidc.slice(0, 8) + (ECH_CODE[u.echelon] || u.sidc.slice(8, 10)) + u.sidc.slice(10) : `10061000${ECH_CODE[u.echelon] || '00'}${entityOf(u.unit)}0000`);
+export function Sym({ sidc, dashed, size = 36 }) {
   const ref = useRef(null);
   useEffect(() => {
     let live = true;
