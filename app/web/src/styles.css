@@ -336,3 +336,19 @@ input, textarea, button, select { font-family: inherit; }
   .screen .au-hd { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 6px; }
   .screen .au-hd > :first-child { flex: 1 1 100% !important; }
 }
+/* 편집기 단계 (3단계부터 — App.jsx MAP_SCREENS): 왼쪽 방책도 편집기 고정 · 가운데 틈 · 오른쪽 서식. 문제지는 서랍 (.pp-drawer) — 서식 칸 위로 덮는다
+   (교관 2026-10-30 「문제지가 계속 전체 구성을 방해해」 → 「방책 설정에 편집기가 필요한 거지」) */
+.screen.split .split-row { position: relative; }
+.screen.split .split-row > .ed-gap { flex: 0 0 10px; background: #D3D8D0; }
+.screen.split .split-row > .pp-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(56%, 760px); z-index: 60; display: flex; flex-direction: column; background: #EEF1EA; box-shadow: -10px 0 28px rgba(0,0,0,.28); border-left: 1px solid #C8CEC4; }
+.screen.split .pp-drawer > .pp-drawer-hd { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px 0 14px; background: #1F2A24; color: #FFFFFF; font-size: 15px; }
+.screen.split .pp-drawer > .pp-drawer-hd button { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #5A685F; background: transparent; color: #E6EAE2; font-size: 13px; font-family: inherit; cursor: pointer; }
+.screen.split .pp-drawer > .pp-col { flex: 1 1 auto !important; min-height: 0; width: 100%; min-width: 0 !important; display: flex; flex-direction: column; }
+@media (orientation: portrait) {
+  .screen.split .split-row > .ed-gap { flex: 0 0 10px; }
+  .screen.split .split-row > .pp-drawer { top: auto; left: 0; width: auto; height: calc(58% - 10px); /* 세로: 서식 칸 자리만 — 위 편집기는 그대로 보인다 */ border-left: 0; border-top: 1px solid #C8CEC4; box-shadow: 0 -10px 28px rgba(0,0,0,.28); border-radius: 14px 14px 0 0; overflow: hidden; }
+}
+/* 편집기 단계의 문제지 (App.jsx .pp-over): 왼쪽 편집기 자리 위로 같은 폭 (세로: 같은 높이) 으로 덮는다 — 경계의 「문제지」 단추로 열고 닫는다 */
+.screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; overflow: hidden; background: #EEF1EA; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
+.screen.split .split-row > .pp-over > .pp-col { flex: 1 1 auto !important; width: 100%; height: 100%; min-width: 0 !important; min-height: 0 !important; }
+@media (orientation: portrait) { .screen.split .split-row > .pp-over { right: 0; bottom: auto; width: auto; height: var(--pp-h, 42%); min-height: 400px; box-shadow: 0 10px 24px rgba(0,0,0,.18); } }

@@ -160,7 +160,7 @@ function wargameOf(Gen, def) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 13, color: C.sub, flex: '1 1 260px' }}>표적은 지도에서 찍습니다 (화력 층 · 원형 · 사각 · 선 표적 · TRP) — 찍은 표적이 줄로 오고, 타격 수단 · 우선순위 · 결심지점 · 결심 조건을 여기서 적습니다</span>
           <span style={{ fontSize: 12, color: fireCount ? '#3E5A27' : C.sub }}>표적 {fireCount}{lo.fire ? ` · 화력 층 v${lo.fire.version}` : ''}</span>
-          <button type="button" onClick={() => toLayer('fire')} title="왼쪽 지도 칸을 화력 층으로 — 표적을 찍으면 여기 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>표적 찍기 · 화력 층 편집기</button>
+          <button type="button" onClick={() => toLayer('fire')} title="왼쪽 편집기를 화력 층으로 — 표적을 찍으면 여기 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>표적 찍기 · 화력 층 편집기</button>
         </div>
         {fireRows.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
@@ -236,7 +236,7 @@ function wargameOf(Gen, def) {
         <span style={{ fontSize: 12, color: C.sub }}>{coaLabel(coa)} 작전개념 — 3단계 것과 같은 글 · 여기서 바로 고칩니다</span>
         <textarea aria-label={`${coaLabel(coa)} 작전개념`} rows={4} placeholder="방책수립에서 아직 작전개념을 쓰지 않았습니다" {...field(conceptAll[coa], (x) => store.saveStep('coa', { concept: { ...conceptAll, [coa]: x } }), readOnly)}
           style={{ boxSizing: 'border-box', width: '100%', minHeight: 88, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
-        <span style={{ fontSize: 12, color: C.sub }}>방책도 — 왼쪽 지도 칸에서 바로 고칩니다 (자동 저장 · 판 기록은 편집기에)</span>
+        <span style={{ fontSize: 12, color: C.sub }}>방책도 — 왼쪽 편집기에서 바로 고칩니다 (자동 저장)</span>
         <button type="button" onClick={() => toLayer('friendly')} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start' }}>{coaLabel(coa)} 방책도 고치기 (왼쪽 지도 칸)</button>
       </div>
     );
@@ -259,7 +259,7 @@ function wargameOf(Gen, def) {
     // 1. 준비 카드의 머리 (order -1 로 맨 앞) · 참조 방책도 메모 (지도는 왼쪽)
     const dot = (ok) => <span aria-label={ok ? '작성함' : '아직'} title={ok ? '작성함' : '아직'} style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: ok ? '#8DB86B' : '#E4C98A', margin: '0 6px 2px 2px', verticalAlign: 'middle' }} />;
     const prepHead = <div key="prep-head" style={{ order: -1, display: 'flex', flexDirection: 'column', gap: 2 }}><h2 style={{ margin: 0, fontSize: 16 }}>1. 워게임 준비 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2><span style={{ fontSize: 12, color: C.sub }}>{STAGE_NOTE[0]}</span></div>;
-    const refBlock = <div key="ref" style={{ fontSize: 12, color: C.sub, padding: '8px 10px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 8 }}><b style={{ color: C.ink }}>참조 방책도</b> — 왼쪽 지도 칸 (층을 겹쳐 봅니다 · 그리기도 거기서) · 적 방책({worst ? '최위험' : '최유력'}){enemyLine(task.enemyInfo, worst) ? ` · ${enemyLine(task.enemyInfo, worst)}` : ''}<br />{refNote}</div>;
+    const refBlock = <div key="ref" style={{ fontSize: 12, color: C.sub, padding: '8px 10px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 8 }}><b style={{ color: C.ink }}>참조 방책도</b> — 왼쪽 편집기 (층을 겹쳐 봅니다 · 그리기도 거기서) · 적 방책({worst ? '최위험' : '최유력'}){enemyLine(task.enemyInfo, worst) ? ` · ${enemyLine(task.enemyInfo, worst)}` : ''}<br />{refNote}</div>;
 
     // 마법사 (교관 2026-10-30 「(가)로 가」): 방책 하나에 대해 1 준비 → 2 실시 → 3 결과물 → 4 보완 을 한 번에 하나씩 · 탭에 그 방책의 진행 (점)
     const STAGES = ['워게임 준비', '워게임 실시', '결과물 작성', '보완된 방책'];
@@ -273,7 +273,7 @@ function wargameOf(Gen, def) {
         <div role="group" aria-label="워게임 방책" style={{ display: 'flex', gap: 6, flex: 'none' }}>
           {coas.map((k) => { const on = k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => { put({ coa: k }); if (mp) mp.setCoa(k); }} style={{ height: 44, padding: '0 18px', borderRadius: 8, fontSize: 15, fontWeight: on ? 700 : 500, background: on ? '#F1F5EC' : '#FFFFFF', border: on ? '2px solid #4A6B2F' : '1px solid #C2C9BF', color: '#1A211D', fontFamily: 'inherit', cursor: 'pointer' }}>{coaLabel(k)}</button>; })}
         </div>
-        <span style={{ fontSize: 12, color: C.sub, marginLeft: 'auto' }}>방책마다 따로 · 지도는 왼쪽 칸</span>
+        
       </div>
     );
     const navBtn = (label, fn, primary) => <button type="button" onClick={fn} style={{ height: 42, padding: '0 12px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 8, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: primary ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{label}</button>;
