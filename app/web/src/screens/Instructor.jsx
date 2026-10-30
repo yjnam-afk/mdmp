@@ -31,6 +31,7 @@ import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
 import { api, hhmm, mdhm, getToken } from '../data/api.js';
 import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, ANNEXES } from '../../../shared/mdmp.js';
+import { OrderPreviewBody } from './Order.jsx';
 
 const TOOLS = [['펜', '#C62828', 'pen'], ['형광', '#F2D94E', 'hl'], ['메모 핀', '#1E4A78', 'pin'], ['지우개', '#8B948C', 'erase']];
 const LAY = [['enemy', '적 방책'], ['friendly', '기동'], ['intel', '정보'], ['fire', '화력'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
@@ -558,6 +559,8 @@ function instructorOf(Gen, def) {
       $after: (key, idx) => {
         switch (key) {
           case 'div#3': return <HomeLink />;
+          // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
+          case 'span#40': return tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null;
           case 'button:작성 과정 재생':
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts
             return (
@@ -618,6 +621,14 @@ function instructorOf(Gen, def) {
             );
           }
           case 'div#1':
+            if (st.ordView && d) return (
+              <div role="dialog" aria-modal="true" aria-label="작전명령" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(20,28,24,0.55)', display: 'flex', padding: 12 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 12, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 18px', height: 56, borderBottom: `1px solid ${C.line}` }}><b style={{ flex: 1, fontSize: 17 }}>작전명령 (학생 제출본)</b><button type="button" onClick={() => self.setState({ ordView: false })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.line}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button></div>
+                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px' }}><OrderPreviewBody task={ctx.task} sub={sub} def={def} /></div>
+                </div>
+              </div>
+            );
             return st.replay && d ? <Replay sub={sub} def={def} coa0={coa} onClose={() => self.setState({ replay: false })} /> : null;
           default: return null;
         }
