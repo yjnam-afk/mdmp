@@ -139,7 +139,7 @@ function coaOf(Gen, def) {
       $t: texts({
         '겹쳐 보기': `방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
         // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
-        '2. 작전의 틀 · 3. 작전개념': '2. 작전의 틀',
+        '2. 작전의 틀 · 3. 작전개념': '작전의 틀', '1. 상대적 전투력 비교 결과': '상대적 전투력 비교 결과', '4. 방책 도/서식': '방책 도/서식', // 카드 제목 번호 없음 (교관 2026-10-30)
         '전투력비': '아군 : 적', // 칸이 좁아 머리가 두 줄로 접혔다 (태블릿 점검) — 카드 제목이 전투력 비교
         '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
       }),
@@ -186,7 +186,7 @@ function coaOf(Gen, def) {
         if (key === 'section#22') return [
           <section key="concept" className="coa-of coa-of-last" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>3. 작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
               <span style={{ fontSize: 12, color: C.sub }}>Concept of Operations</span>
             </div>
             <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}

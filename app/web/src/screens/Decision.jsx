@@ -124,7 +124,8 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         '-': prio[0] ? `${prio[0]}순위` : '-', '-~2': prio[1] ? `${prio[1]}순위` : '-', '-~3': prio[2] ? `${prio[2]}순위` : '-',
         '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : approveMode ? undefined : '비교 결과 (우선순위) 를 보고 6단계 방책승인에서 건의 · 결심합니다',
         // 두 화면: 비교 (1 · 2) → 승인 (3 → 1)
-        ...(approveMode ? { '3. 방책승인': '1. 방책승인', '이전 · 방책분석': '이전 · 방책비교' } : { '다음 · 명령 완성': '다음 · 방책승인' })
+        '1. 방책별 장점 · 단점': '방책별 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치 비교표', '3. 방책승인': '방책승인', // 카드 제목 번호 없음 (교관 2026-10-30)
+        ...(approveMode ? { '이전 · 방책분석': '이전 · 방책비교' } : { '다음 · 명령 완성': '다음 · 방책승인' })
       }),
       $el: (key, idx) => {
         const i = idx && idx[0];
@@ -166,14 +167,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       },
       $after: (key, idx) => {
         const i = idx && idx[0];
-        // 승인 화면: 비교 결과 (총계 · 우선순위) 를 카드 머리 아래에 — 5단계를 다시 열지 않아도 보이게
-        if (key === 'h2#43' && approveMode) return (
-          <div key="cmp" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, color: C.sub }}>
-            <span>5단계 비교 결과 ({score ? '점수법' : '순위법'})</span>
-            {cols.map((k, j) => k === undefined ? null : <span key={k} style={{ padding: '4px 10px', borderRadius: 999, background: prio[j] === 1 ? C.green : '#F4F5F2', color: prio[j] === 1 ? '#FFFFFF' : C.ink, fontWeight: prio[j] === 1 ? 700 : 500 }}>방책 {k} · 총계 {any[j] ? fmt(totals[j]) : '-'}{prio[j] ? ` · ${prio[j]}순위` : ''}</span>)}
-            {!complete && <span style={{ color: C.warn }}>비교표가 다 채워지지 않았습니다</span>}
-          </div>
-        );
+        // 승인 화면 위 「5단계 비교 결과」 요약 줄 없음 — 시안에 없던 것 (교관 2026-10-30 「원래 없던 내용인데」)
         if (key === 'div#20') return (
           <>
             {picker}
@@ -198,7 +192,6 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
               <button key={k} onClick={() => approve(k)} disabled={readOnly} aria-pressed={appr === k}
                 style={{ ...small, minWidth: 44, ...(appr === k ? { background: C.green, color: '#FFFFFF', border: `1px solid ${C.green}`, fontWeight: 700 } : {}) }}>{k}</button>
             ))}
-            {!appr && <span style={{ fontSize: 11, color: C.warn }}>미지정</span>}
             {appr && decNamed && decNamed !== appr && <span role="alert" style={{ fontSize: 11, color: C.warn }}>결심 문구는 방책 {decNamed}</span>}
           </div>
         );
