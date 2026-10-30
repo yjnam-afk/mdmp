@@ -35,7 +35,7 @@ export function readDraft(sid, layer, coa) {
   try { const x = JSON.parse(localStorage.getItem(DKEY(sid, layer, coa)) || 'null'); return x && Array.isArray(x.shapes) ? x : null; } catch { return null; }
 }
 const writeDraft = (sid, layer, coa, d) => { try { localStorage.setItem(DKEY(sid, layer, coa), JSON.stringify(d)); } catch { /* storage full / blocked */ } };
-const dropDraft = (sid, layer, coa) => { try { localStorage.removeItem(DKEY(sid, layer, coa)); } catch { /* blocked */ } };
+export const dropDraft = (sid, layer, coa) => { try { localStorage.removeItem(DKEY(sid, layer, coa)); } catch { /* blocked */ } };
 const sameGeo = (a, b) => JSON.stringify([a?.shapes || [], a?.layers || []]) === JSON.stringify([b?.shapes || [], b?.layers || []]);
 
 // the prototype's 기호 팔레트 per layer (same lists as the prototype screens)
@@ -213,7 +213,7 @@ function OobPanel({ self, org, placed, ro, coa }) {
 //   「넣기 / 겹쳐 넣기」 「바꾸기」 로 이 방책도에 복사한다 (새 id · 다른 답안 · 방책의 편제 링크는 떼고). 도/서식 보관함 화면을 대신한다
 export const importLabel = (o) => `${o.taskCode || ''} ${coaLabel(o.coa)} ${TAB_NAME[o.layer] || o.layer}`.trim();
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-function copyOf(o, keepOob) {
+export function copyOf(o, keepOob) {
   const lm = new Map((o.layers || []).map((l) => [l.id, 'L' + uid()]));
   const sm = new Map((o.shapes || []).map((sh) => [sh.id, uid()]));
   const layers = (o.layers || []).map((l) => ({ ...l, id: lm.get(l.id) }));
@@ -226,7 +226,7 @@ function copyOf(o, keepOob) {
   return { shapes, layers };
 }
 // a small still of the drawing (lon/lat → box, no map tiles — cheap enough for a long list)
-function Thumb({ shapes, color }) {
+export function Thumb({ shapes, color }) {
   const pts = [];
   for (const sh of shapes || []) for (const p of sh.points || []) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push(p);
   const W = 84, H = 56, pad = 5;
@@ -400,7 +400,8 @@ function overlayOf(Gen, def) {
       // 편제 옆칸 (편집기 왼쪽 레일 「편제」 — 교관 2026-10-29 「편제를 왜 여기에 넣었는데」: 떠 있는 창이 아니라 레이어 · 보관함과 같은 옆칸)
       orbatPanel: org ? <OobPanel self={self} org={org} placed={placed} ro={ro} coa={s.coa} /> : null,
       // 가져오기 옆칸 (레일 「가져오기」): 내가 그린 방책도 → 이 방책도
-      importPanel: ro ? null : <ImportPanel self={self} />, width: WIDTHS[s.w] ?? 3, dash: false, pressure: s.pressure, snap: s.snap, palm: s.palm,
+      // 가져오기는 편집기 안이 아니라 3단계 「도/서식 보관함」 화면에서 (교관 2026-10-30 「툴 안에 있어야 하는가의 문제」) — 레일에 「가져오기」 없음
+      importPanel: null, width: WIDTHS[s.w] ?? 3, dash: false, pressure: s.pressure, snap: s.snap, palm: s.palm,
       onChange: (json, dirty) => { if (self.state.count !== json.shapes.length) self.setState({ count: json.shapes.length }); if (dirty) changed(self, json); },
       onPen: () => { if (!self.state.penSeen) self.setState({ penSeen: true }); },
       onHistory: (u, r) => { const c = self.state.canUndo; if (c[0] !== u || c[1] !== r) self.setState({ canUndo: [u, r] }); },

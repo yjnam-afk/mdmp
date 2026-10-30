@@ -12,7 +12,9 @@ import { wire, texts } from '../dc/wire.js';
 import { C, pressed } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { MAP_LAYERS } from '../../../shared/mdmp.js';
-import { TAB_NAME, coaLabel, coasOf, defaultName, versionsOf, readDraft, when } from './Overlay.jsx';
+import { TAB_NAME, coaLabel, coasOf, defaultName, versionsOf, readDraft, dropDraft, when, copyOf as copyShapes, Thumb, importLabel } from './Overlay.jsx';
+import { api } from '../data/api.js';
+import { LAYER_COLOR } from '../map/layers.js';
 
 const TC = { '적 방책': ['#F6DCD3', '#8A2E14'], '기동': ['#D6E2EF', '#1E4A78'], '전투편성': ['#E2E6DF', '#2A3F1A'], '정보': ['#E6DDF0', '#4B2E73'], '화력': ['#F7E3CF', '#7A3A06'], '방호': ['#EADFCF', '#4A2E15'], '지속지원': ['#DCEBDD', '#1F5A2A'], '지휘통제': ['#E0E4EA', '#2C3A4E'], '합성': ['#E2E6DF', '#1A211D'] };
 const KINDS = ['enemy', 'friendly', 'org', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
@@ -180,8 +182,58 @@ function libraryOf(Gen, def) {
       </div>
     ) : null);
     const noteOf = (c) => (s.note && s.note.key === c.key ? <div key={c.key + ':note'} role="status" style={{ fontSize: 12, color: /못했/.test(s.note.text) ? C.red : C.green, padding: '0 10px 6px 118px' }}>{s.note.text}</div> : null);
+    // ── 내 방책도 가져오기 (편집기 레일에 있던 「가져오기」 — 교관 2026-10-30 「툴 안에 있어야 하는가의 문제」): 내 계정이 그린 같은 종류의 투명도
+    //    (이 과제의 다른 방책 · 다른 과제) 를 골라 이 과제의 방책에 「넣기」 (덧붙임) / 「바꾸기」 (갈아 끼움) — 새 버전으로 저장되고, 편집기에서 이어 그린다
+    if (!ro && !s.imports && !s.importsErr && !self._importsReq) { self._importsReq = true; api.get('/me/overlays').then((rr) => self.setState({ imports: rr })).catch((e) => self.setState({ importsErr: e.message })); }
+    const SHEETS = MAP_LAYERS.filter((k) => k !== 'enemy');
+    const ikind = SHEETS.includes(s.ikind) ? s.ikind : 'friendly';
+    const itarget = coas.includes(s.itarget) ? s.itarget : (coas.includes(String(ctx.params?.coa)) ? String(ctx.params.coa) : coas[0]);
+    const isSelf = (o) => o.submissionId === sub.id && String(o.coa) === itarget && o.layer === ikind;
+    const irows = (s.imports || []).filter((o) => o.layer === ikind && !isSelf(o));
+    const importOne = async (o, replace) => {
+      if (ro || s.busy) return;
+      self.setState({ busy: 'import:' + o.id, inote: null });
+      try {
+        const latest = versionsOf(sub.overlays, ikind, itarget)[0];
+        const base = latest && latest.format === 'geo' ? { shapes: latest.shapes || [], layers: latest.layers || [] } : { shapes: [], layers: [] };
+        const { shapes, layers } = copyShapes(o, o.submissionId === sub.id && String(o.coa) === itarget);
+        const next = replace ? { shapes, layers } : { shapes: [...base.shapes, ...shapes], layers: [...base.layers, ...layers] };
+        const saved = await ctx.store.saveOverlay({ layer: ikind, coa: itarget, name: (latest && latest.name) || defaultName(ikind, itarget), format: 'geo', shapes: next.shapes, layers: next.layers, auto: false });
+        dropDraft(sub.id, ikind, itarget);
+        self.setState({ busy: null, inote: `${importLabel(o)} → ${coaLabel(itarget)} ${TAB_NAME[ikind]}에 ${replace ? '바꿔 넣었습니다' : '넣었습니다'} (v${saved.version})` });
+      } catch (e) { self.setState({ busy: null, inote: `넣지 못했습니다 · ${e.message}` }); }
+    };
+    const ichip = (on) => ({ ...btn, height: 36, padding: '0 10px', background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, border: `1px solid ${on ? '#1F2A24' : C.input}`, fontWeight: on ? 700 : 500 });
+    const importBlock = !ro && (
+      <div key="lib-import" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 10px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <b style={{ fontSize: 15 }}>내 방책도 가져오기</b>
+          <span style={{ fontSize: 12, color: C.sub }}>내가 그린 투명도 (이 과제의 다른 방책 · 다른 과제) 를 이 과제의 방책에 넣습니다 · 넣으면 새 버전으로 저장되고 편집기에서 이어 그립니다</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: C.sub }}>
+          <span>투명도</span>{SHEETS.map((k) => <button key={k} type="button" aria-pressed={ikind === k} onClick={() => self.setState({ ikind: k, inote: null })} style={ichip(ikind === k)}>{TAB_NAME[k]}{s.imports ? ` ${s.imports.filter((o) => o.layer === k).length}` : ''}</button>)}
+          <span style={{ marginLeft: 8 }}>넣을 방책</span>{coas.map((c) => <button key={c} type="button" aria-pressed={itarget === c} onClick={() => self.setState({ itarget: c, inote: null })} style={ichip(itarget === c)}>{coaLabel(c)}</button>)}
+        </div>
+        {s.importsErr && <div style={{ fontSize: 12, color: C.red }}>{s.importsErr}</div>}
+        {!s.imports && !s.importsErr && <div style={{ fontSize: 12, color: C.sub }}>불러오는 중…</div>}
+        {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도가 없습니다 (이 방책 것은 빼고).</div>}
+        {irows.map((o) => (
+          <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, border: `1px solid ${C.line}` }}>
+            <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#1A211D'} />
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)} {TAB_NAME[o.layer]}{o.submissionId === sub.id ? ' (이 과제)' : ''}</b>
+              <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle} · 객체 {(o.shapes || []).length} · {when(o.createdAt)}</span>
+            </div>
+            <button type="button" disabled={!!s.busy} onClick={() => importOne(o, false)} style={{ ...btnDark, height: 40, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>{coaLabel(itarget)}에 넣기</button>
+            <button type="button" disabled={!!s.busy} onClick={() => importOne(o, true)} style={{ ...btn, height: 40, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>바꾸기</button>
+          </div>
+        ))}
+        {s.inote && <div role="status" style={{ fontSize: 12, color: /못했/.test(s.inote) ? C.red : C.green }}>{s.inote}</div>}
+      </div>
+    );
     const list = (
       <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {importBlock}
         {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 8 }}>{row(enemyCard)}</div>}
         {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 12, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 아직 없습니다. 3단계 「방책도 그리기」 로 그리면 여기 모이고, 다른 방책에 같은 도면이 필요하면 여기서 복제합니다.</div>}
         {groups.map((g) => {
@@ -254,7 +306,7 @@ function libraryOf(Gen, def) {
         return null;
       }
     };
-  }, () => ({ dup: null, note: null, busy: null, nw: null, view: null }));
+  }, () => ({ dup: null, note: null, busy: null, nw: null, view: null, imports: null, importsErr: null, ikind: 'friendly', itarget: null, inote: null }));
 }
 
 register('Library', libraryOf(GenLibrary, false));
