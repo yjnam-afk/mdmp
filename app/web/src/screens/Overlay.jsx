@@ -333,7 +333,9 @@ function overlayOf(Gen, def) {
     const n = s.count || 0;
     const off = !given && (n > hi || n < lo);
     const pal = PALETTE[def ? 'def' : 'atk'][s.type] || [];
-    const tool = ro ? null : s.pick ? 'mark' : s.dt || MODE_TOOL[s.mode] || null;
+    // 시안의 펜 필기 (mode 'pen') 는 기본이 아니다 — 펜 층이 지도 위에 깔려 편집기 도구 (기동경로 · 통제선 …) 의 누름을 가로채 도형이 안 올라갔다
+    // (교관 2026-10-30 「편집기에 오브젝트 안 올라간다」); 그리기는 편집기 자체 도구로, 편제 배치만 mark
+    const tool = ro ? null : s.pick ? 'mark' : s.dt || (s.mode ? MODE_TOOL[s.mode] : null) || null;
     // 편제 판 (기동 방책도): 이 방책의 전투편성 · 지도에 놓인 부대 (oobId 링크) 수
     const org = s.type === 'friendly' ? orgUnitsOf(sub, s.coa, def, ctx.readOnly) : null;
     const placed = {};
@@ -402,7 +404,7 @@ function overlayOf(Gen, def) {
       onChange: (json, dirty) => { if (self.state.count !== json.shapes.length) self.setState({ count: json.shapes.length }); if (dirty) changed(self, json); },
       onPen: () => { if (!self.state.penSeen) self.setState({ penSeen: true }); },
       onHistory: (u, r) => { const c = self.state.canUndo; if (c[0] !== u || c[1] !== r) self.setState({ canUndo: [u, r] }); },
-      onRelease: () => self.setState({ dt: null, mode: 'pen', sym: self.state.sym }),
+      onRelease: () => self.setState({ dt: null, mode: null, sym: self.state.sym }),
       handleRef: ed.handle
     };
 
@@ -525,7 +527,7 @@ function overlayOf(Gen, def) {
       const any = (ctx.sub.overlays || []).filter((o) => o.layer === type).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
       coa = any ? String(any.coa) : coas[0] || '1';
     }
-    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: 'pen', dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
+    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: null, dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
   });
 }
 

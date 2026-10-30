@@ -186,20 +186,21 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .pp .pb-head > .pb-sum { flex: 1 1 260px; }
 .screen.split .pp .pb-head > .pb-tabs { flex: 1 0 100%; order: 1; }
 .screen.split .pp .pb-head > .pb-tabs button { height: 36px !important; font-size: 13px !important; }
-/* 경계 (pp-handle): 끌어서 문제지 폭 (세로: 높이) 조절 · 접기: 가로는 좁은 세로 띠 「문제지 펼치기」, 세로는 탭 줄 하나 */
-.screen.split .split-row > .pp-handle { flex: none; width: 12px; cursor: col-resize; touch-action: none; background: #D3D8D0; position: relative; }
-.screen.split .split-row > .pp-handle::after { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: #8A948C; }
-.screen.split .split-row > .pp.folded { flex: 0 0 44px; border-right: 1px solid #C2C9BF; }
-.screen.split .split-row > .pp.folded > .pp-head { display: none !important; }
-.screen.split .split-row > .pp > .pp-open { display: flex; align-items: center; justify-content: center; flex: 1; width: 100%; border: none; background: #1F2A24; color: #E6EAE2; font: 700 14px/1 inherit; font-family: inherit; writing-mode: vertical-rl; letter-spacing: 2px; cursor: pointer; }
+/* 경계 (pp-handle): 끌어서 문제지 폭 (세로: 높이) 조절 · 접기 · 펼치기는 손잡이의 단추 하나 (가로 「◂ 문제지」 세로 「▴ 문제지」) — 접히면 문제지는
+   사라지고 손잡이만 남는다 (교관 2026-10-30 「문제지 펼치기 접기도 통일성이 없긴 하네」) */
+.screen.split .split-row > .pp-handle { flex: none; width: 26px; cursor: col-resize; touch-action: none; background: #D3D8D0; position: relative; }
+.screen.split .split-row > .pp-handle.folded { cursor: default; }
+.screen.split .split-row > .pp.folded { display: none !important; }
+.screen.split .split-row > .pp-handle > .pp-tog { position: absolute; left: 0; top: 50%; width: 26px; height: 112px; margin-top: -56px; padding: 0; border: none; border-radius: 6px; background: #1F2A24; color: #E6EAE2; font: 700 12px/1 inherit; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { writing-mode: vertical-rl; letter-spacing: 1px; }
+.screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-v { display: none; }
 @media (orientation: portrait) {
   .screen.split > .split-row { flex-direction: column; }
   .screen.split .split-row > .pp { flex: 0 0 var(--pp-h, 42%); }
-  .screen.split .split-row > .pp-handle { width: auto; height: 12px; cursor: row-resize; }
-  .screen.split .split-row > .pp-handle::after { left: 50%; top: 4px; width: 36px; height: 4px; margin: 0 0 0 -18px; }
-  .screen.split .split-row > .pp.folded { flex: 0 0 auto; border-right: none; border-bottom: 1px solid #C2C9BF; }
-  .screen.split .split-row > .pp.folded > .pp-head { display: flex !important; }
-  .screen.split .split-row > .pp > .pp-open { display: none; }
+  .screen.split .split-row > .pp-handle { width: auto; height: 26px; cursor: row-resize; }
+  .screen.split .split-row > .pp-handle > .pp-tog { left: 50%; top: 0; width: 140px; height: 26px; margin: 0 0 0 -70px; }
+  .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { display: none; }
+  .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-v { display: inline; }
 }
 /* 첫 화면 (내 과제 · 과제 현황): task cards two per row in landscape */
 @media (orientation: landscape) and (min-width: 1100px) {
@@ -263,7 +264,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 38px !important; }
 .screen.scr-TaskOrg main > .to-tree, .screen.scr-TaskOrg main > .to-info, .screen.scr-DefTaskOrg main > .to-tree, .screen.scr-DefTaskOrg main > .to-info { overflow-y: auto; }
 @media (orientation: landscape) and (min-width: 1100px) {
-  .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: 180px minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); }
+  .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); }
   .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-list { grid-column: auto; flex-direction: column !important; align-items: stretch; flex-wrap: nowrap; padding: 10px 12px !important; overflow-y: auto; }
   .screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 44px !important; }
 }
@@ -273,3 +274,7 @@ input, textarea, button, select { font-family: inherit; }
 /* 세로 태블릿의 편제 · 가져오기 옆칸 (아래에서 올라오는 판): 카드가 판의 폭을 다 쓰고 부대 목록은 두 열 */
 .geo-root .ov-port .ov-pane-orbat .ov-pane-list > .ov-oob { grid-column: 1 / -1; width: auto; align-self: stretch; } /* 세로 옆칸의 격자 (120px 칸) 를 가로질러 */
 .geo-root .ov-port .ov-pane-orbat .ov-oob [role="list"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; align-content: start; }
+/* 3단계 전투력비 「아군 : 적」 — 숫자 칸은 좁은 열에 둘이 나란히 (회전 단추 없음 · 줄바꿈 없음) */
+.cp-ratio { flex-wrap: nowrap !important; }
+.cp-num::-webkit-outer-spin-button, .cp-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cp-num { -moz-appearance: textfield; appearance: textfield; }

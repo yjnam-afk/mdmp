@@ -118,17 +118,19 @@ function coaOf(Gen, def) {
         </div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'stretch', flexWrap: 'wrap' }}>
           <div role="button" tabIndex={0} aria-label={`방책 ${k} 방책도 열기`} onClick={() => openSheet('friendly')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openSheet('friendly'); }}
-            style={{ flex: '1 1 240px', minWidth: 200, minHeight: 176, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, background: '#E6EAE0', position: 'relative', cursor: 'pointer' }}>
+            style={{ flex: '3 1 420px', minWidth: 280, minHeight: 'clamp(300px, 46vh, 520px)', borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, background: '#E6EAE0', position: 'relative', cursor: 'pointer' }}>
             <Map data={data} still showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '4px 8px', background: 'rgba(31,42,36,0.78)', color: '#FFFFFF', fontSize: 11, pointerEvents: 'none' }}>{nSaved ? `저장된 ${nSaved}종을 겹친 모습 · 누르면 편집기` : '아직 그린 것이 없습니다 · 누르면 편집기'}</div>
           </div>
-          <div style={{ flex: '1 1 220px', minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ flex: '1 1 200px', minWidth: 180, maxWidth: 300, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {rowBtn('enemy', '적 방책', '교관 제공')}
             {SHEETS.filter(([key]) => need.includes(key)).map(([key, name]) => rowBtn(key, name, stateOf(key)))}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button type="button" onClick={() => openSheet('friendly')} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>✎ 방책도 그리기</button>
+          {/* 도/서식 보관함은 여기서 눈에 보이게 연다 — 편집기 레일의 「가져오기」 만으로는 안 보인다 (교관 2026-10-30 「도서식보관함 어디갔냐고 · 안 보이잖아」) */}
+          <button type="button" onClick={() => nav('Library', { coa: k })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>도/서식 보관함</button>
         </div>
       </section>
     );
@@ -155,10 +157,13 @@ function coaOf(Gen, def) {
         '겹쳐 보기': `4. 방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
         // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
         '2. 작전의 틀 · 3. 작전개념': '2. 작전의 틀',
+        '전투력비': '전투력비 (아군 : 적)',
         '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
       }),
       $el: (key, idx) => {
-        if (key === 'input:아군' || key === 'input:적' || key === 'input:전투력비' || key === 'input:평가') {
+        // 전투력비는 「아군 : 적」 두 숫자 ($after) — 글 칸은 숨긴다 (교관 2026-10-30 「전투력비는 몇 대 몇 맞지? 근데 그냥 텍스트였네」)
+        if (key === 'input:전투력비') return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
+        if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') {
           const f = CP_FIELDS[key.slice(6)], r = idx[0];
           return field(cp[r]?.[f], (x) => setCp(r, f, x), ro);
         }
@@ -182,6 +187,18 @@ function coaOf(Gen, def) {
         }
       },
       $after: (key, idx) => {
+        if (key === 'input:전투력비') {
+          const rI = idx[0], m = String(cp[rI]?.ratio || '').split(':'), a = (m[0] || '').trim(), b = (m[1] || '').trim();
+          const set = (x, y) => setCp(rI, 'ratio', x || y ? `${x} : ${y}` : '');
+          const num = { flex: '1 1 0', width: 'auto', minWidth: 0, height: 40, boxSizing: 'border-box', padding: '0 4px', border: '1px solid #C2C9BF', borderRadius: 6, fontSize: 14, color: '#1A211D', fontFamily: 'inherit', background: '#FFFFFF', textAlign: 'center' };
+          return (
+            <div key="ratio" className="cp-ratio" style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: 4, minWidth: 0 }}>
+              <input type="number" inputMode="decimal" min={0} step="any" className="cp-num" aria-label="전투력비 아군" placeholder="1" value={a} readOnly={ro} onChange={(e) => set(e.target.value, b)} style={num} />
+              <span style={{ fontSize: 14, fontWeight: 700, flex: 'none' }}>:</span>
+              <input type="number" inputMode="decimal" min={0} step="any" className="cp-num" aria-label="전투력비 적" placeholder="3" value={b} readOnly={ro} onChange={(e) => set(a, e.target.value)} style={num} />
+            </div>
+          );
+        }
         if (key === 'section#22') return [
           <section key="concept" className="coa-of" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>

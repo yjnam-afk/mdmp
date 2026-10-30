@@ -2,7 +2,8 @@
 //   내용은 교관이 과제 출제 › 문제지에서 본 바로 그 화면 (pages/inst/ProblemSheet.jsx, student 모드 = 보기 전용): 과제 요약 머리 줄 +
 //   상급부대 계획 · 명령 (작전명령서 편집기의 보기) · 작전지역 지도 (전술 지도 + 작전지역 · 관심지역 · 책임지역 구역) · 적 상황 · 정보
 //   (전술 지도 + 적 편제 · 적 부대 배치) — 교관 2026-10-29 「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」.
-//   가로: 왼쪽 44 % (경계를 끌어 20~70 %) · 세로: 위 42 %; 접으면 가로는 좁은 띠, 세로는 한 줄. 명령서 묶음이 없는 과제는 글 탭 (옛 모양).
+//   가로: 왼쪽 44 % (경계를 끌어 20~70 %) · 세로: 위 42 %. 접기 · 펼치기는 경계 손잡이의 단추 하나 (「◂ 문제지」 / 「문제지 ▸」) — 접힌 상태 · 펼친 상태 · 가로 · 세로
+//   어디서나 같은 자리 (교관 2026-10-30 「문제지 펼치기 접기도 통일성이 없긴 하네」); 접으면 문제지는 사라지고 손잡이만 남는다. 명령서 묶음이 없는 과제는 글 탭.
 import { useEffect, useState } from 'react';
 import { C, Pre } from '../../screens/common.jsx';
 import { BriefView } from '../../screens/Main.jsx';
@@ -21,6 +22,7 @@ export default function ProblemPane({ task }) {
   const [w, setW] = useState(() => pct('.w', 44));
   const [h, setH] = useState(() => pct('.h', 42));
   const dragStart = (e) => {
+    if (e.target.closest && e.target.closest('.pp-tog')) return; // 접기 단추는 끌기가 아니다
     const el = e.currentTarget, row = el.parentElement; if (!row || e.button) return;
     const portrait = window.matchMedia('(orientation: portrait)').matches;
     el.setPointerCapture(e.pointerId); e.preventDefault();
@@ -47,22 +49,23 @@ export default function ProblemPane({ task }) {
       ? (tab === 0 ? (hasBrief ? <BriefView brief={brief} skip={['enemy']} /> : <Pre text={task.hqOrder || '상급부대 계획 · 명령이 아직 없습니다'} max="none" />)
         : tab === 1 ? <span style={{ fontSize: 13, color: C.sub }}>작전지역 지도가 없습니다</span>
         : <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ flex: 1, minHeight: 200 }} />)
-      : <ProblemSheet key={'pb' + task.id} task={task} student editable={false} edit={noop} setTask={noop} rerender={rerender} tab0={tab} onTab={setTab} onFold={() => setFolded(true)} />;
+      : <ProblemSheet key={'pb' + task.id} task={task} student editable={false} edit={noop} setTask={noop} rerender={rerender} tab0={tab} onTab={setTab} onFold={null} />;
   }
   return (
     <>
       <aside className={'pp' + (folded ? ' folded' : '')} aria-label="문제지" style={{ '--pp-w': w + '%', '--pp-h': h + '%' }}>
-        {(plain || folded) && (
+        {plain && !folded && (
           <div className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', flex: 'none', flexWrap: 'wrap' }}>
-            {plain && !folded && TABS.map((n, i) => <button key={n} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} style={tabBtn(i)}>{n}</button>)}
-            {folded && <b style={{ fontSize: 13, color: C.sub }}>문제지 · {task.scenario || task.hq?.name || '상급부대 계획 · 명령'}</b>}
-            <button type="button" className="pp-fold" aria-pressed={folded} onClick={() => setFolded(!folded)} title={folded ? '문제지 펼치기' : '문제지 접기 — 답안지를 넓게'} style={{ ...small, marginLeft: 'auto' }}>{folded ? '펼치기 ▾' : '접기 ▴'}</button>
+            {TABS.map((n, i) => <button key={n} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} style={tabBtn(i)}>{n}</button>)}
           </div>
         )}
-        {folded && <button type="button" className="pp-open" onClick={() => setFolded(false)} aria-label="문제지 펼치기">문제지 펼치기 ▸</button>}
         {!folded && <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: plain ? 'auto' : 'hidden', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>}
       </aside>
-      {!folded && <div className="pp-handle" role="separator" aria-label="문제지 폭 조절 — 끌어서" title="끌어서 문제지 폭 조절" onPointerDown={dragStart} />}
+      <div className={'pp-handle' + (folded ? ' folded' : '')} role="separator" aria-label={folded ? '문제지 접힘' : '문제지 폭 조절 — 끌어서'} title={folded ? undefined : '끌어서 문제지 폭 조절'} onPointerDown={folded ? undefined : dragStart}>
+        <button type="button" className="pp-tog" aria-pressed={folded} onClick={() => setFolded(!folded)} aria-label={folded ? '문제지 펼치기' : '문제지 접기 — 답안지를 넓게'}>
+          <span className="pp-tog-h">{folded ? '문제지 ▸' : '◂ 문제지'}</span><span className="pp-tog-v">{folded ? '문제지 ▾' : '▴ 문제지'}</span>
+        </button>
+      </div>
     </>
   );
 }

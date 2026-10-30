@@ -757,19 +757,8 @@ function orgOf(Gen, def) {
           // 꼬리줄에 다른 편집기 · 보관함 단추 없음 — 3단계에서 열렸다 닫히는 창 (교관 2026-10-29)
           // 방책 선택 (header, beside the title)
           case 'div#5': return null;
-          // 편제 목록 (왼쪽 칸 · aetem 편제 관리): 이 과제의 방책마다 전투편성 — 저장 버전 · 부대 수
-          case 'div#4': return (
-            <section key="list" className="to-list" aria-label="편제 목록" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ ...CARD_H, marginBottom: 2 }}><span>편제 목록 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>방책 {coas.length}</span></span></div>
-              {coas.map((c) => { const o = latestOrg(sub.orgs, c), on = c === coa; return (
-                <button key={c} type="button" aria-pressed={on} onClick={() => { if (!on) ctx.nav('TaskOrg', { coa: c }); }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '6px 10px', borderRadius: 8, border: on ? '1px solid #4A6B2F' : '1px solid #E3E7E0', background: on ? '#F1F5EC' : '#FFFFFF', color: C.ink, fontFamily: 'inherit', textAlign: 'left' }}>
-                  <span style={{ fontSize: 14, fontWeight: on ? 700 : 500, flex: 1 }}>방책 {c}</span>
-                  <span style={{ fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{on ? `부대 ${units.length}${saved ? ` · v${saved.version}` : ''}` : o ? `부대 ${(o.units || []).length} · v${o.version}` : '미작성'}</span>
-                </button>
-              ); })}
-            </section>
-          );
+          // 방책 목록 없음 — 전투편성은 방책도처럼 그 방책 것 하나만 연다 (교관 2026-10-30 「방책도는 방책별로 그리면서 왜 전투편성은 방책 모두를 하지 · 일관성 없음」)
+          case 'div#4': return null;
           // 편제 트리 머리줄: 제목 · 부대 수 · 되돌리기 · 다시 · 안내 (알림)
           case 'div#30': return (
             <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
