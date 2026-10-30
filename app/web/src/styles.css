@@ -136,7 +136,7 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
    안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */
-.screen.split .split-row > .pp-col.map-col { --pp-w: 50%; --pp-h: 46%; background: #E6EAE0; }
+.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
 .screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
 .screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
 .screen.split .map-col .ov-embed .ov-lib { position: absolute !important; top: 52px !important; }
