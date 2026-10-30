@@ -1,5 +1,6 @@
 // 4단계 방책분석 (Wargame / DefWargame) → steps.war { stage, coa, method, enemyCoa, rows:{coa:[…]}, sync:{'r-c'}, revised:{coa} }
-//   카드 (교관 2026-10-30 「방책분석 화면 정리부터」): 1. 워게임 준비 (방책 · 방법 · 적 방책 · 참조 방책도 — 큰 지도) · 2. 행동–대응–역대응 기록표 ·
+//   지도 중심 (교관 2026-10-30 「지도가 중심이어야」): main = 지도 (왼쪽 전체 높이 · 고른 방책의 층 겹침 · 「크게 보기」) + 워게임 판 (오른쪽 440px) — 좁으면 지도 위 · 판 아래 (styles.css .scr-Wargame)
+//   판: 방책 고르기 · 절차 탭 4 · 카드 하나 — 1. 준비 (방법 · 적 방책) · 2. 기록표 (사건 한 장씩) ·
 //     3. 통합전투력운용도표 (결과물 칩: 화력 · 지속지원 → 전체 화면 작성 창 steps.war.fire[coa][shapeId] · sust[coa]['r-e사건']) · 4. 보완된 방책. 시안의 절차 탭 (준비 · 실시 · 결과물 · 보완) 과 단계 테두리는 없앴다 (stage 는 저장만 남음)
 //   방책 1~3 = the student's COAs (steps.coa.coas) · 방법 (공격 지대별 / 방어 국면별 기본) · 적 방책 최유력/최위험 → stored
 //   참조 도/서식: the selected COA's latest 기동 + 적 방책 (최유력/최위험 by the overlay name, else the latest) on the map;
@@ -63,7 +64,6 @@ function wargameOf(Gen, def) {
     const lo = latestOverlays(sub.overlays || [], coa);
     const fr = lo.friendly;
     // the enemy is the instructor's 상급부대 투명도 (the map draws it); the student's 기동 of this COA on top
-    const mapData = { friendly: layerData(sub.overlays || [], coa).friendly };
     // 저장된 층 (적 방책 빼고) 의 이름 · 판 — 「기동 v7」 만이 아니라 겹친 층 모두 (교관 2026-10-30 「왜 기동?」)
     const savedLayers = LAYERS.filter((l) => l.key !== 'enemy' && l.key !== 'org' && lo[l.key]).map((l) => `${l.name.replace(' (방책도)', '')} v${lo[l.key].version}`);
     const refNote = savedLayers.length
@@ -106,7 +106,7 @@ function wargameOf(Gen, def) {
     const cellKeys = def ? ['input:적 접근', 'input:전초 · 저지', 'input:주전투 교전', 'input:역습 · 재편성'] : ['input:접적 이동', 'input:돌파', 'input:목표 확보', 'input:재편성'];
 
     // 결과물 칩 (시안대로): 화력 · 지속지원 → 전체 화면 작성 창 (교관 2026-10-30 「팝업 열어서 작성 완료하고 내려오는 구조」) · 「기타 결과물 +」 는 뺌 (학교 서식 확인 전)
-    const OUT = [['fire', '통합화력운용도표'], ['sust', '통합지속지원도표']];
+    const OUT = [['sync', '통합전투력운용도표'], ['fire', '통합화력운용도표'], ['sust', '통합지속지원도표']];
     const sheet = self.state.sheet || null; // 'fire' | 'sust' | null — 열린 작성 창
     const openSheet = (k) => self.setState({ sheet: k });
     const closeSheet = () => self.setState({ sheet: null });
@@ -139,7 +139,8 @@ function wargameOf(Gen, def) {
     const sustCount = Object.values(sust).filter(filled).length;
     const chipOf = (o, cnt, max) => (cnt >= max && max > 0 ? { ...o, st: '작성 완료', bg: C.greenL, bd: C.green, sc: '#3E5A27' } : cnt > 0 ? { ...o, st: '작성 중', bg: '#FFFBF2', bd: '#E4C98A', sc: '#9A5B00' } : { ...o, st: '미작성', bg: '#FFFFFF', bd: '#C2C9BF', sc: '#59625C' });
     const fireFilled = fireRows.filter((r) => ['means', 'prio', 'dp', 'cond'].some((k) => filled(r[k]))).length;
-    const outs = v.outs.slice(0, OUT.length).map((o, i) => (i === 0 ? chipOf(o, fireCount ? fireFilled : 0, fireCount) : chipOf(o, sustCount, SUST_FN.length * COLS.length)));
+    const outs = OUT.map(([k, name]) => (k === 'sync' ? chipOf({ name }, syncCount, SYNC_FN.length * COLS.length) : k === 'fire' ? chipOf({ name }, fireCount ? fireFilled : 0, fireCount) : chipOf({ name }, sustCount, SUST_FN.length * COLS.length)));
+    const evIn = (enemy) => ({ gridColumn: '1 / -1', width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#E4B9B4' : '#C2C9BF'}`, borderRadius: 8, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F4F5F2' : enemy ? '#FFFAF9' : '#FFFFFF' });
     const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 6, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' };
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
     // 작성 창의 본문 — 표적 찍기는 창 안이 아니라 칩 옆 (창 위에 편집기가 또 뜨지 않게)
@@ -187,19 +188,21 @@ function wargameOf(Gen, def) {
           <button type="button" onClick={closeSheet} aria-label={sheet === 'map' ? '닫기 · 워게임으로' : '닫기 · 결과물 작성으로'} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: '1px solid #6B7A6E', background: 'transparent', color: '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
         </div>
         {sheet === 'map' ? <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>{bigMap(coa)}</div> : <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}>
-          <div style={{ ...card, padding: '12px 16px' }}>{sheet === 'fire' ? fireBody : sustBody}</div>
+          <div style={{ ...card, padding: '12px 16px' }}>{sheet === 'sync' ? syncGrid : sheet === 'fire' ? fireBody : sustBody}</div>
         </div>}
       </div>, document.body) : null;
 
     // 보완된 방책
     const revised = w.revised && typeof w.revised === 'object' ? w.revised : {};
     const conceptAll = cs.concept && typeof cs.concept === 'object' ? cs.concept : {};
-    const conceptBox = (
-      <div key="concept" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 12, color: C.sub }}>{coaLabel(coa)} 작전개념 — 3단계 방책수립의 그것 · 워게임 결과대로 여기서 바로 고칩니다 (방책도는 「{coaLabel(coa)} 기동 도/서식 수정」)</span>
+    // 반영 묶음: 작전개념 (3단계 것 · 여기서 고침) + 「방책수립으로」 (방책도는 3단계 편집기에서 — 판 기록이 남는다)
+    const reflectBox = (
+      <div key="concept" style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.line}`, paddingTop: 8, marginTop: 4 }}>
+        <b style={{ fontSize: 13 }}>방책수립 도/서식에 반영</b>
+        <span style={{ fontSize: 12, color: C.sub }}>{coaLabel(coa)} 작전개념 — 3단계 것과 같은 글 · 여기서 바로 고칩니다</span>
         <textarea aria-label={`${coaLabel(coa)} 작전개념`} rows={4} placeholder="방책수립에서 아직 작전개념을 쓰지 않았습니다" {...field(conceptAll[coa], (x) => store.saveStep('coa', { concept: { ...conceptAll, [coa]: x } }), readOnly)}
           style={{ boxSizing: 'border-box', width: '100%', minHeight: 88, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
-        <span style={{ fontSize: 12, color: C.sub, marginTop: 4 }}>보완 사항 — 무엇을 왜 바꿨는지 (5단계 방책비교에서 봅니다)</span>
+        <button type="button" onClick={() => nav('COA', { coa })} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start' }}>방책수립으로 ({coaLabel(coa)} 방책도 수정)</button>
       </div>
     );
 
@@ -218,49 +221,41 @@ function wargameOf(Gen, def) {
     const secStyle = (key, base) => ({ style: { ...base, ...(STAGE_SECS[stage].includes(key) ? {} : { display: 'none' }) }, 'aria-hidden': STAGE_SECS[stage].includes(key) ? undefined : true });
     const SEC = { padding: '10px 18px 12px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex' };
 
-    // 1. 워게임 준비 카드의 머리 (order -1 로 맨 앞) 와 참조 방책도 (방책 n 기동 + 교관의 적 상황 투명도 — 큰 지도, 3단계처럼; 수정은 편집기에서)
-    const prepHead = <div key="prep-head" style={{ flexBasis: '100%', order: -1, display: 'flex', alignItems: 'baseline', gap: 8 }}><h2 style={{ margin: 0, fontSize: 16 }}>1. 워게임 준비 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2><span style={{ fontSize: 12, color: C.sub }}>워게임 방법과 적 방책을 정하고 참조 방책도를 확인합니다</span></div>;
-    const refBlock = (
-      <div key="ref" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 14 }}>참조 방책도 — {coaLabel(coa)} + 적 방책({worst ? '최위험' : '최유력'})</b>
-          <span style={{ fontSize: 12, color: C.sub, flex: 1 }}>{refNote}</span>
-          <button type="button" onClick={() => openSheet('map')} aria-haspopup="dialog" title="방책도를 전체 화면으로 봅니다 (보기만)" style={{ height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>방책도 크게 보기</button>
-        </div>
-        <div style={{ height: 'clamp(260px, 40vh, 440px)', borderRadius: 8, overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' }}>{def ? <DefMap key={'pm' + coa} data={layerData(sub.overlays || [], coa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 /> : <AtkMap key={'pm' + coa} data={layerData(sub.overlays || [], coa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />}</div>
-      </div>
-    );
-    const revisedList = (
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
-        {coas.map((k) => (
-          <button key={k} onClick={() => put({ coa: k })} aria-pressed={k === coa} style={{ height: 36, padding: '0 10px', borderRadius: 999, fontSize: 12, background: k === coa ? C.greenL : '#FFFFFF', border: `1.5px solid ${k === coa ? C.green : C.input}`, color: C.ink }}>
-            {coaLabel(k)} · {filled(revised[k]) ? '보완 작성됨' : '미작성'}
-          </button>
-        ))}
-        <button onClick={() => nav('Overlay', { layer: 'friendly', coa })} style={{ height: 36, padding: '0 10px', borderRadius: 8, fontSize: 12, background: '#FFFFFF', border: `1px solid ${C.green}`, color: C.ink, marginLeft: 'auto' }}>방책 {coa} 기동 도/서식 {readOnly ? '보기' : '수정'}</button>
-      </div>
-    );
+    // 1. 준비 카드의 머리 (order -1 로 맨 앞) · 참조 방책도 메모 (지도는 왼쪽)
+    const prepHead = <div key="prep-head" style={{ order: -1, display: 'flex', flexDirection: 'column', gap: 2 }}><h2 style={{ margin: 0, fontSize: 16 }}>1. 워게임 준비 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2><span style={{ fontSize: 12, color: C.sub }}>{STAGE_NOTE[0]}</span></div>;
+    const refBlock = <div key="ref" style={{ fontSize: 12, color: C.sub, padding: '8px 10px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 8 }}><b style={{ color: C.ink }}>참조 방책도</b> — 왼쪽 지도 · 적 방책({worst ? '최위험' : '최유력'}){enemyLine(task.enemyInfo, worst) ? ` · ${enemyLine(task.enemyInfo, worst)}` : ''}<br />{refNote}</div>;
 
     // 마법사 (교관 2026-10-30 「(가)로 가」): 방책 하나에 대해 1 준비 → 2 실시 → 3 결과물 → 4 보완 을 한 번에 하나씩 · 탭에 그 방책의 진행 (점)
     const STAGES = ['워게임 준비', '워게임 실시', '결과물 작성', '보완된 방책'];
     const doneOf = [true, written > 0, syncCount > 0 || fireCount > 0 || sustCount > 0, filled(revised[coa])]; // eslint-disable-line no-use-before-define
     const goStage = (i) => { put({ stage: i }); setTimeout(() => { const m = document.querySelector('.split-main main') || document.querySelector('main'); if (m) m.scrollTop = 0; }, 0); };
-    const stageBar = (
-      <div key="stages" role="tablist" aria-label="워게임 절차" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12 }}>
-        <div role="group" aria-label="워게임 방책" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none' }}>
-          {coas.map((k, i) => { const on = k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => put({ coa: k })} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: i ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>방책 {k}</button>; })}
+    // 지도 (왼쪽 · 전체 높이): 고른 방책의 저장된 층 모두 + 교관의 적 상황 · 구석에 「크게 보기」 (좁을 때)
+    const mapEl = (
+      <div key="map" className="war-map" style={{ position: 'relative', minHeight: 0, borderRadius: 12, overflow: 'hidden', border: '1px solid #D3D8D0', background: '#E6EAE0' }}>
+        {def ? <DefMap key={'wm' + coa} data={layerData(sub.overlays || [], coa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 /> : <AtkMap key={'wm' + coa} data={layerData(sub.overlays || [], coa)} lite showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />}
+        <div style={{ position: 'absolute', left: 8, top: 8, zIndex: 5, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
+          <span style={{ padding: '4px 10px', borderRadius: 999, background: '#1F2A24DD', color: '#FFFFFF', fontSize: 12, fontWeight: 700 }}>{coaLabel(coa)} 방책도</span>
+          <span style={{ padding: '4px 10px', borderRadius: 999, background: '#FFFFFFDD', color: C.sub, fontSize: 11 }}>{savedLayers.length ? savedLayers.join(' · ') : '저장된 층 없음'}</span>
         </div>
-        <span aria-hidden="true" style={{ width: 1, height: 28, background: '#D3D8D0', margin: '0 4px', flex: 'none' }} />
-        <div role="group" aria-label="절차" style={{ display: 'flex', gap: 6, flex: '1 1 420px', minWidth: 0 }}>
+        <button type="button" onClick={() => openSheet('map')} aria-haspopup="dialog" title="전체 화면으로 봅니다 (보기만)" style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #4A6B2F', background: '#FFFFFFEE', color: C.ink, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>크게 보기</button>
+      </div>
+    );
+    const STAGE_SHORT = ['준비', '실시', '결과물', '보완'];
+    const stageBar = (
+      <div key="stages" className="war-bar" role="tablist" aria-label="워게임 절차" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12 }}>
+        <div role="group" aria-label="워게임 방책" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden' }}>
+          {coas.map((k, i) => { const on = k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => put({ coa: k })} style={{ flex: '1 1 0', minWidth: 0, height: 38, padding: '0 8px', border: 'none', borderLeft: i ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{coaLabel(k)}</button>; })}
+        </div>
+        <div role="group" aria-label="절차" style={{ display: 'flex', gap: 4 }}>
         {STAGES.map((nm, i) => { const on = stage === i; return (
-          <button key={i} type="button" role="tab" aria-selected={on} onClick={() => goStage(i)} style={{ flex: '1 1 0', minWidth: 0, height: 40, padding: '0 10px', borderRadius: 8, border: `1px solid ${on ? '#1F2A24' : '#C2C9BF'}`, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: doneOf[i] ? '#8DB86B' : on ? '#FFFFFF55' : '#E4C98A', flex: 'none' }} />{i + 1} {nm}
+          <button key={i} type="button" role="tab" aria-selected={on} title={nm} onClick={() => goStage(i)} style={{ flex: '1 1 0', minWidth: 0, height: 38, padding: '0 6px', borderRadius: 8, border: `1px solid ${on ? '#1F2A24' : '#C2C9BF'}`, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: doneOf[i] ? '#8DB86B' : on ? '#FFFFFF55' : '#E4C98A', flex: 'none' }} />{i + 1} {STAGE_SHORT[i]}
           </button>
         ); })}
         </div>
       </div>
     );
-    const navBtn = (label, fn, primary) => <button type="button" onClick={fn} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: primary ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{label}</button>;
+    const navBtn = (label, fn, primary) => <button type="button" onClick={fn} style={{ height: 42, padding: '0 12px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 8, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: primary ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{label}</button>;
     const stageNav = (i) => (
       <div key="stage-nav" style={{ flexBasis: '100%', display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
         {i > 0 && navBtn(`← ${i}. ${STAGES[i - 1]}`, () => goStage(i - 1), false)}
@@ -272,11 +267,11 @@ function wargameOf(Gen, def) {
     return {
       steps: v.steps.map((s, i) => ({ ...s, on: stage === i, pick: () => { put({ stage: i }); focus(i); }, bg: stage === i ? '#1F2A24' : '#FFFFFF', fg: stage === i ? '#FFFFFF' : '#1A211D', bd: stage === i ? '#1F2A24' : '#C2C9BF', fw: stage === i ? '700' : '500' })),
       methods: v.methods.map((m, i) => ({ ...m, pick: () => { if (!readOnly) put({ method: i }); }, bg: method === i ? '#4A6B2F' : '#FFFFFF', fg: method === i ? '#FFFFFF' : '#1A211D', fw: method === i ? '600' : '400' })),
-      events: Array.from({ length: n }, (_, i) => ({ n: i + 1, ev: v.events[i] ? v.events[i].ev : '시간 · 사건' })),
+      events: Array.from({ length: n }, (_, i) => ({ n: `사건 ${i + 1}`, ev: v.events[i] ? v.events[i].ev : '시간 · 사건' })),
       outs,
       $t: texts({
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
-        '아군 행동 – 적 대응 – 아군 역대응 기록표': '2. 아군 행동 – 적 대응 – 아군 역대응 기록표', '통합전투력운용도표': '3. 통합전투력운용도표', '보완된 방책': '4. 보완된 방책',
+        '아군 행동 – 적 대응 – 아군 역대응 기록표': '2. 워게임 기록표', '통합전투력운용도표': '3. 결과물 작성', '보완된 방책': '4. 보완된 방책', '워게임 결과물': '누르면 전체 화면 작성 창 · 자동 저장',
         '방책수립 도/서식에 반영': `방책수립으로 (${coaLabel(coa)} 수정)`,
         1: coas[0], 2: coas[1] ?? '—', 3: coas[2] ?? '—',
         [`참조 도/서식 · 적 방책(최유력) + ${def ? '방어' : '아군'} 방책 1`]: `참조 도/서식 · 적 방책(${worst ? '최위험' : '최유력'}) + ${def ? '방어' : '아군'} 방책 ${coa}`,
@@ -286,7 +281,7 @@ function wargameOf(Gen, def) {
       $el: (key, idx) => {
         const i = idx && idx[0];
         switch (key) {
-          case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
+          case 'main#3': return { className: 'war-main', style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '8px 10px', display: 'grid', gap: '10px', overflow: 'hidden' } };
           case 'div#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 제목 · 절차 탭 — 단계 바에 있다
           case 'div#10': return { style: { display: 'none' }, 'aria-hidden': true }; // 방책 묶음 — 맨 위 줄로
           case 'section#20': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 작은 참조 썸네일 — 1. 워게임 준비 안의 큰 지도로
@@ -297,36 +292,42 @@ function wargameOf(Gen, def) {
           case 'button#16': return { 'aria-pressed': method === i, title: METHOD_NOTE[i] };
           case 'button:최유력': return enemyBtn(false);
           case 'button:최위험': return enemyBtn(true);
-          case 'section#9': return secStyle(key, { ...SEC, padding: '10px 18px 12px', flexDirection: 'row', alignItems: 'center', gap: '10px 16px', flexWrap: 'wrap' });
+          case 'section#9': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '10px' });
+          case 'div#13': case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
+          case 'div#15': case 'div#19': return { style: { display: 'flex', flex: '1 1 auto', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden' } };
           case 'section#20': return secStyle(key, { ...SEC, padding: '8px 14px', flexDirection: 'row', alignItems: 'center', gap: '12px', flexWrap: 'wrap' });
-          case 'section#26': return secStyle(key, { ...SEC, flexDirection: 'column', gap: '6px' });
-          case 'div#39': return { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' } };
-          case 'h2#40': return { style: { margin: 0, fontSize: '16px', flex: '1 1 100%' } };
-          case 'section#38': return secStyle(key, { ...SEC, flexDirection: 'column', gap: '6px', flex: '1', minHeight: 'auto' });
-          case 'section#52': return secStyle(key, { ...SEC, padding: '8px 18px 10px', flexDirection: 'column', gap: '4px' });
+          case 'section#26': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
+          case 'div#39': return { style: { display: 'flex', flexDirection: 'column', gap: '8px' } };
+          case 'h2#40': return { style: { margin: 0, fontSize: '16px' } };
+          case 'section#38': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
+          case 'section#52': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
+          case 'div#53': return { style: { display: 'flex', flexDirection: 'column', gap: '2px' } };
+          case 'h2#54': return { style: { margin: 0, fontSize: '16px' } };
           case 'div#21': return { style: { display: 'none' } };
           case 'dc-import#22': return { data: {}, still: true, lite: true };
           case 'a:지도 열기': return { onClick: (e) => { e.preventDefault(); openSheet('map'); } };
-          case 'textarea:시간 및 사건': return field(row(i).time, (x) => setRow(i, { time: x }), readOnly);
-          case 'textarea:아군 행동': return field(row(i).own, (x) => setRow(i, { own: x }), readOnly);
-          case 'textarea:적 대응': return field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly);
-          case 'textarea:아군 역대응 및 결과': return field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly);
+          // 사건 한 장: 머리줄 (사건 n · 결정적 · ✕) 아래 네 칸 세로 (판 폭 440px — 시안의 가로 4칸은 안 들어간다)
+          case 'textarea:시간 및 사건': return { ...field(row(i).time, (x) => setRow(i, { time: x }), readOnly), rows: 1, style: evIn(false), title: '시간 · 사건' };
+          case 'textarea:아군 행동': return { ...field(row(i).own, (x) => setRow(i, { own: x }), readOnly), rows: 2, style: evIn(false), title: '아군 행동' };
+          case 'textarea:적 대응': return { ...field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly), rows: 2, style: evIn(true), title: '적 대응' };
+          case 'textarea:아군 역대응 및 결과': return { ...field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly), rows: 2, style: evIn(false), title: '아군 역대응 · 결과' };
           // 기록표 줄: 삭제 ✕ 칸 하나 더 (머리줄도)
-          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: readOnly || n <= 3 ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'center' } };
-          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: readOnly || n <= 3 ? '28px 1fr 1fr 1fr 1fr 52px' : '28px 1fr 1fr 1fr 1fr 52px 36px', gap: '8px', alignItems: 'stretch' } };
-          case 'label#37': return { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : 'transparent' } };
+          case 'div#28': return { style: { display: 'none' }, 'aria-hidden': true }; // 머리줄 — 칸마다 자리 글
+          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', gap: '6px 8px', alignItems: 'center', padding: '8px 10px', border: `1px solid ${row(i).key ? C.green : C.line}`, borderRadius: '10px', background: row(i).key ? '#F3F7EE' : '#FAFBF8' } };
+          case 'span#36': return { style: { fontSize: '13px', fontWeight: 700, color: C.ink } };
+          case 'label#37': return { style: { gridRow: 1, gridColumn: 2, display: 'inline-flex', alignItems: 'center', gap: '4px', height: '30px', padding: '0 8px', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : '#FFFFFF', fontSize: '12px', cursor: readOnly ? 'default' : 'pointer' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
-          case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '44px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
-          case 'span#41': return { style: { fontSize: '12px', color: '#59625C', flex: 'none' } };
+          case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '40px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
+          case 'span#41': return { style: { fontSize: '12px', color: '#59625C' } };
           case 'div#44': case 'div#50': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 국면 4열 — 사건 열 표로
           case 'a#42': {
             if (i >= OUT.length) return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 「기타 결과물 +」 — 학교 서식 확인 전엔 뺌
             const oc = outs[i] || {};
             const chipSt = { height: '40px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '999px', fontSize: '12px', fontWeight: '600', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: '#1A211D', background: oc.bg, border: `1.5px solid ${oc.bd}`, flex: '1 1 150px', minWidth: 0 };
-            return { href: '#', role: 'button', 'aria-haspopup': 'dialog', onClick: (e) => { e.preventDefault(); openSheet(OUT[i][0]); }, title: `${OUT[i][1]} 작성 창 열기 (${coaLabel(coa)})`, style: { ...chipSt, flex: 'none' } };
+            return { href: '#', role: 'button', 'aria-haspopup': 'dialog', onClick: (e) => { e.preventDefault(); openSheet(OUT[i][0]); }, title: `${OUT[i][1]} 작성 창 열기 (${coaLabel(coa)})`, style: { ...chipSt, flex: 'none', height: '46px', borderRadius: '10px', justifyContent: 'space-between', padding: '0 14px', fontSize: '13px' } };
           }
-          case 'textarea:보완된 방책': return { ...field(revised[coa], (x) => save({ revised: { ...revised, [coa]: x } }), readOnly), 'aria-label': `방책 ${coa} 보완된 방책`, rows: stage === 3 ? 4 : 2 };
-          case 'a:방책수립 도/서식에 반영': return { onClick: (e) => { e.preventDefault(); nav('COA', { coa }); }, title: `방책수립에서 방책 ${coa}의 작전개념 · 도/서식을 수정합니다` };
+          case 'textarea:보완된 방책': return { ...field(revised[coa], (x) => save({ revised: { ...revised, [coa]: x } }), readOnly), 'aria-label': `방책 ${coa} 보완된 방책`, rows: 6, style: { ...evIn(false), minHeight: 120 } };
+          case 'a:방책수립 도/서식에 반영': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 아래 반영 묶음의 단추로
           default: {
             const c = cellKeys.indexOf(key);
             if (c >= 0) { const k = `${i}-${c}`; return field(sync[k], (x) => putSync({ ...sync, [k]: x }), readOnly); }
@@ -335,16 +336,16 @@ function wargameOf(Gen, def) {
         }
       },
       $after: (key, idx) => {
-        if (key === 'div#4') return [stageBar, sheetEl];
+        if (key === 'div#4') return [mapEl, stageBar, sheetEl];
         if (key === 'div#17') return [prepHead, refBlock, stageNav(0)];
+        if (key === 'input:결정적 지점') return <span key="kl">결정적</span>;
         // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30)
-        if (key === 'label#37' && !readOnly && n > 3) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #E3C9C5', background: '#FFFFFF', color: '#8C1D17', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
+        if (key === 'label#37' && !readOnly && n > 3) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ gridRow: 1, gridColumn: 3, width: 30, height: 30, borderRadius: 8, border: '1px solid #E3C9C5', background: '#FFFFFF', color: '#8C1D17', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
         if (key === 'button:+ 사건 추가') return stageNav(1);
-        if (key === 'div#39') return syncGrid;
-        if (key === 'a#42' && idx && idx[0] === 0) return <button key="tgt" type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} title="지도에 표적을 찍습니다 (화력 층) — 찍은 표적이 통합화력운용도표의 줄이 됩니다" style={{ height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>표적 찍기 {fireCount ? `(${fireCount})` : ''}</button>;
-        if (key === 'section#38') return stage === 2 ? [<div key="nav3" style={{ ...SEC, flexDirection: 'row', padding: '8px 18px' }}>{stageNav(2)}</div>] : null;
-        if (key === 'h2#54') return conceptBox;
-        if (key === 'textarea:보완된 방책') return [revisedList, stageNav(3)];
+        if (key === 'div#39') return stageNav(2);
+        if (key === 'a#42' && idx && idx[0] === 1) return <button key="tgt" type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} title="지도에 표적을 찍습니다 (화력 층) — 찍은 표적이 통합화력운용도표의 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-end', marginTop: -2 }}>↳ 표적 찍기 · 화력 층 편집기{fireCount ? ` (${fireCount})` : ''}</button>;
+        if (key === 'h2#54') return <span key="n4" style={{ fontSize: 12, color: C.sub }}>({coaLabel(coa)}) 보완 사항 — 워게임 결과로 무엇을 왜 바꾸는지 (5단계 방책비교에서 봅니다)</span>;
+        if (key === 'textarea:보완된 방책') return [reflectBox, stageNav(3)];
         if (key === 'h2#27') return [
           <span key="note" style={{ fontSize: 12, color: C.sub }}>{STAGE_NOTE[1]} · 방법: {['지대별', '국면별', '혼합형'][method]} · 적 방책: {worst ? '최위험' : '최유력'}</span>,
         ];

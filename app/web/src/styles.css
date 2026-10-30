@@ -134,6 +134,20 @@ input, textarea, button, select { font-family: inherit; }
   /* 3단계 방책수립: 큰 방책도 지도가 2열 흐름 (column-count) 안에서는 캔버스가 만들어지지 않는다 — 넓어도 한 열 */
   .screen.split.split-COA .split-main main { column-count: 1; }
 }
+/* 4단계 방책분석: 지도 중심 (교관 2026-10-30 「지도가 중심이어야」) — main 격자: 지도 (왼쪽 · 전체 높이) + 워게임 판 (오른쪽 440px: 머리 + 카드).
+   좁으면 (답안지 820px 미만 — 문제지 펼침 · 세로) 지도 위 (40 %) · 판 아래. 쪽 스크롤 없음 — 카드 안에서만 */
+.screen.split.split-Wargame .split-main > div:first-child { overflow: hidden !important; }
+.screen.split.split-Wargame .split-main main.war-main { display: grid !important; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto minmax(0, 1fr); gap: 10px !important; column-count: auto !important; overflow: hidden !important; flex: 1 1 auto !important; min-height: 0 !important; padding: 8px 10px !important; }
+.screen.split.split-Wargame .split-main main.war-main > * { margin-bottom: 0 !important; break-inside: auto; min-width: 0; }
+.screen.split.split-Wargame .split-main main.war-main > .war-map { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+.screen.split.split-Wargame .split-main main.war-main > .war-bar { grid-column: 2; grid-row: 1; }
+.screen.split.split-Wargame .split-main main.war-main > section { grid-column: 2; grid-row: 2; overflow-y: auto; min-height: 0; }
+@container ans (max-width: 819px) {
+  .screen.split.split-Wargame .split-main main.war-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% auto minmax(0, 1fr); }
+  .screen.split.split-Wargame .split-main main.war-main > .war-map { grid-column: 1; grid-row: 1; }
+  .screen.split.split-Wargame .split-main main.war-main > .war-bar { grid-column: 1; grid-row: 2; }
+  .screen.split.split-Wargame .split-main main.war-main > section { grid-column: 1; grid-row: 3; }
+}
 /* 편집기 창 (도/서식 편집기 · 전투편성표): 과제 상단 바와 같은 규칙 — 제목 왼쪽 · ✕ 닫기 오른쪽 · 꼬리줄 없음 · 저장은 자동
    (교관 2026-10-29 「닫기 버튼 위치 통일성이 깨진 것 같다」). 머리줄 52px 하나, 나머지는 전부 내용 */
 .screen .ed-bar { display: flex; align-items: center; gap: 10px; height: 52px; flex: none; box-sizing: border-box; padding: 0 12px 0 16px; background: #1F2A24; color: #FFFFFF; }
