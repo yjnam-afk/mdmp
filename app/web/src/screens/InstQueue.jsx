@@ -13,7 +13,7 @@ import { register } from './registry.jsx';
 import GenInstQueue from './gen/InstQueue.jsx';
 import GenDefInstQueue from './gen/DefInstQueue.jsx';
 import { wire, field } from '../dc/wire.js';
-import { C, HomeLink } from './common.jsx';
+import { C, HomeLink, InstLinks } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { api, hhmm } from '../data/api.js';
 import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
@@ -239,7 +239,8 @@ function queueOf(Gen, def) {
         }
       },
       $after: (k) => {
-        if (k === 'div#3') return <HomeLink />;
+        if (k === 'div#3') return [<InstLinks key="lead" id={task.id} part="lead" />, <HomeLink key="home" />];
+        if (k === 'a:학습자료') return <InstLinks key="tail" id={task.id} part="tail" />;
         if (k === 'button:루브릭 편집') return <KeyButton key="key" taskId={task.id} />;
         if (k === 'div#1' && s.rub) return <RubricDialog self={self} task={{ ...task, ...(q.task || {}) }} />;
         return null;

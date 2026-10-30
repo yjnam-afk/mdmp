@@ -9,7 +9,7 @@ import { register } from './registry.jsx';
 import GenInstLearn from './gen/InstLearn.jsx';
 import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
-import { C, pressed, HomeLink } from './common.jsx';
+import { C, pressed, HomeLink, InstLinks } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoa } from './InstQueue.jsx';
 import { api, mdhm } from '../data/api.js';
@@ -176,7 +176,8 @@ function learnOf(Gen, def) {
         }
       },
       $after: (k, idx) => {
-        if (k === 'div#3') return <HomeLink />;
+        if (k === 'div#3') return [<InstLinks key="lead" id={task.id} part="lead" />, <HomeLink key="home" />];
+        if (k === 'a:학습자료') return <InstLinks key="tail" id={task.id} part="tail" />;
         if (k === 'div#14') {
           const c = shown[idx[0]];
           if (!c || s.cur !== c.id || s.open !== c.id) return null;

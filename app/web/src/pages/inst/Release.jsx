@@ -2,6 +2,7 @@
 //   진행 중 → 「작성 마감」(POST /tasks/:id/close, 제출 · 미제출 수 확인) · 상태 7칸 → GET /tasks/:id/release state
 //   공개 항목 6종 · 미채점 답안 처리(공개에서 제외 / 채점 끝날 때까지 공개 보류) · 공개 전 확인(채점 · 2차 채점 · 학습 자료집 →
 //   답안 목록 · 답안 평가 · 학습자료 화면) · 「결과 공개」 POST /tasks/:id/release · 공개 후 항목 바꿔 다시 저장 · 「공개 취소」 POST unrelease
+import { INST_MENU } from '../../screens/common.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
@@ -57,7 +58,7 @@ export default function Page() {
   const id = task.id;
   const st = task.status;
   const [sl, sbg, sfg] = STATUS[st] || STATUS.open;
-  const menu = [['과제 출제', `/i/${id}/Author`], ['답안 목록', `/i/${id}/InstQueue`], ['결과 공개', `/i/${id}/Release`], ['질문 답변', `/i/${id}/QnA`]];
+  const menu = INST_MENU(id); // 교관 화면 머리줄 한 벌 (screens/common)
   const rel = task.release || {};
   const savedItems = { ...DEFAULT_ITEMS, ...(rel.items || {}) };
   const changed = st === 'released' && (ITEMS.some(([k]) => savedItems[k] !== items[k]) || (rel.missing === 'wait' ? 'wait' : 'exclude') !== missing);

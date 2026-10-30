@@ -406,3 +406,8 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-main main nav.ord-nav > button { min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; gap: 6px !important; white-space: nowrap; }
 /* 7단계: 서식 칸 대신 작전명령서 편집기 (screens/Order.jsx) — 가로 2열 규칙보다 앞선다 */
 .screen.split.split-Order .split-main main, .screen.split.split-DefOrder .split-main main { display: none !important; }
+/* 교관 머리줄 (이동 단추 여섯 + 닫기 — 교관 2026-10-30 「학생꺼에 맞춰봐」): 세로 화면은 제목 한 줄 · 단추 다음 줄 (제목이 「답안」 으로 잘렸다) */
+@media (orientation: portrait) {
+  .screen header:has(> a[aria-label="닫기 · 과제 현황"]), .l2f > header:has(> button:nth-of-type(7)) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 8px; justify-content: flex-end; }
+  .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; }
+}

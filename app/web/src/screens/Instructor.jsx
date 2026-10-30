@@ -22,7 +22,7 @@ import { register, AtkMap, DefMap } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, parseDT, fmtDur, HomeLink } from './common.jsx';
+import { C, parseDT, fmtDur, HomeLink, InstLinks } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { hqBundle } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
@@ -558,7 +558,8 @@ function instructorOf(Gen, def) {
       },
       $after: (key, idx) => {
         switch (key) {
-          case 'div#3': return <HomeLink />;
+          case 'div#3': return [<InstLinks key="lead" id={ctx.task.id} part="lead" />, <HomeLink key="home" />];
+          case 'a:학습자료': return <InstLinks key="tail" id={ctx.task.id} part="tail" />;
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
           case 'span#40': return tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null;
           case 'button:작성 과정 재생':
