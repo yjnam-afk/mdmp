@@ -101,9 +101,8 @@ function InstructorTask({ t, nav, onDeleted }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 12, color: C.sub, width: 64 }}>채점 진행</span>
             <div style={{ flex: 1, height: 12, borderRadius: 6, background: '#E2E6DF', overflow: 'hidden', display: 'flex' }}>
+              {/* 한 색 = 채점 완료 (오른쪽 %) — 채점 중 · 2차 채점을 노랑 · 빨강으로 나눠 칠했더니 뜻을 알 수 없었다 (교관 2026-10-30 「알록달록 뭐냐」) · 세부 수는 위 줄 */}
               <div style={{ width: `${sub ? (graded / sub) * 100 : 0}%`, background: C.green }} />
-              <div style={{ width: `${sub ? ((c.grading || 0) / sub) * 100 : 0}%`, background: C.gold }} />
-              <div style={{ width: `${sub ? ((c.second || 0) / sub) * 100 : 0}%`, background: '#B3261E' }} />
             </div>
             <span style={{ fontFamily: mono, fontSize: 13 }}>{sub ? Math.round((graded / sub) * 100) : 0}%</span>
           </div>

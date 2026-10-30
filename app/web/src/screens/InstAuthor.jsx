@@ -17,14 +17,13 @@ import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
 import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
 import ProblemSheet from '../pages/inst/ProblemSheet.jsx';
-import KeyDrawer from '../pages/inst/KeyDrawer.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
 // the steps — 3 산출물 · 4 채점 기준 show the prototype's 'out' · 'eval' sections (which prototype sections each shows is in $el below)
-const STEPS = ['과제', '문제지', '산출물', '모범답안', '채점 기준', '배포'];
+const STEPS = ['과제', '문제지', '모범답안', '채점 기준', '배포']; // 산출물 단계 뺌 (교관 2026-10-30 「산출물 단계는 불필요」) — 요구 산출물 · 도/서식은 기본값 (모두)
 const LAST = STEPS.length - 1;
-const VIEW_STEP = { out: 2, key: 3, eval: 4 };
-const KEY_STEP = 3; // 모범답안 (답안지) — 산출물에서 켠 항목을 단계별로 펼쳐 쓰는 자리 (교관 2026-10-30 「모범답안 어쩔겨」 → 출제에 단계 추가)
+const VIEW_STEP = { key: 2, eval: 3 };
+const KEY_STEP = 2; // 모범답안 (답안지) — 학생과 같은 1 ~ 7단계 화면 (답안지 모드) 으로 한 번에 쓴다 (교관 2026-10-30 「학생과 동일한 UI · 한방에」)
 // server check → step
 const CHECK_STEP = (name) => (/과제명|부대|제한시간/.test(name) ? 0 : 1);
 const p2 = (n) => String(n).padStart(2, '0');
@@ -69,8 +68,6 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const layerOn = cfg.layers.filter(Boolean).length;
   const checks = [
     ...(c.checks || []).map((k) => [k.name, k.ok, k.ok ? '입력됨' : '미입력', CHECK_STEP(k.name)]),
-    ['요구 산출물', outOn > 0, outOn + ' / ' + outAllReal, 'out'],
-    ['요구 도/서식', layerOn > 0, layerOn + ' / 7종', 'out'],
     ['루브릭 가중치', wSum === 100, wSum === 100 ? '합계 100%' : '합계 ' + wSum + '% → 100% 필요', 'eval'],
     ['치명적 오류 기준', (rub.fatal || []).length > 0, (rub.fatal || []).length + '개 선택', 'eval'],
     // 답안지 (모범답안) — AI 비교의 기준. 배포 뒤에도 쓸 수 있어 배포를 막지는 않는다 (soft)
@@ -79,7 +76,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   ];
   const step = Math.min(LAST, s.step || 0);
   // 3 · 4단계 = the prototype's 'out' · 'eval' views · 5 배포 = the prototype's step 2 (at(i) = the prototype step i is shown)
-  const adv = step === 2 ? 'out' : step === 4 ? 'eval' : null;
+  const adv = step === 3 ? 'eval' : null;
   const keyStep = step === KEY_STEP;
   const go = (x) => { const n = Math.max(0, Math.min(LAST, typeof x === 'string' ? VIEW_STEP[x] : x)); if (n === KEY_STEP) c.reloadKey?.(); self.setState({ step: n }); };
   // 답안지 (모범답안) 쓰기: 학생 답안지 화면을 답안지 모드로 (/k/:id/…) · 닫기는 이 3단계로 (sessionStorage keyBack)
@@ -185,7 +182,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       if (key === 'header#2') return (
         <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#1F2A24', borderTop: '1px solid #2E3D34' }}>
           {STEPS.map((name, i) => {
-            const on = step === i, ch = (i === 2 && advChanged.out) || (i === 4 && advChanged.eval);
+            const on = step === i, ch = i === 3 && advChanged.eval;
             return (
               <button key={name} type="button" aria-current={on ? 'step' : undefined} onClick={() => go(i)}
                 style={{ flex: 1, minWidth: 0, height: 44, padding: '0 8px', borderRadius: 8, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
@@ -203,44 +200,48 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다
       // 답안지 (모범답안) — 따로 띠를 두지 않고 산출물 안에: 머리 줄에 작성 n/28, 단계 카드마다 「답안 n/m」 (누르면 그 단계의 학생 답안지 화면을
       // 답안지 모드로 · 닫기는 이 3단계로). 진행은 c.keyProg (GET /tasks/:id/keysub)
-      // 모범답안 단계: 산출물에서 켠 항목만 1 ~ 7단계 카드로 — 항목마다 작성 여부 · 「모범답안 쓰기」 (같은 서랍) · 카드는 화면 높이를 채운다
+      // 모범답안 단계: 학생과 같은 1 ~ 7단계 화면 (답안지 모드 /k/:id/…) 으로 한 번에 — 단추 하나 (덜 쓴 단계부터 이어서) · 카드는 단계별 진행만
       if (key === 'main#13' && keyStep) {
         const prog = c.keyProg || [], out = c.keyOut || {};
         const have = prog.reduce((n, x) => n + x.have, 0), req = prog.reduce((n, x) => n + x.req, 0);
         const stages = MDMP_STEPS.filter((x) => x.n >= 1 && x.n <= 7);
+        const next = stages.find((st) => { const p = prog.find((x) => x.n === st.n); return p && p.have < p.req; });
+        const started = have > 0;
         return (
           <main key="keypanel" style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '10px 20px 12px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-              <b style={{ fontSize: 17 }}>모범답안</b>
-              <span style={{ fontSize: 13, color: '#59625C', flex: 1, minWidth: 200 }}>산출물에서 켠 항목의 정답 · 학생에게는 보이지 않고 AI 비교 · 채점의 기준이 됩니다</span>
-              <span style={{ fontSize: 14 }}>작성 <b style={{ fontFamily: "'IBM Plex Mono', monospace", color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</b></span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '12px 16px' }}>
+              <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <b style={{ fontSize: 17 }}>모범답안 <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</span></b>
+                <span style={{ fontSize: 13, color: '#59625C' }}>학생과 같은 1 ~ 7단계 화면에서 씁니다 · 학생에게는 보이지 않고 AI 비교 · 채점의 기준이 됩니다</span>
+              </div>
+              <button type="button" onClick={() => openKey(next ? next.screen : 'Main')}
+                style={{ height: 52, padding: '0 28px', borderRadius: 10, border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>
+                {!started ? '모범답안 쓰기 · 1단계부터' : next ? `이어서 쓰기 · ${next.n}단계 ${next.name}` : '모범답안 고치기 · 1단계부터'}
+              </button>
             </div>
             <div className="key-grid" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', gap: 10 }}>
               {stages.map((st) => {
                 const p = prog.find((x) => x.n === st.n) || { have: 0, req: 0 };
-                const items = (out[st.n] || []);
+                const items = out[st.n] || [];
                 const done = p.req > 0 && p.have >= p.req;
                 return (
                   <section key={st.n} style={{ minHeight: 0, background: '#FFFFFF', border: `1px solid ${done ? '#B9CBA4' : '#D3D8D0'}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#1F2A24', color: '#FFFFFF', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{st.n}</span>
+                      <span style={{ width: 24, height: 24, borderRadius: '50%', background: done ? '#4A6B2F' : '#1F2A24', color: '#FFFFFF', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{st.n}</span>
                       <b style={{ fontSize: 15, flex: 1 }}>{st.name}</b>
                       <span style={{ fontSize: 13, fontFamily: "'IBM Plex Mono', monospace", color: done ? '#2A3F1A' : '#59625C' }}>{p.have} / {p.req}</span>
                     </div>
                     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {items.length ? items.map((x) => (
+                      {items.map((x) => (
                         <span key={x.name} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: x.done ? '#1A211D' : '#59625C', minHeight: 26 }}>
                           <span aria-label={x.done ? '작성됨' : '미작성'} style={{ width: 16, height: 16, borderRadius: '50%', flex: 'none', boxSizing: 'border-box', border: `2px solid ${x.done ? '#4A6B2F' : '#A9B1A6'}`, background: x.done ? '#4A6B2F' : 'transparent' }} />{x.name}
                         </span>
-                      )) : <span style={{ fontSize: 13, color: '#59625C' }}>{p.req ? '불러오는 중…' : '요구 산출물 없음 (산출물에서 모두 끔)'}</span>}
+                      ))}
                     </div>
-                    <button type="button" disabled={!p.req} onClick={() => self.setState({ keyStage: st.n })}
-                      style={{ height: 44, borderRadius: 8, border: done ? '1px solid #4A6B2F' : 'none', background: done ? '#F1F5EC' : '#4A6B2F', color: done ? '#2A3F1A' : '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: p.req ? 'pointer' : 'default', opacity: p.req ? 1 : 0.4, flex: 'none' }}>{done ? '모범답안 고치기' : '모범답안 쓰기'}</button>
                   </section>
                 );
               })}
             </div>
-            {s.keyStage && <KeyDrawer key="kd" task={t} stage={s.keyStage} onClose={() => { self.setState({ keyStage: null }); c.reloadKey?.(); }} onSaved={(p) => { c.setKeyProg?.(p); c.reloadKey?.(); }} onScreen={() => openKey(MDMP_STEPS.find((x) => x.n === s.keyStage)?.screen || 'Main')} />}
           </main>
         );
       }
