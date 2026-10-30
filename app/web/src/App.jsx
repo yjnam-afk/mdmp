@@ -134,7 +134,9 @@ function StudentPage({ user, keyMode = false }) {
         // 머리줄 탭: 칸의 방책 + 서식의 방책 (교관 2026-10-30 — 방책 고르는 곳은 하나)
         select: (k) => { setMapCoa(String(k)); hooks.onPick?.(String(k)); },
         addable: screen === 'COA' && !(keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open'),
-        add: () => hooks.onAdd?.()
+        add: () => hooks.onAdd?.(),
+        // 방책 삭제 (3단계 — 지금 고른 방책) · 둘은 남긴다
+        del: (k) => hooks.onDel?.(String(k))
       };
     })() : null,
   };
