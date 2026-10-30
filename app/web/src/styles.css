@@ -134,16 +134,17 @@ input, textarea, button, select { font-family: inherit; }
   /* 3단계 방책수립: 큰 방책도 지도가 2열 흐름 (column-count) 안에서는 캔버스가 만들어지지 않는다 — 넓어도 한 열 */
   .screen.split.split-COA .split-main main { column-count: 1; }
 }
-/* 4단계 방책분석: 지도 중심 (교관 2026-10-30 「지도가 중심이어야」 「같이 봐야 — 입력은 팝업이 아니라」) — main 격자 (한 열): 지도 (위, 높이 --war-h · 기본 42 %) ·
-   경계 (끌어서 지도 높이) · 워게임 판 머리 (방책 · 절차) · 그 단계 카드 (아래, 전체 폭, 카드 안에서만 스크롤). 쪽 스크롤 없음 */
-.screen.split.split-Wargame .split-main > div:first-child { overflow: hidden !important; }
-.screen.split.split-Wargame .split-main main.war-main { display: grid !important; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--war-h, 42%) 10px auto minmax(0, 1fr); gap: 8px !important; column-count: auto !important; overflow: hidden !important; flex: 1 1 auto !important; min-height: 0 !important; padding: 8px 10px !important; }
-.screen.split.split-Wargame .split-main main.war-main > * { margin-bottom: 0 !important; break-inside: auto; min-width: 0; }
-.screen.split.split-Wargame .split-main main.war-main > .war-map { grid-row: 1; min-height: 0; }
-.screen.split.split-Wargame .split-main main.war-main > .war-handle { grid-row: 2; margin: -4px 0; cursor: row-resize; touch-action: none; border-radius: 5px; background: #D3D8D0; }
-.screen.split.split-Wargame .split-main main.war-main > .war-handle:hover { background: #A9B1A6; }
-.screen.split.split-Wargame .split-main main.war-main > .war-bar { grid-row: 3; }
-.screen.split.split-Wargame .split-main main.war-main > section { grid-row: 4; overflow-y: auto; min-height: 0; }
+/* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
+   안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */
+.screen.split .split-row > .pp-col.map-col { --pp-w: 50%; --pp-h: 46%; background: #E6EAE0; }
+.screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
+.screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
+.screen.split .map-col .ov-embed .ov-lib { position: absolute !important; top: 52px !important; }
+.screen.split .map-col .ov-embed .ed-bar { padding: 0 8px 0 12px; gap: 6px; }
+.screen.split .map-col .ov-embed .ed-bar-st { display: none; }
+.screen.split .map-col .ov-embed .ov-main { padding: 6px !important; }
+/* 4단계 서식 칸: 한 열 (2열 흐름 없음 — 방책 · 절차 탭 한 줄 + 카드 하나) */
+.screen.split.split-Wargame .split-main main { column-count: 1 !important; }
 /* 편집기 창 (도/서식 편집기 · 전투편성표): 과제 상단 바와 같은 규칙 — 제목 왼쪽 · ✕ 닫기 오른쪽 · 꼬리줄 없음 · 저장은 자동
    (교관 2026-10-29 「닫기 버튼 위치 통일성이 깨진 것 같다」). 머리줄 52px 하나, 나머지는 전부 내용 */
 .screen .ed-bar { display: flex; align-items: center; gap: 10px; height: 52px; flex: none; box-sizing: border-box; padding: 0 12px 0 16px; background: #1F2A24; color: #FFFFFF; }

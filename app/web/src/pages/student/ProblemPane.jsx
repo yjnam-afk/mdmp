@@ -15,10 +15,11 @@ const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상�
 const PP_MIN = [360, 400];
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* 비공개 창 */ } } };
 
-export default function ProblemPane({ task }) {
+export default function ProblemPane({ task, noHandle = false }) {
   const key = 'mdmp.pp.' + task.id;
   const [tab, setTab] = useState(() => Math.min(2, Number(ls.get(key + '.tab')) || 0));
-  const [folded, setFolded] = useState(() => ls.get(key + '.fold') === '1');
+  const [foldedState, setFolded] = useState(() => ls.get(key + '.fold') === '1');
+  const folded = noHandle ? false : foldedState; // 지도 단계: 접기 · 펼치기는 StudentPage 의 경계 단추 (문제지 | 지도)
   // 폭 (가로 %) · 높이 (세로 %) — 경계를 끌어 조절 (교관 2026-10-29 「좌측 영역을 닫거나 폭을 조정하거나」), 20~70 %
   const pct = (k, d) => { const n = Number(ls.get(key + k)); return n >= 20 && n <= 70 ? n : d; };
   const [w, setW] = useState(() => pct('.w', 44));
@@ -53,7 +54,7 @@ export default function ProblemPane({ task }) {
   const dragged = useRef(false);
   const [, tick] = useState(0);
   useEffect(() => { ls.set(key + '.tab', String(tab)); }, [tab]);
-  useEffect(() => { ls.set(key + '.fold', folded ? '1' : '0'); }, [folded]);
+  useEffect(() => { if (!noHandle) ls.set(key + '.fold', folded ? '1' : '0'); }, [folded, noHandle]); // eslint-disable-line react-hooks/exhaustive-deps
   const rerender = () => tick((n) => n + 1);
   const brief = task.brief || {};
   const hasBrief = ['friendly', 'mission', 'intent', 'ours'].some((k) => String(brief[k] || '').trim()) || (brief.units || []).length > 0;
@@ -83,11 +84,11 @@ export default function ProblemPane({ task }) {
         {!folded && <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>}
       </aside>}
       </div>
-      <div className={'pp-handle' + (colOpen ? '' : ' folded')} role="separator" aria-label={colOpen ? '왼쪽 폭 조절 — 끌어서' : '왼쪽 접힘'} title={colOpen ? '끌어서 폭 조절' : undefined} onPointerDown={colOpen ? dragStart : undefined}>
+      {!noHandle && <div className={'pp-handle' + (colOpen ? '' : ' folded')} role="separator" aria-label={colOpen ? '왼쪽 폭 조절 — 끌어서' : '왼쪽 접힘'} title={colOpen ? '끌어서 폭 조절' : undefined} onPointerDown={colOpen ? dragStart : undefined}>
         <button type="button" className="pp-tog" aria-pressed={!folded} onClick={() => { if (dragged.current) { dragged.current = false; return; } setFolded(!folded); }} title={folded ? '누르면 문제지 펼치기' : '누르면 문제지 접기 · 끌면 폭 조절'} aria-label={folded ? '문제지 펼치기' : '문제지 접기'}>
           <span className="pp-tog-h">{folded ? '문제지 ▸' : '◂ 문제지'}</span><span className="pp-tog-v">{folded ? '문제지 ▾' : '▴ 문제지'}</span>
         </button>
-      </div>
+      </div>}
     </>
   );
 }

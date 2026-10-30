@@ -94,6 +94,7 @@ export interface GeoEditorProps {
   importPanel?: ReactNode
   /** MDMP 학생 편집기 간소화 — OverlayEditorCanvas.simple · MapTools.simple */
   simple?: boolean
+  noAutoPane?: boolean
   className?: string
   style?: CSSProperties
   /** MDMP 펜 도구 (PenPad.tsx): host toolbar state — pen / 형광 / 사각형 / 기호 놓기 / 문자 / 메모 핀 / 지우개, colour, width …
@@ -132,7 +133,7 @@ const idOf = (o: object) => { let n = arrIds.get(o); if (!n) { n = nextArrId++; 
 
 export default function GeoEditor({
   value, area, readOnly, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
-  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
+  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, noAutoPane, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
   images, onMap,
 }: GeoEditorProps) {
   const [map, setMap] = useState<maplibregl.Map | null>(null)
@@ -383,6 +384,7 @@ export default function GeoEditor({
           orbatPanel={orbatPanel}
           importPanel={importPanel}
           simple={simple}
+          noAutoPane={noAutoPane}
           defaultUnitSide={defaultUnitSide}
           onChange={onChangeCb}
           controlRef={controlRef}

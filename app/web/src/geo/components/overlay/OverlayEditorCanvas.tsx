@@ -191,6 +191,7 @@ export interface OverlayEditorCanvasProps {
   // MDMP 학생 편집기 간소화 (교관 2026-10-29 「편집기 자체가 뭔가 이상한데 · 숲 바탕은 대체 뭐고」): 위 줄은 지명 · 격자만, 「도구」 「레이어」 토글 없음,
   // 레일은 선택 · 편제 · 레이어 · 그리기 도구 (그룹 · 부호 보관함 없음)
   simple?: boolean
+  noAutoPane?: boolean   // MDMP 지도 칸 (3 · 4단계): 편제 옆칸이 저절로 열리지 않는다 (좁은 칸에서 지도를 덮는다)
   // Called once the MapLibre map finishes loading (style ready) — for adding extra layers.
   onMapReady?: (map: maplibregl.Map) => void
   // OPLAN 문서 지명(contents.gazetteer) — 있으면 툴바에 「OPLAN 지명」 ON/OFF 가 생긴다(지도 참조 레이어).
@@ -423,7 +424,7 @@ const archiveName = (picked: OverlayShape[], all: OverlayShape[]): string => {
 export default function OverlayEditorCanvas({
   scn, overlayId, situationId, store, area, source, chromeless,
   toolFilter, defaultUnitSide, expectMissing, hideImport, seedShapes, seedLayers, seedWhenEmpty, normalizeLoaded,
-  headerExtra, rightPanel, orbatPanel, importPanel, simple = false, onMapReady, onMapRemove, oplanPlaces, displaceShapes, hideShapeIds, showCompass = true, compassOffset,
+  headerExtra, rightPanel, orbatPanel, importPanel, simple = false, noAutoPane = false, onMapReady, onMapRemove, oplanPlaces, displaceShapes, hideShapeIds, showCompass = true, compassOffset,
   disableScrollZoom, onSaved,
   persistence, camera, referenceOverlays, hideSave, onChange, controlRef, viewOnly, hostHint,
 }: OverlayEditorCanvasProps) {
@@ -647,7 +648,7 @@ export default function OverlayEditorCanvas({
   useEffect(() => {
     if (!orbatPanel || !hydrated || orbatAutoRef.current) return
     orbatAutoRef.current = true
-    if (!narrowRef.current) openPane('orbat')
+    if (!narrowRef.current && !noAutoPane) openPane('orbat')
   }, [orbatPanel, hydrated])
   const seenShapeIdsRef = useRef<Set<string> | null>(null)
   useEffect(() => {

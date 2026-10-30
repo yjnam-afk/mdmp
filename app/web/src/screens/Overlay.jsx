@@ -121,6 +121,7 @@ function switchDoc(self, layer, coaWanted) {
   self.ed.last = null; self.ed.changed = false;
   const doc = loadDoc(ctx, layer, coa);
   self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false], pick: null, pv: null });
+  if (ctx.mapPane && ctx.mapPane.onLayer) ctx.mapPane.onLayer(layer); // 지도 칸: 칸이 띄운 층과 맞춘다
 }
 function restore(self, o) {
   if (self.context.readOnly || !isGeo(o)) return;
@@ -316,7 +317,8 @@ function overlayOf(Gen, def) {
   return wire(Gen, (self, v) => {
     const ctx = self.context;
     if (!ctx || ctx.role !== 'student') return {};
-    const backTo = (ctx.params || {}).back === 'Wargame' ? 'Wargame' : 'COA'; // 4단계 보완에서 열었으면 닫을 때 4단계로 (교관 2026-10-30 「보완된 방책은 방책을 다시 열어 수정」)
+    const backTo = (ctx.params || {}).back === 'Wargame' ? 'Wargame' : 'COA';
+    const embedded = !!ctx.embedded; // 3 · 4단계의 지도 칸 안 (창이 아니라 칸: ✕ 닫기 없음 · 「크게」 = 전체 화면 편집기) // 4단계 보완에서 열었으면 닫을 때 4단계로 (교관 2026-10-30 「보완된 방책은 방책을 다시 열어 수정」)
     if (!self.ed) {
       self.ed = { handle: { current: null }, timer: 0, changed: false, last: null, dragAt: 0 };
       const prev = self.componentWillUnmount;
@@ -396,7 +398,7 @@ function overlayOf(Gen, def) {
       value: given ? null : s.value,
       area: !given && !s.value?.shapes?.length && !reference.length ? DEFAULT_AREA : null,
       reference, readOnly: ro, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
-      defaultUnitSide: 'blue', simple: true,
+      defaultUnitSide: 'blue', simple: true, noAutoPane: embedded,
       tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type),
       // 편제 옆칸 (편집기 왼쪽 레일 「편제」 — 교관 2026-10-29 「편제를 왜 여기에 넣었는데」: 떠 있는 창이 아니라 레이어 · 보관함과 같은 옆칸)
       orbatPanel: org ? <OobPanel self={self} org={org} placed={placed} ro={ro} coa={s.coa} /> : null,
@@ -427,7 +429,8 @@ function overlayOf(Gen, def) {
         <span className="ed-bar-sp" />
         <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
         {!given && !ro && <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button>}
-        <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+        {embedded && <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기 (닫으면 이 단계로)" aria-label="크게 — 전체 화면 편집기">크게</button>}
+        {!embedded && <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>}
       </div>
     );
 

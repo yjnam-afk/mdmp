@@ -51,7 +51,7 @@ function coaOf(Gen, def) {
     const cp = Array.isArray(d.cp) ? d.cp : [];
     const roNote = () => self.setState({ note: '제출한 답안은 수정할 수 없습니다.' });
 
-    const pickCoa = (n) => { remember(sub.id, n); self.setState({ k: n, note: null }); };
+    const pickCoa = (n) => { remember(sub.id, n); self.setState({ k: n, note: null }); if (ctx.mapPane) ctx.mapPane.setCoa(n); };
     const addCoa = () => {
       if (ro) return roNote();
       if (coas.length >= MAX_COA) return self.setState({ note: `방책은 최대 ${MAX_COA}개까지 발전합니다 — 방책분석 · 비교 단계에서 모든 방책을 워게임하고 비교해야 하므로 수를 제한합니다. 필요 없는 방책을 삭제한 뒤 추가하세요.` });
@@ -96,7 +96,8 @@ function coaOf(Gen, def) {
     //    누르면 편집기) + 층 목록 (상태 · 누르면 그 층으로 편집기 / 전투편성표) + 「방책도 그리기」 하나. 보관함은 편집기 안 「가져오기」 로 갔다
     const SHEETS = [['org', '전투편성'], ['friendly', '기동 (방책도)'], ['fire', '화력'], ['intel', '정보'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
     const Map = def ? DefMap : AtkMap;
-    const openSheet = (key) => (key === 'enemy' ? nav('Overlay', { layer: 'enemy' }) : key === 'org' ? nav('TaskOrg', { coa: k }) : nav('Overlay', { layer: key, coa: k }));
+    // 층을 누르면: 지도 칸이 있으면 칸이 그 층으로 (편집기 창을 띄우지 않는다 — aetem 틀) · 전투편성은 따로 창 · 지도 칸이 없으면 (옛 틀) 편집기 창
+    const openSheet = (key) => (key === 'org' ? nav('TaskOrg', { coa: k }) : ctx.mapPane ? ctx.mapPane.setLayer(key) : key === 'enemy' ? nav('Overlay', { layer: 'enemy' }) : nav('Overlay', { layer: key, coa: k }));
     const stateOf = (key) => {
       const o = savedOf(key);
       if (!o) return null;
@@ -112,27 +113,16 @@ function coaOf(Gen, def) {
         <span style={{ fontSize: 12, color: st === null ? '#9A5B00' : C.sub }}>{st === null ? '미작성' : st}</span>
       </button>
     );
+    // 방책도 층 카드 (지도는 왼쪽 지도 칸에 — 교관 2026-10-30 aetem 틀): 층마다 상태 칩 · 누르면 지도 칸이 그 층을 띄운다
     const sheetCard = (
-      <section key="sheets" className="coa-of" aria-label={`방책 ${k} 방책도`} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 18px 12px' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>방책 {k} 방책도</h2>
+      <section key="sheets" className="coa-of" aria-label={`방책 ${k} 방책도 층`} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 18px 12px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>방책 {k} 방책도 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>왼쪽 지도 칸에서 그립니다 · 층을 누르면 그 층으로</span></h2>
           <span style={{ fontSize: 12, color: C.sub }}>도/서식 {need.length}종 중 {nSaved}종 작성</span>
         </div>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'stretch', flexWrap: 'wrap' }}>
-          <div role="button" tabIndex={0} aria-label={`방책 ${k} 방책도 열기`} onClick={() => openSheet('friendly')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openSheet('friendly'); }}
-            style={{ flex: '3 1 420px', minWidth: 280, minHeight: 'clamp(300px, 46vh, 520px)', borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, background: '#E6EAE0', position: 'relative', cursor: 'pointer' }}>
-            <Map data={data} still showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '4px 8px', background: 'rgba(31,42,36,0.78)', color: '#FFFFFF', fontSize: 11, pointerEvents: 'none' }}>{nSaved ? `저장된 ${nSaved}종을 겹친 모습 · 누르면 편집기` : '아직 그린 것이 없습니다 · 누르면 편집기'}</div>
-          </div>
-          {/* 층 현황은 지도 아래 한 줄 칩 (세로로 쌓인 단추 — 교관 2026-10-30 「여기 UI 이게 뭐야」) · 누르면 그 층의 편집기 */}
-          <div style={{ flex: '1 1 100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, alignItems: 'center' }}>
-            {rowBtn('enemy', '적 방책', '교관 제공')}
-            {SHEETS.filter(([key]) => need.includes(key)).map(([key, name]) => rowBtn(key, name, stateOf(key)))}
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button type="button" onClick={() => openSheet('friendly')} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>✎ 방책도 그리기</button>
-          {/* 도/서식 보관함은 편집기 머리줄 「보관함」 으로 (교관 2026-10-30 「도서식보관함은 편집툴과 함께 · 버튼 위치를 바꿔야」) — 여기엔 단추 없음 */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, alignItems: 'center' }}>
+          {rowBtn('enemy', '적 방책', '교관 제공')}
+          {SHEETS.filter(([key]) => need.includes(key)).map(([key, name]) => rowBtn(key, name, stateOf(key)))}
         </div>
       </section>
     );
