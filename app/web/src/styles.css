@@ -80,7 +80,11 @@ input, textarea, button, select { font-family: inherit; }
 /* 단계 바 (머리 · 7단계) 는 전체 폭 위에 하나 — 그 아래가 문제지 | 답안지 (2026-10-29) */
 .screen.split > nav[aria-label="MDMP 단계"] { flex: none; }
 .screen.split > .split-row { flex: 1 1 auto; min-height: 0; display: flex; }
-.screen.split .split-row > .pp { flex: 0 0 var(--pp-w, 44%); min-width: 360px; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
+.screen.split .split-row > .pp-col { flex: 0 0 var(--pp-w, 44%); min-width: 360px; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
+.screen.split .pp-col > .pp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
+/* 방책도 판 (4단계부터, 문제지 아래 · 별개): 머리줄 + 지도, 접으면 머리줄만 */
+.screen.split .pp-col > .pp-map { flex: 0 0 46%; min-height: 0; display: flex; flex-direction: column; background: #E6EAE0; border-top: 2px solid #C8CEC4; }
+.screen.split .pp-col > .pp-map.folded { flex: 0 0 auto; }
 .screen.split .split-row > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .screen.split .split-row > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
 /* 태블릿 반 가르기: 내용 아닌 띠 (단계 바 · 탭 줄 · 제목 · 요약 카드 · 꼬리) 를 납작하게 — 답안 칸이 화면의 대부분 (교관 2026-10-29
@@ -191,13 +195,14 @@ input, textarea, button, select { font-family: inherit; }
    사라지고 손잡이만 남는다 (교관 2026-10-30 「문제지 펼치기 접기도 통일성이 없긴 하네」) */
 .screen.split .split-row > .pp-handle { flex: none; width: 26px; cursor: col-resize; touch-action: none; background: #D3D8D0; position: relative; }
 .screen.split .split-row > .pp-handle.folded { cursor: default; }
-.screen.split .split-row > .pp.folded { display: none !important; }
+.screen.split .split-row > .pp-col.folded { display: none !important; }
 .screen.split .split-row > .pp-handle > .pp-tog { position: absolute; left: 0; top: 50%; width: 26px; height: 112px; margin-top: -56px; padding: 0; border: none; border-radius: 6px; background: #1F2A24; color: #E6EAE2; font: 700 12px/1 inherit; font-family: inherit; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
 .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { writing-mode: vertical-rl; letter-spacing: 1px; }
 .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-v { display: none; }
 @media (orientation: portrait) {
   .screen.split > .split-row { flex-direction: column; }
-  .screen.split .split-row > .pp { flex: 0 0 var(--pp-h, 42%); min-width: 0; min-height: 400px; } /* 최소 크기 = ProblemPane PP_MIN */
+  .screen.split .split-row > .pp-col { flex: 0 0 var(--pp-h, 42%); min-width: 0; min-height: 400px; }
+  .screen.split .pp-col > .pp-map { flex: 0 0 50%; } /* 최소 크기 = ProblemPane PP_MIN */
   .screen.split .split-row > .pp-handle { width: auto; height: 26px; cursor: row-resize; }
   .screen.split .split-row > .pp-handle > .pp-tog { left: 50%; top: 0; width: 140px; height: 26px; margin: 0 0 0 -70px; }
   .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { display: none; }
@@ -299,6 +304,5 @@ input, textarea, button, select { font-family: inherit; }
 .ov-dark .ov-lib-hd { background: #0b0f17 !important; }
 /* 문제지를 접었을 때: 답안지가 전체 폭으로 퍼지며 2열로 흩어지지 않게 — 한 열, 가운데, 최대 1000px (교관 2026-10-30 「문제지 닫았을 때 UI가 이게 뭐냐」) */
 @media (orientation: landscape) and (min-width: 1100px) {
-  .screen.split .split-row > .pp.folded ~ .split-main main { column-count: 1 !important; max-width: 1000px; margin: 0 auto; width: 100%; box-sizing: border-box; }
-  .screen.split .split-row > .pp.folded ~ .split-main footer { max-width: 1000px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+  .screen.split .split-row > .pp-col.folded ~ .split-main main { column-count: 1 !important; } /* 가운데 좁히기는 뺌 — 양옆 여백만 컸다 (교관 「여백이 왜 이리 많아」) */
 }
