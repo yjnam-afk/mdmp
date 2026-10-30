@@ -107,7 +107,7 @@ function coaOf(Gen, def) {
     };
     const rowBtn = (key, name, st) => (
       <button key={key} type="button" onClick={() => openSheet(key)} title={key === 'enemy' ? '적 방책 — 교관 제공 (보기)' : `${name} 열기`}
-        style={{ flex: '1 1 150px', minWidth: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.line}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+        style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.line}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: st === null ? '#E4C98A' : '#8DB86B', flex: 'none' }} />
         <span style={{ fontWeight: 600 }}>{name}</span>
         <span style={{ fontSize: 12, color: st === null ? '#9A5B00' : C.sub }}>{st === null ? '미작성' : st}</span>
@@ -126,7 +126,7 @@ function coaOf(Gen, def) {
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '4px 8px', background: 'rgba(31,42,36,0.78)', color: '#FFFFFF', fontSize: 11, pointerEvents: 'none' }}>{nSaved ? `저장된 ${nSaved}종을 겹친 모습 · 누르면 편집기` : '아직 그린 것이 없습니다 · 누르면 편집기'}</div>
           </div>
           {/* 층 현황은 지도 아래 한 줄 칩 (세로로 쌓인 단추 — 교관 2026-10-30 「여기 UI 이게 뭐야」) · 누르면 그 층의 편집기 */}
-          <div style={{ flex: '1 1 100%', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <div style={{ flex: '1 1 100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, alignItems: 'center' }}>
             {rowBtn('enemy', '적 방책', '교관 제공')}
             {SHEETS.filter(([key]) => need.includes(key)).map(([key, name]) => rowBtn(key, name, stateOf(key)))}
           </div>

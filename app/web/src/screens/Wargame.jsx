@@ -176,7 +176,7 @@ function wargameOf(Gen, def) {
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '44px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
           case 'a#42': {
-            if (i >= OUT.length) return { style: { display: 'none' }, 'aria-hidden': true }; // 기타 결과물 (보관함 링크) — 보관함은 편집기 「가져오기」 로 대체
+            if (i >= OUT.length) return { onClick: (e) => { e.preventDefault(); nav('Overlay', { layer: 'friendly', coa }); }, title: `그 밖의 결과물 — 방책 ${coa} 방책도 편집기에서 층 (정보 · 방호 · 지휘통제) 을 골라 그립니다` };
             return { onClick: (e) => { e.preventDefault(); nav('Overlay', { layer: OUT[i][0], coa }); }, title: `${OUT[i][1]} — 도/서식 편집기 (방책 ${coa})` };
           }
           case 'textarea:보완된 방책': return { ...field(revised[coa], (x) => save({ revised: { ...revised, [coa]: x } }), readOnly), 'aria-label': `방책 ${coa} 보완된 방책`, rows: stage === 3 ? 4 : 2 };
