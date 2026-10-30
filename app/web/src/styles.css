@@ -136,8 +136,7 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
    안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */
-.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; border-right: 1px solid #C8CEC4; box-sizing: border-box; }
-@media (orientation: portrait) { .screen.split .split-row > .pp-col.map-col { border-right: 0; border-bottom: 1px solid #C8CEC4; } } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
+.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
 .screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
 .screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
 .screen.split .map-col .ov-embed .ov-lib { position: absolute !important; top: 52px !important; }
@@ -210,23 +209,18 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .pp .pb-head > .pb-sum { flex: 1 1 260px; }
 .screen.split .pp .pb-head > .pb-tabs { flex: 1 0 100%; order: 1; }
 .screen.split .pp .pb-head > .pb-tabs button { height: 36px !important; font-size: 13px !important; }
-/* 경계 (pp-handle): 끌어서 문제지 폭 (세로: 높이) 조절 · 접기 · 펼치기는 손잡이의 단추 하나 (가로 「◂ 문제지」 세로 「▴ 문제지」) — 접히면 문제지는
-   사라지고 손잡이만 남는다 (교관 2026-10-30 「문제지 펼치기 접기도 통일성이 없긴 하네」) */
-.screen.split .split-row > .pp-handle { flex: none; width: 26px; cursor: col-resize; touch-action: none; background: #D3D8D0; position: relative; }
-.screen.split .split-row > .pp-handle.folded { cursor: default; }
-.screen.split .split-row > .pp-col.folded { display: none !important; }
-.screen.split .split-row > .pp-handle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-.screen.split .split-row > .pp-handle > .pp-tog { position: static; width: 26px; height: 112px; margin: 0; padding: 0; border: none; border-radius: 6px; background: #1F2A24; color: #E6EAE2; font: 700 12px/1 inherit; font-family: inherit; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
-.screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { writing-mode: vertical-rl; letter-spacing: 1px; }
-.screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-v { display: none; }
+/* 경계 (pp-line — 모든 단계 같은 모양): 얇은 선 하나 · 끌면 왼쪽 칸 폭 (세로: 높이). 누를 자리는 선 양옆 9px (교관 2026-10-30 「가운데 문제지 버튼 이상 · 한 화면이어야」) */
+.screen.split .split-row > .pp-line { flex: none; width: 1px; background: #C8CEC4; position: relative; z-index: 70; cursor: col-resize; touch-action: none; }
+.screen.split .split-row > .pp-line::after { content: ''; position: absolute; top: 0; bottom: 0; left: -9px; right: -9px; }
+.screen.split .split-row > .pp-line { order: 1; } .screen.split .split-row > .split-main { order: 2; }
+/* 왼쪽 칸 머리줄 (문제지): 편집기 칸 머리줄 첫 줄과 같은 모양 · 높이 */
+.screen.split .pp-col > .ed-bar.pp-hd { height: auto; min-height: 46px; padding: 6px 10px; gap: 6px; }
+.screen.split .pp-col > .ed-bar.pp-hd .ed-bar-x { height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; }
 @media (orientation: portrait) {
   .screen.split > .split-row { flex-direction: column; }
   .screen.split .split-row > .pp-col { flex: 0 0 var(--pp-h, 42%); min-width: 0; min-height: 400px; }
-  .screen.split .split-row > .pp-handle { width: auto; height: 26px; cursor: row-resize; }
-  .screen.split .split-row > .pp-handle { flex-direction: row; gap: 12px; }
-  .screen.split .split-row > .pp-handle > .pp-tog { width: 140px; height: 26px; margin: 0; }
-  .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-h { display: none; }
-  .screen.split .split-row > .pp-handle > .pp-tog > .pp-tog-v { display: inline; }
+  .screen.split .split-row > .pp-line { width: auto; height: 1px; cursor: row-resize; }
+  .screen.split .split-row > .pp-line::after { top: -9px; bottom: -9px; left: 0; right: 0; }
 }
 /* 첫 화면 (내 과제 · 과제 현황): task cards two per row in landscape */
 @media (orientation: landscape) and (min-width: 1100px) {
@@ -322,10 +316,6 @@ input, textarea, button, select { font-family: inherit; }
 .ov-dark input, .ov-dark select, .ov-dark textarea { background: #242a36 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.18) !important; }
 .ov-dark svg { background: #242a36 !important; }
 .ov-dark .ov-lib-hd { background: #0b0f17 !important; }
-/* 문제지를 접었을 때: 답안지가 전체 폭으로 퍼지며 2열로 흩어지지 않게 — 한 열, 가운데, 최대 1000px (교관 2026-10-30 「문제지 닫았을 때 UI가 이게 뭐냐」) */
-@media (orientation: landscape) and (min-width: 1100px) {
-  .screen.split .split-row > .pp-col.folded ~ .split-main main { column-count: 1 !important; } /* 가운데 좁히기는 뺌 — 양옆 여백만 컸다 (교관 「여백이 왜 이리 많아」) */
-}
 
 /* 작은 글씨 올리기 (교관 2026-10-30 「태블릿에서 글씨가 작다」): 화면 곳곳의 10 · 11px 안내 · 칩 → 12px, 12px → 13px (시안 · 화면의 인라인 글씨 크기) */
 .screen [style*="font-size: 10px"], .screen [style*="font-size: 11px"] { font-size: 12px !important; }
@@ -339,7 +329,5 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 편집기 단계의 문제지 (App.jsx .pp-over): 왼쪽 편집기 자리 위로 같은 폭 (세로: 같은 높이) 으로 덮는다 — 편집기 머리줄 「문제지」 로 열고 제 머리줄 「닫기」 로 닫는다 */
 .screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #EEF1EA; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
-.screen.split .split-row > .pp-over > .pp-over-hd { flex: none; }
-.screen.split .split-row > .pp-over > .pp-over-hd .ed-bar-x { height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; }
 .screen.split .split-row > .pp-over > .pp-col { flex: 1 1 0 !important; width: 100%; height: auto; min-width: 0 !important; min-height: 0 !important; }
 @media (orientation: portrait) { .screen.split .split-row > .pp-over { right: 0; bottom: auto; width: auto; height: var(--pp-h, 42%); min-height: 400px; box-shadow: 0 10px 24px rgba(0,0,0,.18); } }

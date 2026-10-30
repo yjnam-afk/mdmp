@@ -6,12 +6,11 @@ import { useContext } from 'react';
 import { ScreenCtx } from '../../data/ctx.js';
 import { SCREENS } from '../../screens/registry.jsx';
 
-// 폭 · 높이는 문제지와 같다 (같은 자리 — 교관 2026-10-30 「문제지와 지도 폭이 다르다」): ProblemPane 이 기억한 값 (mdmp.pp.<task>.w / .h) 을 그대로 쓴다
-const pct = (k, d) => { try { const n = Number(localStorage.getItem(k)); return n >= 20 && n <= 70 ? n : d; } catch { return d; } };
+// 폭 · 높이는 문제지와 같다 (같은 자리 — 교관 2026-10-30 「문제지와 지도 폭이 다르다」): StudentPage 의 usePaneSize 값 (size) 을 그대로 쓴다
 
-export default function MapPane({ coa, layer, onLayer, back }) {
+export default function MapPane({ coa, layer, onLayer, back, size }) {
   const ctx = useContext(ScreenCtx);
-  const w = pct('mdmp.pp.' + ctx.task.id + '.w', 44), h = pct('mdmp.pp.' + ctx.task.id + '.h', 42);
+  const w = size?.w ?? 44, h = size?.h ?? 42;
   const S = SCREENS[ctx.task.type === 'def' ? 'DefOverlay' : 'Overlay'];
   const inner = { ...ctx, screen: 'Overlay', params: { layer, coa }, embedded: true, mapPane: { ...(ctx.mapPane || {}), onLayer, back } };
   return (

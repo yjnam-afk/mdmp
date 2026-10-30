@@ -26,7 +26,7 @@ import InstQnA from './pages/inst/QnA.jsx';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
-import ProblemPane from './pages/student/ProblemPane.jsx';
+import ProblemPane, { PaneLine, usePaneSize } from './pages/student/ProblemPane.jsx';
 import MapPane from './pages/student/MapPane.jsx';
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
@@ -95,7 +95,7 @@ function StudentPage({ user, keyMode = false }) {
   // 3단계부터: 편집기 + 서식이 한 화면 (가운데 경계 없음) · 문제지는 편집기 머리줄의 「문제지」 단추로 꼭 볼 때만 — 편집기 자리 위로 덮고 「닫기」로 편집기
   //   (교관 2026-10-30 「가운데 문제지 버튼 이상 · 한 화면이어야」 「방책 관련은 한 페이지를 다 이용」)
   const [ppOpen, setPpOpen] = useState(false);
-  const ppPct = (k, d) => { const n = Number(lsGet('mdmp.pp.' + taskId + '.' + k)); return n >= 20 && n <= 70 ? n : d; }; // 문제지 폭 · 높이 (ProblemPane 이 기억한 값)
+  const [ppSize, setPpSize] = usePaneSize(taskId); // 문제지 폭 · 높이 (ProblemPane 이 기억한 값)
   useEffect(() => { setPpOpen(false); }, [screen]);
   const [mapLayer, setMapLayer] = useState('friendly');
   const [mapCoa, setMapCoa] = useState('');
@@ -134,14 +134,13 @@ function StudentPage({ user, keyMode = false }) {
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '')}>
         {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row">
+          {/* 왼쪽 칸 (모든 단계 같은 규칙 — 교관 2026-10-30 「UI 통일성」): 짙은 머리줄 · 같은 폭 · 경계는 얇은 선 (끌면 폭).
+              1 · 2단계 = 문제지 (늘 펼침) · 3단계부터 = 방책도 편집기, 문제지는 편집기 머리줄 「문제지」 로 같은 자리 · 같은 머리줄로 덮어 열고 「✕ 닫기」 */}
           {hasMap ? <>
-            <MapPane coa={mapCoa || coasOfSub(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} />
-            {/* 문제지: 1 · 2단계와 같은 왼쪽 자리 · 같은 폭 — 편집기 위로 덮는다. 머리줄은 편집기 머리줄과 같은 모양 (닫으면 편집기) */}
-            {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppPct('w', 44) + '%', '--pp-h': ppPct('h', 42) + '%' }}>
-              <div className="ed-bar pp-over-hd"><div className="ed-bar-ti"><b>문제지</b><span> · 보기 전용</span></div><span className="ed-bar-sp" /><button type="button" className="ed-bar-x" onClick={() => setPpOpen(false)} aria-label="문제지 닫기 · 편집기로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button></div>
-              <ProblemPane task={A.task} noHandle />
-            </div>}
-          </> : <ProblemPane task={A.task} />}
+            <MapPane coa={mapCoa || coasOfSub(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} size={ppSize} />
+            {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onClose={() => setPpOpen(false)} /></div>}
+          </> : <ProblemPane task={A.task} size={ppSize} />}
+          <PaneLine onSize={setPpSize} />
           <div className="split-main">{page}</div></div></> : page}
       </div>
     </ScreenCtx.Provider>
