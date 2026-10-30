@@ -79,12 +79,15 @@ function wargameOf(Gen, def) {
     const addRow = () => { if (readOnly) return; save({ rows: { ...allRows, [coa]: [...padded(), { ...EMPTY_ROW }] } }); };
     const row = (i) => rows[i] || EMPTY_ROW;
     // 사건 삭제 (교관 2026-10-30 「추가는 있는데 삭제는 없냐」): 줄을 빼고, 그 사건 열 (e{j}) 에 적은 결과물은 한 칸씩 당긴다
+    // 줄 삭제: 확인 없이 지우고 「되돌리기」 띠 (모바일 방식 — App.jsx ctx.snack)
     const delRow = (i) => {
       if (readOnly) return;
+      const prev = { rows: allRows, sync: w.sync, sust: w.sust };
       const a = padded(); a.splice(i, 1);
       const shift = (m) => { if (!m || typeof m !== 'object') return m; const out = {}; for (const [k, v] of Object.entries(m)) { const mm = k.match(/^(\d+)-e(\d+)$/); if (!mm) { out[k] = v; continue; } const j = Number(mm[2]); if (j === i) continue; out[`${mm[1]}-e${j > i ? j - 1 : j}`] = v; } return out; };
       const sy = w.sync && typeof w.sync === 'object' ? w.sync : {}, su = w.sust && typeof w.sust === 'object' ? w.sust : {};
       save({ rows: { ...allRows, [coa]: a }, sync: { ...sy, [coa]: shift(sy[coa]) }, sust: { ...su, [coa]: shift(su[coa]) } });
+      ctx.snack?.(`사건 ${i + 1} 삭제됨`, () => save(prev));
     };
     const written = rows.filter((r) => r && (filled(r.time) || filled(r.own) || filled(r.enemy) || filled(r.counter))).length;
     const keys = rows.filter((r) => r && r.key).length;
@@ -157,21 +160,18 @@ function wargameOf(Gen, def) {
     // 작성 창의 본문 — 표적 찍기는 창 안이 아니라 칩 옆 (창 위에 편집기가 또 뜨지 않게)
     const fireBody = (
       <div key="fire" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, color: C.sub, flex: '1 1 260px' }}>표적마다 타격 수단 · 우선순위 · 결심지점 · 결심 조건을 적습니다</span>
-          
-          <button type="button" onClick={() => toLayer('fire')} title="화력 층 편집기 (전체 화면) — 표적을 찍으면 여기 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>지도에 표적 찍기</button>
-        </div>
-        {fireRows.length ? (
+        {/* 표 머리는 늘 보인다 · 줄 = 이 방책 화력 층의 표적 (3단계에서 그린 것) — 비었으면 한 줄 안내 + 「화력 층 그리기」 (교관 2026-10-30 「어떻게 돌아가는 영역인지 모르겠다」) */}
+        {(
           <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
             {FIRE_COLS.map(([k, n]) => <span key={k} style={tHead}>{n}</span>)}
+            {!fireRows.length && <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: `1px dashed ${C.input}`, borderRadius: 8, fontSize: 13, color: C.sub }}><span style={{ flex: 1 }}>{coaLabel(coa)} 화력 층에 그린 표적이 여기 한 줄씩 들어옵니다</span>{!readOnly && <button type="button" onClick={() => toLayer('fire')} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>화력 층 그리기</button>}</div>}
             {fireRows.map((r) => FIRE_COLS.map(([k, n]) => (k === 'no' || k === 'kind' || k === 'mgrs'
               ? <span key={r.id + k} style={{ fontSize: 13, fontWeight: k === 'no' ? 700 : 400, color: k === 'no' ? C.ink : C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r[k]}>{r[k]}</span>
               : k === 'dp' && evCols.length
                 ? <select key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} disabled={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn}><option value="">사건 고르기</option>{evCols.map((e) => <option key={e.key} value={`${e.i + 1}. ${e.label}`}>{e.i + 1}. {e.label}</option>)}{r[k] && !evCols.some((e) => `${e.i + 1}. ${e.label}` === r[k]) && <option value={r[k]}>{r[k]}</option>}</select>
                 : <input key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} placeholder={k === 'dp' ? '사건 · 결심지점' : ''} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn} />)))}
           </div>
-        ) : <div style={{ padding: '10px 4px', fontSize: 13, color: C.sub }}>표적이 없습니다. 「지도에 표적 찍기」로 표적을 놓으면 여기 한 줄씩 생깁니다.</div>}
+        )}
       </div>
     );
     const sustBody = (
@@ -262,7 +262,7 @@ function wargameOf(Gen, def) {
     const goStage = (i) => { put({ stage: i }); setTimeout(() => { const m = document.querySelector('.split-main main') || document.querySelector('main'); if (m) m.scrollTop = 0; }, 0); };
     // 지도 (왼쪽 · 전체 높이): 고른 방책의 저장된 층 모두 + 교관의 적 상황 · 구석에 「크게 보기」 (좁을 때)
     const STAGE_SHORT = ['준비', '실시', '결과물', '보완'];
-    if (mp?.hooks) mp.hooks.onPick = (k) => put({ coa: k }); // 편집기 머리줄 탭이 워게임 방책도 바꾼다
+    if (mp?.hooks) mp.hooks.onPick = (k) => { if (String(k) !== coa) put({ coa: String(k) }); }; // 편집기 머리줄 탭이 워게임 방책도 바꾼다
     const stageBar = mp ? null : (
       <div key="stages" ref={panelRef} className="war-bar" aria-label="워게임 방책 고르기" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12 }}>
         {/* 방책 탭: 3단계 방책수립의 탭과 같은 모양 (gen/COA button#20) — 두 단계가 이어져 보이게 (교관 2026-10-30) */}
@@ -331,7 +331,7 @@ function wargameOf(Gen, def) {
           // 기록표 줄: 삭제 ✕ 칸 하나 더 (머리줄도)
           // 판이 넓으면 (≥ 640px) 시안의 매트릭스 (# · 시간·사건 · 아군 행동 · 적 대응 · 역대응 · 결정적 [· ✕]) — 좁으면 사건 한 장씩 세로 (교관 2026-10-30 「기록표는 매트릭스가 맞는 것 같다」)
           case 'div#28': return wide ? { style: { display: 'grid', gridTemplateColumns: matCols, gap: '8px', alignItems: 'center' } } : { style: { display: 'none' }, 'aria-hidden': true };
-          case 'div#35': return wide ? { style: { display: 'grid', gridTemplateColumns: matCols, gap: '8px', alignItems: 'stretch' } } : { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', gap: '6px 8px', alignItems: 'center', padding: '8px 10px', border: `1px solid ${row(i).key ? C.green : C.line}`, borderRadius: '10px', background: row(i).key ? '#F3F7EE' : '#FAFBF8' } };
+          case 'div#35': return wide ? { className: 'war-row', style: { display: 'grid', gridTemplateColumns: matCols, gap: '8px', alignItems: 'stretch' } } : { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', gap: '6px 8px', alignItems: 'center', padding: '8px 10px', border: `1px solid ${row(i).key ? C.green : C.line}`, borderRadius: '10px', background: row(i).key ? '#F3F7EE' : '#FAFBF8' } };
           case 'span#36': return { style: { fontSize: '13px', fontWeight: 700, color: C.ink, alignSelf: wide ? 'center' : undefined } };
           case 'label#37': return wide ? { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : 'transparent', cursor: readOnly ? 'default' : 'pointer' } } : { style: { gridRow: 1, gridColumn: 2, display: 'inline-flex', alignItems: 'center', gap: '4px', height: '30px', padding: '0 8px', border: `1px solid ${row(i).key ? C.green : '#E2E6DF'}`, borderRadius: '8px', background: row(i).key ? C.greenL : '#FFFFFF', fontSize: '12px', cursor: readOnly ? 'default' : 'pointer' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
@@ -358,7 +358,7 @@ function wargameOf(Gen, def) {
         if (key === 'div#17') return prepHead; // 참조 방책도 안내 상자 없음 (교관 2026-10-30 ✕ — 왼쪽 칸에 방책도가 늘 있다)
         if (key === 'input:결정적 지점' && !wide) return <span key="kl">결정적</span>;
         // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30)
-        if (key === 'label#37' && !readOnly && n > 3) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ gridRow: wide ? 'auto' : 1, gridColumn: wide ? 'auto' : 3, width: 28, height: 28, padding: 0, borderRadius: 6, border: 'none', background: 'transparent', color: '#8A938C', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
+        if (key === 'label#37' && !readOnly && n > 3) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" className="war-del" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} title="이 사건 줄 삭제" style={{ gridRow: wide ? 'auto' : 1, gridColumn: wide ? 'auto' : 3, width: 28, height: 28, padding: 0, borderRadius: 6, border: 'none', background: 'transparent', color: '#8A938C', fontSize: 16, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', alignSelf: 'center' }}>✕</button>; }
 
         if (key === 'div#39') return [
           resCard('sync', syncGrid), resCard('fire', fireBody), resCard('sust', sustBody), resCard('etc', etcBody)

@@ -63,7 +63,7 @@ function coaOf(Gen, def) {
       store.addCoa(n).then(() => pickCoa(n)).catch((e) => self.setState({ note: e.message || '방책을 더하지 못했습니다' }));
     };
     // 삭제: 어느 방책이든 (둘은 남긴다) — 뒤 번호는 당겨진다 (교관 2026-10-30 「2번을 지웠다고 1 다음에 3이 오는 게 이상」): 서버가 입력 · 도/서식 · 전투편성을 한 번에 옮긴다
-    const delCoaOf = async (n) => {
+    const delCoaOf = async (n, silent = false) => { // silent: 작업 시트 + 되돌리기 띠를 거친 삭제 (확인 창 없음)
       if (ro) return roNote();
       if (coas.length <= 2) return self.setState({ note: '방책은 둘 이상 남겨야 합니다 (방책 비교)' });
       const kept = sub.overlays.filter((o) => o.coa === n).length + sub.orgs.filter((o) => o.coa === n).length;
@@ -71,7 +71,7 @@ function coaOf(Gen, def) {
       const msg = `방책 ${n}을(를) 삭제할까요? 작전의 틀 · 작전개념 · 워게임 입력이 지워집니다.` + (kept ? `
 저장된 방책 ${n} 도/서식 · 전투편성 ${kept}건도 지워집니다.` : '') + (later.length ? `
 뒤 방책 번호가 당겨집니다 (${later.map((x) => `방책 ${x} → 방책 ${Number(x) - 1}`).join(' · ')}).` : '');
-      if (!window.confirm(msg)) return;
+      if (!silent && !window.confirm(msg)) return;
       try { await store.deleteCoa(n); pickCoa(String(Math.min(Number(n), coas.length - 1))); } catch (e) { self.setState({ note: e.message || '삭제하지 못했습니다' }); }
     };
     const canDel = coas.length > 2;

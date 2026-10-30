@@ -101,13 +101,26 @@ function StudentPage({ user, keyMode = false }) {
   const [mapCoa, setMapCoa] = useState('');
   // 편집기 머리줄의 방책 탭 → 화면 (서식) 에 알린다: 화면이 제 단계 고리 (onPick · onAdd) 를 여기 건다 (단계마다 따로)
   const hooksRef = useRef({});
+  // 방책 길게 누르기 → 작업 시트 · 삭제 → 「되돌리기」 띠 5초 → 실제 삭제 (모바일 방식 — 확인 창 없음)
+  const [coaSheet, setCoaSheet] = useState(null);
+  const [pendingDel, setPendingDel] = useState(null);
+  const delTimer = useRef(null);
+  const startDelRef = useRef(null);
+  const [toast, setToast] = useState('');
+  // 되돌리기 띠 (줄 삭제 등): ctx.snack(글, 되돌리기) — 5초
+  const [snack, setSnack] = useState(null);
+  useEffect(() => { if (!snack) return undefined; const t = setTimeout(() => setSnack(null), 5000); return () => clearTimeout(t); }, [snack]);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 2500); return () => clearTimeout(t); }, [toast]);
   const coasOfSub = (sub) => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
   // 단계에 들어올 때 지도 칸의 방책 = 그 단계가 보는 방책 (4단계: 워게임 중인 방책 · 3단계: 마지막에 고른 방책)
   useEffect(() => {
     if (!A.sub || !hasMap) return;
     const coas = coasOfSub(A.sub);
-    const want = String((screen === 'Wargame' ? A.sub.steps?.war?.coa || query.coa : query.coa) || (screen === 'Decision' || screen === 'Approve' ? (A.sub.steps?.dec?.approved || lsGet('mdmp.coaSel.' + A.sub.id)) : lsGet('mdmp.coaSel.' + A.sub.id)) || '');  // 4단계는 화면이 쓰는 방책 (저장된 war.coa) 을 먼저 — 오른쪽 방책 탭과 왼쪽 편집기가 엇갈리지 않게
-    setMapCoa(coas.includes(want) ? want : coas[0]);
+    // 고른 방책은 3 ~ 6단계 내내 그대로 (교관 2026-10-30 「눌려있는 방책이 계속 유지되게」) — 한 기억 (mdmp.coaSel.<답안>) 을 모든 단계가 쓴다
+    const want = String(query.coa || lsGet('mdmp.coaSel.' + A.sub.id) || (screen === 'Wargame' ? A.sub.steps?.war?.coa : screen === 'Decision' || screen === 'Approve' ? A.sub.steps?.dec?.approved : '') || '');  // 4단계는 화면이 쓰는 방책 (저장된 war.coa) 을 먼저 — 오른쪽 방책 탭과 왼쪽 편집기가 엇갈리지 않게
+    const k = coas.includes(want) ? want : coas[0];
+    setMapCoa(k);
+    hooksRef.current[screen]?.onPick?.(k); // 서식도 같은 방책으로
   }, [screen, A.sub?.id, hasMap]); // eslint-disable-line react-hooks/exhaustive-deps
   if (A.loading) return <Loading />;
   if (A.error) return <Problem text={A.error.message} />;
@@ -124,23 +137,53 @@ function StudentPage({ user, keyMode = false }) {
     role: 'student', keyMode, split, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
     readOnly: keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open',
     nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
+    snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});
       return {
         coa: mapCoa, layer: mapLayer, pickable: true, hooks,
-        setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l),
+        setCoa: (k) => { setMapCoa(String(k)); lsSet('mdmp.coaSel.' + A.sub.id, String(k)); }, setLayer: (l) => setMapLayer(l),
         // 머리줄 탭: 칸의 방책 + 서식의 방책 (교관 2026-10-30 — 방책 고르는 곳은 하나)
-        select: (k) => { setMapCoa(String(k)); hooks.onPick?.(String(k)); },
+        select: (k) => { setMapCoa(String(k)); lsSet('mdmp.coaSel.' + A.sub.id, String(k)); hooks.onPick?.(String(k)); },
         addable: screen === 'COA' && !(keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open'),
         add: () => hooks.onAdd?.(),
-        // 방책 삭제 (3단계 — 지금 고른 방책) · 둘은 남긴다
-        del: (k) => hooks.onDel?.(String(k))
+        // 길게 누르기 메뉴 (3단계) · 지우는 중인 방책은 탭에서 뺀다
+        menu: screen === 'COA' ? (k) => setCoaSheet(String(k)) : null,
+        pendingDel
       };
     })() : null,
   };
   const page = <S key={screen + JSON.stringify(query)} />;
+  const coaList = coasOfSub(A.sub);
+  const startDel = (k) => {
+    setCoaSheet(null);
+    if (coaList.length - (pendingDel ? 1 : 0) <= 2) { setToast('방책은 둘 이상 남겨야 합니다'); return; }
+    const hooks = hooksRef.current.COA || {};
+    if (String(mapCoa) === k) { const next = coaList.find((x) => x !== k && x !== pendingDel); if (next) { setMapCoa(next); hooks.onPick?.(next); } }
+    clearTimeout(delTimer.current);
+    setPendingDel(k);
+    delTimer.current = setTimeout(() => { setPendingDel(null); hooks.onDel?.(k, true); }, 5000);
+  };
+  startDelRef.current = startDel;
+  const undoDel = () => { clearTimeout(delTimer.current); setPendingDel(null); };
+  const mobileUi = (
+    <>
+      {coaSheet && (
+        <div className="m-scrim" onClick={() => setCoaSheet(null)}>
+          <div className="m-sheet" role="dialog" aria-label={'방책 ' + coaSheet} onClick={(e) => e.stopPropagation()}>
+            <div className="m-sheet-ti">방책 {coaSheet}</div>
+            <button type="button" className="m-sheet-it m-danger" onClick={() => startDel(coaSheet)}>삭제</button>
+            <button type="button" className="m-sheet-it" onClick={() => setCoaSheet(null)}>취소</button>
+          </div>
+        </div>
+      )}
+      {pendingDel && <div className="m-snack" role="status"><span>방책 {pendingDel} 삭제됨</span><button type="button" onClick={undoDel}>되돌리기</button></div>}
+      {!pendingDel && toast && <div className="m-snack" role="status"><span>{toast}</span></div>}
+      {!pendingDel && !toast && snack && <div key={snack.id} className="m-snack" role="status"><span>{snack.text}</span>{snack.undo ? <button type="button" onClick={() => { snack.undo(); setSnack(null); }}>되돌리기</button> : null}</div>}
+    </>
+  );
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);
   // 단계 화면 안의 제 단계 바는 screens/Rail.jsx 가 숨긴다 (full 이 아닌 것)
   const TopRail = SCREENS[protoName('Rail', A.task.type)];
@@ -157,7 +200,7 @@ function StudentPage({ user, keyMode = false }) {
             {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onFold={() => setPpOpen(false)} /></div>}
           </> : <ProblemPane task={A.task} size={ppSize} onFold={(v) => setPpSize('fold', v, true)} />}
           {hasMap || !ppSize.fold ? <PaneLine onSize={setPpSize} /> : null}
-          <div className="split-main">{page}</div></div></> : page}
+          <div className="split-main">{page}</div></div>{mobileUi}</> : page}
       </div>
     </ScreenCtx.Provider>
   );

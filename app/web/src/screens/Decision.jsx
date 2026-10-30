@@ -131,6 +131,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
           case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
+          // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
+          case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
+          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #E2E6DF' } };
+          case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center' } };
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
           case 'a:다음 · 명령 완성': return approveMode ? undefined : { href: 'Approve.dc.html' };
           case 'section#42': return approveMode ? { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };

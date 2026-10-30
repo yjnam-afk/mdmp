@@ -382,3 +382,22 @@ input, textarea, button, select { font-family: inherit; }
 .screen .coa-common { background: #FBF8EE !important; border-color: #E4D9B5 !important; }
 .screen .coa-of.coa-of-first { margin-top: 0 !important; border-top: 1px solid #D3D8D0 !important; border-radius: 12px 12px 0 0 !important; } /* 탭 줄이 편집기로 가서 2 ~ 4 카드 묶음의 윗변이 된다 */
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { flex: none; }
+
+/* 왼쪽 칸 투명도 칩 (누르면 켜지고 다시 누르면 꺼진다) */
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: flex; width: 100%; box-sizing: border-box; gap: 4px; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { flex: 1 1 0; min-width: 0; justify-content: center; height: 34px; padding: 0 4px; border-radius: 8px; border: 1px solid #5A685F; background: transparent; color: #DDE3DA; font-size: 13px; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #FFFFFF; border-color: #FFFFFF; color: #1A211D; font-weight: 700; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button:disabled { opacity: 0.35; cursor: default; }
+/* 모바일 작업 시트 · 되돌리기 띠 */
+.m-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
+.m-sheet { width: min(100%, 440px); box-sizing: border-box; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 -8px 24px rgba(0,0,0,.2); }
+.m-sheet::before { content: ""; align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #C2C9BF; margin: 2px 0 6px; }
+.m-sheet-ti { font-size: 13px; color: #59625C; text-align: center; padding: 2px 0 6px; }
+.m-sheet-it { height: 52px; border: none; border-radius: 12px; background: #F1F3EE; color: #1A211D; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; }
+.m-sheet-it.m-danger { color: #B42318; }
+.m-snack { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 16px; padding: 0 8px 0 18px; height: 48px; border-radius: 12px; background: #1F2A24; color: #FFFFFF; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
+.m-snack button { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #E9C46A; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+/* 4단계 기록표: 줄 삭제 ✕ 는 고치고 있는 줄에만 (모바일 — 늘 보이는 삭제 열 없음) */
+.screen .war-row .war-del { opacity: 0; pointer-events: none; transition: opacity .15s; }
+.screen .war-row:focus-within .war-del { opacity: 1; pointer-events: auto; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-more { min-width: 34px; padding: 0; margin-left: 6px; font-size: 18px; font-weight: 700; color: #E6EAE2; border-left: 1px solid #5A685F; border-radius: 0 8px 8px 0; } /* 방책 메뉴 (삭제) — 탭과 떨어진 따로 단추 */

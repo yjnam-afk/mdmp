@@ -60,6 +60,17 @@ export const PALETTE = {
   }
 };
 const WIDTHS = [2, 3, 5];
+// 길게 누르기 (터치 · 펜 500ms) · 마우스 오른쪽 단추 → onLong, 짧게 → onTap (모바일 탭의 길게 누르기 메뉴)
+function longPress(onLong, onTap) {
+  let t = null, fired = false;
+  const clear = () => { if (t) { clearTimeout(t); t = null; } };
+  return {
+    onPointerDown: (e) => { fired = false; clear(); if (e.button > 0) return; t = setTimeout(() => { fired = true; t = null; onLong(); }, 500); },
+    onPointerUp: clear, onPointerLeave: clear, onPointerCancel: clear,
+    onClick: () => { if (fired) { fired = false; return; } onTap(); },
+    onContextMenu: (e) => { e.preventDefault(); clear(); fired = true; onLong(); }
+  };
+}
 const DRAW = [['line', '선'], ['arrow', '화살표'], ['rect', '사각형'], ['ellipse', '원 · 타원'], ['poly', '다각형'], ['text', '문자'], ['symbol', '군대부호 라이브러리']];
 const MODE_TOOL = { pen: 'pen', symbol: 'mark', line: 'line', area: 'poly', erase: 'erase' };
 const MODE_OF = { line: 'line', arrow: 'line', rect: 'area', ellipse: 'area', poly: 'area', text: 'symbol', symbol: 'symbol' };
@@ -361,7 +372,7 @@ function overlayOf(Gen, def) {
       ...(s.pv ? [{ key: 'pv:' + s.pv.id, label: `미리보기 · ${importLabel(s.pv)}`, color: LAYER_COLOR[s.pv.layer] || '#1A211D', shapes: s.pv.shapes || [], layers: s.pv.layers || [], opacity: 0.6 }] : []),
       ...orbatRef,
       // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
-      ...(bundle ? hqOverlays(bundle, given ? enemyIds : undefined).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: given ? 1 : 0.55, hidden: !given })) : []),
+      ...(bundle && (!embedded || given || s.vis.hq) ? hqOverlays(bundle, given ? enemyIds : undefined).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: given ? 1 : 0.55, hidden: !given && !embedded })) : []),
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && k !== 'enemy' && s.vis[k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${TAB_NAME[k]} (${coaLabel(refAll[k].coa)})`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
     ];
@@ -396,7 +407,7 @@ function overlayOf(Gen, def) {
     const sty = (base, on) => ({ ...base, ...(on ? {} : { opacity: 0.45 }) });
     const geoEdit = {
       key: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`,
-      value: given ? null : s.value,
+      value: given || (embedded && s.vis[s.type] === false) ? null : s.value, // 칸: 칩으로 끈 층은 안 보인다
       // 그린 것이 없으면 (새 방책) 카메라는 참고 층 (꺼 둔 상급부대 투명도 포함) 범위 — 깨끗한 지도지만 작전지역을 비춘다
       area: !given && !s.value?.shapes?.length ? (boundsArea(reference.map((r) => r.shapes)) || DEFAULT_AREA) : null,
       reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
@@ -418,14 +429,22 @@ function overlayOf(Gen, def) {
     //   「방책 n 방책도」 · 층 선택 (기동 · 화력 · 정보 · 방호 · 지속지원 · 지휘통제 — 적 방책은 그리는 대상이 아니라 참고 층) · 저장 상태 · ✕ 닫기.
     //   닫기 = 자동 저장 버전을 이 방책의 도/서식으로 고정하고 3단계로 (저장 단추 없음 — 버전은 뒤에서만 센다)
     const sheets = MAP_LAYERS.filter((k) => k !== 'enemy');
-    const hasOf = (k) => (k === s.type ? n > 0 : !!refAll[k]?.shapes?.length);
+    const hasOf = (k) => (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
     const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
     const title = <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
     // 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 여기 하나 · 오른쪽 서식도 따라 바뀐다) · 「+」 = 방책 추가 (3단계)
-    const picker = embedded && !given ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} onClick={() => (ctx.mapPane.select || ctx.mapPane.setCoa)(k)}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 (최대 5개)">+</button> : null}{ctx.mapPane?.addable && coas.length > 2 ? <button type="button" className="ed-coa-del" onClick={() => ctx.mapPane.del(s.coa)} aria-label={`${coaLabel(s.coa)} 삭제`} title={`지금 고른 ${coaLabel(s.coa)}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`}>삭제</button> : null}</div> : null;
-    const layerTabs = (
+    const picker = embedded && !given ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.filter((k) => k !== ctx.mapPane?.pendingDel).map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} {...longPress(() => ctx.mapPane?.menu?.(k), () => (ctx.mapPane.select || ctx.mapPane.setCoa)(k))}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 (최대 5개)">+</button> : null}{ctx.mapPane?.menu ? <button type="button" className="ed-coa-more" onClick={() => ctx.mapPane.menu(s.coa)} aria-label={`${coaLabel(s.coa)} 메뉴`}>⋯</button> : null}</div> : null;
+    // 칸 (보기만): 층 줄 = 투명도 켜기 · 끄기 칩 — 누르면 켜지고 다시 누르면 꺼진다 (여러 개 · 그린 것이 없는 층은 흐리게) · 상급부대 투명도 칩
+    const toggleVis = (k) => self.setState({ vis: { ...s.vis, [k]: !(k === 'hq' ? s.vis.hq : s.vis[k] !== false) } });
+    const visChips = (
+      <div className="ed-bar-tabs ed-vis-chips" role="group" aria-label="투명도 겹쳐 보기">
+        {sheets.map((k) => { const has = hasOf(k); const on = has && s.vis[k] !== false; return <button key={k} type="button" aria-pressed={on} disabled={!has} className={on ? 'is-on' : undefined} onClick={() => toggleVis(k)}>{TAB_NAME[k]}</button>; })}
+        {bundle ? <button type="button" aria-pressed={!!s.vis.hq} className={s.vis.hq ? 'is-on' : undefined} onClick={() => toggleVis('hq')}>상급부대</button> : null}
+      </div>
+    );
+    const layerTabs = embedded ? visChips : (
       <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
         {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
       </div>
