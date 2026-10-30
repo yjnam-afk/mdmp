@@ -411,3 +411,8 @@ input, textarea, button, select { font-family: inherit; }
   .screen header:has(> a[aria-label="닫기 · 과제 현황"]), .l2f > header:has(> button:nth-of-type(7)) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 8px; justify-content: flex-end; }
   .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; }
 }
+/* 과제 출제 › 모범답안: 1 ~ 7단계 카드가 화면 높이를 채운다 — 가로 4열 (2줄) · 세로 2열 (4줄) */
+.screen .key-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(160px, 1fr); }
+@media (orientation: portrait) { .screen .key-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 내용이 적은 화면 (결과 공개 · 질문 · 질문 답변 · 평가 결과 · 학습자료): 본문 마지막 카드가 남는 높이를 채운다 — 아래가 통째로 비었다 (교관 2026-10-30 「공백」 → 카드가 화면 높이를 채움) */
+.l2f > main > :last-child { flex: 1 0 auto; }
