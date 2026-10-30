@@ -5,6 +5,7 @@
 // (일치 · 부분 · 누락 · 상이 + what is missing or wrong, ≤120자) and a suggested 등급 for that rubric area with a one-line reason.
 // The result is a suggestion the instructor confirms ([확인]) — it never writes the grade itself.
 import { GRADES, answerItems } from '../../shared/mdmp.js';
+import { drawingItems } from './drawText.js';
 
 const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
 const MODEL = process.env.MDMP_LLM_MODEL || 'gemma-4-26b';
@@ -15,13 +16,18 @@ const TAB_NAME = ['1단계 계획·명령수령', '2단계 임무분석', '3단�
 const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 채점 보조다. 교관이 쓴 답안지(모범답안)와 학생장교의 답안을 항목별로 비교해 교관이 확인할 초안을 만든다. '
   + '표현이 달라도 핵심 내용(부대 · 시간 · 장소 · 과업 · 목적 · 수치)이 같으면 일치, 일부만 같거나 빠진 요소가 있으면 부분, 학생이 쓰지 않았거나 (미기재)이면 누락, '
   + '썼지만 답안지와 다른 내용 · 틀린 내용이면 상이. note에는 무엇이 빠졌는지 · 무엇이 다른지만 120자 이내로 쓰고 일치면 빈 문자열. '
-  + '답안지에 (미기재)인 항목은 학생 답안의 타당성만 보고 판정한다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).';
+  + '답안지에 (미기재)인 항목은 학생 답안의 타당성만 보고 판정한다. '
+  + '「도/서식 · …」 항목은 지도에 그린 부호 · 통제수단 목록이다 (한 줄 = 종류 「이름」 @ MGRS 100 m 위치): 답안지에 있는데 학생에게 없는 부대 · 통제수단, '
+  + '위치가 1 km 넘게 다른 것 (MGRS 숫자 차이 10 = 1 km), 학생에게만 있는 엉뚱한 것을 짚는다 — 이름 · 표기가 조금 달라도 같은 것이면 같다고 본다. '
+  + '반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).';
 
 const clip = (t, n) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
 // {task, area, areaIndex, items:[{label, key:text, stu:text}]} → prompt text
 function userPrompt(ctx, tab, items) {
   const a = ctx.area;
-  const lines = items.map((x, i) => `${i + 1}. [${x.label}]\n  답안지: ${clip(x.ref, 1500) || '(미기재)'}\n  학생: ${clip(x.stu, 1200) || '(미기재)'}`).join('\n');
+  // 도/서식 항목은 줄 목록 그대로 (줄바꿈 유지 · 길게)
+  const cl = (t, n, draw) => (draw ? String(t || '').trim().slice(0, n * 2) : clip(t, n));
+  const lines = items.map((x, i) => { const d = /^도\/서식/.test(x.label); return `${i + 1}. [${x.label}]\n  답안지: ${cl(x.ref, 1500, d) || '(미기재)'}\n  학생: ${cl(x.stu, 1200, d) || '(미기재)'}`; }).join('\n');
   return `과제: [${ctx.code}] ${ctx.title} (${ctx.type === 'def' ? '방어' : '공격'})\n`
     + `비교 단계: ${TAB_NAME[tab]}\n평가 영역: ${a.name} (가중치 ${a.w}) — ${a.desc || ''}\n`
     + `등급: ${GRADES.map((g) => g[0]).join(' ')} (A+ 최고 · B- 이상 합격 · F 최저)\n\n항목:\n${lines}\n\n`
@@ -46,11 +52,12 @@ const norm = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
 
 // steps (student) · keySteps (답안지, student form) · keyText (답안지 문서 — the 7단계 reference when the form is empty)
 // → { items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, reason}}, skipped:[tab…], calls }
-export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCoas, keyText }) {
+export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCoas, keyText, draw = null, keyDraw = null }) {
   if (!LLM) throw new Error('사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
   const def = task.type === 'def';
-  const stu = answerItems(steps, coas, def);
-  const key = keySteps ? answerItems(keySteps, keyCoas || coas, def) : [];
+  // 도/서식 (그린 부호 · 통제수단 · 전투편성) 도 3단계 항목으로 — draw = { overlays, orgs } (학생) · keyDraw (답안지)
+  const stu = [...answerItems(steps, coas, def), ...(draw ? drawingItems(steps, draw.overlays, draw.orgs) : [])];
+  const key = keySteps || keyDraw ? [...(keySteps ? answerItems(keySteps, keyCoas || coas, def) : []), ...(keyDraw ? drawingItems(keySteps || {}, keyDraw.overlays, keyDraw.orgs) : [])] : [];
   const keyBy = new Map(key.map((x) => [x.label, x.text]));
   const ctx = { code: task.code, title: task.title, type: task.type };
   const tabs = [0, 1, 2, 3, 4, 5].filter((tab) => rubric.areas[tab]);

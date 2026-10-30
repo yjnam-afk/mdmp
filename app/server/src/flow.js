@@ -988,11 +988,14 @@ flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor
     const keyFilled = !!keySteps && Object.values(keySteps).some((st) => st && Object.values(st).some((v) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v)));
     const kb = t.key_bundle ? P(t.key_bundle, null) : null;
     const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
-    if (!keyFilled && !keyText) throw new HttpError(409, '답안지가 없습니다');
+    // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)
+    const keyDrawn = !!key && (overlaysOf(key.id).some((o) => (o.shapes || []).length) || orgsOf(key.id).length > 0);
+    if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
     if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
     const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
     const steps = P(s.steps, {});
-    const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText });
+    const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
+      draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null });
     const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
     const cur = gradeOf(s.id);
     if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
