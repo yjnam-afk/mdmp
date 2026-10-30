@@ -158,7 +158,8 @@ const Wired = wire(GenStudentHome, (self) => {
       'section:요약': { hidden: true }, // 숫자 타일 — 필터 칩의 수와 겹친다 (교관 2026-10-30 「상단 혼잡」)
       'section:과제 진행 흐름': { hidden: true }, // 늘 같은 설명 — 카드의 단계 막대로 충분
       'section:과제 목록': { className: 'home-grid' }, // 가로: task cards in two columns
-      'section:교관 공지': { className: 'home-notices' }, // the list scrolls when the box is short (가로) instead of clipping
+      // 교관 공지 · 알림: 본문 카드 대신 머리줄 「알림」 단추 하나 → 누르면 목록 (교관 2026-10-30 「알림은 탑바에 버튼 하나 놓고 해야」)
+      'section:교관 공지': { hidden: true },
       // 탑바의 평가 결과 · 학습자료 · 도/서식 보관함은 과제별 화면 — 어느 과제인지 애매해 카드의 단추로만 간다 (교관 2026-10-29 「메인 탑바도 저게 맞나」);
       // 「내 과제」 칩도 제목과 겹쳐 뺀다
       'a:내 과제': { hidden: true },
@@ -173,11 +174,30 @@ const Wired = wire(GenStudentHome, (self) => {
       'span#24': { style: { display: 'none' } },
       'a#51': cur?.v.primary ? undefined : { style: { display: 'none' } }
     }),
-    $after: (key) => (key === 'div#6' ? (
+    $after: (key) => (key === 'div#6' ? [
+      <div key="bell" style={{ position: 'relative', flex: 'none' }}>
+        <button type="button" aria-haspopup="dialog" aria-expanded={!!s.bell} onClick={() => self.setState({ bell: !s.bell, read: true })} aria-label={`알림${unread && !s.read ? ` · 읽지 않음 ${unread}` : ''}`}
+          style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: s.bell ? '#2E3D34' : 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+          알림{unread > 0 && !s.read && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#C98A1A', color: '#1F2A24', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{unread}</b>}
+        </button>
+        {s.bell && <>
+          <div onClick={() => self.setState({ bell: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+          <div role="dialog" aria-label="교관 공지 · 알림" style={{ position: 'absolute', top: 52, right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: '#1A211D', border: '1px solid #D3D8D0', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', padding: '10px 14px', display: 'flex', flexDirection: 'column' }}>
+            <b style={{ fontSize: 14, padding: '2px 0 8px' }}>교관 공지 · 알림</b>
+            {nl.length ? nl.map((n, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, borderTop: i ? '1px solid #ECEEE9' : 'none' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: n.at && !n.future && n.at > c.seen ? '#C98A1A' : n.good ? '#4A6B2F' : '#8B948C' }} />
+                <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, wordBreak: 'keep-all' }}>{n.text}</span>
+                <span style={{ flex: 'none', fontSize: 12, color: '#59625C', fontFamily: "'IBM Plex Mono', monospace" }}>{n.future ? '예정' : when(n.at, c.now)}</span>
+              </div>
+            )) : <span style={{ fontSize: 13, color: '#59625C', padding: '8px 0' }}>알림 없음</span>}
+          </div>
+        </>}
+      </div>,
       <button key="logout" onClick={c.logout} style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer' }}>로그아웃</button>
-    ) : null)
+    ] : null)
   };
-}, () => ({ f: '전체', selId: null }));
+}, () => ({ f: '전체', selId: null, bell: false, read: false }));
 
 export default function StudentHome({ user, onLogout }) {
   const [tasks, setTasks] = useState(null);

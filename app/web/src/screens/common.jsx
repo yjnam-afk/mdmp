@@ -35,6 +35,7 @@ export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px soli
 
 // saved kinds of 도/서식 (map layers + 'org')
 // 교관 screens: 「과제 현황」 header link back to the 첫 화면, placed before 답안 목록 as in the newer prototypes (../참고)
-export const HomeLink = () => <a key="home" href="/" style={{ height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}>과제 현황</a>;
+// 교관 머리줄의 나가기 = 학생 화면 (평가 결과 · 학습자료 · 질문 — pages/ui Frame) 과 같은 오른쪽 끝 「✕ 닫기」 (교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」)
+export const HomeLink = () => <a key="home" href="/" aria-label="닫기 · 과제 현황" style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
 export const savedKinds = (sub) => new Set([...(sub?.overlays || []).map((o) => o.layer), ...((sub?.orgs || []).length ? ['org'] : [])]);
 export { MAP_LAYERS };

@@ -153,9 +153,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'a:과제 현황': { hidden: true },
       'a:과제 출제': { hidden: true },
       'a:답안 평가': { hidden: true },
-      // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리 줄 안 (아래 $after div#3) — 본문 위 한 줄을 비운다
-      'nav:출제 단계': { hidden: true }, 'header#2': { className: 'au-hd' }, // 세로: 제목 한 줄 · 단계 탭 다음 줄 (태블릿 점검 — 제목이 「테스트 / 대대 방」 으로 잘렸다)
+      // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
+      'nav:출제 단계': { hidden: true }, // 머리줄은 학생 단계 화면처럼 한 줄 (제목 · 시각 · 닫기) — 단계는 그 아래 줄
       'span#7': { className: 'ia-clock' },
+      // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
+      'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
       'input#20': { ...field(t.title, (x) => c.edit({ title: x }), !editable), 'aria-label': '과제명' },
       'input#42': { ...field(t.scenario, (x) => c.edit({ scenario: x }), !editable), 'aria-label': '훈련 시나리오명' },
       'textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준': field(t.note, (x) => c.edit({ note: x })),
@@ -176,16 +178,17 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     }),
     $after: (key, idx) => {
       // 머리 줄 (과제 이름 뒤): 단계 1 과제 · 2 문제지 · 3 산출물 · 4 채점 기준 · 5 배포 — 어두운 머리 줄 위의 분절 단추 (3 · 4는 기본값에서 바꾸면 노란 점)
-      if (key === 'div#3') return (
-        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 10, background: 'rgba(255,255,255,0.08)' }}>
+      // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
+      if (key === 'header#2') return (
+        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#1F2A24', borderTop: '1px solid #2E3D34' }}>
           {STEPS.map((name, i) => {
-            const on = step === i, d = i < step, ch = (i === 2 && advChanged.out) || (i === 3 && advChanged.eval);
+            const on = step === i, ch = (i === 2 && advChanged.out) || (i === 3 && advChanged.eval);
             return (
               <button key={name} type="button" aria-current={on ? 'step' : undefined} onClick={() => go(i)}
-                style={{ height: 40, padding: '0 12px', borderRadius: 8, border: 'none', display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
-                  background: on ? '#E6EAE2' : 'transparent', color: on ? '#1F2A24' : '#E6EAE2' }}>
-                <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: '50%', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none',
-                  background: d ? '#8DB86B' : on ? '#E9C46A' : 'transparent', color: d || on ? '#1F2A24' : '#E6EAE2', border: d || on ? 'none' : '1px solid #7D8A80' }}>{d ? '✓' : i + 1}</span>{name}
+                style={{ flex: 1, minWidth: 0, height: 44, padding: '0 8px', borderRadius: 8, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
+                  background: on ? '#2E3D34' : 'transparent', color: '#E6EAE2' }}>
+                <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
+                  background: on ? '#E9C46A' : 'transparent', color: on ? '#1F2A24' : '#E6EAE2', border: on ? 'none' : '1.5px solid #A9B1A6' }}>{i + 1}</span>{name}
                 {ch && <span aria-label="변경됨" title="기본값에서 바꿈" style={{ width: 7, height: 7, borderRadius: '50%', background: '#E9C46A' }} />}
               </button>
             );
