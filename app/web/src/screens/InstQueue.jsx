@@ -227,6 +227,7 @@ function queueOf(Gen, def) {
           case 'span#24': { const r = shown[idx[0]]; return r && r.weak.length ? { title: r.weak.join('\n') } : undefined; }
           case 'span#28': { const r = shown[idx[0]]; const p = r && r.progress[idx[1]]; return p ? { style: DOT(p.have < p.req), title: `${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}` } : undefined; }
           case 'span#30': { const r = shown[idx[0]]; return r && r.grade && r.grade.includes('(상한)') ? { title: '치명적 오류 태그 — 등급 상한 B- 적용' } : undefined; }
+          case 'section#41': return !rows.length ? { style: { display: 'none' }, 'aria-hidden': true } : undefined; // 답안이 없으면 미리보기 칸 없음 (시안 기본 지도가 다른 답안처럼 보였다)
           case 'dc-import#46': return { data: detail ? layerData(detail.submission.overlays, coa) : {}, lite: true }; // 작은 미리보기 칸: 편집기 도구줄 없이 지도만 (태블릿 점검 — 도구줄이 칸 밖으로 잘렸다)
           // 답안이 없으면 누를 수 없게 (모바일 검수 2026-10-30) · 채점 완료가 없으면 점수 분포 칸 없음
           case 'section#32': return done.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true };

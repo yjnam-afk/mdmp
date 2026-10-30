@@ -404,3 +404,20 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-main main nav.ord-nav > button { min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; gap: 6px !important; white-space: nowrap; }
 /* 7단계: 서식 칸 대신 작전명령서 편집기 (screens/Order.jsx) — 가로 2열 규칙보다 앞선다 */
 .screen.split.split-Order .split-main main, .screen.split.split-DefOrder .split-main main { display: none !important; }
+
+/* 과제 출제: 진행 중 (읽기 전용) 이면 입력칸이 고칠 수 있는 칸처럼 보이지 않게 (모바일 검수 2026-10-30) */
+.screen.scr-Author input[readonly], .screen.scr-Author textarea[readonly], .screen.scr-InstAuthor input[readonly], .screen.scr-InstAuthor textarea[readonly] { background: #F4F5F2 !important; border-color: #E2E6DF !important; color: #3D4640 !important; }
+
+/* 보관함 머리줄 = 단계 화면과 같은 한 줄 머리 · 작은 단계 바 (모바일 검수 2026-10-30 — 두 줄 제목 · 큰 원형 단계였다) */
+.screen.scr-Library nav[aria-label="MDMP 단계"] { height: auto !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child { height: 40px !important; padding: 0 12px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child span { font-size: 12px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:first-child { flex-direction: row !important; align-items: baseline; gap: 8px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:first-child > span:last-child { font-size: 14px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child a, .screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > a[aria-label] { height: 32px !important; min-width: 0 !important; padding: 0 10px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:last-child { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:last-child > span:first-child { font-size: 15px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child { flex: none !important; padding: 4px 8px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a { flex-direction: row !important; gap: 6px !important; height: 36px; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:first-child { width: 22px !important; height: 22px !important; font-size: 12px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:last-child { font-size: 12px !important; }

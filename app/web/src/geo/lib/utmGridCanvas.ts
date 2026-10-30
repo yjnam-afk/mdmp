@@ -88,14 +88,34 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
   }
   // 클립 끝점이 놓인 변(상/하/좌/우)에 맞춰 라벨 칩 배치 — 회전하면 같은 easting 선도
   // 임의의 변으로 나가므로 "위아래=동거리, 좌우=북거리" 고정 배치를 버린다.
+  // MDMP: 눈금 글자는 모아 두었다가 끝에 놓는다 — 굵은 (1km) 글자 먼저, 이미 놓인 글자와 겹치거나 모서리 (다른 띠) 에 걸리면
+  // 건너뛴다 (세로 태블릿에서 「965 · 262」 「95 · 946」 이 겹쳤다 — 2026-10-30)
+  type Pend = { text: string; x: number; y: number; align: CanvasTextAlign; bold: boolean; side: 't' | 'b' | 'l' | 'r' }
+  const pend: Pend[] = []
   const edgeTag = (text: string, pt: { x: number; y: number }, bold: boolean) => {
     const eps = 1.5
     const len = bold ? rulTick[0] : rulTick[1], alpha = bold ? 0.62 : 0.26
-    if (pt.y <= eps) { tick(pt.x, 0, 't', len, alpha); tag(text, pt.x, RULER - rulTagT, 'center', bold) }
-    else if (pt.y >= H - eps) { tick(pt.x, 0, 'b', len, alpha); tag(text, pt.x, H - RULER + rulTagB, 'center', bold) }
-    else if (pt.x <= eps) { tick(0, pt.y, 'l', len, alpha); tag(text, 1, pt.y - 5, 'left', bold) }
-    else if (pt.x >= W - eps) { tick(0, pt.y, 'r', len, alpha); tag(text, W - 1, pt.y - 5, 'right', bold) }
+    if (pt.y <= eps) { tick(pt.x, 0, 't', len, alpha); pend.push({ text, x: pt.x, y: RULER - rulTagT, align: 'center', bold, side: 't' }) }
+    else if (pt.y >= H - eps) { tick(pt.x, 0, 'b', len, alpha); pend.push({ text, x: pt.x, y: H - RULER + rulTagB, align: 'center', bold, side: 'b' }) }
+    else if (pt.x <= eps) { tick(0, pt.y, 'l', len, alpha); pend.push({ text, x: 1, y: pt.y - 5, align: 'left', bold, side: 'l' }) }
+    else if (pt.x >= W - eps) { tick(0, pt.y, 'r', len, alpha); pend.push({ text, x: W - 1, y: pt.y - 5, align: 'right', bold, side: 'r' }) }
     // 화면 안쪽에서 끝나면(투영 범위 가장자리) 라벨 생략
+  }
+  const flushTags = () => {
+    const placed: { side: string; a: number; b: number }[] = []
+    const GAP = 3
+    for (const p of [...pend.filter((q) => q.bold), ...pend.filter((q) => !q.bold)]) {
+      ctx.font = `${p.bold ? 'bold ' : ''}${rulFont}px monospace`
+      const w = ctx.measureText(p.text).width
+      // 띠를 따라 차지하는 구간 (위 · 아래 띠: 가로, 좌 · 우 띠: 세로)
+      const horiz = p.side === 't' || p.side === 'b'
+      const a = horiz ? p.x - w / 2 : p.y - rulFont, b = horiz ? p.x + w / 2 : p.y + 1
+      // 모서리 (두 띠가 만나는 칸) 에 걸리면 생략
+      if (horiz ? (a < RULER + 2 || b > W - RULER - 2) : (a < RULER + 2 || b > H - RULER - 2)) continue
+      if (placed.some((q) => q.side === p.side && a < q.b + GAP && b > q.a - GAP)) continue
+      placed.push({ side: p.side, a, b })
+      tag(p.text, p.x, p.y, p.align, p.bold)
+    }
   }
   const gridSeg = (a: { x: number; y: number }, b: { x: number; y: number }) => {
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
@@ -150,5 +170,6 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
     gridSeg(seg[0], seg[1])
     edgeTag(gridLabel(n), seg[0], true); edgeTag(gridLabel(n), seg[1], true)
   }
+  flushTags()
   ctx.restore()
 }
