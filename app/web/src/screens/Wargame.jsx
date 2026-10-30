@@ -8,6 +8,7 @@
 //   보완된 방책 per COA · 「방책수립 도/서식에 반영」 → 방책수립 (그 방책)
 import { register, AtkMap, DefMap } from './registry.jsx';
 import { layerData } from './maps.jsx';
+import { latLonToMgrs } from '@geo/lib/utm';
 import GenWargame from './gen/Wargame.jsx';
 import GenDefWargame from './gen/DefWargame.jsx';
 import { wire, field, texts } from '../dc/wire.js';
@@ -97,13 +98,13 @@ function wargameOf(Gen, def) {
 
     // 결과물 표 (교리: 통합화력운용도표 = 표적 표 (표적 · 위치 · 타격 수단 · 우선순위 · 결심지점/국면 · 결심 조건), 통합지속지원도표 = 기능 × 국면 표) — 방책마다 따로
     const fireAll = w.fire && typeof w.fire === 'object' ? w.fire : {};
-    const fireRows = Array.isArray(fireAll[coa]) ? fireAll[coa] : [];
-    const FIRE_COLS = [['no', '표적번호', 70], ['target', '표적 · 위치', 1], ['means', '타격 수단', 1], ['prio', '우선순위', 70], ['dp', '결심지점 · 국면', 1], ['cond', '결심 조건', 1]];
-    const fireN = Math.max(3, fireRows.length);
-    const fireRow = (i) => fireRows[i] || {};
-    const setFire = (i, k, x) => { if (readOnly) return; const a = Array.from({ length: fireN }, (_, j) => ({ ...(fireRows[j] || {}) })); a[i] = { ...a[i], [k]: x }; save({ fire: { ...fireAll, [coa]: a } }); };
-    const addFire = () => { if (readOnly) return; save({ fire: { ...fireAll, [coa]: [...Array.from({ length: fireN }, (_, j) => ({ ...(fireRows[j] || {}) })), {}] } }); };
-    const fireCount = fireRows.filter((r) => r && Object.values(r).some(filled)).length;
+    const fireAttr = fireAll[coa] && typeof fireAll[coa] === 'object' && !Array.isArray(fireAll[coa]) ? fireAll[coa] : {}; // { [shapeId]: { means, prio, dp, cond } }
+    const TGT = { circular_target: '원형표적', rect_target: '사각표적', linear_target: '선표적', trp: '표적기준점' };
+    const fireShapes = ((lo.fire && lo.fire.shapes) || []).filter((sh) => sh && sh.type === 'preset' && TGT[sh.preset_id] && Array.isArray(sh.points) && sh.points[0]);
+    const fireRows = fireShapes.map((sh, i) => { const [lng, lat] = sh.points[0]; let mgrs = ''; try { mgrs = latLonToMgrs(lat, lng) || ''; } catch { mgrs = ''; } return { id: sh.id, no: (sh.label && sh.label.text) || `표적 ${i + 1}`, kind: TGT[sh.preset_id], mgrs, ...(fireAttr[sh.id] || {}) }; });
+    const FIRE_COLS = [['no', '표적번호', 84], ['kind', '종류', 72], ['mgrs', '위치 (MGRS)', 118], ['means', '타격 수단', 1], ['prio', '우선순위', 70], ['dp', '결심지점 · 국면', 1], ['cond', '결심 조건', 1]];
+    const setFire = (id, k, x) => { if (readOnly) return; save({ fire: { ...fireAll, [coa]: { ...fireAttr, [id]: { ...(fireAttr[id] || {}), [k]: x } } } }); };
+    const fireCount = fireRows.length;
     const sustAll = w.sust && typeof w.sust === 'object' ? w.sust : {};
     const sust = sustAll[coa] && typeof sustAll[coa] === 'object' ? sustAll[coa] : {};
     const SUST_FN = ['보급', '수송', '정비', '의무'];
@@ -114,17 +115,20 @@ function wargameOf(Gen, def) {
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
     const resultCards = () => (stage === 2 ? [ // 함수: SEC · stageNav · coaLabel 이 뒤에 정의된다
       <section key="fire" style={{ ...SEC, flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: 16 }}>4. 통합화력운용도표 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2>
-          <span style={{ fontSize: 12, color: C.sub }}>표적마다 한 줄 — 어느 표적을 어떤 수단으로, 어느 결심지점 · 국면에서 · 어떤 조건에 친다 · 화력 그림은 3단계 방책도의 화력 층</span>
-          <span style={{ marginLeft: 'auto', fontSize: 12, color: fireCount ? '#3E5A27' : C.sub }}>표적 {fireCount}</span>
-          <button type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} style={{ height: 34, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>화력 층 그리기 (방책도 편집기)</button>
+          <span style={{ fontSize: 12, color: C.sub, flex: '1 1 260px' }}>표적은 지도에서 찍습니다 (화력 층 · 원형 · 사각 · 선 표적 · TRP) — 찍은 표적이 줄로 오고, 타격 수단 · 우선순위 · 결심지점 · 결심 조건을 여기서 적습니다</span>
+          <span style={{ fontSize: 12, color: fireCount ? '#3E5A27' : C.sub }}>표적 {fireCount}{lo.fire ? ` · 화력 층 v${lo.fire.version}` : ''}</span>
+          <button type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>표적 찍기 · 화력 층 편집기</button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
-          {FIRE_COLS.map(([k, n]) => <span key={k} style={tHead}>{n}</span>)}
-          {Array.from({ length: fireN }, (_, i) => FIRE_COLS.map(([k, n]) => <input key={i + k} aria-label={`표적 ${i + 1} ${n}`} value={fireRow(i)[k] || ''} readOnly={readOnly} placeholder={i === 0 && k === 'no' ? 'AB1001' : i === 0 && k === 'dp' ? 'DP 1 · 돌파' : ''} onChange={(e) => setFire(i, k, e.target.value)} style={tIn} />))}
-        </div>
-        {!readOnly && <button type="button" onClick={addFire} style={{ height: 40, borderRadius: 8, border: '1px dashed #A9B1A6', background: 'transparent', fontSize: 13, color: C.sub, fontFamily: 'inherit', cursor: 'pointer' }}>+ 표적 추가</button>}
+        {fireRows.length ? (
+          <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
+            {FIRE_COLS.map(([k, n]) => <span key={k} style={tHead}>{n}</span>)}
+            {fireRows.map((r) => FIRE_COLS.map(([k, n]) => (k === 'no' || k === 'kind' || k === 'mgrs'
+              ? <span key={r.id + k} style={{ fontSize: 13, fontWeight: k === 'no' ? 700 : 400, color: k === 'no' ? C.ink : C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r[k]}>{r[k]}</span>
+              : <input key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} placeholder={k === 'dp' ? 'DP 1 · 돌파' : ''} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn} />)))}
+          </div>
+        ) : <div style={{ padding: '10px 4px', fontSize: 13, color: C.sub }}>{coaLabel(coa)} 화력 층에 찍은 표적이 아직 없습니다. 「표적 찍기」로 지도에 표적을 놓으면 여기 줄이 생깁니다.</div>}
       </section>,
       <section key="sust" style={{ ...SEC, flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
