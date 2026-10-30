@@ -3101,7 +3101,7 @@ export default function OverlayEditorCanvas({
         else if (e.key === 'Escape') { clearCoord(); (e.target as HTMLInputElement).blur() }
           }}
           // MDMP port: a short placeholder on the tablet (the narrower field cut the long one) — the title keeps the help
-          placeholder={narrow ? (coordMode === 'mgrs' ? '2500 9700' : '37.5, 128.3') : coordMode === 'mgrs' ? '2500 9700  (방안 문자 생략 가능)' : '37.5, 128.3  (위도, 경도)'}
+          placeholder={narrow ? (coordMode === 'mgrs' ? '2500 9700' : '37.5, 128.3') : coordMode === 'mgrs' ? '2500 9700' : '37.5, 128.3'}
           title={coordError
         ? (coordMode === 'mgrs' ? '숫자 4~10자리(짝수) — 예 2500 9700, 방안은 화면 중심(DG/DH) 기준' : '위도, 경도 — 예 37.5, 128.3')
         : '커서 좌표가 여기 적힌다. 직접 쳐서 Enter 하면 그 자리로 이동'}
@@ -3123,6 +3123,8 @@ export default function OverlayEditorCanvas({
   return (
     <div ref={rootRef} className={[chromeless ? 'ov-mini' : '', narrow ? 'ov-narrow' : '', portrait ? 'ov-port' : ''].filter(Boolean).join(' ') || undefined}
       style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'var(--bg-app)' }}>
+      {/* MDMP 모바일 검수 (2026-10-30): 도구 이름 · 켬/끔 글자는 12px 이상 (10 · 10.5px 은 태블릿에서 안 읽혔다) */}
+      <style>{'.geo-root .rail-lbl, .geo-root .ov-mini .rail-lbl { font-size: 12px; letter-spacing: -0.04em; } .geo-root .mi b, .geo-root .ov-bar.is-mini .mi b { font-size: 12px; }'}</style>
       {/* Load error banner — 404(저장본 없음)는 신규 오버레이의 정상 상태라 경고하지 않는다.
           덮어쓰기 위험이 실재하는 건 저장본이 있는데 로드가 실패한(비-404) 경우뿐. */}
       {!expectMissing && overlayLoadError && (overlayLoadErr as ApiError | null)?.status !== 404 && (

@@ -170,8 +170,8 @@ function libraryOf(Gen, def) {
           <b style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: c.missing ? C.sub : C.ink }}>{c.name}</b>
           <span style={{ fontSize: 12, color: c.missing ? '#9A5B00' : C.sub }}>{c.meta}</span>
         </div>
-        <button type="button" onClick={() => openCard(c)} disabled={ro && c.missing} style={{ ...(c.missing ? btn : btnDark), height: 40, padding: '0 14px', opacity: ro && c.missing ? 0.45 : 1 }}>{c.given ? '보기' : c.missing ? '작성' : '열기'}</button>
-        {!c.given && !c.missing && !ro && <button type="button" onClick={() => self.setState({ dup: s.dup === c.key ? null : c.key, note: null })} aria-expanded={s.dup === c.key} style={{ ...btn, height: 40 }}>복제 ▾</button>}
+        <button type="button" onClick={() => openCard(c)} disabled={ro && c.missing} style={{ ...btn, height: 44, padding: '0 14px', opacity: ro && c.missing ? 0.45 : 1 }}>{c.given ? '보기' : c.missing ? '작성' : '열기'}</button>
+        {!c.given && !c.missing && !ro && <button type="button" onClick={() => self.setState({ dup: s.dup === c.key ? null : c.key, note: null })} aria-expanded={s.dup === c.key} style={{ ...btn, height: 44 }}>복제 ▾</button>}
       </div>
     );
     const dupBox = (c) => (s.dup === c.key ? (
@@ -208,7 +208,7 @@ function libraryOf(Gen, def) {
       <div key="lib-import" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 10px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <b style={{ fontSize: 15 }}>내 방책도 가져오기</b>
-          <span style={{ fontSize: 12, color: C.sub }}>내가 그린 투명도 (이 과제의 다른 방책 · 다른 과제) 를 이 과제의 방책에 넣습니다 · 넣으면 새 버전으로 저장되고 편집기에서 이어 그립니다</span>
+
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: C.sub }}>
           <span>투명도</span>{SHEETS.map((k) => <button key={k} type="button" aria-pressed={ikind === k} onClick={() => self.setState({ ikind: k, inote: null })} style={ichip(ikind === k)}>{TAB_NAME[k]}{s.imports ? ` ${s.imports.filter((o) => o.layer === k).length}` : ''}</button>)}
@@ -216,7 +216,7 @@ function libraryOf(Gen, def) {
         </div>
         {s.importsErr && <div style={{ fontSize: 12, color: C.red }}>{s.importsErr}</div>}
         {!s.imports && !s.importsErr && <div style={{ fontSize: 12, color: C.sub }}>불러오는 중…</div>}
-        {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도가 없습니다 (이 방책 것은 빼고).</div>}
+        {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도가 없습니다</div>}
         {irows.map((o) => (
           <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, border: `1px solid ${C.line}` }}>
             <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#1A211D'} />
@@ -224,8 +224,8 @@ function libraryOf(Gen, def) {
               <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)} {TAB_NAME[o.layer]}{o.submissionId === sub.id ? ' (이 과제)' : ''}</b>
               <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle} · 객체 {(o.shapes || []).length} · {when(o.createdAt)}</span>
             </div>
-            <button type="button" disabled={!!s.busy} onClick={() => importOne(o, false)} style={{ ...btnDark, height: 40, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>{coaLabel(itarget)}에 넣기</button>
-            <button type="button" disabled={!!s.busy} onClick={() => importOne(o, true)} style={{ ...btn, height: 40, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>바꾸기</button>
+            <button type="button" disabled={!!s.busy} onClick={() => importOne(o, false)} style={{ ...btn, height: 44, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>{coaLabel(itarget)}에 넣기</button>
+            <button type="button" disabled={!!s.busy} onClick={() => importOne(o, true)} style={{ ...btn, height: 44, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>바꾸기</button>
           </div>
         ))}
         {s.inote && <div role="status" style={{ fontSize: 12, color: /못했/.test(s.inote) ? C.red : C.green }}>{s.inote}</div>}
@@ -235,7 +235,7 @@ function libraryOf(Gen, def) {
       <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {importBlock}
         {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 8 }}>{row(enemyCard)}</div>}
-        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 12, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 아직 없습니다. 3단계 「방책도 그리기」 로 그리면 여기 모이고, 다른 방책에 같은 도면이 필요하면 여기서 복제합니다.</div>}
+        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 12, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 없습니다</div>}
         {groups.map((g) => {
           const rows = rowsOf(g.coa);
           if (!rows.length) return null;
@@ -260,8 +260,9 @@ function libraryOf(Gen, def) {
         return { name: c.name, type: t, meta: c.meta, href: hrefOf(c), isMap: c.kind !== 'org', isOrg: c.kind === 'org', tagBg: TC[t][0], tagFg: TC[t][1], ...Object.fromEntries(MAP_LAYERS.map((k) => [SHOW[k], c.kind === 'comp' || c.kind === k])) };
       }),
       $t: texts({
-        '저장 7개 · 미작성 2개 · 단말 저장 후 교내망 동기화': `저장 ${saved}개 · 미작성 ${missing}개 · 단말 저장 후 교내망 동기화`,
-        '교관 제출 시 도/서식의 현재 버전이 고정됩니다.': ro ? '제출한 답안입니다 · 도/서식 버전이 고정되었습니다.' : undefined
+        // 설명 · 상태 문장 없음 (모바일 검수 2026-10-30)
+        '저장 7개 · 미작성 2개 · 단말 저장 후 교내망 동기화': '',
+        '교관 제출 시 도/서식의 현재 버전이 고정됩니다.': ro ? '제출한 답안 · 버전 고정' : ''
       }),
       $el: (key, idx) => {
         const c = idx && shown[idx[0]];
@@ -281,7 +282,7 @@ function libraryOf(Gen, def) {
             const ok = !ro && !c.missing && !c.given && (c.kind !== 'comp' || targets(c).length > 0);
             return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용이 없습니다' : undefined, style: { flex: '1', height: '44px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
           }
-          case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '8px', border: '1px solid #4A6B2F', background: '#FFFFFF', color: '#3E5A27', fontSize: '15px', fontWeight: '600', ...(ro ? { opacity: 0.45 } : {}) } };
+          case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '15px', fontWeight: '600', /* 이 화면의 주 버튼 하나 */ ...(ro ? { opacity: 0.45 } : {}) } };
           default: return undefined;
         }
       },

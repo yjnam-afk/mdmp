@@ -214,6 +214,10 @@ api.post('/submissions/:id/coa/add', need(), (req, res) => {
   tx(() => {
     run('DELETE FROM overlays WHERE submission_id = ? AND coa = ?', s.id, n);
     run('DELETE FROM orgs WHERE submission_id = ? AND coa = ?', s.id, n);
+    // 새 방책의 전투편성은 첫 방책 편성을 복사해 시작 (같은 부대를 달리 배치하는 일이 많다 — 교관 2026-10-30 ㅇㅇ)
+    const src = coas.slice().sort((a, b) => Number(a) - Number(b))[0];
+    const o = src ? one('SELECT * FROM orgs WHERE submission_id = ? AND coa = ? ORDER BY version DESC, id DESC LIMIT 1', s.id, src) : null;
+    if (o) run('INSERT INTO orgs (submission_id, coa, version, units, auto, created_at) VALUES (?, ?, ?, ?, ?, ?)', s.id, n, 1, o.units, 1, now());
     const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['add:' + n] });
     run('UPDATE submissions SET steps = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(hist.slice(-2000)), now(), s.id);
   });

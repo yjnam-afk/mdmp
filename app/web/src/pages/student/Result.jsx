@@ -43,7 +43,7 @@ function Distribution({ stats, total }) {
   const mine = total != null ? binOf(total) : -1;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 12, color: C.sub }}>반 평균 <b style={{ fontFamily: mono, color: C.ink }}>{stats.avg}</b>점 · 채점 완료 {stats.n}명 · 노란 막대가 내 점수 구간</span>
+      <span style={{ fontSize: 12, color: C.sub }}>반 평균 <b style={{ fontFamily: mono, color: C.ink }}>{stats.avg}</b>점 · 채점 완료 {stats.n}명</span>
       <div role="img" aria-label={`점수 분포 ${BINS.map((b, i) => `${b} ${stats.bins[i]}명`).join(', ')}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8, alignItems: 'end', height: 96 }}>
         {stats.bins.map((v, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2, height: '100%' }}>
@@ -168,7 +168,6 @@ export default function Page() {
               </div>
             ))}
           </div>
-          <span style={{ fontSize: 12, color: C.sub }}>환산 점수 = 가중치 × 등급 점수 (A+ 98 · A 94 · B+ 88 · B 84 · B- 80 · C 72 · D 62 · F 40) ÷ 100</span>
         </section>
       )}
 
@@ -179,10 +178,7 @@ export default function Page() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <h2 style={h2}>치명적 오류</h2>
               {d.tags.length ? (
-                <>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{d.tags.map((x) => <span key={x} style={{ ...chip(C.redBg, C.red), border: '1px solid #B3261E', fontSize: 13 }}>{x}</span>)}</div>
-                  <span style={{ fontSize: 13, color: C.sub }}>치명적 오류 1건 이상 → 최종 등급 B- 상한</span>
-                </>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{d.tags.map((x) => <span key={x} style={{ ...chip(C.redBg, C.red), border: '1px solid #B3261E', fontSize: 13 }}>{x}</span>)}</div>
               ) : <span style={{ fontSize: 13, color: C.greenD }}>치명적 오류 없음</span>}
             </div>
           )}
@@ -220,12 +216,10 @@ export default function Page() {
           {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
         </div>
-        <div style={{ position: 'relative', height: 420, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+        {/* 읽기 전용 지도: 편집기 도구 줄 · 레일 없음 (pb-mini — styles.css) */}
+        <div className="pb-mini" style={{ position: 'relative', height: 420, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
           <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#C62828', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />
         </div>
-        <span style={{ fontSize: 12, color: C.sub }}>
-          방책 {curCoa}의 최신 도/서식 {Object.keys(data).length}종 표시{d.annotations ? ` · 빨간 표시와 번호 핀은 교관 주석 (${(annGeo?.shapes || []).length}건)` : ''}
-        </span>
         {d.annotations && (ann.pins.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {ann.pins.map((p) => (
@@ -236,7 +230,7 @@ export default function Page() {
               </div>
             ))}
           </div>
-        ) : <span style={{ fontSize: 13, color: C.sub }}>메모 핀 없음</span>)}
+        ) : null)}
       </section>
 
       {/* 단계별 내 답안 다시 보기 */}
@@ -245,7 +239,6 @@ export default function Page() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
           {STEP_LINKS.map(([l, screen]) => <button key={screen} style={{ ...smallBtn(false), height: 48 }} onClick={() => nav(`/s/${id}/${screen}`)}>{l}</button>)}
         </div>
-        <span style={{ fontSize: 12, color: C.sub }}>읽기 전용</span>
       </section>
     </Frame>
   );

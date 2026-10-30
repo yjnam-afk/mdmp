@@ -23,7 +23,6 @@ const UNITS = ['중대', '보병대대(증강)', '연대'];
 // the steps — 3 산출물 · 4 채점 기준 show the prototype's 'out' · 'eval' sections (which prototype sections each shows is in $el below)
 const STEPS = ['과제', '문제지', '산출물', '채점 기준', '배포'];
 const LAST = STEPS.length - 1;
-const NOTES = ['학생 1단계 과제 정보', '상급부대 작전명령 · 투명도 → 학생 1단계', '학생이 단계마다 낼 산출물 · 도/서식 · 바꾸지 않으면 기본값', '답안 평가 루브릭 · 치명적 오류 · 출제 의도 (교관 전용) · 바꾸지 않으면 기본값', '공개 시각 · 출제 점검'];
 const VIEW_STEP = { out: 2, eval: 3 };
 // server check → step
 const CHECK_STEP = (name) => (/과제명|부대|제한시간/.test(name) ? 0 : 1);
@@ -143,7 +142,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     readyBg: ready ? '#DCE7D0' : '#F6E7C8', readyFg: ready ? '#2A3F1A' : '#7A4700',
     readyText: !editable ? `${statusText} · 공개 ${t.openAt ? mdhm(t.openAt) : '—'}` : ready ? `배포 준비 완료 · ${openAt.trim() ? openAt + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '충족되지 않은 항목이 있습니다. 항목을 누르면 해당 단계로 이동합니다.',
     previewHref: '#',
-    footNote: c.msg || NOTES[step],
+    footNote: c.msg || '', // 아래 막대 설명 문장 없음 (모바일 검수 2026-10-30)
     notReady: !ready, deployBg: ready ? '#4A6B2F' : '#A9B1A6', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
     $t: texts({ '08:55': hhmm(c.now.toISOString()), '초안 자동 저장': statusText,
       '템플릿 불러오기': '기본 루브릭 불러오기', '대상 기수 · 반': '대상 학생',
@@ -162,7 +161,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준': field(t.note, (x) => c.edit({ note: x })),
       'input#120': { ...field(openAt, (x) => self.setState({ openEdit: x }), !editable), placeholder: '비우면 즉시 공개 · MM-DD HH:MM' },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
-      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: adv !== 'eval', className: 'ia-memo' },
+      'section:기본 정보': { hidden: !at(0) }, 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: adv !== 'eval', className: 'ia-memo' },
       'section:평가 루브릭': { hidden: adv !== 'eval' }, 'div#114': { hidden: !at(2) },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
@@ -318,7 +317,7 @@ function Targets({ task, students, editable, edit }) {
         </>}
         {pick && !ids.length && <span role="alert" style={{ fontSize: 12, color: '#8C1D17' }}>1명 이상 고르세요 · 고르지 않으면 전체 학생</span>}
       </div>
-      {!pick && <p style={{ margin: 0, fontSize: 13, color: '#59625C' }}>명단의 {students.length}명 전원에게 배포됩니다 · 일부만 주려면 「학생 지정」</p>}
+      {/* 「명단의 n명 전원에게 …」 설명 없음 (모바일 검수 2026-10-30) */}
       {pick && (
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6, alignContent: 'flex-start' }}>
           {shown.map((x) => {

@@ -399,6 +399,7 @@ function orderOf(Gen, def) {
         switch (key) {
           case 'h1#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 단계 제목은 단계 바에 있다 (1~6단계와 같게)
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
+          case 'nav:작전명령 항': return { className: 'ord-nav' }; // 문단 다섯을 한 줄 탭으로 (모바일 검수 — 두 줄로 크게 쌓여 옆이 비었다)
           case 'button#6': return { 'aria-pressed': item === i, title: `${['1. 상황', '2. 임무', '3. 실시', '4. 지속지원', '5. 지휘통신'][i]} · ${STATE_NAME[status[i]]}` };
           case 'button:가. 작전개념': return subBtn(0);
           case 'button:나. 예하부대 과업': return subBtn(1);

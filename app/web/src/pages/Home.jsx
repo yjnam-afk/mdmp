@@ -61,14 +61,8 @@ function InstructorTask({ t, nav, onDeleted }) {
       <TitleRow t={t} right={<span style={chip(sbg, sfg)}>{sl}</span>} />
       {live ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10 }}>
-            {[['제출', `${sub} / ${c.total ?? '—'}`, C.ink], ['채점 완료', graded, C.greenD], ['채점 중', c.grading || 0, C.warn], ['2차 채점 필요', c.second || 0, C.red], ['미채점', c.ungraded || 0, '#3D4640']].map(([k, v, col]) => (
-              <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
-                <span style={{ fontFamily: mono, fontSize: 20, fontWeight: 600, color: col, whiteSpace: 'nowrap' }}>{v}</span>
-              </div>
-            ))}
-          </div>
+          {/* 숫자는 한 줄 (모바일 검수 2026-10-30 — 칸 다섯 개가 무겁고 0 건이면 0 만 다섯) */}
+          <div style={{ fontSize: 14, color: C.ink, display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>{[['제출', `${sub} / ${c.total ?? '—'}`], ['채점 완료', graded], ['채점 중', c.grading || 0], ['2차 채점', c.second || 0], ['미채점', c.ungraded || 0]].map(([k, v]) => <span key={k} style={{ whiteSpace: 'nowrap' }}><span style={{ color: C.sub }}>{k}</span> <b style={{ fontFamily: mono }}>{v}</b></span>)}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 12, color: C.sub, width: 64 }}>채점 진행</span>
             <div style={{ flex: 1, height: 12, borderRadius: 6, background: '#E2E6DF', overflow: 'hidden', display: 'flex' }}>
@@ -79,13 +73,13 @@ function InstructorTask({ t, nav, onDeleted }) {
             <span style={{ fontFamily: mono, fontSize: 13 }}>{sub ? Math.round((graded / sub) * 100) : 0}%</span>
           </div>
           <span style={{ fontSize: 13, color: C.sub }}>
-            {st === 'open' ? `마감 ${t.closeAt ? mdhm(t.closeAt) : '미정'}` : st === 'closed' ? `마감 ${mdhm(t.closeAt)} · 결과 공개 전` : `결과 공개 ${mdhm(t.releasedAt)}`}
+            {st === 'open' ? `마감 ${t.closeAt ? mdhm(t.closeAt) : '미정'}` : st === 'closed' ? `마감 ${mdhm(t.closeAt)}` : `결과 공개 ${mdhm(t.releasedAt)}`}
           </span>
         </>
       ) : (
         <>
           <Facts items={[['훈련 시나리오', t.scenario || '미입력'], ['작전 부대', t.unit], ['제한시간', `${t.minutes / 60}시간`], ['대상', t.targets?.length ? `${t.targets.length}명` : '전체 학생']]} />
-          <span style={{ fontSize: 13, color: C.sub }}>{st === 'draft' ? '출제 중 · 학생 비공개' : `공개 ${mdhm(t.openAt)}`}</span>
+          <span style={{ fontSize: 13, color: C.sub }}>{st === 'draft' ? '학생 비공개' : `공개 ${mdhm(t.openAt)}`}</span>
         </>
       )}
       {err && <Notice kind="error">{err}</Notice>}
@@ -98,6 +92,9 @@ function InstructorTask({ t, nav, onDeleted }) {
         {live && <button style={btn(false)} onClick={() => go('InstLearn')}>학습자료</button>}
         {live && <button style={btn(false)} onClick={() => go('InstQueue')}>답안 목록</button>}
         {st === 'open' && <button style={btn(false)} onClick={() => go('Release')}>마감 · 결과 공개</button>}
+      </div>
+      {/* 주 단추는 모든 카드에서 같은 자리 — 오른쪽 아래 한 줄 (모바일 검수 2026-10-30) */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         {!live && <button style={btn(true)} onClick={() => go('Author')}>{st === 'draft' ? '출제 계속' : '출제 내용 보기 · 수정'}</button>}
         {st === 'open' && <button style={btn(true)} onClick={() => go('Instructor')}>{c.ungraded ? `다음 미채점 답안 평가 · ${c.ungraded}건` : '답안 평가'}</button>}
         {st === 'closed' && <button style={btn(true)} onClick={() => go('Release')}>결과 공개</button>}

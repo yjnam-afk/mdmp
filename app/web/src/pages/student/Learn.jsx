@@ -26,7 +26,8 @@ function MapBox({ task, data, ann, height = 340 }) {
   const Map = task.type === 'def' ? DefMap : AtkMap;
   const g = ann?.geo?.shapes?.length ? ann.geo : null;
   return (
-    <div style={{ position: 'relative', height, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+    // 읽기 전용 지도: 편집기 도구 줄 · 레일 없음 (pb-mini — styles.css)
+    <div className="pb-mini" style={{ position: 'relative', height, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
       <Map task={task} data={data || {}} extra={g ? [{ key: 'ann', label: '교관 주석', color: '#C62828', shapes: g.shapes, layers: g.layers }] : undefined} showIntel showSustain showC2 />
     </div>
   );
@@ -66,7 +67,6 @@ function BookCard({ x, task }) {
       {(x.tags || []).length > 0 && <Field k="치명적 오류"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tags.map((m) => <span key={m} style={chip(C.redBg, C.red)}>{m}</span>)}</div></Field>}
       {x.comment && <Field k="교관 코멘트">{x.comment}</Field>}
       <MapBox task={task} data={x.map} ann={x.annotations} />
-      <span style={{ fontSize: 12, color: C.sub }}>방책 {x.coa || '1'}의 도/서식 {Object.keys(x.map || {}).length}종{hasAnn ? ' · 교관 주석 포함' : ''}{x.submittedAt ? ` · 제출 ${mdhm(x.submittedAt)}` : ''}</span>
     </section>
   );
 }
@@ -141,7 +141,7 @@ export default function Page() {
   return (
     <Frame {...head} footer={footer}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1, fontSize: 13, color: C.sub }}>교관이 고른 자료 {book.length}건 · 우수 사례 {book.filter((x) => x.kind === '우수 사례').length} · 전형적 오류 {book.filter((x) => x.kind === '전형적 오류').length} · 등록 {mdhm(d.registeredAt)}</span>
+        <span style={{ flex: 1 }} />
         <button style={smallBtn(mode === 'list')} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>자료 보기</button>
         <button style={smallBtn(mode === 'cmp')} aria-pressed={mode === 'cmp'} onClick={() => setMode('cmp')}>나란히 비교</button>
         {mineOpt && <button style={smallBtn(mode === 'cmp' && B?.id === mineOpt.id)} aria-pressed={mode === 'cmp' && B?.id === mineOpt.id} onClick={() => { setMode('cmp'); setPick({ A: (A && A.id !== mineOpt.id ? A : defA)?.id ?? null, B: mineOpt.id }); }}>내 답안과 비교</button>}
@@ -161,14 +161,12 @@ export default function Page() {
                 })}
               </div>
             ))}
-            {!mineOpt && <span style={{ fontSize: 12, color: C.sub }}>「내 답안」 비교: 내 결과 공개 후</span>}
           </section>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {[['A', A], ['B', B]].map(([side, x]) => (
               <section key={side} style={{ ...card, padding: '12px 12px', minWidth: 0 }}>
                 <Head x={x} side={side} />
                 <MapBox task={t} data={x.map} ann={x.annotations} height={300} />
-                <span style={{ fontSize: 12, color: C.sub }}>방책 {x.coa || '1'} · 도/서식 {Object.keys(x.map || {}).length}종{(x.annotations?.geo?.shapes || []).length ? ' · 교관 주석 포함' : ''}</span>
                 {(x.tags || []).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{x.tags.map((m) => <span key={m} style={chip(C.redBg, C.red)}>{m}</span>)}</div>}
                 {x.points?.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{x.points.map((p) => <span key={p} style={chip(C.greenL, C.greenD)}>{p}</span>)}</div>}
                 {x.note && <span style={{ fontSize: 13, lineHeight: 1.5 }}>{x.note}</span>}
@@ -189,7 +187,6 @@ export default function Page() {
                 </div>
               ))}
             </div>
-            <span style={{ fontSize: 12, color: C.sub }}>막대 = 영역 등급 5단계 환산 (A+/A→5 · B+/B→4 · B-→3 · C→2 · D/F→1 · 비공개·미채점 —)</span>
           </section>
         </>
       )}

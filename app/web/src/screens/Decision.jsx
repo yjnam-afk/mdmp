@@ -81,9 +81,9 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     // 평가요소 출처 → suggestions
     const SRC = [
       ['지휘관 계획지침', [rcv.guide, msn.guide2].filter(filled).join(' · ').split(/[·,;\n]| 및 /).map((x) => x.trim()).filter((x) => x.length >= 2 && x.length <= 40)],
-      [def ? '방어작전 원칙' : '공격작전 원칙', def ? ['준비', '교란', '집중', '융통성', '상호지원', '종심'] : ['기습', '집중', '템포', '대담성']],
+      [def ? '방어작전 원칙' : '공격작전 원칙', def ? ['교란', '융통성', '기동', '집중', '종심', '준비', '경계'] : ['기습', '집중', '템포', '대담성']], // 공격 · 방어 작전의 특성 (교범)
       ['전투수행기능', ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원']],
-      ['방책 특성', ['적합성', '효율성', '차별성', '실현가능성']]
+      ['방책 특성', ['적합성', '실현가능성', '수용성', '차별성', '완전성']] // 방책 선별 기준 다섯 (교범 — 교관 2026-10-30 ㅇㅇ)
     ];
     const open = self.state.src;
     const have = new Set(crit.map((r) => (r.name || '').trim()));
@@ -117,7 +117,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         const on = (i === 1) === score;
         return { ...m, pick: () => { const x = i ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }, bg: on ? '#4A6B2F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A211D', fw: on ? '600' : '400' };
       }),
-      cois: coas.slice(0, 5).map((n) => ({ n })),
+      cois: coas.slice(0, 5).map((n) => ({ n })), chips: (v.chips || []).map((c, j) => (j === 3 ? { ...c, name: '방책 특성(적합성·실현가능성·수용성·차별성·완전성)' } : c)), // 방책 선별 기준 다섯 (교관 2026-10-30 ㅇㅇ)
       rows: crit.map((r, i) => ({ ph: rowPh(i), w: '' })),
       $t: texts({
         '방책 1': cols[0] ? `방책 ${cols[0]}` : '—', '방책 2': cols[1] ? `방책 ${cols[1]}` : '—', '방책 3': cols[2] ? `방책 ${cols[2]}` : '—',

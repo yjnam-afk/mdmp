@@ -189,28 +189,29 @@ function OobPanel({ self, org, placed, ro, coa }) {
     unplaced.forEach((u, i) => { const col = i % cols, row = Math.floor(i / cols); if (h.placeUnitAt(pickOf(u, by), cx + (col - (cols - 1) / 2) * 96, cy + (row - Math.floor((unplaced.length - 1) / cols) / 2) * 84)) n++; });
     self.setState({ pick: null, msg: `${n}개 부대를 지도 가운데에 놓았습니다 · 「선택」 으로 끌어 제자리에 옮기세요` });
   };
-  const btn = { height: 32, padding: '0 10px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
+  const btn = { height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
   const src = org.source === 'draft' ? '미저장 편집' : org.source === 'saved' ? `v${org.version}` : '기본 편성';
   return (
-    <div className="ov-oob ov-dark" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}><b style={{ fontSize: 12, color: C.ink }}>{coaLabel(coa)}</b> · {src} · 배치 {nPlaced}/{units.length}</div>
-        <div style={{ padding: '6px 12px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>{ro ? '제출한 답안 · 보기 전용' : '부대의 「배치」를 누른 뒤 지도를 누르면 그 자리에 놓입니다. 놓인 부대는 「선택」 으로 옮깁니다.'}</div>
-        <div style={{ display: 'flex', gap: 6, padding: '6px 10px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
+    <div className="ov-oob ov-dark" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}><b style={{ fontSize: 13, color: C.ink }}>{coaLabel(coa)}</b> · {src} · 배치 {nPlaced}/{units.length}</div>
+        {ro ? <div style={{ padding: '6px 12px', fontSize: 12, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>제출한 답안 · 보기 전용</div> : null}
+        <div style={{ flex: 'none', display: 'flex', gap: 6, padding: '6px 10px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
           {!ro && <button type="button" onClick={placeAll} disabled={!unplaced.length} style={{ ...btn, opacity: unplaced.length ? 1 : 0.45 }}>미배치 모두 놓기{unplaced.length ? ` (${unplaced.length})` : ''}</button>}
         </div>
-        <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
+        {/* 목록만 스크롤 — 세로 화면 시트에서 마지막 줄 (화기중대 · 포병 「+배치」) 까지 닿게 (minHeight 0) */}
+        <div role="list" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 4px 16px' }}>
           {rows.map((r) => {
             const u = r.u, n = placed[u.id] || 0, armed = s.pick && s.pick.id === u.id, sy = symOf(u);
             return (
               <div key={u.id} role="listitem" data-oob={u.id} data-on={armed ? 1 : 0} onClick={() => { if (n) locate(u); }} title={n ? '지도의 이 부대로' : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 6, background: armed ? '#F1F5EC' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 6, background: armed ? '#F1F5EC' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
                 <Sym sidc={sidcOf(u)} size={28} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: n ? C.ink : C.sub }}>{u.name || '(부대명)'}</span>
-                  <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap' }}>{sy.hq ? '지휘소 · ' : ''}{u.role || ''}{n > 1 ? ` · 배치 ${n}` : ''}</span>
+                  <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>{sy.hq ? '지휘소 · ' : ''}{u.role || ''}{n > 1 ? ` · 배치 ${n}` : ''}</span>
                 </span>
                 {!ro && <button type="button" onClick={(e) => { e.stopPropagation(); (n ? rearm : arm)(u); }} aria-pressed={!!armed}
-                  style={{ ...btn, height: 30, padding: '0 8px', fontSize: 11, background: armed ? '#4A6B2F' : n ? '#FFFFFF' : '#EEF4FB', color: armed ? '#FFFFFF' : n ? C.sub : '#1E4A78', border: `1px solid ${armed ? '#4A6B2F' : n ? C.input : '#9DB9DA'}` }}>{armed ? '지도 누르기' : n ? '재배치' : '＋배치'}</button>}
+                  style={{ ...btn, height: 40, padding: '0 10px', fontSize: 13, background: armed ? '#4A6B2F' : n ? '#FFFFFF' : '#EEF4FB', color: armed ? '#FFFFFF' : n ? C.sub : '#1E4A78', border: `1px solid ${armed ? '#4A6B2F' : n ? C.input : '#9DB9DA'}` }}>{armed ? '지도 누르기' : n ? '재배치' : '＋배치'}</button>}
               </div>
             );
           })}

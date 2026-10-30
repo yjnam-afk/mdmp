@@ -88,7 +88,7 @@ export default function Page() {
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
-            {st === 'released' ? `결과 공개 ${mdhm(task.releasedAt)}${changed ? ' · 저장 안 됨' : ''}` : st === 'closed' ? `마감 ${mdhm(task.closeAt)} · 공개 전 확인 ${checks.filter((c) => !c[0]).length}건` : st === 'open' ? `진행 중 · 마감 ${task.closeAt ? mdhm(task.closeAt) : '미정'}` : '학생 비공개'}
+            {st === 'released' ? `결과 공개 ${mdhm(task.releasedAt)}${changed ? ' · 저장 안 됨' : ''}` : st === 'closed' ? `마감 ${mdhm(task.closeAt)} · 공개 전 확인 ${checks.filter((c) => !c[0]).length}건` : st === 'open' ? '' : '학생 비공개'}
           </span>
           {st === 'released' && <ConfirmButton style={btn(false)} disabled={busy} danger={false} ask="결과 공개를 취소할까요? 학생 화면에서 결과가 내려갑니다." onConfirm={unrelease}>공개 취소</ConfirmButton>}
           {st === 'released' && <button style={{ ...btn(true), opacity: changed && !busy ? 1 : 0.5 }} disabled={!changed || busy} onClick={release}>공개 설정 저장</button>}
@@ -116,13 +116,13 @@ export default function Page() {
             {tiles.map(([k, v, col]) => (
               <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
-                <span style={{ fontFamily: mono, fontSize: 20, fontWeight: 600, color: col, whiteSpace: 'nowrap' }}>{v}</span>
+                <span style={{ fontFamily: mono, fontSize: 18, fontWeight: 600, color: col, whiteSpace: 'nowrap', letterSpacing: -0.5 }}>{v}</span>
               </div>
             ))}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
             <span style={{ color: C.sub }}>학습 자료집</span>
-            {s.learnRegistered ? <span style={chip('#DCE7D0', C.greenD)}>등록됨 · {mdhm(s.learnRegistered)}</span> : <span style={chip('#E2E6DF', '#3D4640')}>미등록</span>}
+            <span>{s.learnRegistered ? `등록 ${mdhm(s.learnRegistered)}` : '미등록'}</span>
             <span style={{ flex: 1 }} />
             <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue`)}>답안 목록</button>
           </div>
@@ -138,10 +138,6 @@ export default function Page() {
           <span style={{ fontSize: 13, color: C.sub }}>
             {task.closeAt ? `자동 마감 ${mdhm(task.closeAt)}` : '자동 마감 없음'}
           </span>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <ConfirmButton style={btn(true)} disabled={busy} danger={false} ask={`작성을 마감할까요?
-미제출 ${s.notSubmitted}명`} onConfirm={close}>작성 마감</ConfirmButton>
-          </div>
         </section>
       )}
 

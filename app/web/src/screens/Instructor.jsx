@@ -385,7 +385,8 @@ function instructorOf(Gen, def) {
     const rubric = areas.map((a, i) => {
       const sel = g.scores[i];
       const has = sel !== undefined && sel !== null && !!GRADES[sel];
-      const descTxt = has ? `${GRADES[sel][0]} (${GRADES[sel][1]}점) · 환산 ${(a.w * GRADES[sel][1] / 100).toFixed(1)} / ${a.w} · 성취수준 기술은 추후 제시` : `[임시안] 평가영역: ${a.desc} · 성취수준 · 구체화 기준은 추후 제시`;
+      // 「[임시안] … 추후 제시」 문구 없음 — 영역마다 되풀이됐다 (모바일 검수 2026-10-30)
+      const descTxt = has ? `${GRADES[sel][0]} (${GRADES[sel][1]}점) · 환산 ${(a.w * GRADES[sel][1] / 100).toFixed(1)} / ${a.w}` : a.desc;
       const s_ = aiArea(i);
       const on = s_ && sel === s_.gradeIndex;
       const cc = s_ && (s_.gradeIndex <= 4 ? ['#DCE7D0', '#2A3F1A', '#4A6B2F'] : ['#FBE9E7', '#8C1D17', '#B3261E']);
@@ -481,6 +482,7 @@ function instructorOf(Gen, def) {
       toggleCand: () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })),
       toggleSec: () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq })),
       $t: texts({
+        '· 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)': '· 영역별 A+~F · 단계 가중 합산',
         '교관 모드 · 과제 [A-03] 대대 공격': `교관 모드 · 과제 [${task.code}] ${String(task.title || '').replace(/\s*작전명령$/, '')}`,
         '교관 모드 · 과제 [D-02] 대대 방어': `교관 모드 · 과제 [${task.code}] ${String(task.title || '').replace(/\s*작전명령$/, '')}`,
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 720 > label.length * 9 + 40 ? `${label} · ${b.m}분` : label]; }))
@@ -531,8 +533,9 @@ function instructorOf(Gen, def) {
           case 'span#68': return rubric[idx[0]] && rubric[idx[0]].aiIndex !== null ? { style: { fontSize: '11px', lineHeight: '1.35', color: rubric[idx[0]].descColor, display: 'block', minWidth: 0 } } : undefined;
           case 'textarea:잘한 점 · 보완할 점': return field(g.comment, (x) => change(self, { comment: x }), !loaded);
           case 'span#84': return { style: { flex: '1', textAlign: 'right', fontSize: '12px', color: st.save === 'error' || st.msgWarn ? C.warn : C.sub }, role: 'status', children: firstNote + saveTxt };
+          case 'button:답안 보기': return { style: { height: '44px', padding: '0 12px', border: '1px solid #C2C9BF', borderRadius: '8px', background: '#FFFFFF', fontSize: '13px', color: '#1A211D', cursor: 'pointer', flex: 'none' } }; // 밑줄 링크 → 단추 (모바일 검수 2026-10-30)
           case 'button:평가 저장 · 다음 답안': return {
-            disabled: !loaded,
+            disabled: !loaded, ...(!loaded ? { style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: 0.4 } } : {}),
             onClick: async () => {
               if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
               if (res.done < areas.length) { self.setState({ msg: `${areas.length - res.done}개 영역이 미채점입니다 — 모든 영역을 채점해야 평가를 저장할 수 있습니다`, msgWarn: true }); return; }

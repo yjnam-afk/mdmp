@@ -170,9 +170,9 @@ function queueOf(Gen, def) {
     const pairs = sample.map((r) => self.cache[r.id]).filter((d) => d && d.second && d.second.done && d.grade);
     let same = 0, cmp = 0;
     for (const d of pairs) for (const [k, g] of Object.entries(d.grade.scores || {})) { const g2 = d.second.scores?.[k]; if (g === null || g === undefined || g2 === null || g2 === undefined) continue; cmp += 1; if (g === g2) same += 1; }
-    const note = s.msg || (!sample.length ? '2차 채점 표본 0건 · 답안 평가에서 「2차 채점 요청」을 표시하면 평가자 간 일치도 계산에 사용'
-      : pairs.length && cmp ? `2차 채점 표본 ${sample.length}건 · 평가자 간 일치도 ${Math.round(same / cmp * 100)}% (2차 완료 ${pairs.length}건 · 영역 등급 기준)`
-        : `2차 채점 표본 ${sample.length}건 · 2차 완료 0건 · 평가자 간 일치도 계산에 사용`);
+    const note = s.msg || (!sample.length ? '' // 설명 문장 없음 (모바일 검수 2026-10-30)
+      : pairs.length && cmp ? `2차 채점 ${sample.length}건 · 일치도 ${Math.round(same / cmp * 100)}%`
+        : `2차 채점 ${sample.length}건`);
 
     const nextUngraded = () => {
       const r = rows.find((x) => x.status === '미채점');
@@ -228,8 +228,10 @@ function queueOf(Gen, def) {
           case 'span#28': { const r = shown[idx[0]]; const p = r && r.progress[idx[1]]; return p ? { style: DOT(p.have < p.req), title: `${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}` } : undefined; }
           case 'span#30': { const r = shown[idx[0]]; return r && r.grade && r.grade.includes('(상한)') ? { title: '치명적 오류 태그 — 등급 상한 B- 적용' } : undefined; }
           case 'dc-import#46': return { data: detail ? layerData(detail.submission.overlays, coa) : {}, lite: true }; // 작은 미리보기 칸: 편집기 도구줄 없이 지도만 (태블릿 점검 — 도구줄이 칸 밖으로 잘렸다)
-          case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel };
-          case 'a:다음 미채점 답안': return { onClick: (e) => { e.preventDefault(); nextUngraded(); } };
+          // 답안이 없으면 누를 수 없게 (모바일 검수 2026-10-30) · 채점 완료가 없으면 점수 분포 칸 없음
+          case 'section#32': return done.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true };
+          case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel, ...(!sel ? { style: { flex: 'none', height: '48px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', padding: '0 20px', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
+          case 'a:다음 미채점 답안': return { onClick: (e) => { e.preventDefault(); nextUngraded(); }, ...(!rows.length ? { 'aria-disabled': true, style: { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '8px', background: '#1F2A24', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
           case 'button:루브릭 편집': return { onClick: openRubric, 'aria-haspopup': 'dialog' };
           default: return undefined;
         }

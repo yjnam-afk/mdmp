@@ -636,7 +636,7 @@ function Tree({ self, units, selId, collapsed }) {
               <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8A938C', flex: '1 1 80px', minWidth: 0 }}>{u.name || '(부대명)'}</span>
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexWrap: 'wrap', flex: '0 1 auto', minWidth: 0 }}>
                 {u.role && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: c[0], color: c[1], whiteSpace: 'nowrap' }}>{u.role}</span>}
-                {att && <span style={{ fontSize: 12, color: '#7A4700', background: '#F6E7C8', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
+                {att && !(u.rel === u.role && !sup) && <span style={{ fontSize: 12, color: '#7A4700', background: '#F6E7C8', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
                 {(pt != null || u.strength) && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', minWidth: 48, textAlign: 'right' }}>{pt != null ? `${pt}명` : u.strength}</span>}
               </span>
             </div>
@@ -689,7 +689,7 @@ function orgOf(Gen, def) {
     const roles = ROLES[def ? 'def' : 'atk'];
     const roleList = cur && cur.role && !roles.includes(cur.role) ? [...roles, cur.role] : roles;
     const coas = (() => { const c = sub.steps?.coa?.coas; const l = Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; return l.includes(coa) ? l : [...l, coa]; })();
-    const hint = readOnly ? '제출한 답안입니다 · 읽기 전용입니다.' : '줄을 눌러 부대를 고르고, 오른쪽 부대 편집에서 예하 부대를 더하거나 순서 · 제대 · 병과 · 역할 · 상급 부대를 고칩니다.';
+    const hint = readOnly ? '제출한 답안입니다 · 읽기 전용입니다.' : ''; // 조작 안내 문장 없음 (모바일 검수 2026-10-30)
     const canUndo = !readOnly && E.past.length > 0, canRedo = !readOnly && E.future.length > 0;
     const sy = cur ? symOf(cur) : null;
     const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
@@ -762,6 +762,7 @@ function orgOf(Gen, def) {
           // 편제 트리 머리줄: 제목 · 부대 수 · 되돌리기 · 다시 · 안내 (알림)
           case 'div#30': return (
             <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <style>{'@media (orientation: landscape) and (min-width: 1100px) { .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: minmax(0, 1fr) minmax(420px, 48%) !important; } }'}</style>
               <span style={{ fontSize: 15, fontWeight: 700, marginRight: 4 }}>편제 트리 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>부대 {units.length}{(() => { const t = units.map(persTotal).filter((x) => x != null); return t.length ? ` · 인원 ${t.reduce((a, x) => a + x, 0)}` : ''; })()}</span></span>
               {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#1A211D', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
               {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#1A211D', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
@@ -783,13 +784,12 @@ function orgOf(Gen, def) {
                 <button type="button" aria-label="아래로" disabled={si < 0 || si >= sibs.length - 1} onClick={() => E.moveSib(cur.id, 1)} style={{ ...TBTN(si < 0 || si >= sibs.length - 1), height: 38, width: 42, padding: 0 }}>▼</button>
               </div>,
               <div key="info" style={CARD}>
-                <div style={CARD_H}><span>부대 정보</span>{!readOnly && units.length > 1 && <button type="button" onClick={() => E.erase(new Set([cur.id]), new Set())} style={{ ...TBTN(false), height: 32, fontSize: 12, color: '#8C1D17', border: '1px solid #E3C9C5' }}>부대 삭제</button>}</div>
+                <div style={CARD_H}><span>부대 정보</span></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <Sym sidc={sidcOf(cur)} size={44} />
                   <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur.name || '(부대명)'}</span>
-                    <SidcReadout sidc={sidcOf(cur)} />
-                    <span style={{ fontSize: 11, color: C.sub }}>{['아', ECH_NAME[sy.echelon] || sy.echelon, BR_NAME[sy.branch] || sy.branch, sy.hq ? '지휘소' : null].filter(Boolean).join(' · ')}</span>
+                    <span style={{ fontSize: 12, color: C.sub }}>{['아', ECH_NAME[sy.echelon] || sy.echelon, BR_NAME[sy.branch] || sy.branch, sy.hq ? '지휘소' : null].filter(Boolean).join(' · ')}</span>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -850,7 +850,9 @@ function orgOf(Gen, def) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ color: C.sub }}>계</span><b>{tot == null ? '미설정' : `${tot}명`}</b></div>
                 {kidsTot.length > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: C.sub }}><span>예하 합</span><span>{kidsTot.reduce((a, x) => a + x, 0)}명</span></div>}
                 <label style={LBL}>병력 · 주요 장비<input value={cur.strength || ''} readOnly={readOnly} placeholder="[인원 / 장비]" onChange={(e) => E.setField(cur.id, 'strength', e.target.value)} style={INP} /></label>
-              </div>
+              </div>,
+              // 부대 삭제는 편집 칸 맨 아래 (위쪽 편집 단추 옆이면 잘못 누른다 — 모바일 검수 2026-10-30) · 지운 뒤 머리줄 「되돌리기」
+              !readOnly && units.length > 1 && <button key="del" type="button" onClick={() => { E.erase(new Set([cur.id]), new Set()); self.setState({ msg: `「${cur.name || '부대'}」 를 지웠습니다 · 되돌리기로 되살립니다` }); }} style={{ ...TBTN(false), height: 44, marginTop: 8, color: '#8C1D17', border: '1px solid #E3C9C5', background: '#FFFFFF' }}>부대 삭제</button>
             ])];
           }
           default: return null;

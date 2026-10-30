@@ -134,8 +134,10 @@ function learnOf(Gen, def) {
       scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#1F2A24' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#1A211D', fw: scope === i ? '700' : '500' })),
       $t: (k) => {
         if (titleText[k]) return titleText[k];
-        if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') return foot;
-        if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>· 답안 {cur.code}</b></> : '전술임무과업 태그 (후보 답안을 눌러 고르세요)';
+        // 아래 두 줄 안내 없음 — 등록 상태만 한 줄 (모바일 검수 2026-10-30)
+        if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') return s.msg || (L.registeredAt ? `자료집 등록 ${mdhm(L.registeredAt)} · ${(d.book || []).length}건${dirty ? ' · 바뀐 내용 있음' : ''}` : '');
+        if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
+        if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>· 답안 {cur.code}</b></> : '전술임무과업 태그';
         if (k === '학습 자료집에 추가' && s.regBusy) return '추가 중…';
         return undefined;
       },
@@ -143,6 +145,7 @@ function learnOf(Gen, def) {
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {
+          case 'section:비교': return cands.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true }; // 후보가 없으면 나란히 비교 없음
           case 'section:후보 답안': return { style: LIST };
           // 교관 해설 칸: 시안은 flex 1 · 최소 높이 0 이라 세로 태블릿에서 0 으로 줄어 아래 선택 칩에 덮였다 (2026-10-30 태블릿 점검)
           case 'label#48': return { style: { display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '12px', color: '#59625C', flex: '1 0 auto', minHeight: '120px' } };
@@ -164,7 +167,7 @@ function learnOf(Gen, def) {
           case 'span#42': { const g = B && B.scores[idx[0]]; return { title: B && GRADES[g] ? `B 등급 ${GRADES[g][0]}` : '' }; }
           case 'button#45': {
             const n = TM[idx[0]], on = !!ci && ci.tmt.includes(n);
-            return { onClick: () => { if (!cur) return; self.setItem(cur, { tmt: on ? ci.tmt.filter((x) => x !== n) : [...ci.tmt, n] }); }, 'aria-pressed': on, disabled: !cur, style: { ...CHIP, ...pressed(on), opacity: cur ? 1 : 0.5 } };
+            return { onClick: () => { if (!cur) return; self.setItem(cur, { tmt: on ? ci.tmt.filter((x) => x !== n) : [...ci.tmt, n] }); }, 'aria-pressed': on, disabled: !cur, style: { ...CHIP, ...pressed(on), opacity: cur ? 1 : 0.75 } };
           }
           case 'input:예: 예비대 1개 중대 감소 · 목표 위치 변경 시 대안 방책': return field(ci?.vars, (x) => cur && self.setItem(cur, { vars: x }), !cur);
           case 'textarea:이 답안이 좋은/부족한 이유를 루브릭 항목에 연결하여 서술': return field(ci?.note, (x) => cur && self.setItem(cur, { note: x }), !cur);

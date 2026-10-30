@@ -40,12 +40,13 @@ export default function Page() {
   const head = { title: '교관에게 질문', sub: t ? `[${t.code}] ${t.title}` : '교관에게 질문', menu: studentMenu(id, t?.status), current: '교관에게 질문' };
   const len = text.trim().length;
   const answered = (list || []).filter((q) => q.answer).length;
+  // 아래 막대: 이동 단추는 왼쪽 · 주 동작 「질문 보내기」 는 오른쪽 (모바일 검수 2026-10-30)
   const footer = (
     <>
-      
-      <span style={{ flex: 1 }} />
       {t?.status === 'open' && <button style={btn(false)} onClick={() => nav(`/s/${id}/Main`)}>답안 작성 화면으로</button>}
       {t?.status === 'released' && <button style={btn(false)} onClick={() => nav(`/s/${id}/Result`)}>평가 결과</button>}
+      <span style={{ flex: 1 }} />
+      {t && <button style={{ ...btn(true), opacity: len < 2 || busy ? 0.5 : 1 }} disabled={len < 2 || busy} onClick={send}>{busy ? '보내는 중…' : '질문 보내기'}</button>}
     </>
   );
   if (err && !t) return <Frame {...head} footer={footer}><Notice kind="error">{err}</Notice></Frame>;
@@ -54,24 +55,14 @@ export default function Page() {
     <Frame {...head} footer={footer}>
       <section style={card}>
         <h2 style={h2}>새 질문</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 12, alignItems: 'start' }}>
-          <label style={label}>
-            단계
-            <select value={stage} onChange={(e) => setStage(Number(e.target.value))} style={{ ...input, background: '#FFFFFF' }}>
-              {STAGE_NAMES.map((n, i) => <option key={i} value={i}>{n}</option>)}
-            </select>
-          </label>
-          <label style={label}>
-            질문 내용
-            <textarea rows={5} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="질문 내용" style={{ ...textarea, minHeight: 120, lineHeight: 1.5 }} />
-          </label>
+        {/* 단계: 누르는 칩 (브라우저 select 대신) */}
+        <div role="radiogroup" aria-label="단계" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {STAGE_NAMES.map((n, i) => (
+            <button key={i} type="button" role="radio" aria-checked={stage === i} onClick={() => setStage(i)}
+              style={{ height: 44, padding: '0 14px', borderRadius: 999, border: stage === i ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: stage === i ? C.greenL : '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: stage === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>
+          ))}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
-            <span style={{ fontFamily: mono }}>{len} / {MAX}</span>
-          </span>
-          <button style={{ ...btn(true), opacity: len < 2 || busy ? 0.5 : 1 }} disabled={len < 2 || busy} onClick={send}>{busy ? '보내는 중…' : '질문 보내기'}</button>
-        </div>
+        <textarea aria-label="질문 내용" rows={5} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="질문 내용" style={{ ...textarea, minHeight: 120, lineHeight: 1.5 }} />
         {msg && <Notice kind={msg[0]}>{msg[1]}</Notice>}
       </section>
 
@@ -79,7 +70,6 @@ export default function Page() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, columnSpan: 'all' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
         <h2 style={{ ...h2, flex: 1 }}>내 질문</h2>
-        {list && list.length > 0 && <span style={{ fontSize: 13, color: C.sub }}>{list.length}건 · 답변 완료 {answered} · 답변 대기 {list.length - answered}</span>}
       </div>
       {list === null && <Loading />}
       {err && t && <Notice kind="error">{err}</Notice>}
@@ -98,7 +88,7 @@ export default function Page() {
               <span style={{ fontSize: 12, color: C.greenD, fontWeight: 700 }}>교관 답변 <span style={{ fontFamily: mono, fontWeight: 400, color: C.sub }}>· {mdhm(q.answeredAt)}</span></span>
               <span style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{q.answer}</span>
             </div>
-          ) : <span style={{ fontSize: 13, color: C.sub }}>답변 대기</span>}
+          ) : null}
         </section>
       ))}
       </div>

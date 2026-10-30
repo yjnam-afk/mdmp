@@ -52,7 +52,7 @@ function view(t) {
     v.primary = ['교관에게 질문', path('QnA')];
     v.flow = 0;
   } else if (status === '평가 대기') {
-    v.meta = [['교관', teacher], ['제출', mdhm(m.submittedAt)], ['소요', used], ['결과', '공개 전']];
+    v.meta = [['교관', teacher], ['제출', mdhm(m.submittedAt)], ['소요', used], ['작전 부대', t.unit || '—']]; // 「결과 · 공개 전」 은 상태 칩과 같은 말
     v.note = '제출 완료 · 결과 공개 전';
     v.actions = [['교관에게 질문', path('QnA')], ['제출 답안 보기', path('Order'), true]];
     v.foot = '결과 공개 전';
@@ -79,6 +79,8 @@ function view(t) {
     const s = p && p.req > 0 && p.have >= p.req ? 'done' : v.writing && m && i + 1 === step.n ? 'active' : 'todo';
     return { name: n, bar: s === 'done' ? '#4A6B2F' : s === 'active' ? '#E9C46A' : '#E2E6DF', fg: s === 'todo' ? '#8B948C' : '#1A211D' };
   });
+  // 카드의 회색 상태 줄 없음 — 상태는 칩 하나, 진행은 단계 막대로 (모바일 검수 2026-10-30: 같은 상태를 세 번 말했고, 세로 화면에서 「n단계 … 작성 중 · 산출물 · 도/서식」 이 세 줄로 접혀 잘렸다)
+  v.note = '';
   return v;
 }
 

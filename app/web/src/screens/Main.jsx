@@ -183,7 +183,7 @@ function mainOf(Gen, def) {
         '[도엽 · 축척]': task.area,
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
-        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙 · 수령 시각과 H시를 고르면 가용 시간을 나눕니다',
+        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙',
         '대대 계획수립 1/3': issue !== null ? `대대 ${fmtDur(left)} · ${Math.round(left / avail * 100)}%` : avail >= 180 ? `원칙 1/3 · 대대 ${fmtDur(avail / 3)}` : undefined,
         '예하 중대 준비 2/3': issue !== null ? `예하 중대 ${fmtDur(right)} · ${Math.round(right / avail * 100)}%` : avail >= 180 ? `원칙 2/3 · 예하 중대 ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,

@@ -398,3 +398,7 @@ input, textarea, button, select { font-family: inherit; }
 .m-snack { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 16px; padding: 0 8px 0 18px; height: 48px; border-radius: 12px; background: #1F2A24; color: #FFFFFF; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
 .m-snack button { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #E9C46A; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-more { min-width: 34px; padding: 0; margin-left: 6px; font-size: 18px; font-weight: 700; color: #E6EAE2; border-left: 1px solid #5A685F; border-radius: 0 8px 8px 0; } /* 방책 메뉴 (삭제) — 탭과 떨어진 따로 단추 */
+
+/* 7단계 문단 다섯 = 한 줄 탭 (반 가르기의 repeat(5) → 2열 규칙보다 앞선다) */
+.screen.split .split-main main nav.ord-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; }
+.screen.split .split-main main nav.ord-nav > button { min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; gap: 6px !important; white-space: nowrap; }
