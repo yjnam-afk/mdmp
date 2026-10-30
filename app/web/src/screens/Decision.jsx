@@ -32,7 +32,9 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const rcv = sub.steps.rcv || {}, msn = sub.steps.msn || {};
     const cs = sub.steps.coa || {};
     const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
-    const cols = [0, 1, 2].map((j) => coas[j]);
+    // 방책 수만큼 (최대 5) — 셋보다 적으면 빈 칸 (—) 으로 셋을 채운다
+    const cols = coas.length > 3 ? coas.slice(0, 5) : [0, 1, 2].map((j) => coas[j]);
+    const tpl = `minmax(0, 1fr) 64px repeat(${cols.length}, 72px)`;
     const save = (p) => store.saveStep('dec', p);
     const method = (readOnly ? self.state.method : undefined) ?? (d.method === 'score' ? 'score' : 'rank');
     const score = method === 'score';
@@ -115,7 +117,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         const on = (i === 1) === score;
         return { ...m, pick: () => { const x = i ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }, bg: on ? '#4A6B2F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A211D', fw: on ? '600' : '400' };
       }),
-      cois: coas.slice(0, 3).map((n) => ({ n })),
+      cois: coas.slice(0, 5).map((n) => ({ n })),
       rows: crit.map((r, i) => ({ ph: rowPh(i), w: '' })),
       $t: texts({
         '방책 1': cols[0] ? `방책 ${cols[0]}` : '—', '방책 2': cols[1] ? `방책 ${cols[1]}` : '—', '방책 3': cols[2] ? `방책 ${cols[2]}` : '—',
@@ -143,7 +145,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
           case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? C.green : '#C2C9BF'}`, background: open === i ? C.greenL : '#FFFFFF', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
-          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 64px repeat(3, 72px)', gap: '6px', alignItems: 'center', position: 'relative' } };
+          case 'div#28': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', position: 'relative' } };
+          case 'div#22': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', fontSize: '12px', fontWeight: '600', color: '#59625C' } };
+          case 'div#29': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', borderTop: '2px solid #1F2A24', paddingTop: '8px' } };
+          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center' } };
           case 'input:평가요소': return { ...field(crit[i]?.name, (x) => setRow(i, { name: x }), readOnly), style: { height: '44px', boxSizing: 'border-box', padding: '0 40px 0 10px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '13px', minWidth: 0 } };
           case 'input:가중치': return { ...field(crit[i]?.w === undefined ? '' : String(crit[i].w), (x) => setRow(i, { w: clean(x) }), readOnly), style: { ...NUM, ...(wsum !== 100 ? { border: '1px solid #E4C98A', background: '#FFFBF2' } : {}) } };
           case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': {
@@ -167,6 +172,13 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       },
       $after: (key, idx) => {
         const i = idx && idx[0];
+        const more = cols.slice(3);
+        if (more.length) {
+          if (key === 'span#27') return more.map((k) => <span key={'h' + k}>방책 {k}</span>);
+          if (key === 'input:방책 3') return more.map((k) => { const x = crit[i]?.vals?.[k]; return <input key={'v' + k} inputMode="numeric" aria-label={`${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`} {...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly)} style={{ ...NUM, minWidth: 0, ...(bad.has(i) ? { border: '1px solid #B42318', background: '#FFF5F5' } : {}) }} />; });
+          if (key === 'span#34') return more.map((k, m) => <span key={'t' + k} style={{ fontFamily: "'IBM Plex Mono', monospace", textAlign: 'center', fontSize: '15px', fontWeight: '700' }}>{any[3 + m] ? fmt(totals[3 + m]) : '0'}</span>);
+          if (key === 'span#40') return more.map((k, m) => { const p = prio[3 + m]; return <span key={'p' + k} style={{ textAlign: 'center', fontSize: '14px', color: p === 1 ? '#FFFFFF' : '#59625C', fontWeight: p === 1 ? 700 : 400, background: p === 1 ? C.green : 'transparent', borderRadius: 6, padding: '2px 0' }}>{p ? `${p}순위` : '-'}</span>; });
+        }
         // 승인 화면 위 「5단계 비교 결과」 요약 줄 없음 — 시안에 없던 것 (교관 2026-10-30 「원래 없던 내용인데」)
         if (key === 'div#20') return (
           <>
@@ -176,7 +188,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         );
         if (key === 'input:평가요소' && !readOnly && crit.length > 1) return (
           <button onClick={() => delCrit(i)} aria-label={`평가요소 ${i + 1} 삭제`} title="이 평가요소 삭제"
-            style={{ position: 'absolute', right: 'calc(64px + 3 * 72px + 4 * 6px + 4px)', top: 4, width: 36, height: 36, border: 'none', borderRadius: 6, background: 'transparent', color: '#8A938C', fontSize: 18, lineHeight: 1 }}>×</button>
+            style={{ position: 'absolute', right: `calc(64px + ${cols.length} * 72px + ${cols.length + 1} * 6px + 4px)`, top: 4, width: 36, height: 36, border: 'none', borderRadius: 6, background: 'transparent', color: '#8A938C', fontSize: 18, lineHeight: 1 }}>×</button>
         );
         if (key === 'span#41') return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
@@ -184,7 +196,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
             {warn.map((x) => <span key={x} role="alert" style={{ color: /가중치|같은 순위/.test(x) ? C.red : C.warn }}>· {x}</span>)}
           </div>
         );
-        if (key === 'textarea:추천 방책과 비교 결과 근거' && !readOnly && recText && !filled(d.recommend)) return <button onClick={() => save({ recommend: recText })} style={small}>비교 결과로 작성 (방책 {bestK})</button>;
+        // 「비교 결과로 작성」 (1순위 방책 · 총계를 건의 칸에 채우는 단추) 없음 — 시안에 없고, 학생이 직접 쓰는 칸 (교관 2026-10-30 「무슨뜻이지?」)
         if (key === 'textarea:승인 방책 · 결심 사항') return (
           <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12 }}>승인 방책</span>

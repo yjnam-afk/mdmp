@@ -28,7 +28,7 @@ export function Frame({ title, sub, menu, current, right, children, footer }) {
   return (
     <div className="l2f" style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
       <header style={{ background: C.dark, color: '#E6EAE2', padding: '0 20px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button onClick={() => nav('/')} aria-label="첫 화면으로" style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer' }}>‹ 첫 화면</button>
+        {/* 나가기는 오른쪽 「✕ 닫기」 하나 — 단계 화면과 같은 자리 (모바일 검수 2026-10-30: 같은 자리가 로그아웃이라 잘못 눌렀다) */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
           <span style={{ fontSize: 12, color: '#A9B3A9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
           <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
@@ -37,7 +37,7 @@ export function Frame({ title, sub, menu, current, right, children, footer }) {
           <button key={l} onClick={() => nav(to)} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #5A685F', background: current === l ? C.gold : 'transparent', color: current === l ? C.dark : '#E6EAE2', fontSize: 13, fontWeight: current === l ? 700 : 500, cursor: 'pointer' }}>{l}</button>
         ))}
         {right}
-        <button onClick={() => window.dispatchEvent(new Event('mdmp:logout-request'))} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer' }}>로그아웃</button>
+        <button onClick={() => nav('/')} aria-label="닫기 · 첫 화면" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>
       <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
       {footer && <footer style={{ height: 72, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>{footer}</footer>}

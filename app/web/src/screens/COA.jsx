@@ -122,7 +122,8 @@ function coaOf(Gen, def) {
       coaName: '방책 ' + k,
       coaTabs: coas.map((n) => ({ name: '방책 ' + n, pick: () => pickCoa(n), bg: k === n ? '#F1F5EC' : '#FFFFFF', border: k === n ? '2px solid #4A6B2F' : '1px solid #C2C9BF', fw: k === n ? '700' : '500' })),
       fwTabs: v.fwTabs.map((f, i) => ({
-        ...f, on: fwi === i, bg: fwi === i ? '#1F2A24' : '#FFFFFF', fg: fwi === i ? '#FFFFFF' : '#1A211D', bd: fwi === i ? '#1F2A24' : '#C2C9BF', fw: fwi === i ? '700' : '500',
+        // 시안 메모 「(차후 삭제 예정)」 은 화면에 안 보인다 (tag: '')
+        ...f, tag: '', on: fwi === i, bg: fwi === i ? '#1F2A24' : '#FFFFFF', fg: fwi === i ? '#FFFFFF' : '#1A211D', bd: fwi === i ? '#1F2A24' : '#C2C9BF', fw: fwi === i ? '700' : '500',
         pick: () => (ro ? roNote() : save({ fw: { ...fwAll, [k]: i } }))
       })),
       fwCells: F[fwi][1].map((n) => ({ label: n })),

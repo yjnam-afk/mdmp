@@ -42,7 +42,7 @@ export default function Page() {
   const answered = (list || []).filter((q) => q.answer).length;
   const footer = (
     <>
-      <button style={btn(false)} onClick={() => nav('/')}>첫 화면</button>
+      
       <span style={{ flex: 1 }} />
       {t?.status === 'open' && <button style={btn(false)} onClick={() => nav(`/s/${id}/Main`)}>답안 작성 화면으로</button>}
       {t?.status === 'released' && <button style={btn(false)} onClick={() => nav(`/s/${id}/Result`)}>평가 결과</button>}

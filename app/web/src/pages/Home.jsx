@@ -90,10 +90,10 @@ function InstructorTask({ t, nav, onDeleted }) {
       )}
       {err && <Notice kind="error">{err}</Notice>}
       <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-        {st !== 'released' && <ConfirmButton style={{ ...btn(false, { color: C.red }), marginRight: 'auto' }} onConfirm={remove}
-          ask={`[${t.code}] ${t.title} — 지울까요?${live ? `
+        {/* 삭제는 카드 「⋯」 → 아래 시트 → 한 번 더 확인 (늘 보이는 「삭제」 단추는 잘못 누른다 — 모바일 검수 2026-10-30) */}
+        {st !== 'released' && <CardMenu style={{ marginRight: 'auto' }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title} — 지울까요?${live ? `
 학생 답안${sub ? ` (제출 ${sub}건)` : ''}${q.total ? ` · 질문 ${q.total}건` : ''}도 함께 지워집니다.` : ''}
-되돌릴 수 없습니다.`}>삭제</ConfirmButton>}
+되돌릴 수 없습니다.`} onDelete={remove} />}
         {live && <button style={btn(false)} onClick={() => go('QnA')}>질문 답변{q.total ? ` · 대기 ${q.open}` : ''}</button>}
         {live && <button style={btn(false)} onClick={() => go('InstLearn')}>학습자료</button>}
         {live && <button style={btn(false)} onClick={() => go('InstQueue')}>답안 목록</button>}
@@ -104,6 +104,27 @@ function InstructorTask({ t, nav, onDeleted }) {
         {st === 'released' && <button style={btn(true)} onClick={() => go('Release')}>결과 공개 설정</button>}
       </div>
     </section>
+  );
+}
+
+// 과제 카드 「⋯」 메뉴 (모바일 작업 시트): 삭제 → 확인 (되돌릴 수 없다)
+function CardMenu({ title, ask, onDelete, style }) {
+  const [open, setOpen] = useState(0); // 0 닫힘 · 1 메뉴 · 2 삭제 확인
+  return (
+    <>
+      <button type="button" aria-label="과제 메뉴" onClick={() => setOpen(1)} style={{ ...btn(false), minWidth: 48, padding: '0 14px', fontSize: 20, fontWeight: 700, ...style }}>⋯</button>
+      {open > 0 && (
+        <div className="m-scrim" onClick={() => setOpen(0)}>
+          <div className="m-sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+            <div className="m-sheet-ti" style={{ whiteSpace: 'pre-line' }}>{open === 2 ? ask : title}</div>
+            {open === 1
+              ? <button type="button" className="m-sheet-it m-danger" onClick={() => setOpen(2)}>삭제</button>
+              : <button type="button" className="m-sheet-it m-danger" onClick={() => { setOpen(0); onDelete(); }}>삭제</button>}
+            <button type="button" className="m-sheet-it" onClick={() => setOpen(0)}>취소</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

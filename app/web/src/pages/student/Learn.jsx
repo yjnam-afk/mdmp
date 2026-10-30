@@ -113,7 +113,7 @@ export default function Page() {
     const why = err.status === 403 ? '학습자료 공개 전'
       : err.status === 404 ? (t ? '공개된 학습 자료집 없음' : '과제 없음') : err.message;
     return (
-      <Frame {...head} footer={<><span style={{ flex: 1 }} /><button style={btn(false)} onClick={() => nav('/')}>첫 화면</button>{t && <button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button>}</>}>
+      <Frame {...head} footer={<><span style={{ flex: 1 }} />{t && <button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button>}</>}>
         <Notice kind={err.status === 403 || err.status === 404 ? 'warn' : 'error'}>{why}</Notice>
       </Frame>
     );
@@ -131,7 +131,7 @@ export default function Page() {
   const optLabel = (x) => (x.id === 'mine' ? `내 답안 ${x.code}` : `${x.code} · ${x.kind === '우수 사례' ? '우수' : x.kind === '전형적 오류' ? '오류' : x.kind || ''}${x.mine ? ' · 내 답안' : ''}`);
   const footer = (
     <>
-      <button style={btn(false)} onClick={() => nav('/')}>첫 화면</button>
+      
       <span style={{ flex: 1 }} />
       <button style={btn(false)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>
       {res && <button style={btn(true)} onClick={() => nav(`/s/${id}/Result`)}>내 평가 결과</button>}

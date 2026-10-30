@@ -94,7 +94,7 @@ export default function Page() {
     const why = err.status === 403 ? '결과 공개 전'
       : err.status === 404 ? (t ? '제출한 답안 없음' : '과제 없음') : err.message;
     return (
-      <Frame {...head} footer={<><span style={{ flex: 1 }} /><button style={btn(false)} onClick={() => nav('/')}>첫 화면</button>{t && <button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button>}</>}>
+      <Frame {...head} footer={<><span style={{ flex: 1 }} />{t && <button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button>}</>}>
         <Notice kind={err.status === 403 || err.status === 404 ? 'warn' : 'error'}>{why}</Notice>
         {t && t.status === 'open' && <section style={card}><span style={{ fontSize: 14 }}>진행 중인 과제</span><div style={{ display: 'flex', justifyContent: 'flex-end' }}><button style={btn(false)} onClick={() => nav(`/s/${id}/Main`)}>답안 작성 화면으로</button></div></section>}
       </Frame>
@@ -109,7 +109,7 @@ export default function Page() {
   const annGeo = d.annotations ? ann.geo : null;
   const footer = (
     <>
-      <button style={btn(false)} onClick={() => nav('/')}>첫 화면</button>
+      
       <span style={{ flex: 1 }} />
       <button style={btn(!d.learn)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>
       {d.learn && <button style={btn(true)} onClick={() => nav(`/s/${id}/Learn`)}>학습자료 보기</button>}

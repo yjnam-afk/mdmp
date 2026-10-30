@@ -386,6 +386,7 @@ function orderOf(Gen, def) {
         return { ...a, n: i + 1, name, on: annexOn[i], box: annexOn[i] ? '#4A6B2F' : '#FFFFFF', note: d ? (d.sync ? d.version : `v${d.version} · 작성됨`) : '미작성', noteColor: d ? '#59625C' : '#9A5B00', pick: () => toggleAnnex(i) };
       }),
       $t: texts({
+        '2단계 임무진술 · 3~6단계 조정 · 보완된 방책에서 연결됨': '', // 설명 줄 없음 (모바일 검수 2026-10-30)
         // 꼬리줄 단추는 다른 단계와 같은 꼴 「이전 · 단계 이름」 (교관 2026-10-29 통일성)
         '이전': '이전 · 방책승인',
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,

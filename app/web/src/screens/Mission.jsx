@@ -225,20 +225,20 @@ function missionOf(Gen, def) {
       <div key="ta-list" className="ta-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* 필수과업 = 명시 · 추정에서 고른 것 — 맨 위 번호 목록 (교관 2026-10-29 「필수과업은 위로 빼야」), 임무진술의 「무엇을」 로 이어진다 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, border: '1.5px solid #4A6B2F', background: '#F4F7F0' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13, color: '#2A3F1A' }}>필수과업</b><span style={{ fontSize: 12, color: C.sub }}>임무 달성에 꼭 필요한 과업 — 위 카드의 「★ 필수」 로 고른 것 · {ess.length}</span></div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13, color: '#2A3F1A' }}>필수과업</b></div>
           {ess.length ? ess.map(([t, i], n) => (
             <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 8, border: `1.5px solid ${sel === i ? C.green : '#C9D4BE'}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
               <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#4A6B2F', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: C.ink, whiteSpace: 'pre-wrap' }}>{(t.text || '').trim() || '(내용 없음)'}</span>
               <span style={{ flex: 'none', fontSize: 12, color: C.sub }}>{t.kind} · {tmtOf(t) || '과업 동사 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
             </button>
-          )) : <span style={{ fontSize: 13, color: C.sub }}>아직 없습니다 — 위 카드의 「☆ 필수」 를 누르면 여기 모입니다</span>}
+          )) : null}
         </div>
         {[['명시', '명시과업', '명령서에 적힌 과업'], ['추정', '추정과업', '적히지 않았지만 수행해야 하는 과업']].map(([kind, title, hint]) => {
           const rows = tasks.map((t, i) => [t, i]).filter(([t]) => t.kind === kind);
           return (
             <div key={kind} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, border: '1px solid #E2E6DF', background: '#FFFFFF' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13 }}>{title}</b><span style={{ fontSize: 12, color: C.sub }}>{hint} · {rows.length}</span></div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13 }}>{title}</b></div>
               {rows.map(([t, i]) => row(t, i))}
               {!ro && <button type="button" aria-label={`${title} 추가`} onClick={() => addTask(kind)} style={{ height: 44, borderRadius: 8, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ {title} 추가</button>}
             </div>
