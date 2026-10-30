@@ -15,7 +15,6 @@ const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadi
 // student: 학생 문제지의 지도 — 부호를 골라도 세부 속성 창이 안 뜬다 (styles.css .pb-student)
 export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images, student = false }) {
   const [hidden, setHidden] = useState({});
-  const [pop, setPop] = useState(false);
   const [d3, setD3] = useState(false);
   const mapRef = useRef(null);
   // 자리 찍기: 지도가 (다시) 뜨면 붙인다
@@ -60,28 +59,16 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
             onMap={(m) => { mapRef.current = m; }} />
         </Suspense>
       ) : (
-        <GeoEditorMap key={docKey} className={'pb-mini' + (student ? ' pb-student' : '')} overlays={ovs} images={images} height="100%" chip={label} docKey={docKey} label={label} onMap={(m) => { mapRef.current = m; setMapN((x) => x + 1); }} />
+        <GeoEditorMap key={docKey} className={(full ? 'pb-full' : 'pb-mini') + (student ? ' pb-student' : '')} overlays={ovs} images={images} height="100%" chip={label} docKey={docKey} label={label} onMap={(m) => { mapRef.current = m; setMapN((x) => x + 1); }} />
       )}
-      {/* 2D · 3D · 레이어 (왼쪽 위) */}
-      <div style={{ position: 'absolute', left: 8, top: 8, zIndex: 5, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+      {/* 2D · 3D (왼쪽 위) — 작은 지도는 레이어 단추 없음 (교관 2026-10-30 「작은 화면에서는 레이어 기능 넣지 말고」).
+          크게 (full): 편집기 막대 (지명 · 격자 · 도로 · 숲 바탕 · 위성 3D · 좌표 이동) 와 왼쪽 레일 「레이어」 (aetem 레이어 패널 — 층마다 보이기 · 투명도 · 도형) 가 맡는다 */}
+      {!full && <div style={{ position: 'absolute', left: 8, top: 8, zIndex: 5, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
         <div role="group" aria-label="보기" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 8, background: 'rgba(15,18,24,0.85)' }}>
           <button type="button" aria-pressed={!d3} onClick={() => set3d(false)} style={seg(!d3)}>2D</button>
           <button type="button" aria-pressed={d3} onClick={() => set3d(true)} style={seg(d3)}>3D</button>
         </div>
-        <div style={{ position: 'relative' }}>
-          <button type="button" aria-expanded={pop} onClick={() => setPop(!pop)} style={{ ...seg(pop), height: 38, padding: '0 12px', background: pop ? '#1d4ed8' : 'rgba(15,18,24,0.85)' }}>레이어 {shown.length}</button>
-          {pop && (
-            <div role="dialog" aria-label="레이어" style={{ position: 'absolute', left: 0, top: 44, minWidth: 220, maxHeight: 320, overflowY: 'auto', padding: 10, borderRadius: 8, background: 'rgba(15,18,24,0.95)', color: '#E6EAE2', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 8px 24px rgba(0,0,0,.35)' }}>
-              {layers.map((l) => (
-                <label key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, minHeight: 32, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={!hidden[l.id]} onChange={() => setHidden({ ...hidden, [l.id]: !hidden[l.id] })} style={{ width: 18, height: 18 }} />{l.name}
-                </label>
-              ))}
-              {!layers.length && <span style={{ fontSize: 13, color: '#A9B3A9' }}>보일 레이어 없음</span>}
-            </div>
-          )}
-        </div>
-      </div>
+      </div>}
       {editing && (
         <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(15,18,24,0.9)', color: '#E6EAE2', fontSize: 13 }}>
           <span style={{ flex: 1 }}>{editing.label} 편집 모드입니다. 지도에서 경계선의 정점을 끌어 범위를 조정하세요 (변 가운데 점: 정점 추가 · 정점 두 번: 삭제).</span>

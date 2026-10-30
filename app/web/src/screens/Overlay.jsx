@@ -15,7 +15,7 @@ import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
 import { layerData, DEFAULT_AREA } from './maps.jsx';
 import { hqBundle, enemySheets } from '../data/hq.js';
-import { hqOverlays } from '../map/geo.jsx';
+import { hqOverlays, boundsArea } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 import { MAP_LAYERS, LAYER_COUNTS } from '../../../shared/mdmp.js';
 import { api, hhmm, mdhm } from '../data/api.js';
@@ -360,7 +360,8 @@ function overlayOf(Gen, def) {
       // 가져오기 미리보기: 고른 방책도를 반투명으로 (넣기 전)
       ...(s.pv ? [{ key: 'pv:' + s.pv.id, label: `미리보기 · ${importLabel(s.pv)}`, color: LAYER_COLOR[s.pv.layer] || '#1A211D', shapes: s.pv.shapes || [], layers: s.pv.layers || [], opacity: 0.6 }] : []),
       ...orbatRef,
-      ...(bundle ? hqOverlays(bundle, given ? enemyIds : undefined).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: given ? 1 : 0.55 })) : []),
+      // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
+      ...(bundle ? hqOverlays(bundle, given ? enemyIds : undefined).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: given ? 1 : 0.55, hidden: !given })) : []),
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && k !== 'enemy' && s.vis[k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${TAB_NAME[k]} (${coaLabel(refAll[k].coa)})`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
     ];
@@ -396,7 +397,8 @@ function overlayOf(Gen, def) {
     const geoEdit = {
       key: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`,
       value: given ? null : s.value,
-      area: !given && !s.value?.shapes?.length && !reference.length ? DEFAULT_AREA : null,
+      // 그린 것이 없으면 (새 방책) 카메라는 참고 층 (꺼 둔 상급부대 투명도 포함) 범위 — 깨끗한 지도지만 작전지역을 비춘다
+      area: !given && !s.value?.shapes?.length ? (boundsArea(reference.map((r) => r.shapes)) || DEFAULT_AREA) : null,
       reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
       defaultUnitSide: 'blue', simple: true, noAutoPane: embedded,
       tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type),
@@ -421,7 +423,8 @@ function overlayOf(Gen, def) {
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
     const title = <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
-    const picker = embedded && ctx.mapPane?.pickable && !given ? <div className="ed-bar-tabs" role="group" aria-label="방책">{coas.map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} onClick={() => ctx.mapPane.setCoa(k)}>{coaLabel(k)}</button>)}</div> : null;
+    // 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 여기 하나 · 오른쪽 서식도 따라 바뀐다) · 「+」 = 방책 추가 (3단계)
+    const picker = embedded && !given ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} onClick={() => (ctx.mapPane.select || ctx.mapPane.setCoa)(k)}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 (최대 5개)">+</button> : null}</div> : null;
     const layerTabs = (
       <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
         {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
@@ -435,7 +438,7 @@ function overlayOf(Gen, def) {
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
     const bar = embedded ? (
       <div key="bar" className="ed-bar ed-bar-embed">
-        <div className="ed-bar-row">{title}{picker}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
+        <div className="ed-bar-row">{picker || title}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
         {layerTabs}
       </div>
     ) : (

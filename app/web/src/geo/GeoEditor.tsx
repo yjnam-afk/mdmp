@@ -34,7 +34,7 @@ export type GeoValue = { shapes: OverlayShape[]; layers: PlanLayer[]; name?: str
 export type GeoArea = { center: [number, number]; zoom: number; bearing?: number; bounds?: [[number, number], [number, number]]; region?: string }
 /** A shown (never edited / saved) drawing — one locked layer named `label` (editor: 「참고 · label」). key = stable identity
  *  (defaults to label) that keeps the layer's eye state while the reference list changes; color = layer swatch. */
-export type GeoReference = { shapes: OverlayShape[]; layers?: PlanLayer[]; label?: string; opacity?: number; key?: string; color?: string }
+export type GeoReference = { shapes: OverlayShape[]; layers?: PlanLayer[]; label?: string; opacity?: number; key?: string; color?: string; /** MDMP: 처음엔 꺼 둔다 (레이어 패널 눈으로 켠다) */ hidden?: boolean }
 export type GeoEditorHandle = {
   /** Save through onSave (same path as the toolbar button). Rejects when onSave throws. */
   save(): Promise<void>
@@ -203,8 +203,8 @@ export default function GeoEditor({
   // subscription — it also restores them after anything that replaces the shapes (load, undo across a toggle).
   const sources: RefSource[] = (reference ?? []).filter((x) => x?.shapes?.length).map((x, i) => ({
     key: x.key ?? x.label ?? `ref${i}`,
-    label: readOnly ? (x.label ?? `도면 ${i + 1}`) : `참고 · ${x.label ?? `도면 ${i + 1}`}`,
-    shapes: x.shapes, layers: x.layers, opacity: x.opacity ?? 0.45, color: x.color,
+    label: x.label ?? `도면 ${i + 1}`, // MDMP: 「참고 ·」 머리말 없음 — 레이어 패널의 「참고 레이어 · 보기 전용」 묶음이 이미 말한다 (이름이 잘렸다)
+    shapes: x.shapes, layers: x.layers, opacity: x.opacity ?? 0.45, color: x.color, hidden: x.hidden,
   }))
   if (readOnly && value?.shapes?.length) sources.push({ key: 'value', label: valueLabel || value.name || '도면', shapes: value.shapes, layers: value.layers, opacity: 1 })
   const refSig = sources.map((s) => `${s.key}|${s.label}|${idOf(s.shapes)}.${s.layers ? idOf(s.layers) : 0}|${s.opacity}|${s.color ?? ''}`).join(';;')
@@ -229,7 +229,7 @@ export default function GeoEditor({
   useEffect(() => {
     if (!readOnly || !map || roFitRef.current) return
     let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity
-    for (const x of sources) for (const sh of (x.shapes ?? []) as { points?: [number, number][] }[]) for (const p of sh?.points ?? []) {
+    for (const x of sources.filter((y) => !y.hidden)) for (const sh of (x.shapes ?? []) as { points?: [number, number][] }[]) for (const p of sh?.points ?? []) {
       const [lng, lat] = p; if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue
       if (lng < a) a = lng; if (lat < b) b = lat; if (lng > c) c = lng; if (lat > d) d = lat
     }

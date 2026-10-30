@@ -40,6 +40,8 @@ export interface RefSource {
   opacity?: number
   /** Layer swatch colour. */
   color?: string
+  /** MDMP: the layer starts hidden (eye off) — the eye state is kept after that. */
+  hidden?: boolean
 }
 
 export interface RefDoc { shapes: OverlayShape[]; layers: PlanLayer[] }
@@ -56,7 +58,7 @@ export function buildRefDoc(sources: RefSource[]): RefDoc {
     let lid = REF_PREFIX + clean(src.key || String(i))
     while (used.has(lid)) lid += '_' + i
     used.add(lid)
-    layers.push({ id: lid, name: src.label, visible: true, opacity: src.opacity ?? 1, ...(src.color ? { color: src.color } : {}) })
+    layers.push({ id: lid, name: src.label, visible: !src.hidden, opacity: src.opacity ?? 1, ...(src.color ? { color: src.color } : {}) })
     const srcLayers = new Map((src.layers ?? []).map((l) => [l.id, l]))
     const kept = src.shapes.filter((sh) => {
       if (!sh || !sh.id) return false

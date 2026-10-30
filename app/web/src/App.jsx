@@ -8,7 +8,7 @@
 // /i/:taskId/QnA (질문 답변) · 학생 /s/:taskId/Result (평가 결과) · /s/:taskId/Learn (학습자료) · /s/:taskId/QnA (교관에게 질문)
 // A 방어 task renders the Def* prototype of the same screen. Prototype links (href="COA.dc.html", "DefCOA.dc.html" …) are
 // sent to the same screen of the current task; query strings are kept (e.g. Overlay.dc.html?layer=fire&coa=1).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { SCREENS, GEN } from './screens/registry.jsx';
 import './screens/index.js';
@@ -99,6 +99,8 @@ function StudentPage({ user, keyMode = false }) {
   useEffect(() => { setPpOpen(false); }, [screen]);
   const [mapLayer, setMapLayer] = useState('friendly');
   const [mapCoa, setMapCoa] = useState('');
+  // 편집기 머리줄의 방책 탭 → 화면 (서식) 에 알린다: 화면이 제 단계 고리 (onPick · onAdd) 를 여기 건다 (단계마다 따로)
+  const hooksRef = useRef({});
   const coasOfSub = (sub) => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
   // 단계에 들어올 때 지도 칸의 방책 = 그 단계가 보는 방책 (4단계: 워게임 중인 방책 · 3단계: 마지막에 고른 방책)
   useEffect(() => {
@@ -124,7 +126,17 @@ function StudentPage({ user, keyMode = false }) {
     nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
-    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, pickable: screen === 'Decision' || screen === 'Approve', setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l) } : null,
+    mapPane: hasMap ? (() => {
+      const hooks = (hooksRef.current[screen] ||= {});
+      return {
+        coa: mapCoa, layer: mapLayer, pickable: true, hooks,
+        setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l),
+        // 머리줄 탭: 칸의 방책 + 서식의 방책 (교관 2026-10-30 — 방책 고르는 곳은 하나)
+        select: (k) => { setMapCoa(String(k)); hooks.onPick?.(String(k)); },
+        addable: screen === 'COA' && !(keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open'),
+        add: () => hooks.onAdd?.()
+      };
+    })() : null,
   };
   const page = <S key={screen + JSON.stringify(query)} />;
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);

@@ -1,5 +1,5 @@
 // MDMP 단계 바 (Rail / DefRail): the student's task, remaining time, save state and step states.
-//   step state: active = the screen's step(s) (prototype prop) · done = all required outputs of the step written · else todo
+//   step state: active = the screen's step(s) (prototype prop) · else 같은 모양 (완료 색 없음)
 import { register } from './registry.jsx';
 import GenRail from './gen/Rail.jsx';
 import GenDefRail from './gen/DefRail.jsx';
@@ -19,13 +19,11 @@ function railOf(Gen, title) {
     if (!ctx || ctx.role !== 'student') return {};
     const { task, sub } = ctx;
     const act = String(self.props.active ?? '').split(',').map(Number);
-    const prog = sub.progress || [];
     const steps = v.steps.map((s0, i) => {
       const s = s0.n === 6 ? { ...s0, href: 'Approve.dc.html' } : s0; // 6단계는 제 화면
       if (act.includes(s.n)) return s;
-      const p = prog[i];
-      const done = p && p.req > 0 && p.have >= p.req;
-      return { ...s, bg: 'transparent', dotBg: done ? '#4A6B2F' : 'transparent', dotFg: done ? '#FFFFFF' : '#A9B3A9', dotBorder: done ? '#4A6B2F' : '#5A685F' };
+      // 완료 단계를 녹색으로 칠하지 않는다 — 지금 단계 말고는 모두 같은 모양 (교관 2026-10-30 「왜 얘만 녹색이냐고」)
+      return { ...s, bg: 'transparent', dotBg: 'transparent', dotFg: '#A9B3A9', dotBorder: '#5A685F' };
     });
     const save = SAVE[sub.status === 'submitted' ? 'submitted' : ctx.save] || SAVE.saved;
     return {
