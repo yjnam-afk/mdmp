@@ -325,3 +325,7 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: landscape) and (min-width: 1100px) {
   .screen.split .split-row > .pp-col.folded ~ .split-main main { column-count: 1 !important; } /* 가운데 좁히기는 뺌 — 양옆 여백만 컸다 (교관 「여백이 왜 이리 많아」) */
 }
+
+/* 작은 글씨 올리기 (교관 2026-10-30 「태블릿에서 글씨가 작다」): 화면 곳곳의 10 · 11px 안내 · 칩 → 12px, 12px → 13px (시안 · 화면의 인라인 글씨 크기) */
+.screen [style*="font-size: 10px"], .screen [style*="font-size: 11px"] { font-size: 12px !important; }
+.screen [style*="font-size: 12px"] { font-size: 13px !important; }

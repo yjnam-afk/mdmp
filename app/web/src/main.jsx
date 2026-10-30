@@ -11,7 +11,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().the
 // that design fills the device (same proportions on a larger or smaller screen); heights use calc(100dvh / var(--z)).
 function fit() {
   const w = window.innerWidth, h = window.innerHeight;
-  const z = Math.max(0.6, Math.min(2.5, w >= h ? Math.min(w / 1280, h / 800) : w / 800));
+  // 기준 화면을 1280 × 800 → 1160 × 700 (세로 800 → 720): 갤럭시 탭 S10+ 크롬 (가로 1400 × 770) 에서 글씨가 작았다 — 높이 770 이 800 보다 작아 전체가 0.96 배였다 (교관 2026-10-30 「태블릿에서 글씨가 작다」). 이제 1.1 배
+  const z = Math.max(0.6, Math.min(2.5, w >= h ? Math.min(w / 1160, h / 700) : w / 720));
   const r = document.documentElement;
   r.style.zoom = String(z);
   r.style.setProperty('--z', String(z));

@@ -631,7 +631,8 @@ export default function OverlayEditorCanvas({
     if (!el || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       const w = el.offsetWidth, h = el.offsetHeight
-      if (w > 0) { setNarrow(w <= NARROW_PX || h > w); setPortrait(h > w) }
+      // MDMP 지도 칸 (noAutoPane): 칸이 가로로 넓어져도 도구 줄은 아래 가로 — 세로 줄은 칸 높이에서 잘린다 (갤럭시 탭 S10+ 배율 1.1)
+      if (w > 0) { setNarrow(noAutoPane || w <= NARROW_PX || h > w); setPortrait(noAutoPane || h > w) }
     }
     const ro = new ResizeObserver(measure)
     ro.observe(el)
