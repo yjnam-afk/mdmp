@@ -100,8 +100,11 @@ function mainOf(Gen, def) {
     const save = (p) => store.saveStep('rcv', p);
     const filled = (x) => !!String(x || '').trim();
     const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const acts = [['참모 · 주요직위자 현상황 고지', filled(d.briefTo) && filled(d.briefNote), 'rcv-b'], ['현행작전평가', filled(d.assess), 'rcv-0'], ['최초 상황평가', filled(d.initial), 'rcv-0b'], ['지휘관 최초 계획지침', filled(d.guide), 'rcv-1'], ['최초 시간사용계획', filled(d.tRecv) && filled(d.tH) && filled(d.tIssue), 'rcv-2'], ['최초 준비명령', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
-      .map(([name, on, id], i) => ({ name: `${i + 1} ${name}`, on, pick: () => go(id), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
+    // 주요 활동 다섯 (시안 캡처대로 — 교관 2026-10-30 「그냥 체크박스 · 아래 항목들도 캡처에 맞추라고」): 앞 셋은 체크만, 뒤 둘은 아래 카드를 채우면 저절로 켜진다
+    const acts = [['참모·주요직위자 현상황 고지', false, null], ['현행작전평가', false, null], ['최초 상황평가', false, null], ['지휘관 최초계획 작성', filled(d.guide), 'rcv-1'], ['최초 준비명령 작성·하달', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
+      .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
+    const ticks = d.acts && typeof d.acts === 'object' ? d.acts : {};
+    const tick = (i) => { if (readOnly) return; save({ acts: { ...ticks, [i]: !(ticks[i] || acts[i].on) } }); };
     const open = self.state.ref;
     const kinds = savedKinds(sub);
     const need = needLayers(task.need); // 요구 도/서식 (교관 과제 출제 › 세부 설정)
@@ -162,7 +165,7 @@ function mainOf(Gen, def) {
 
     return {
       // 작성 현황: the step's three outputs (checked when written · tap → that box) — replaces the prototype's 5 self-ticked 주요 활동
-      actDone: acts.filter((x) => x.on).length,
+      actDone: '',
       acts,
       progress: v.progress.map((x, i) => ({ ...x, count: sub.progress[i] ? `${sub.progress[i].have} / ${sub.progress[i].req}` : x.count })),
       $t: texts({
@@ -170,7 +173,7 @@ function mainOf(Gen, def) {
         // 번호는 「n. 제목」 글로 — 3 · 5단계와 같은 규칙 (교관 2026-10-29 「항목 넘버링이 화면마다 다르다」); 시안의 동그라미 번호는 숨긴다 ($el)
         // 시안의 자리 표시 「포함요소 · 평가방법: 추후 확정」 은 지운다
         '포함요소 · 평가방법: 추후 확정': '참모 · 주요직위자에게 하달', '포함요소 · 평가방법: 추후 확정~2': '예하 부대가 지금 시작할 준비',
-        '지휘관 최초 계획지침': '4. 지휘관 최초 계획지침', '최초 시간사용계획': '5. 최초 시간사용계획', '준비명령': '6. 준비명령',
+        '지휘관 최초 계획지침': '1. 지휘관 최초 계획지침', '최초 시간사용계획': '2. 최초 시간사용계획', '준비명령': '3. 준비명령',
         '[훈련 시나리오명]': task.scenario,
         '[보병대대(증강)]': task.unit,
         '[연대] 제[ ]호': task.hqOrderNo,
@@ -195,7 +198,10 @@ function mainOf(Gen, def) {
           // (교관 2026-10-29 「우측 부분은 작전명령서 내에 포함되는거」) · 제한시간은 단계 바의 시계
           case 'section#7': return ctx.split ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
-          case 'section:주요 활동': return ctx.split ? { hidden: true } : undefined;
+          // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
+          case 'section:주요 활동': return { style: { display: 'flex', alignItems: 'center', gap: '4px 10px', flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px' } };
+          case 'button#25': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
+          case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 우리 글로
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
           case 'section#27': return { id: 'rcv-1' };
           case 'section#32': return { id: 'rcv-2' };
@@ -223,41 +229,21 @@ function mainOf(Gen, def) {
         if (key === 'div#1' && self.state.zoom) return <Suspense key="zoom" fallback={null}><ImageZoom src={self.state.zoom} title="적 작전예상도" onClose={() => self.setState({ zoom: null })} /></Suspense>;
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
         if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
-        if (key === 'span#24') return <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 2 }}>작성 {acts.filter((x) => x.on).length}/{acts.length}</span>;
-        // 1단계 주요 활동 다섯 (시안): 참모 · 주요직위자 현상황 고지 (체크) → ① 현행작전평가 → ② 최초 상황평가 → ③ 지휘관 최초 계획지침 → ④ 최초 시간사용계획 → ⑤ 준비명령
-        // (교관 2026-10-29 「다섯째 아냐? 5개잖아」). 시안의 세 카드 앞에 체크 줄 + 카드 둘
-        if (key === 'section:주요 활동') {
-          const card = (id, n, title, note, label, ph, val, k) => (
-            <section key={id} id={id} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>{n}. {title}</h2>
-                <span style={{ fontSize: 11, color: '#59625C', flex: '0 1 auto', textAlign: 'right' }}>{note}</span>
-              </div>
-              <textarea aria-label={label} rows={3} placeholder={ph} {...field(val, (x) => save({ [k]: x }), readOnly)}
-                style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
-            </section>
-          );
-          const inp = { boxSizing: 'border-box', height: 46, padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', color: '#1A211D', background: readOnly ? '#F4F5F2' : '#FFFFFF', minWidth: 0 };
+        if (key === 'span#24') {
+          const nOn = acts.filter((x, i) => x.on || ticks[i]).length;
           return [
-            // ① 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 — 언제 · 누구에게 · 무엇을 (명령 요지 · 집결 · 즉시 조치) (교관 2026-10-29 「체크박스가 전부야?」)
-            <section key="rcv-b" id="rcv-b" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: 16, flex: '1 1 auto', whiteSpace: 'nowrap' }}>1. 참모 · 주요직위자 현상황 고지</h2>
-                <span style={{ fontSize: 11, color: '#59625C', flex: '0 1 auto', textAlign: 'right' }}>명령 수령 · 상황 · 집결 · 즉시 조치를 알림</span>
-              </div>
-              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>고지 시각
-                  <DTPick value={d.briefAt} onChange={(x) => save({ briefAt: x })} readOnly={readOnly} label="고지 시각" days={DAYS_ISSUE} defaultDay={splitDT(d.tRecv, DAYS).day} /></label>
-                <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>고지 대상
-                  <input aria-label="고지 대상" placeholder="예: 참모 전원 · 중대장 · 지원부대장" {...field(d.briefTo, (x) => save({ briefTo: x }), readOnly)} style={inp} /></label>
-              </div>
-              <textarea aria-label="고지 요지" rows={3} placeholder="수령한 명령의 요지 (임무 · 작전 유형 · H시) · 집결 시간 · 장소 · 즉시 조치할 일" {...field(d.briefNote, (x) => save({ briefNote: x }), readOnly)}
-                style={{ boxSizing: 'border-box', width: '100%', minHeight: 72, padding: '8px 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: '#1A211D', resize: 'vertical', background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
-            </section>,
-            card('rcv-0', 2, '현행작전평가', '문제지의 아군 현황을 보고', '현행작전평가', '아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산의 현재 상태를 평가합니다', d.assess, 'assess'),
-            card('rcv-0b', 3, '최초 상황평가', '명령서 · 현행작전평가를 보고', '최초 상황평가', '새 임무가 요구하는 것, 가용 시간, 정보 공백, 즉시 조치할 것을 적습니다', d.initial, 'initial')
+            <span key="done" style={{ fontSize: 12, color: '#59625C', marginRight: 4, whiteSpace: 'nowrap' }}>주요 활동 <b style={{ color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</b></span>,
+            ...acts.map((a, i) => { const on = a.on || !!ticks[i]; return (
+              <label key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 10px 0 6px', borderRadius: 999, border: `1px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, background: on ? '#F1F5EC' : '#FFFFFF', fontSize: 12, color: '#1A211D', cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+                <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, accentColor: '#4A6B2F' }} />
+                <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>
+              </label>
+            ); })
           ];
         }
+        // 1단계 주요 활동 다섯 (시안): 참모 · 주요직위자 현상황 고지 (체크) → ① 현행작전평가 → ② 최초 상황평가 → ③ 지휘관 최초 계획지침 → ④ 최초 시간사용계획 → ⑤ 준비명령
+        // (교관 2026-10-29 「다섯째 아냐? 5개잖아」). 시안의 세 카드 앞에 체크 줄 + 카드 둘
+        // 고지 · 현행작전평가 · 최초 상황평가는 체크 목록으로만 (카드 없음 — 시안 캡처대로, 교관 2026-10-30)
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
         if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={def ? DAYS_H_DEF : DAYS_H_ATK} />;
         if (key === 'div#40' && (ruleLine || note2)) return (
