@@ -79,7 +79,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split { display: flex; flex-direction: column; height: calc(100vh / var(--z, 1)); height: calc(100dvh / var(--z, 1)); overflow: hidden; }
 /* 단계 바 (머리 · 7단계) 는 전체 폭 위에 하나 — 그 아래가 문제지 | 답안지 (2026-10-29) */
 .screen.split > nav[aria-label="MDMP 단계"] { flex: none; }
-.screen.split > .split-row { flex: 1 1 auto; min-height: 0; display: flex; }
+.screen.split > .split-row { flex: 1 1 auto; min-height: 0; display: flex; position: relative; } /* 문제지 (.pp-over) 가 이 칸 안에서만 덮는다 */
 .screen.split .split-row > .pp-col { flex: 0 0 var(--pp-w, 44%); min-width: 360px; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
 .screen.split .pp-col > .pp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
 /* 방책도 판 (4단계부터, 문제지 아래 · 별개): 머리줄 + 지도, 접으면 머리줄만 */
@@ -136,7 +136,8 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
    안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */
-.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
+.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; border-right: 1px solid #C8CEC4; box-sizing: border-box; }
+@media (orientation: portrait) { .screen.split .split-row > .pp-col.map-col { border-right: 0; border-bottom: 1px solid #C8CEC4; } } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
 .screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
 .screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
 .screen.split .map-col .ov-embed .ov-lib { position: absolute !important; top: 52px !important; }
@@ -336,19 +337,9 @@ input, textarea, button, select { font-family: inherit; }
   .screen .au-hd { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 6px; }
   .screen .au-hd > :first-child { flex: 1 1 100% !important; }
 }
-/* 편집기 단계 (3단계부터 — App.jsx MAP_SCREENS): 왼쪽 방책도 편집기 고정 · 가운데 틈 · 오른쪽 서식. 문제지는 서랍 (.pp-drawer) — 서식 칸 위로 덮는다
-   (교관 2026-10-30 「문제지가 계속 전체 구성을 방해해」 → 「방책 설정에 편집기가 필요한 거지」) */
-.screen.split .split-row { position: relative; }
-.screen.split .split-row > .ed-gap { flex: 0 0 10px; background: #D3D8D0; }
-.screen.split .split-row > .pp-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(56%, 760px); z-index: 60; display: flex; flex-direction: column; background: #EEF1EA; box-shadow: -10px 0 28px rgba(0,0,0,.28); border-left: 1px solid #C8CEC4; }
-.screen.split .pp-drawer > .pp-drawer-hd { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px 0 14px; background: #1F2A24; color: #FFFFFF; font-size: 15px; }
-.screen.split .pp-drawer > .pp-drawer-hd button { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #5A685F; background: transparent; color: #E6EAE2; font-size: 13px; font-family: inherit; cursor: pointer; }
-.screen.split .pp-drawer > .pp-col { flex: 1 1 auto !important; min-height: 0; width: 100%; min-width: 0 !important; display: flex; flex-direction: column; }
-@media (orientation: portrait) {
-  .screen.split .split-row > .ed-gap { flex: 0 0 10px; }
-  .screen.split .split-row > .pp-drawer { top: auto; left: 0; width: auto; height: calc(58% - 10px); /* 세로: 서식 칸 자리만 — 위 편집기는 그대로 보인다 */ border-left: 0; border-top: 1px solid #C8CEC4; box-shadow: 0 -10px 28px rgba(0,0,0,.28); border-radius: 14px 14px 0 0; overflow: hidden; }
-}
-/* 편집기 단계의 문제지 (App.jsx .pp-over): 왼쪽 편집기 자리 위로 같은 폭 (세로: 같은 높이) 으로 덮는다 — 경계의 「문제지」 단추로 열고 닫는다 */
-.screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; overflow: hidden; background: #EEF1EA; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
-.screen.split .split-row > .pp-over > .pp-col { flex: 1 1 auto !important; width: 100%; height: 100%; min-width: 0 !important; min-height: 0 !important; }
+/* 편집기 단계의 문제지 (App.jsx .pp-over): 왼쪽 편집기 자리 위로 같은 폭 (세로: 같은 높이) 으로 덮는다 — 편집기 머리줄 「문제지」 로 열고 제 머리줄 「닫기」 로 닫는다 */
+.screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #EEF1EA; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
+.screen.split .split-row > .pp-over > .pp-over-hd { flex: none; }
+.screen.split .split-row > .pp-over > .pp-over-hd .ed-bar-x { height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; }
+.screen.split .split-row > .pp-over > .pp-col { flex: 1 1 0 !important; width: 100%; height: auto; min-width: 0 !important; min-height: 0 !important; }
 @media (orientation: portrait) { .screen.split .split-row > .pp-over { right: 0; bottom: auto; width: auto; height: var(--pp-h, 42%); min-height: 400px; box-shadow: 0 10px 24px rgba(0,0,0,.18); } }

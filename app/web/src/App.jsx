@@ -92,7 +92,8 @@ function StudentPage({ user, keyMode = false }) {
   const nav = useNavigate();
   const A = useAnswer(taskId, keyMode);
   const hasMap = MAP_SCREENS.includes(screen);
-  // 3단계부터: 왼쪽은 방책도 편집기 고정 · 문제지는 머리줄 「문제지」 단추로 여는 서랍 (서식 칸 위로 덮는다 — 편집기 · 서식 배치는 그대로)
+  // 3단계부터: 편집기 + 서식이 한 화면 (가운데 경계 없음) · 문제지는 편집기 머리줄의 「문제지」 단추로 꼭 볼 때만 — 편집기 자리 위로 덮고 「닫기」로 편집기
+  //   (교관 2026-10-30 「가운데 문제지 버튼 이상 · 한 화면이어야」 「방책 관련은 한 페이지를 다 이용」)
   const [ppOpen, setPpOpen] = useState(false);
   const ppPct = (k, d) => { const n = Number(lsGet('mdmp.pp.' + taskId + '.' + k)); return n >= 20 && n <= 70 ? n : d; }; // 문제지 폭 · 높이 (ProblemPane 이 기억한 값)
   useEffect(() => { setPpOpen(false); }, [screen]);
@@ -103,7 +104,7 @@ function StudentPage({ user, keyMode = false }) {
   useEffect(() => {
     if (!A.sub || !hasMap) return;
     const coas = coasOfSub(A.sub);
-    const want = String(query.coa || (screen === 'Wargame' ? A.sub.steps?.war?.coa : screen === 'Decision' || screen === 'Approve' ? (A.sub.steps?.dec?.approved || lsGet('mdmp.coaSel.' + A.sub.id)) : lsGet('mdmp.coaSel.' + A.sub.id)) || '');
+    const want = String((screen === 'Wargame' ? A.sub.steps?.war?.coa || query.coa : query.coa) || (screen === 'Decision' || screen === 'Approve' ? (A.sub.steps?.dec?.approved || lsGet('mdmp.coaSel.' + A.sub.id)) : lsGet('mdmp.coaSel.' + A.sub.id)) || '');  // 4단계는 화면이 쓰는 방책 (저장된 war.coa) 을 먼저 — 오른쪽 방책 탭과 왼쪽 편집기가 엇갈리지 않게
     setMapCoa(coas.includes(want) ? want : coas[0]);
   }, [screen, A.sub?.id, hasMap]); // eslint-disable-line react-hooks/exhaustive-deps
   if (A.loading) return <Loading />;
@@ -123,7 +124,7 @@ function StudentPage({ user, keyMode = false }) {
     nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
-    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, pickable: screen === 'Decision' || screen === 'Approve', setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l) } : null,
+    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, pickable: screen === 'Decision' || screen === 'Approve', setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l), problem: { open: ppOpen, toggle: () => setPpOpen((v) => !v) } } : null,
   };
   const page = <S key={screen + JSON.stringify(query)} />;
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);
@@ -135,11 +136,11 @@ function StudentPage({ user, keyMode = false }) {
         {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row">
           {hasMap ? <>
             <MapPane coa={mapCoa || coasOfSub(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} />
-            {/* 문제지: 1 · 2단계와 같은 왼쪽 자리 · 같은 폭 — 열면 편집기 위로 덮고, 닫으면 편집기 (교관 2026-10-30 「문제지가 왜 저기에」 → ㅇㅇ) */}
-            {ppOpen && <div className="pp-over" style={{ '--pp-w': ppPct('w', 44) + '%', '--pp-h': ppPct('h', 42) + '%' }}><ProblemPane task={A.task} noHandle /></div>}
-            <div className="pp-handle" role="separator" aria-label="문제지">
-              <button type="button" className="pp-tog" aria-pressed={ppOpen} onClick={() => setPpOpen(!ppOpen)} aria-label={ppOpen ? '문제지 닫기 · 편집기로' : '문제지 펼치기'} title={ppOpen ? '누르면 문제지를 닫고 편집기' : '누르면 문제지 (편집기 위로)'}><span className="pp-tog-h">{ppOpen ? '◂ 문제지' : '문제지 ▸'}</span><span className="pp-tog-v">{ppOpen ? '▴ 문제지' : '문제지 ▾'}</span></button>
-            </div>
+            {/* 문제지: 1 · 2단계와 같은 왼쪽 자리 · 같은 폭 — 편집기 위로 덮는다. 머리줄은 편집기 머리줄과 같은 모양 (닫으면 편집기) */}
+            {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppPct('w', 44) + '%', '--pp-h': ppPct('h', 42) + '%' }}>
+              <div className="ed-bar pp-over-hd"><div className="ed-bar-ti"><b>문제지</b><span> · 보기 전용</span></div><span className="ed-bar-sp" /><button type="button" className="ed-bar-x" onClick={() => setPpOpen(false)} aria-label="문제지 닫기 · 편집기로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button></div>
+              <ProblemPane task={A.task} noHandle />
+            </div>}
           </> : <ProblemPane task={A.task} />}
           <div className="split-main">{page}</div></div></> : page}
       </div>

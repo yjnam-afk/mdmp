@@ -246,7 +246,7 @@ function wargameOf(Gen, def) {
       const on = k !== undefined && k === coa;
       const base = { height: '44px', padding: '0 14px', border: 'none', borderLeft: i ? '1px solid #C2C9BF' : 'none', fontSize: '14px' };
       if (k === undefined) return { disabled: true, title: '방책수립에서 만든 방책이 없습니다', style: { ...base, background: '#F4F5F2', color: '#A9B1A6' } };
-      return { onClick: () => put({ coa: k }), 'aria-pressed': on, style: { ...base, background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontWeight: on ? '600' : '400' } };
+      return { onClick: () => { put({ coa: k }); if (mp) mp.setCoa(k); }, 'aria-pressed': on, style: { ...base, background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontWeight: on ? '600' : '400' } };
     };
     const enemyBtn = (b) => {
       const on = worst === b;

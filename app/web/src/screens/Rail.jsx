@@ -45,8 +45,6 @@ function railOf(Gen, title) {
       }),
       // 닫기 (오른쪽 끝): 남은 입력을 보내고 내 과제로 (모범답안: 답안 평가로)
       $after: (key) => key === 'div#10' ? [
-        // 문제지 서랍 (3단계부터 — 왼쪽은 방책도 편집기 고정): 누르면 서식 칸 위로 문제지가 덮어 열린다
-        ctx.ppDrawer ? <button key="pp" type="button" aria-pressed={ctx.ppDrawer.open} onClick={ctx.ppDrawer.toggle} style={{ height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, border: `1px solid ${ctx.ppDrawer.open ? '#E9C46A' : '#5A685F'}`, background: ctx.ppDrawer.open ? '#E9C46A' : 'transparent', color: ctx.ppDrawer.open ? '#1F2A24' : '#E6EAE2', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', marginRight: 8 }}>문제지</button> : null,
         <a key="close" href={ctx.homeHref || '/'} aria-label={ctx.keyMode ? '닫기 · 답안 평가' : '닫기 · 내 과제'} onClick={() => ctx.store?.flush?.()}
           style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', color: '#E6EAE2', fontSize: 14, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
