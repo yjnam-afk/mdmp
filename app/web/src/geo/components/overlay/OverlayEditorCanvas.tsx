@@ -73,7 +73,7 @@ import { keepBearing } from '@geo/lib/map/mapBearing'
 const IS_MULTI = new Set<ToolId>(['line', 'decorated_line', 'arrow', 'polygon', 'boundary', 'axis_arrow', 'attack_axis', 'movement_path', 'unit_link', 'preset:ea', 'preset:aa', 'preset:frl', 'preset:nfa', 'preset:pl', 'preset:feba', 'preset:route', 'preset:aoa', 'preset:avoap', 'preset:main_attack', 'preset:bp', 'preset:obstacle_zone', 'preset:move_block', 'preset:infil', 'preset:minefield', 'preset:remote_munition', 'preset:obstacle_group', 'preset:at_ditch', 'preset:wire'])
 // MDMP port: closed multi-point shapes (finish by tapping the first point) and the finish-tap radius in px (finger-sized)
 const CLOSED_MULTI = new Set<ToolId>(['polygon', 'preset:ea', 'preset:aa', 'preset:nfa', 'preset:minefield', 'preset:obstacle_zone'])
-const TAP_FINISH_PX = 16
+const TAP_FINISH_PX = 24   // MDMP: 펜 · 손가락 끝은 누르는 동안 미끄러진다 — 끝점 다시 누르기를 넉넉히 (교관 2026-10-30 「펜으로 안 그려져」)
 // a mouse (fine pointer) usually means a keyboard too — only then are Enter / Esc mentioned
 const HAS_KEYBOARD = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches
 // N-th-click tools: finalizes automatically when point count reaches N
@@ -2597,7 +2597,8 @@ export default function OverlayEditorCanvas({
     // Movement (px) below which a press→release counts as a tap. Touch needs a
     // looser threshold than a mouse — a fingertip rolls several px on a "still" tap,
     // and 8px dropped many legitimate point placements on a tablet.
-    const tapSlop = (ev: PointerEvent) => (ev.pointerType === 'touch' ? 16 : 8)
+    // MDMP (태블릿 펜 · 교관 2026-10-30 「펜으로 에디터가 안 그려져」): 펜 끝도 누르는 동안 미끄러진다 (S Pen · Apple Pencil 8 ~ 15px) — 8px 이면 누름이 끌기로 읽혀 아무것도 안 놓였다
+    const tapSlop = (ev: PointerEvent) => (ev.pointerType === 'mouse' ? 8 : 24)
     // 터치 롱프레스(≈500ms 무이동) → 다중선택 모드 진입. 타이머는 이동·손 뗌·취소가 끊는다.
     let longPressTimer: number | null = null
     let longPressFired = false
