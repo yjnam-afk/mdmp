@@ -62,7 +62,7 @@ const stamp = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())
 
 // images: { sheetId: url } — 별지 그림 from a document: shown as it is when the sheet has nothing drawn (the map never gets the
 // picture laid over it — what was read from it is drawn as shapes)
-export default function OpordHost({ title = '작전명령서 작성', kind = 'own', bundle, onSave, readOnly = false, onClose, inline = false, embed = false, images, headingExtra }) {
+export default function OpordHost({ title = '작전명령서 작성', kind = 'own', bundle, onSave, readOnly = false, onClose, inline = false, embed = false, images, headingExtra, minBody = false }) {
   const [big, setBig] = useState(!inline && !embed);
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } }));
   const [manual, setManual] = useState(() => normalizeManual(bundle?.manual_opord || defaultManual()));
@@ -193,8 +193,8 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
             {headingExtra}
             <button type="button" onClick={() => setBig(true)} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, cursor: 'pointer', flex: 'none' }}>크게 보기</button>
           </> : null} />
-          {/* 본문 칸은 최소 높이를 지킨다 — 펼친 표제 (7단계 · 문제지) 가 태블릿에서 칸을 다 먹어 본문이 100px 남짓으로 눌렸다; 모자라면 표제가 위로 밀려 지나간다 */}
-          <div style={{ flex: '1 0 min(560px, 78vh)', minHeight: 'min(560px, 78vh)', display: 'flex', flexDirection: 'column' }}>
+          {/* minBody (학생 7단계만): 본문 칸은 최소 높이를 지킨다 — 펼친 표제가 태블릿에서 칸을 다 먹어 본문이 100px 남짓으로 눌렸다; 모자라면 표제가 위로 밀려 지나간다 */}
+          <div style={minBody ? { flex: '1 0 min(560px, 78vh)', minHeight: 'min(560px, 78vh)', display: 'flex', flexDirection: 'column' } : { display: 'contents' }}>
           <OpordManualEditor key={epoch} value={manual} onChange={readOnly ? () => {} : setManual} situationId="mdmp"
             openAnnex={openAnnex} onOpenAnnex={onOpenAnnex} annexCanvas={annexCanvas} opordKind={kind} light={light}
             drawingPersistence={drawingPersistence} sheetImage={(sid) => pics.map[sid] || images?.[sid] || pics.blank || undefined} sheetImageKey={pics.rev + ':' + Object.keys(images || {}).length} />

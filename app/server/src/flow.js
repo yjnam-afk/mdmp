@@ -13,7 +13,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, now, J, P, DATA_DIR } from './db.js';
 import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow } from './api.js';
-import { computeGrade, RUBRIC_DEFAULT, freshRubric, GRADES } from '../../shared/mdmp.js';
+import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../shared/mdmp.js';
 import { emit } from './live.js';
 import { orderGeo, enemyFromDrawing, enemySheetsOf } from './orderGeo.js';
 import { readFigures, figureEnabled, aoiOf } from './figureRead.js';
@@ -925,7 +925,7 @@ flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor
     const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
     if (!keyFilled && !keyText) throw new HttpError(409, '답안지가 없습니다');
     if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
-    const rubric = freshRubric(P(t.rubric, RUBRIC_DEFAULT[t.type]), t.type);
+    const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
     const steps = P(s.steps, {});
     const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText });
     const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };

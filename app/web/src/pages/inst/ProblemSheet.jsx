@@ -25,7 +25,7 @@ import TacMap from './TacMap.jsx';
 const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
 // 네 번째 탭 아군 현황: 현행작전평가의 바탕 자료 (task.currentEval — 아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산). 교관은 여기서 적고
-// 학생은 (있을 때만) 읽고 1단계에서 현행작전평가 · 최초 상황평가를 쓴다 (교관 2026-10-29 「현행작전평가는 1단계에서 입력했어야」)
+// 학생 문제지에는 없다 — 문제지는 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보 셋 (교관 2026-10-30 「아군현황이 왜 질문지에 들어간거지」)
 const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보', '아군 현황'];
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 8, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
 const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
@@ -191,7 +191,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </>}
         </div>}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 6 }}>
-        {TABS.map((n, i) => (i === 3 && student && !filled(task.currentEval) ? null : (
+        {TABS.map((n, i) => (i === 3 && student ? null : (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
             style={{ flex: 1, minWidth: 0, height: 44, whiteSpace: 'nowrap', borderRadius: 10, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: tab === i ? C.dark : '#FFFFFF', color: tab === i ? '#FFFFFF' : C.ink, border: `1.5px solid ${tab === i ? C.dark : C.input}` }}>

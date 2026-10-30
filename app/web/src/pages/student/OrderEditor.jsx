@@ -50,7 +50,7 @@ export function seedBundle(defaultManual, src) {
 
 function Seeded({ Host, defaultManual, doc, sources, onSave, readOnly }) {
   const bundle = useMemo(() => doc || seedBundle(defaultManual, sources || {}), []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Host title="작전명령" kind="own" bundle={bundle} onSave={onSave} readOnly={readOnly} embed />;
+  return <Host title="작전명령" kind="own" bundle={bundle} onSave={onSave} readOnly={readOnly} embed minBody />;
 }
 
 export default function OrderEditor(props) {
