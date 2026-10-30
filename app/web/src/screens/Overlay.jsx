@@ -430,6 +430,7 @@ function overlayOf(Gen, def) {
         <span className="ed-bar-sp" />
         <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
         {!given && !ro && <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button>}
+        {embedded && !given && !ro && <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', { coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button>}
         {embedded && <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기 (닫으면 이 단계로)" aria-label="크게 — 전체 화면 편집기">크게</button>}
         {!embedded && <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>}
       </div>

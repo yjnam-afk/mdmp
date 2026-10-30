@@ -113,19 +113,7 @@ function coaOf(Gen, def) {
         <span style={{ fontSize: 12, color: st === null ? '#9A5B00' : C.sub }}>{st === null ? '미작성' : st}</span>
       </button>
     );
-    // 방책도 층 카드 (지도는 왼쪽 지도 칸에 — 교관 2026-10-30 aetem 틀): 층마다 상태 칩 · 누르면 지도 칸이 그 층을 띄운다
-    const sheetCard = (
-      <section key="sheets" className="coa-of" aria-label={`방책 ${k} 방책도 층`} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 18px 12px' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>방책 {k} 방책도 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>왼쪽 지도 칸에서 그립니다 · 층을 누르면 그 층으로</span></h2>
-          <span style={{ fontSize: 12, color: C.sub }}>도/서식 {need.length}종 중 {nSaved}종 작성</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, alignItems: 'center' }}>
-          {rowBtn('enemy', '적 방책', '교관 제공')}
-          {SHEETS.filter(([key]) => need.includes(key)).map(([key, name]) => rowBtn(key, name, stateOf(key)))}
-        </div>
-      </section>
-    );
+    // 층 카드 없음 — 지도 칸 머리줄의 층 탭이 같은 역할 (교관 2026-10-30 「이거 필요해? 여기에?」) · 전투편성표는 지도 칸 머리줄의 단추
 
     return {
       coaName: '방책 ' + k,
@@ -206,7 +194,7 @@ function coaOf(Gen, def) {
         if (key === 'button:+ 방책 추가' && canDel) {
           return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`선택한 방책 ${k}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
-        if (key === 'div#19') return [st.note ? <span key="note" role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span> : null, sheetCard];
+        if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
         return null;
       }
     };
