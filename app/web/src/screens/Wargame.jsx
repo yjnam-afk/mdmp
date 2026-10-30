@@ -15,7 +15,7 @@ import GenWargame from './gen/Wargame.jsx';
 import GenDefWargame from './gen/DefWargame.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, Panel } from './common.jsx';
-import { latestOverlays, LAYERS } from '../../../shared/mdmp.js';
+import { latestOverlays, LAYERS, outputOff } from '../../../shared/mdmp.js';
 
 // 절차 탭 없음 — 카드 네 장 (1 준비 · 2 기록표 · 3 결과물 · 4 보완) 을 세로로, 서식 칸 안에서 스크롤 (교관 2026-10-30 「여기 스텝이 필요해?」 → 없어도 됨)
 const STAGE_NOTE = [
@@ -291,6 +291,10 @@ function wargameOf(Gen, def) {
         '방책 1 워게임 · 3개 사건 기록': readOnly ? `제출한 답안 · 읽기 전용 · 방책 ${coa} ${written}개 사건` : `방책 ${coa} 워게임 · ${written}개 사건 기록${keys ? ` · 결정적 지점 ${keys}` : ''}`
       }),
       $el: (key, idx) => {
+        // 교관이 끈 산출물은 입력란을 숨김 (4단계: 0 기록표 · 1 ~ 3 결과물 표 (셋 다 꺼야 카드째) · 4 보완된 방책)
+        if (key === 'section#26' && outputOff(ctx.task?.need, 4, 0)) return { hidden: true };
+        if (key === 'section#38' && [1, 2, 3].every((i) => outputOff(ctx.task?.need, 4, i))) return { hidden: true };
+        if (key === 'section#52' && outputOff(ctx.task?.need, 4, 4)) return { hidden: true };
         const i = idx && idx[0];
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto' } };
@@ -356,7 +360,7 @@ function wargameOf(Gen, def) {
         if (key === 'label#37' && !readOnly && n > 4) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" className="war-del" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} style={{ position: 'absolute', top: 4, left: 'calc(28px + 8px + (100% - 28px - 52px - 40px) / 4 - 38px)', width: 36, height: 36, padding: 0, borderRadius: 6, border: 'none', background: 'transparent', color: '#8A938C', fontSize: 18, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>×</button>; }
 
         if (key === 'div#39') return [
-          resCard('sync', syncGrid), resCard('fire', fireBody), resCard('sust', sustBody) // 기타 결과물 없음 — 학교 서식이 정해지면 그 이름으로 (교관 2026-10-30 「기타 결과물이 뭔지도 모르겠고」)
+          ...[['sync', syncGrid, 1], ['fire', fireBody, 2], ['sust', sustBody, 3]].filter(([, , n]) => !outputOff(task.need, 4, n)).map(([k, b]) => resCard(k, b)) // 기타 결과물 없음 — 학교 서식이 정해지면 그 이름으로 (교관 2026-10-30 「기타 결과물이 뭔지도 모르겠고」)
         ];
         if (key === 'a#42__' && idx && idx[0] === 1) return <button key="tgt" type="button" onClick={() => nav('Overlay', { layer: 'fire', coa, back: 'Wargame' })} title="지도에 표적을 찍습니다 (화력 층) — 찍은 표적이 통합화력운용도표의 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-end', marginTop: -2 }}>↳ 표적 찍기 · 화력 층 편집기{fireCount ? ` (${fireCount})` : ''}</button>;
         if (key === 'textarea:보완된 방책') return reflectBox;
