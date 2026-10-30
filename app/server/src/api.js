@@ -179,7 +179,8 @@ api.put('/submissions/:id/steps', need(), (req, res) => {
   const s = writable(req);
   const { key, data, minutes } = req.body || {};
   if (!['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].includes(key)) throw new HttpError(400, '알 수 없는 단계입니다');
-  if (!data || typeof data !== 'object' || JSON.stringify(data).length > 300000) throw new HttpError(400, '입력이 올바르지 않습니다');
+  // 7단계는 작전명령서 문서 (부록 투명도 그림 포함) 를 담는다 — 한도를 넉넉히 (교관 2026-10-30 7단계 = 작전명령서 편집기)
+  if (!data || typeof data !== 'object' || JSON.stringify(data).length > (key === 'ord' ? 3000000 : 300000)) throw new HttpError(400, '입력이 올바르지 않습니다');
   const steps = P(s.steps, {});
   steps[key] = Object.assign({}, steps[key] || {}, data);
   const times = P(s.step_times, {});

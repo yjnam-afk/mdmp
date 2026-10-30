@@ -13,6 +13,7 @@ import GenDefOrder from './gen/DefOrder.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, sansKR } from './common.jsx';
 import { approvedCoa } from './Decision.jsx';
+import OrderEditor, { fieldsOfDoc } from '../pages/student/OrderEditor.jsx';
 import { ANNEXES, SIT, STEPS, latestOverlays, missionSentence, situationText } from '../../../shared/mdmp.js';
 const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
 // 상급부대 1항 글을 가 · 나 · 다 로 가른다 (「가. 적군 …  나. 아군 …  다. 배속 …」)
@@ -197,6 +198,20 @@ function orderOf(Gen, def) {
     const ccirText = filled(msn.ccir) ? `CCIR · EEFI: ${msn.ccir.trim()}` : '';
     const timeText = filled(rcv.tRecv) || filled(rcv.tH) ? `시간계획: 상급부대 명령 수령 ${filled(rcv.tRecv) ? rcv.tRecv.trim() : '(미기재)'}${filled(rcv.tIssue) ? ` · 대대 작전명령 하달 ${rcv.tIssue.trim()}` : ''} · ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${filled(rcv.tH) ? rcv.tH.trim() : '(미기재)'}` : '';
     const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '(미기재)'} — ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '(미기재)'}` : '';
+    // 작전명령서 편집기 (교관 2026-10-30): 처음 열 때 채울 거리 — 7단계에 이미 쓴 칸이 먼저, 없으면 앞 단계 입력
+    const SUST_ROWS = ['보급', '수송', '정비', '의무'];
+    const sustOf = (() => { const m = war.sust?.[appr || coas[0]]; if (!m || typeof m !== 'object') return ''; return SUST_ROWS.map((fn, r) => { const v = Object.entries(m).filter(([k, x]) => k.startsWith(r + '-') && filled(x)).map(([, x]) => x.trim()); return v.length ? `${fn}: ${v.join(' / ')}` : ''; }).filter(Boolean).join('\n'); })();
+    const conceptLines = (() => { const c = Array.isArray(o.concept) && o.concept.some(filled) ? o.concept : (fromCoa()?.concept || []); const fw = Array.isArray(o.concept) && o.concept.some(filled) ? (def ? 0 : Number(o.fw) || 0) : (fromCoa()?.fw || 0); return c.map((x, i) => (filled(x) ? `${FWS[fw]?.[1]?.[i] || ''}: ${x.trim()}` : '')).filter(Boolean).join('\n'); })();
+    const unitsSrc = filled(o.subTasks) ? o.subTasks.split(/\n/).filter(filled).map((l) => { const i = l.indexOf(':'); return i > 0 ? { name: l.slice(0, i).trim(), task: l.slice(i + 1).trim() } : { name: l.trim(), task: '' }; }) : units.map((u) => ({ name: `${u.name}${filled(u.role) ? ` (${u.role})` : ''}`, task: filled(u.mission) ? u.mission.trim() : '' }));
+    const drawSrc = (() => { const shapes = []; for (const kind of ['friendly', 'c2']) { const d = lo[kind]; for (const sh of (d?.shapes || [])) if (sh && sh.id) shapes.push({ ...sh, id: `${kind}-${sh.id}`, layer: 'sheet_anx-c1' }); } return shapes.length ? { shapes, layers: [{ id: 'sheet_anx-c1', name: '작전 투명도', visible: true, opacity: 1 }] } : null; })();
+    const orderSources = {
+      sitEnemy: o.sitEnemy || sitSrc.sitEnemy, sitOwn: o.sitOwn || sitSrc.sitOwn, sitAttach: o.sitAttach || sitSrc.sitAttach,
+      mission: filled(o.mission) ? o.mission : ms, purpose: filled(o.intent) ? o.intent : derived.intent, keytasks: filled(o.keytasks) ? o.keytasks : derived.keytasks, endstate: filled(o.endstate) ? o.endstate : derived.endstate,
+      concept: conceptLines, units: unitsSrc, coord: filled(o.coord) ? o.coord : [mustText, ccirText, timeText].filter(filled).join('\n'),
+      sustain: filled(o.sustain) ? o.sustain : sustOf, c2: o.c2 || '', drawing: drawSrc
+    };
+    const saveDoc = (b) => { if (readOnly) return; store.saveStep('ord', { doc: b, ...fieldsOfDoc(b) }); };
+    const editor = <div key="opord" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '12px 16px', boxSizing: 'border-box' }}><OrderEditor key={sub.id} doc={o.doc || null} sources={orderSources} onSave={saveDoc} readOnly={readOnly} /></div>;
 
     const reimport = () => {
       const fc = fromCoa();
@@ -398,7 +413,8 @@ function orderOf(Gen, def) {
         const i = idx && idx[0];
         switch (key) {
           case 'h1#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 단계 제목은 단계 바에 있다 (1~6단계와 같게)
-          case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
+          case 'main#3': return { style: { display: 'none' }, 'aria-hidden': true }; // 서식 칸 대신 작전명령서 편집기 ($after)
+          case 'main#3__old': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
           case 'nav:작전명령 항': return { className: 'ord-nav' }; // 문단 다섯을 한 줄 탭으로 (모바일 검수 — 두 줄로 크게 쌓여 옆이 비었다)
           case 'button#6': return { 'aria-pressed': item === i, title: `${['1. 상황', '2. 임무', '3. 실시', '4. 지속지원', '5. 지휘통신'][i]} · ${STATE_NAME[status[i]]}` };
           case 'button:가. 작전개념': return subBtn(0);
@@ -430,6 +446,7 @@ function orderOf(Gen, def) {
         if (key === 'section#11') return panel;
         if (key === (def ? 'span#33' : 'span#32')) return <span key="annex-count" style={{ fontSize: 12, color: '#59625C' }}>{annexOn.filter(Boolean).length} / {ANNEXES.length} 첨부 · 제출 시 버전 고정</span>;
         if (key === 'span#14' && !readOnly && appr) return <div><button onClick={reimport} style={{ ...BTN, height: 36, fontSize: 12, marginTop: 4 }}>승인 방책 · 2단계 내용 다시 불러오기</button></div>;
+        if (key === 'main#3') return editor;
         if (key === 'div#1') return <>{self.state.preview && preview}{self.state.confirm && !readOnly && confirm}{askSheet}</>;
         return null;
       }

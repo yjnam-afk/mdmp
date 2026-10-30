@@ -402,3 +402,5 @@ input, textarea, button, select { font-family: inherit; }
 /* 7단계 문단 다섯 = 한 줄 탭 (반 가르기의 repeat(5) → 2열 규칙보다 앞선다) */
 .screen.split .split-main main nav.ord-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; }
 .screen.split .split-main main nav.ord-nav > button { min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; gap: 6px !important; white-space: nowrap; }
+/* 7단계: 서식 칸 대신 작전명령서 편집기 (screens/Order.jsx) — 가로 2열 규칙보다 앞선다 */
+.screen.split.split-Order .split-main main, .screen.split.split-DefOrder .split-main main { display: none !important; }
