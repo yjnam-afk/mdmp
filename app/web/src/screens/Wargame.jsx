@@ -84,8 +84,14 @@ function wargameOf(Gen, def) {
     const syncLegacy = Object.values(syncStore).some((v) => typeof v === 'string');
     const syncOf = (k) => (syncLegacy ? (k === coas[0] ? syncStore : {}) : (syncStore[k] && typeof syncStore[k] === 'object' ? syncStore[k] : {}));
     const sync = syncOf(coa);
+    const PHASES = def ? ['적 접근', '전초 · 저지', '주전투 교전', '역습 · 재편성'] : ['접적 이동', '돌파', '목표 확보', '재편성'];
+    // 결과물 표의 열 = 기록표의 시간 · 사건 (워게임을 사건 순서로 돌렸으니 결과물도 사건별로) — 사건이 하나도 없으면 국면 4개
+    const evCols = padded().map((r, i) => ({ key: 'e' + i, label: filled(r.time) ? r.time.trim() : filled(r.own) ? r.own.trim() : '', i })).filter((e) => e.label);
+    const COLS = evCols.length ? evCols.map((e) => ({ key: e.key, label: `${e.i + 1}. ${e.label}` })) : PHASES.map((p, c) => ({ key: String(c), label: p }));
+    const colsNote = evCols.length ? `열 = 2. 기록표의 사건 ${evCols.length}개` : '기록표에 사건을 적으면 열이 그 사건으로 바뀝니다 (지금은 국면 4개)';
+
     const putSync = (next) => save({ sync: { ...(syncLegacy ? { [coas[0]]: syncStore } : syncStore), [coa]: next } });
-    const syncCount = Object.values(sync).filter(filled).length;
+    const syncCount = Object.entries(sync).filter(([k, v]) => filled(v) && COLS.some((c) => k.endsWith('-' + c.key))).length;
     const cellKeys = def ? ['input:적 접근', 'input:전초 · 저지', 'input:주전투 교전', 'input:역습 · 재편성'] : ['input:접적 이동', 'input:돌파', 'input:목표 확보', 'input:재편성'];
 
     // 결과물 칩 → saved 도/서식 (화력 · 지속지원), 기타 → 도/서식 보관함
@@ -109,7 +115,17 @@ function wargameOf(Gen, def) {
     const sust = sustAll[coa] && typeof sustAll[coa] === 'object' ? sustAll[coa] : {};
     const SUST_FN = ['보급', '수송', '정비', '의무'];
     const SUST_PH = { 보급: '품목 · 양 · 어느 보급소에서', 수송: '수단 · 경로 · 시기', 정비: '우선순위 · 정비소', 의무: '후송 경로 · 구호소' }; // 칸은 국면마다의 운용 (글) — 위치 좌표가 아니다 (교관 2026-10-30 「접적 이동에 위치값 들어가는 거야?」)
-    const PHASES = def ? ['적 접근', '전초 · 저지', '주전투 교전', '역습 · 재편성'] : ['접적 이동', '돌파', '목표 확보', '재편성'];
+    const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
+    const syncGrid = (
+      <div key="sync-grid" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ fontSize: 12, color: C.sub }}>{colsNote} · 칸 = 그 사건에서 그 기능이 할 일</span>
+        <div style={{ display: 'grid', gridTemplateColumns: `96px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
+          <span style={{ fontSize: 12, color: C.sub }}>기능</span>{COLS.map((c) => <span key={c.key} style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
+          {SYNC_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sync[`${r}-${c.key}`] || ''} readOnly={readOnly} onChange={(e) => putSync({ ...sync, [`${r}-${c.key}`]: e.target.value })} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 6, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />)])}
+        </div>
+        <span style={{ fontSize: 12, color: syncCount ? '#3E5A27' : C.sub }}>작성 {syncCount} / {SYNC_FN.length * COLS.length} 칸</span>
+      </div>
+    );
     const setSust = (k, x) => { if (readOnly) return; save({ sust: { ...sustAll, [coa]: { ...sust, [k]: x } } }); };
     const sustCount = Object.values(sust).filter(filled).length;
     const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 6, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' };
@@ -127,7 +143,9 @@ function wargameOf(Gen, def) {
             {FIRE_COLS.map(([k, n]) => <span key={k} style={tHead}>{n}</span>)}
             {fireRows.map((r) => FIRE_COLS.map(([k, n]) => (k === 'no' || k === 'kind' || k === 'mgrs'
               ? <span key={r.id + k} style={{ fontSize: 13, fontWeight: k === 'no' ? 700 : 400, color: k === 'no' ? C.ink : C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r[k]}>{r[k]}</span>
-              : <input key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} placeholder={k === 'dp' ? 'DP 1 · 돌파' : ''} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn} />)))}
+              : k === 'dp' && evCols.length
+                ? <select key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} disabled={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn}><option value="">사건 고르기</option>{evCols.map((e) => <option key={e.key} value={`${e.i + 1}. ${e.label}`}>{e.i + 1}. {e.label}</option>)}{r[k] && !evCols.some((e) => `${e.i + 1}. ${e.label}` === r[k]) && <option value={r[k]}>{r[k]}</option>}</select>
+                : <input key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} placeholder={k === 'dp' ? '사건 · 결심지점' : ''} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn} />)))}
           </div>
         ) : <div style={{ padding: '10px 4px', fontSize: 13, color: C.sub }}>{coaLabel(coa)} 화력 층에 찍은 표적이 아직 없습니다. 「표적 찍기」로 지도에 표적을 놓으면 여기 줄이 생깁니다.</div>}
       </section>,
@@ -135,12 +153,12 @@ function wargameOf(Gen, def) {
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: 16 }}>5. 통합지속지원도표 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2>
           <span style={{ fontSize: 12, color: C.sub }}>기능마다 국면별 운용 (보급로 · 보급소 · 수송 · 정비 · 환자 후송) · 지속지원 그림은 3단계 방책도의 지속지원 층</span>
-          <span style={{ marginLeft: 'auto', fontSize: 12, color: sustCount >= 16 ? '#3E5A27' : C.sub }}>작성 {sustCount} / 16</span>
+          <span style={{ marginLeft: 'auto', fontSize: 12, color: sustCount ? '#3E5A27' : C.sub }}>작성 {sustCount} / {SUST_FN.length * COLS.length}</span>
           <button type="button" onClick={() => nav('Overlay', { layer: 'sustain', coa })} style={{ height: 34, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>지속지원 층 그리기 (방책도 편집기)</button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '72px repeat(4, minmax(0, 1fr))', gap: 6, alignItems: 'center' }}>
-          <span style={tHead}>기능</span>{PHASES.map((p) => <span key={p} style={tHead}>{p}</span>)}
-          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...PHASES.map((p, c) => <input key={fn + c} aria-label={`${fn} · ${p}`} value={sust[`${r}-${c}`] || ''} readOnly={readOnly} placeholder={c === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c}`, e.target.value)} style={tIn} />)])}
+        <div style={{ display: 'grid', gridTemplateColumns: `72px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
+          <span style={tHead}>기능</span>{COLS.map((c) => <span key={c.key} style={{ ...tHead, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
+          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c, ci) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sust[`${r}-${c.key}`] || ''} readOnly={readOnly} placeholder={ci === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c.key}`, e.target.value)} style={tIn} />)])}
         </div>
       </section>
     ] : null);
@@ -197,7 +215,7 @@ function wargameOf(Gen, def) {
 
     // 마법사 (교관 2026-10-30 「(가)로 가」): 방책 하나에 대해 1 준비 → 2 실시 → 3 결과물 → 4 보완 을 한 번에 하나씩 · 탭에 그 방책의 진행 (점)
     const STAGES = ['워게임 준비', '워게임 실시', '결과물 작성', '보완된 방책'];
-    const doneOf = [true, written > 0, syncCount > 0 || fireCount > 0 || sustCount > 0, filled(revised[coa])];
+    const doneOf = [true, written > 0, syncCount > 0 || fireCount > 0 || sustCount > 0, filled(revised[coa])]; // eslint-disable-line no-use-before-define
     const goStage = (i) => { put({ stage: i }); setTimeout(() => { const m = document.querySelector('.split-main main') || document.querySelector('main'); if (m) m.scrollTop = 0; }, 0); };
     const stageBar = (
       <div key="stages" role="tablist" aria-label="워게임 절차" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12 }}>
@@ -270,6 +288,7 @@ function wargameOf(Gen, def) {
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '44px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '14px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
           case 'span#41': return { style: { display: 'none' } };
+          case 'div#44': case 'div#50': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 국면 4열 — 사건 열 표로
           case 'a#42_': {
             const oc = outs[i] || {};
             const chipSt = { height: '40px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '999px', fontSize: '12px', fontWeight: '600', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: '#1A211D', background: oc.bg, border: `1.5px solid ${oc.bd}`, flex: '1 1 150px', minWidth: 0 };
@@ -289,7 +308,7 @@ function wargameOf(Gen, def) {
         if (key === 'div#4') return stageBar;
         if (key === 'div#17') return [prepHead, refBlock, stageNav(0)];
         if (key === 'button:+ 사건 추가') return stageNav(1);
-        if (key === 'div#50' && idx && idx[0] === 5) return <span key="n" style={{ fontSize: 12, color: syncCount >= 24 ? '#3E5A27' : C.sub }}>작성 {syncCount} / 24 칸</span>;
+        if (key === 'div#39') return syncGrid;
         if (key === 'section#38') return resultCards() ? [...resultCards(), <div key="nav3" style={{ ...SEC, flexDirection: 'row', padding: '8px 18px' }}>{stageNav(2)}</div>] : null;
         if (key === 'h2#54') return conceptBox;
         if (key === 'textarea:보완된 방책') return [revisedList, stageNav(3)];

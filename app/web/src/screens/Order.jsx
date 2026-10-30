@@ -151,7 +151,10 @@ function orderOf(Gen, def) {
     const syncNested = war.sync && Object.values(war.sync).some((v) => v && typeof v === 'object');
     const syncMat = syncNested ? (war.sync[syncCoa] || {}) : (war.sync || {});
     const syncCells = Object.values(syncMat).filter(filled).length;
-    const syncDoc = syncRows.length || syncCells ? { version: `4단계 · 사건 ${syncRows.length} · 동시통합 ${syncCells}/24`, sync: true } : null;
+    // 열: 셀 키 `행-열키` 의 열키 — 'e3' = 기록표 사건 4, 숫자 = 옛 국면 4개
+    const syncColKeys = [...new Set(Object.keys(syncMat).map((k) => k.slice(k.indexOf('-') + 1)))].sort((a, b) => (a.startsWith('e') ? Number(a.slice(1)) : Number(a) + 100) - (b.startsWith('e') ? Number(b.slice(1)) : Number(b) + 100));
+    const syncColLabel = (ck) => { if (ck.startsWith('e')) { const r = (Array.isArray(war.rows?.[syncCoa]) ? war.rows[syncCoa] : [])[Number(ck.slice(1))] || {}; return `${Number(ck.slice(1)) + 1}. ${(r.time || r.own || '').trim()}`; } return ['접적 이동', '돌파', '목표 확보', '재편성'][Number(ck)] || `국면 ${Number(ck) + 1}`; };
+    const syncDoc = syncRows.length || syncCells ? { version: `4단계 · 사건 ${syncRows.length} · 동시통합 ${syncCells}칸`, sync: true } : null;
     const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : kind === 'sync' ? syncDoc : lo[kind]) || null);
     const annexOn = ANNEXES.map((_, i) => !!annexDoc[i] && (o.annex?.[i] ?? true) !== false);
     const openEditor = (i) => {
@@ -311,8 +314,8 @@ function orderOf(Gen, def) {
           <P t={`부록 ${ANNEXES.length} · 동시통합도 · 결심지원형판 (4단계${syncCoa ? ` · 방책 ${syncCoa}` : ''})`}>
             {syncRows.length > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14 }}><thead><tr>{['시간 · 사건', '아군 행동', '적 대응', '아군 역대응', '결정적'].map((h) => <th key={h} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2', textAlign: 'left' }}>{h}</th>)}</tr></thead>
               <tbody>{syncRows.map((r, i) => <tr key={i}>{[r.time, r.own, r.enemy, r.counter, r.key ? '★' : ''].map((x, j) => <td key={j} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{x}</td>)}</tr>)}</tbody></table>}
-            {syncCells > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14, marginTop: 8 }}><thead><tr><th style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>기능 ＼ 국면</th>{[1, 2, 3, 4].map((c) => <th key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>{c}국면</th>)}</tr></thead>
-              <tbody>{SYNC_FN.map((f, i) => <tr key={f}><td style={{ border: '1px solid #D3D8D0', padding: '3px 6px', fontWeight: 600 }}>{f}</td>{[0, 1, 2, 3].map((c) => <td key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{String(syncMat[`${i}-${c}`] || '')}</td>)}</tr>)}</tbody></table>}
+            {syncCells > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14, marginTop: 8 }}><thead><tr><th style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>기능 ＼ 국면</th>{syncColKeys.map((c) => <th key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>{c}국면</th>)}</tr></thead>
+              <tbody>{SYNC_FN.map((f, i) => <tr key={f}><td style={{ border: '1px solid #D3D8D0', padding: '3px 6px', fontWeight: 600 }}>{f}</td>{syncColKeys.map((c) => <td key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{String(syncMat[`${i}-${c}`] || '')}</td>)}</tr>)}</tbody></table>}
           </P>
         )}
       </Sheet>

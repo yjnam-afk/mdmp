@@ -103,7 +103,7 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
     ],
     4: [
       { name: '행동–대응–역대응 기록표', done: rows.some((x) => x && all(x.time, x.own, x.enemy, x.counter)) },
-      { name: '통합전투력운용도표', done: syncMax(sync) >= 24 },
+      { name: '통합전투력운용도표', done: syncMax(sync) >= 6 }, // 열이 사건 수에 따라 다르다 — 기능마다 한 칸은 적어야 (6)
       // 결과물 표 (방책마다): 어느 방책이든 한 줄 · 한 칸이라도 적으면 (2026-10-30 — 편집기 그림이 아니라 표)
       { name: '통합화력운용도표', done: Object.values(w.fire || {}).some((v) => v && typeof v === 'object' && Object.values(v).some((r) => r && typeof r === 'object' && Object.values(r).some(filled))) },
       { name: '통합지속지원도표', done: Object.values(w.sust || {}).some((m) => m && typeof m === 'object' && Object.values(m).some(filled)) },
@@ -189,7 +189,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   for (const [k, list] of Object.entries(w.rows || {})) (Array.isArray(list) ? list : []).forEach((x, i) => out.push(it(3, `war.rows.${k}.${i}`, `방책 ${k} · 사건 ${i + 1}`, x && [x.time, x.own, x.enemy, x.counter].some(s_) ? `${s_(x.time) || '(미기재)'} · ${s_(x.own) || '(미기재)'} → ${s_(x.enemy) || '(미기재)'} → ${s_(x.counter) || '(미기재)'}` + (x.key ? ' · 결정적 사건' : '') : '')));
   if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '행동–대응–역대응', ''));
   const syncBy = w.sync && Object.values(w.sync).some((v) => v && typeof v === 'object') ? Object.entries(w.sync).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.values(v).filter((x) => s_(x)).length]) : [['1', Object.values(w.sync || {}).filter((x) => s_(x)).length]];
-  const syncText = syncBy.filter(([, n]) => n).map(([k, n]) => `방책 ${k}: 6개 기능 × 4개 국면 중 ${n}/24칸`).join(' · ');
+  const syncText = syncBy.filter(([, n]) => n).map(([k, n]) => `방책 ${k}: ${n}칸`).join(' · ');
   out.push(it(3, 'war.sync', '동시통합', syncText));
   const rev = Object.entries(w.revised || {}).filter(([, x]) => s_(x));
   if (rev.length) for (const [k, x] of rev) out.push(it(3, `war.revised.${k}`, `보완된 방책 ${k}`, x));
