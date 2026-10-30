@@ -4,7 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
-import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES } from '../../shared/mdmp.js';
+import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, freshRubric, STEPS, LAYERS, MAP_LAYERS, GRADES } from '../../shared/mdmp.js';
 
 export const api = express.Router();
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -62,7 +62,7 @@ const needOf = (c) => ({ outputs: c.outputs || null, layers: Array.isArray(c.lay
 export const taskRow = (t, full = false) => t && ({
   id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,
   scenario: t.scenario, hqOrderNo: t.hq_order_no, area: t.area, hqOrder: t.hq_order, enemyInfo: t.enemy_info, currentEval: t.current_eval,
-  rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]), openAt: t.open_at,
+  rubric: freshRubric(P(t.rubric, RUBRIC_DEFAULT[t.type]), t.type), openAt: t.open_at,
   status: t.status, closeAt: t.close_at, targets: P(t.targets, []), release: P(t.release, {}), releasedAt: t.released_at,
   hq: t.hq_meta ? { ...P(t.hq_meta, {}), show: P(t.hq_show, []) } : null,
   brief: P(t.brief, {}),

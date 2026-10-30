@@ -30,7 +30,7 @@ import { LAYER_COLOR } from '../map/layers.js';
 import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
 import { api, hhmm, mdhm, getToken } from '../data/api.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, ANNEXES, COA_FW, answerItems, situationText } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, ANNEXES } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 
 const TOOLS = [['펜', '#C62828', 'pen'], ['형광', '#F2D94E', 'hl'], ['메모 핀', '#1E4A78', 'pin'], ['지우개', '#8B948C', 'erase']];
@@ -111,7 +111,6 @@ function stepLines(tab, sub, def) {
   const r = S.rcv || {}, m = S.msn || {}, c = S.coa || {}, w = S.war || {}, d = S.dec || {}, o = S.ord || {};
   const out = sub.outputs || {};
   const coas = coasOf(sub);
-  const items = tab === 3 ? answerItems(S, coas, def) : [];
   const prod = (ns) => {
     const list = ns.flatMap((n) => out[n] || []);
     const miss = list.filter((x) => !x.done).map((x) => x.name);
@@ -119,9 +118,7 @@ function stepLines(tab, sub, def) {
   };
   switch (tab) {
     case 0: {
-      // rcv.acts = { 0..4: bool } (주요 활동 체크 — 뒤 둘은 손으로 정하지 않았으면 카드가 채워졌는지)
-      const t0 = r.acts && typeof r.acts === 'object' ? r.acts : {};
-      const a = ACTS.map((_, i) => (t0[i] != null ? !!t0[i] : i === 3 ? s(r.guide) : i === 4 ? s(r.wnoMission) && s(r.wnoOrder) : false));
+      const a = Array.isArray(r.acts) ? r.acts : [];
       const rv = parseDT(r.tRecv), h = parseDT(r.tH);
       const avail = rv !== null && h !== null && h > rv ? h - rv : null;
       const time = s(r.tRecv) || s(r.tH)
@@ -154,13 +151,12 @@ function stepLines(tab, sub, def) {
     }
     case 2: {
       const cp = Array.isArray(c.cp) ? c.cp : [];
-      const FWS = COA_FW[def ? 'def' : 'atk'];
-      const fwOf = (k) => FWS[Number.isInteger(c.fw?.[k]) && FWS[c.fw[k]] ? c.fw[k] : 0];
+      const FW = def ? ['경계', '주방어', '예비/역습'] : ['결정적 작전', '형성 작전', '지속 작전'];
       return [
         prod([3]),
         ...cp.slice(0, 4).map((x, i) => [`상대적 전투력 ${i + 1}`, x ? `아 ${or(x.own)} : 적 ${or(x.enemy)} · ${or(x.ratio)} · ${or(x.eval)}` : NA]),
         ...coas.flatMap((k) => [
-          [`방책 ${k} 작전의 틀`, (c.cells?.[k] || []).some(s) ? `${fwOf(k)[0]} — ` + (c.cells[k] || []).map((x, i) => `${fwOf(k)[1][i] || i + 1}: ${or(x)}`).join(' / ') : NA],
+          [`방책 ${k} 작전의 틀`, (c.cells?.[k] || []).some(s) ? (c.cells[k] || []).map((x, i) => `${FW[i] || i + 1}: ${or(x)}`).join(' / ') : NA],
           [`방책 ${k} 작전개념`, or(c.concept?.[k])]
         ])
       ];
@@ -173,8 +169,6 @@ function stepLines(tab, sub, def) {
         prod([4]),
         ...(rows.length ? rows : [['행동–대응–역대응', NA]]),
         ['동시통합', `6개 기능 × 4개 국면 중 ${sync}/24칸 작성`],
-        // 결과물 표 — 공용 답안 항목 (shared answerItems: AI 비교와 같은 글)
-        ...['war.fire', 'war.sust', 'war.etc'].map((key) => items.find((x) => x.key === key)).filter(Boolean).map((x) => [x.label, x.text || NA]),
         ...(rev.length ? rev.map(([k, x]) => [`보완된 방책 ${k}`, x]) : [['보완된 방책', NA]])
       ];
     }
@@ -186,7 +180,6 @@ function stepLines(tab, sub, def) {
         ...coas.map((k) => [`방책 ${k}`, (T ? `${T.rank ? '순위 합계' : '가중 합계'} ${T.tot[k]} · ${T.pos(k)}순위 · ` : '') + `장점: ${or(d.pros?.[k]?.pro)} / 단점: ${or(d.pros?.[k]?.con)}`]),
         ['평가요소', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${or(x.name)}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}`).join(' · ') : NA],
         ['건의 근거', or(d.recommend)],
-        ['승인 방책', d.approved && coas.includes(String(d.approved)) ? `방책 ${d.approved}` : NA],
         ['지휘관 결심', or(d.decision)],
         ['조정 · 보완', or(d.adjust)]
       ];
@@ -196,7 +189,7 @@ function stepLines(tab, sub, def) {
       const ms = mission5W(m);
       return [
         prod([7]),
-        ['1. 상황', or(situationText(o))],
+        ['1. 상황', or(o.situation)],
         ['2. 임무', s(o.mission) || (ms ? `${ms} (2단계 재기술 임무 연결)` : NA)],
         ['지휘관 의도', s(o.intent) || s(o.keytasks) || s(o.endstate) ? `목적: ${or(o.intent)} · 핵심과업: ${or(o.keytasks)} · 최종상태: ${or(o.endstate)}` : NA],
         ['3.가 작전개념', (o.concept || []).some(s) ? (o.concept || []).map((x, i) => `${i + 1}) ${or(x)}`).join(' / ') : NA],
