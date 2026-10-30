@@ -3390,7 +3390,7 @@ export default function OverlayEditorCanvas({
           {/* MDMP port: no-tile mode — plain background + UTM grid; say why there is no base map. */}
           {noTiles && (() => {
             const inset = (showGrid ? (chromeless ? RULER_MINI_PX : RULER_PX) : 0) + 8
-            return <span className="ov-notile" style={{ left: inset, bottom: inset }}>{NO_TILE_NOTE}</span>
+            return <span className="ov-notile" style={{ right: inset, bottom: inset }}>{NO_TILE_NOTE}</span> // 오른쪽 아래 — 왼쪽 아래는 배율 표시 (MapTools ed-readout) 와 겹쳤다
           })()}
           {/* 회전 조종기 — 우상단, 눈금자 띠 안쪽. 회전 상태의 작도·격자·도면 캡처(북위 강제)는 이미 대응돼 있다. */}
           {showCompass && loadedMap && (() => {

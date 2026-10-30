@@ -1,5 +1,7 @@
 /* helmet styles shared by the prototype screens */
-body { margin: 0; background: #DADFD6; }
+/* 교내망 (인터넷 글꼴 없음) 에서도 한글 고딕 — 앱에 든 Pretendard (geo.css 와 같은 선언 · 같은 파일) */
+@font-face { font-family: 'Pretendard'; src: url('/fonts/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; font-style: normal; font-display: swap; }
+body { margin: 0; background: #DADFD6; font-family: 'IBM Plex Sans KR', 'Pretendard Variable', Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; } /* 시안 화면과 같은 글꼴 — 바깥 틀 (문제지 칸 · 단계 칸) 이 브라우저 기본 명조로 떨어졌다 */
 a { color: #3E5A27; }
 a:hover { color: #2A3F1A; }
 input, textarea, button, select { font-family: inherit; }

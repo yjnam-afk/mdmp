@@ -5,13 +5,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { C } from '../ui.jsx';
+import { DTPick } from '../../screens/Main.jsx';
 
 // 방책 = 답안지에서 만든 방책 (steps.coa.coas — 학생처럼 3단계에서 「+」 로 늘린다, 최대 5)
 const coasOf = (steps) => { const c = steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
-// 단계 → 저장 키 · 칸 [경로, 이름, 꼴 (short · text · check · coa · ro = 읽기 전용)] · 학생 화면에서만 쓰는 항목 — 학생 화면이 저장하는 칸 그대로
+// 단계 → 저장 키 · 칸 [경로, 이름, 꼴 (short · text · check · dt = 학생과 같은 날 · 시각 고르기 · coa · ro = 읽기 전용)] · 학생 화면에서만 쓰는 항목 — 학생 화면이 저장하는 칸 그대로
 const ACTS = ['참모 · 주요직위자 현상황 고지', '현행작전평가', '최초 상황평가'];
 const FIELDS = {
-  1: { key: 'rcv', items: () => [...ACTS.map((n, i) => [`acts.${i}`, n, 'check']), ['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 상급부대 계획 · 명령 수령 (예: D-1 08:00)', 'short'], ['tH', 'H시 — 작전 개시 · 방어 준비 완료 (예: D일 06:00)', 'short'], ['tIssue', '작전명령 하달 (대대 계획 마감)', 'short'], ['wnoMission', '준비명령 · 예상 임무 및 작전 유형', 'short'], ['wnoOrder', '준비명령 · 준비 지시', 'text']] },
+  1: { key: 'rcv', items: () => [...ACTS.map((n, i) => [`acts.${i}`, n, 'check']), ['guide', '지휘관 최초 계획지침', 'text'], ['tRecv', '최초 시간사용계획 · 상급부대 계획 · 명령 수령', 'dt'], ['tH', 'H시 — 작전 개시 · 방어 준비 완료', 'dt'], ['tIssue', '작전명령 하달 (대대 계획 마감)', 'dt'], ['wnoMission', '준비명령 · 예상 임무 및 작전 유형', 'short'], ['wnoOrder', '준비명령 · 준비 지시', 'text']] },
   2: { key: 'msn', items: () => [['problem', '문제규정', 'text'], ['must', '제한사항 · 준수', 'text'], ['mustNot', '제한사항 · 금지', 'text'], ['facts', '사실 · 가정', 'text'], ['who', '재기술 임무 · 누가', 'short'], ['when', '언제', 'short'], ['where', '어디서', 'short'], ['what', '무엇을', 'short'], ['why', '왜', 'short'], ['intent', '최초 지휘관 의도 (목적 · 핵심과업 · 최종상태)', 'text'], ['guide2', '계획지침 (방책수립 방향)', 'text'], ['ccir', 'CCIR · EEFI', 'text']], only: ['과업 목록 (명시 · 묵시 · 필수 · 목적)'] },
   3: { key: 'coa', items: (coas) => coas.map((k) => [`concept.${k}`, `방책 ${k} 작전개념`, 'text']), only: ['방책 추가 · 삭제', '상대적 전투력 비교', '작전의 틀', '도/서식 · 전투편성'] },
   4: { key: 'war', items: (coas) => coas.map((k) => [`revised.${k}`, `보완된 방책 ${k}`, 'text']), only: ['행동–대응–역대응 기록표', '통합전투력운용도표', '통합화력운용도표', '통합지속지원도표', '기타 결과물'] },
@@ -62,6 +63,11 @@ export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
             <label key={path} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 14, color: C.ink, cursor: 'pointer' }}>
               <input type="checkbox" checked={!!val} onChange={(e) => { change(path, e.target.checked); }} onBlur={commit} style={{ width: 22, height: 22, accentColor: '#4A6B2F', flex: 'none' }} />{label}
             </label>
+          );
+          if (kind === 'dt') return (
+            <div key={path} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub }}>{label}
+              <DTPick value={val || ''} onChange={(x) => change(path, x)} label={label} days={path === 'tIssue' ? [-3, -2, -1, 0, 1, 2] : path === 'tH' ? (task.type === 'def' ? [-1, 0] : [0, 1, 2]) : undefined} />
+            </div>
           );
           if (kind === 'coa') return (
             <div key={path} role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub }}>{label}
