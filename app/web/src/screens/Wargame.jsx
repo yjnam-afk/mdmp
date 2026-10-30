@@ -118,6 +118,7 @@ function wargameOf(Gen, def) {
           <h2 style={{ margin: 0, fontSize: 16 }}>4. 통합화력운용도표 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2>
           <span style={{ fontSize: 12, color: C.sub }}>표적마다 한 줄 — 어느 표적을 어떤 수단으로, 어느 결심지점 · 국면에서 · 어떤 조건에 친다 · 화력 그림은 3단계 방책도의 화력 층</span>
           <span style={{ marginLeft: 'auto', fontSize: 12, color: fireCount ? '#3E5A27' : C.sub }}>표적 {fireCount}</span>
+          <button type="button" onClick={() => nav('Overlay', { layer: 'fire', coa })} style={{ height: 34, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>화력 층 그리기 (방책도 편집기)</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
           {FIRE_COLS.map(([k, n]) => <span key={k} style={tHead}>{n}</span>)}
@@ -130,6 +131,7 @@ function wargameOf(Gen, def) {
           <h2 style={{ margin: 0, fontSize: 16 }}>5. 통합지속지원도표 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2>
           <span style={{ fontSize: 12, color: C.sub }}>기능마다 국면별 운용 (보급로 · 보급소 · 수송 · 정비 · 환자 후송) · 지속지원 그림은 3단계 방책도의 지속지원 층</span>
           <span style={{ marginLeft: 'auto', fontSize: 12, color: sustCount >= 16 ? '#3E5A27' : C.sub }}>작성 {sustCount} / 16</span>
+          <button type="button" onClick={() => nav('Overlay', { layer: 'sustain', coa })} style={{ height: 34, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>지속지원 층 그리기 (방책도 편집기)</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '72px repeat(4, minmax(0, 1fr))', gap: 6, alignItems: 'center' }}>
           <span style={tHead}>기능</span>{PHASES.map((p) => <span key={p} style={tHead}>{p}</span>)}
