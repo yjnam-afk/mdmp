@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { api, HttpError } from './api.js';
-import { flow } from './flow.js';
+import { flow, upgradePlainOrders } from './flow.js';
 import { liveRoute } from './live.js';
 import { geo, tileProxy } from './geo.js';
 import { aetem } from './aetem.js';
@@ -40,6 +40,8 @@ app.use((err, _req, res, _next) => {
 });
 
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
+// 예전 글 문제지 → 작전명령서 (교관 출제 · 학생 문제지가 같은 명령서)
+upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
 setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); }, 15000).unref();
 const port = Number(process.env.PORT || 8787);

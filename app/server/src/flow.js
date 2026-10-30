@@ -441,6 +441,52 @@ function saveHq(t, raw, name, mergeDrawn = true, keep = null) {
   if (b.manual_opord.nodes.length) syncOrderText(t.id, b);
   changed(t.id, t.status === 'draft' ? 'instructor' : 'all');
 }
+// 예전 문제지 (글 한 덩어리 tasks.hq_order — 「1. 상황 — 가. 적: … 나. 우군: …」 다섯 줄) → 작전명령서 묶음 (교관 2026-10-30 「학생 화면 문제지를
+// 교관에서 수정한 것으로 — 다 과거꺼야」). 글은 그대로 칸만 나눈다: 항 (1 ~ 5) · 소항 (가 · 나 · 다) · 문장 / 「 · 」 · (1) (2) 줄.
+const LEAF = (pre, list) => list.map((x, i) => ({ id: `${pre}-${i + 1}`, title: '', body: x, children: [] }));
+const sentences = (t) => String(t || '').split(/(?<=다\.)\s+/).map((x) => x.trim()).filter(Boolean);
+const dots = (t) => String(t || '').replace(/\.\s*$/, '').split(/\s+·\s+/).map((x) => x.trim()).filter(Boolean);
+export function bundleFromText(text, { orderNo = '', area = '' } = {}) {
+  const sec = {};
+  for (const line of String(text || '').split('\n')) { const m = /^\s*(\d)\.\s*([^—]+?)\s*—\s*(.*)$/.exec(line); if (m) sec[m[1]] = m[3].trim(); }
+  if (!Object.keys(sec).length) return null;
+  const subs = (t) => { const o = []; const re = /(?:^|\s)([가-하])\.\s*([^:：]+?)\s*[:：]\s*/g; let m, last = null; while ((m = re.exec(t))) { if (last) last.text = t.slice(last.end, m.index).trim(); last = { head: m[2].trim(), end: re.lastIndex }; o.push(last); } if (last) last.text = t.slice(last.end).trim(); return o; };
+  const find = (list, re) => list.find((x) => re.test(x.head));
+  const s1 = subs(sec[1] || ''), s3 = subs(sec[3] || '');
+  const enemy = find(s1, /^적/), own = find(s1, /^(우군|아군)/), attach = find(s1, /배속/);
+  const concept = find(s3, /작전개념/), tasks = find(s3, /과업/), coord = find(s3, /협조/);
+  // 예하부대 과업: 「귀 대대」 (작전개념의 「1대대(귀 대대)」 이름) 의 (1) (2) … · 작전개념에서 과업이 적힌 다른 대대 (「2대대는 … 고착한다」)
+  const ours = (/(\S*대대)\s*\(귀 대대\)/.exec(concept?.text || '') || [])[1] || '귀 대대';
+  const items = String(tasks?.text || '').split(/\s*\(\d+\)\s*/).map((x) => x.replace(/\.\s*$/, '').trim()).filter(Boolean);
+  const others = [...String(concept?.text || '').matchAll(/(?:^|[\s,])(\d+대대)는\s+([^.]+?다)\./g)].filter((m) => m[1] !== ours).map((m) => [m[1], m[2]]);
+  const nodes = [
+    { id: 'sit', title: '상황', body: '', children: [
+      { id: 'sit-enemy', title: '', body: '적군', slot: 'enemy_situation', children: LEAF('enemy', sentences(enemy?.text)) },
+      { id: 'sit-friendly', title: '', body: '아군', children: [{ id: 'sit-friendly-info', title: '', body: '아군정보', slot: 'adjacent', children: LEAF('own', sentences(own?.text)) }] },
+      { id: 'sit-attach', title: '', body: '배속 및 파견', slot: 'attachments', children: LEAF('attach', sentences(attach?.text)) }] },
+    { id: 'mission', title: '임무', body: String(sec[2] || '').trim(), slot: 'mission', children: [] },
+    { id: 'exec', title: '실시', body: '', children: [
+      { id: 'exec-concept', title: '', body: '작전개념', slot: 'concept', children: LEAF('concept', sentences(concept?.text)) },
+      { id: 'exec-tasks', title: '', body: '예하부대 과업', slot: 'sub_tasks', children: [
+        ...(items.length ? [{ id: 'task-1', title: '', body: ours, children: LEAF('task-1', items) }] : []),
+        ...others.map(([u, t], i) => ({ id: `task-${i + 2}`, title: '', body: u, children: LEAF(`task-${i + 2}`, [t]) }))] },
+      { id: 'exec-coord', title: '', body: '협조지시', slot: 'coord', children: LEAF('coord', dots(coord?.text)) }] },
+    { id: 'sustain', title: '지속지원', body: '', slot: 'sustainment', children: LEAF('sustain', dots(sec[4])) },
+    { id: 'signal', title: '지휘 및 통신', body: '', children: [{ id: 'sig-cmd', title: '', body: '지휘', slot: 'command_signal', children: LEAF('cmd', dots(sec[5])) }] }
+  ];
+  const no = /^(\[[^\]]+\]|\S+)\s+(.+)$/.exec(String(orderNo || '').trim());
+  const header = { ...(no ? { issuing_unit: no[1], order_number: no[2] } : {}), ...(String(area || '').trim() ? { map_ref: String(area).trim() } : {}) };
+  return { ours: items.length ? ours : '', bundle: { format: 'oplan-bundle/1', kind: 'own', ...(Object.keys(header).length ? { header } : {}), manual_opord: { nodes }, drawing: { shapes: [], layers: [] } } };
+}
+// 서버를 켤 때 한 번: 예전 글 문제지만 있는 과제 → 작전명령서 묶음 (교관 출제 화면 · 학생 문제지가 같은 명령서를 본다). 우리 부대 = 귀 대대
+export function upgradePlainOrders() {
+  for (const t of all("SELECT * FROM tasks WHERE hq_bundle IS NULL AND TRIM(hq_order) <> ''")) {
+    const r = bundleFromText(t.hq_order, { orderNo: t.hq_order_no, area: t.area });
+    if (!r) continue;
+    if (r.ours) { const br = P(t.brief, {}); if (!br.oursUnit) run('UPDATE tasks SET brief = ? WHERE id = ?', J({ ...br, oursUnit: r.ours }), t.id); }
+    saveHq(taskOf(t.id), r.bundle, t.hq_order_no || '상급부대 작전명령', false);
+  }
+}
 flow.put('/tasks/:id/hq', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);
