@@ -42,7 +42,7 @@ function railOf(Gen, title) {
         ...(ctx.split && !self.props.full ? { 'nav:MDMP 단계': { hidden: true } } : {})
       }),
       // 닫기 (오른쪽 끝): 남은 입력을 보내고 내 과제로 (모범답안: 답안 평가로)
-      $after: (key) => key === 'div#10' ? [
+      $after: (key) => key === 'div#10' && !ctx.embed ? [
         <a key="close" href={ctx.homeHref || '/'} aria-label={ctx.keyMode ? '닫기 · 답안 평가' : '닫기 · 내 과제'} onClick={() => ctx.store?.flush?.()}
           style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', color: '#E6EAE2', fontSize: 14, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기

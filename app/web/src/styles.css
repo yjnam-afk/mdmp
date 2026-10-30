@@ -416,3 +416,5 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: portrait) { .screen .key-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 내용이 적은 화면 (결과 공개 · 질문 · 질문 답변 · 평가 결과 · 학습자료): 본문 마지막 카드가 남는 높이를 채운다 — 아래가 통째로 비었다 (교관 2026-10-30 「공백」 → 카드가 화면 높이를 채움) */
 .l2f > main > :last-child { flex: 1 0 auto; }
+/* 과제 출제 › 모범답안: 세로 태블릿은 산출물 선택 (위, 낮게) · 학생 화면 (아래) */
+@media (orientation: portrait) { .screen .key-main { flex-direction: column !important; } .screen .key-side { width: auto !important; max-height: 34%; } }

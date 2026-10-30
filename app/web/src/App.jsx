@@ -71,11 +71,15 @@ function useDcLinks() {
       if (!cur) return;
       const screen = baseName(m[1]);
       const area = INSTRUCTOR_SCREENS.includes(screen) ? 'i' : cur[1] === 'k' ? 'k' : 's';
-      nav(`/${area}/${cur[2]}/${screen}${m[2] || ''}`);
+      // 모범답안 칸 안 (embed=1) 이면 단계를 넘겨도 칸 안에
+      const q = new URLSearchParams((m[2] || '').replace(/^\?/, ''));
+      if (area === 'k' && new URLSearchParams(loc.search).get('embed') === '1') q.set('embed', '1');
+      const qs = q.toString();
+      nav(`/${area}/${cur[2]}/${screen}${qs ? '?' + qs : ''}`);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
-  }, [nav, loc.pathname]);
+  }, [nav, loc.pathname, loc.search]);
 }
 
 const page = { fontFamily: "'IBM Plex Sans KR', system-ui, 'Malgun Gothic', sans-serif", color: '#1A211D' };
@@ -136,7 +140,9 @@ function StudentPage({ user, keyMode = false }) {
   const ctx = {
     role: 'student', keyMode, split, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
     readOnly: keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open',
-    nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
+    // embed=1: 과제 출제 › 모범답안 칸 안 (iframe) — 단계를 넘겨도 칸 안에 머문다 · 닫기 없음 (교관 2026-10-30 「모범답안 쓰기 누르면 학생한테 가면 안 되지」)
+    embed: keyMode && query.embed === '1',
+    nav: (to, q) => { const p = new URLSearchParams(q || {}); if (keyMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
