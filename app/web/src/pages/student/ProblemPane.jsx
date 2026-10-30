@@ -9,7 +9,8 @@ import { BriefView } from '../../screens/Main.jsx';
 import ProblemSheet from '../inst/ProblemSheet.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 
-const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
+// 교관 과제 출제 › 문제지와 같은 탭 — 아군 현황은 교관이 적었을 때만 (ProblemSheet 학생 모드와 같은 규칙)
+const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보', '아군 현황'];
 // 왼쪽 칸 최소 크기 px [가로 폭, 세로 높이] — styles.css .pp-col min-width · min-height 와 같은 값
 const PP_MIN = [360, 400];
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* 비공개 창 */ } } };
@@ -69,10 +70,12 @@ export default function ProblemPane({ task, size, onFold = null }) {
   const small = { height: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
   const tabBtn = (i) => ({ ...small, border: `1.5px solid ${tab === i ? '#1F2A24' : '#C2C9BF'}`, background: tab === i ? '#1F2A24' : '#FFFFFF', color: tab === i ? '#FFFFFF' : '#1A211D', fontWeight: tab === i ? 700 : 500 });
   const plain = !task.hq; // 명령서 묶음이 없는 과제: 글 탭 (옛 모양)
+  const hasEval = !!String(task.currentEval || '').trim();
   const noop = () => {};
   const body = plain
     ? (tab === 0 ? (hasBrief ? <BriefView brief={brief} skip={['enemy']} /> : <Pre text={task.hqOrder || '상급부대 계획 · 명령이 아직 없습니다'} max="none" />)
       : tab === 1 ? <span style={{ fontSize: 13, color: C.sub }}>작전지역 지도가 없습니다</span>
+      : tab === 3 && hasEval ? <Pre text={task.currentEval} max="none" />
       : <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ flex: 1, minHeight: 200 }} />)
     : <ProblemSheet key={'pb' + task.id} task={task} student editable={false} edit={noop} setTask={noop} rerender={rerender} tab0={tab} onTab={setTab} onFold={null} />;
   if (onFold && size?.fold) return <ProblemStrip onOpen={() => onFold(false)} />;
@@ -86,7 +89,7 @@ export default function ProblemPane({ task, size, onFold = null }) {
       <aside className="pp" aria-label="문제지">
         {plain && (
           <div className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', flex: 'none', flexWrap: 'wrap' }}>
-            {TABS.map((n, i) => <button key={n} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} style={tabBtn(i)}>{n}</button>)}
+            {TABS.map((n, i) => (i === 3 && !hasEval ? null : <button key={n} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} style={tabBtn(i)}>{n}</button>))}
           </div>
         )}
         <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>
