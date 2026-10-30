@@ -9,7 +9,7 @@ import { register } from './registry.jsx';
 import GenInstLearn from './gen/InstLearn.jsx';
 import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
-import { C, pressed, HomeLink, InstLinks } from './common.jsx';
+import { C, pressed, HomeLink } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoa } from './InstQueue.jsx';
 import { api, mdhm } from '../data/api.js';
@@ -57,9 +57,8 @@ function learnOf(Gen, def) {
     const s = self.state;
     const head = `교관 모드 · 과제 [${task.code}] ${task.title}`;
     const menu = {
-      'a:답안 목록': { onClick: nav(ctx, 'InstQueue') },
-      'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined) },
-      'a:학습자료': { onClick: nav(ctx, 'InstLearn') }
+      // 시안 머리줄의 화면 메뉴 (답안 목록 · 답안 평가 · 학습자료) 없음 — 위계대로 (common HomeLink)
+      'a:답안 목록': { hidden: true }, 'a:답안 평가': { hidden: true }, 'a:학습자료': { hidden: true }
     };
     const titleText = { '교관 모드 · 과제 [A-03] 대대 공격': head, '교관 모드 · 과제 [D-02] 대대 방어': head };
     const L = s.L;
@@ -177,8 +176,7 @@ function learnOf(Gen, def) {
         }
       },
       $after: (k, idx) => {
-        if (k === 'div#3') return [<InstLinks key="lead" id={task.id} part="lead" />, <HomeLink key="home" />];
-        if (k === 'a:학습자료') return <InstLinks key="tail" id={task.id} part="tail" />;
+        if (k === 'div#3') return <HomeLink key="home" />;
         if (k === 'div#14') {
           const c = shown[idx[0]];
           if (!c || s.cur !== c.id || s.open !== c.id) return null;

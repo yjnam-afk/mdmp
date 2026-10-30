@@ -22,7 +22,7 @@ import { register, AtkMap, DefMap } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, HomeLink, InstLinks } from './common.jsx';
+import { C, HomeLink } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { hqBundle } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
@@ -387,7 +387,7 @@ function instructorOf(Gen, def) {
       $el: (key, idx) => {
         if (key === 'main#6') return { className: 'g-grade' }; // 가로: 답안 | 루브릭 두 칸이 같은 높이로 화면을 채움 (styles.css — 두 단 흐름은 왼쪽 아래가 비었다)
         switch (key) {
-          case 'a:답안 평가': return { onClick: (e) => e.preventDefault(), 'aria-current': 'page' };
+          case 'a:답안 목록': case 'a:답안 평가': case 'a:학습자료': return { hidden: true }; // 화면 메뉴 없음 — 위계대로 (common HomeLink)
           case 'button:이전 답안': return { disabled: !loaded || pos.total < 2 };
           case 'button:다음 답안': return { disabled: !loaded || pos.total < 2 };
           case 'span#11': return { style: { display: 'none' } };
@@ -455,8 +455,7 @@ function instructorOf(Gen, def) {
       },
       $after: (key, idx) => {
         switch (key) {
-          case 'div#3': return [<InstLinks key="lead" id={ctx.task.id} part="lead" />, <HomeLink key="home" />];
-          case 'a:학습자료': return <InstLinks key="tail" id={ctx.task.id} part="tail" />;
+          case 'div#3': return <HomeLink key="home" to={`/i/${ctx.task.id}/InstQueue`} up="답안 목록" />; // 답안 평가는 답안 목록 아래 단계
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
           case 'span#40': return tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null;
           case 'button:작성 과정 재생':

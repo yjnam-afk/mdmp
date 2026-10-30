@@ -2,7 +2,6 @@
 //   GET /tasks/:id/questions (답변 대기 먼저 · 최신 순) · 필터 전체 / 답변 대기 / 답변 완료 · 단계(STAGE_NAMES)
 //   학생 표시: 블라인드 채점(localStorage 'mdmp.inst.blind', 없거나 '1' → 답안 코드) · 답변 저장 · 고치기 → PUT /questions/:id
 //   제출한 학생은 「답안 보기」 → 답안 평가 (/i/:taskId/Instructor?sub=<id>, GET /tasks/:id/queue 의 답안 코드로 찾음)
-import { INST_MENU } from '../../screens/common.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
@@ -79,13 +78,12 @@ export default function Page() {
   if (err && !task) return <Frame title="질문 답변" sub="보병학교 · 교관 모드"><Notice kind="error">{err}</Notice></Frame>;
   if (!task || !qs) return <Loading />;
   const id = task.id;
-  const menu = INST_MENU(id); // 교관 화면 머리줄 한 벌 (screens/common)
   const waiting = qs.filter((q) => !q.answer).length;
   const list = qs.filter((q) => (filter === 'all' || (filter === 'open' ? !q.answer : !!q.answer)) && (stage === null || q.stage === stage));
   const stageCount = (i) => qs.filter((q) => q.stage === i).length;
 
   return (
-    <Frame fill title="질문 답변" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="질문 답변"
+    <Frame fill title="질문 답변" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} current="질문 답변"
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>질문 {qs.length}건 · 답변 대기 {waiting}건 · {blind ? '블라인드 (답안 코드 표시)' : '학생 이름 표시'}</span>

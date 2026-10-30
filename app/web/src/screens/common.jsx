@@ -34,13 +34,10 @@ export const Pre = ({ text, max = 260 }) => <div style={{ whiteSpace: 'pre-wrap'
 export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px solid ${C.green}`, fontWeight: 700 } : {});
 
 // saved kinds of 도/서식 (map layers + 'org')
-// 교관 screens: 「과제 현황」 header link back to the 첫 화면, placed before 답안 목록 as in the newer prototypes (../참고)
-// 교관 화면 머리줄 이동 단추 한 벌 (과제 출제 · 답안 목록 · 답안 평가 · 학습자료 · 결과 공개 · 질문 답변) — 시안 화면 (답안 목록 · 평가 · 학습자료) 에
-// 없는 것만 더한다: lead = 앞 (과제 출제), tail = 뒤 (결과 공개 · 질문 답변). 결과 공개 · 질문 답변 화면 (pages/ui Frame) 은 menu 로 같은 한 벌
-export const INST_MENU = (id) => [['과제 출제', `/i/${id}/Author`], ['답안 목록', `/i/${id}/InstQueue`], ['답안 평가', `/i/${id}/Instructor`], ['학습자료', `/i/${id}/InstLearn`], ['결과 공개', `/i/${id}/Release`], ['질문 답변', `/i/${id}/QnA`]];
-const instLink = ([l, to]) => <a key={l} href={to} style={{ height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}>{l}</a>;
-export const InstLinks = ({ id, part }) => INST_MENU(id).filter(([l]) => (part === 'lead' ? l === '과제 출제' : l === '결과 공개' || l === '질문 답변')).map(instLink);
+// 교관 화면은 위계대로 (교관 2026-10-30 「뭘 들어가도 상단에 과제출제부터 … 쭉 다 보이는 거야? 레벨이 안 맞잖아」):
+//   과제 현황 (메인) → 과제 출제 · 답안 목록 · 학습자료 · 결과 공개 · 질문 답변 → (답안 목록 →) 답안 평가
+//   머리줄에 다른 화면 메뉴 없음 — 오른쪽 「✕ 닫기」 하나가 한 단계 위로 (답안 평가 → 답안 목록, 그 밖 → 과제 현황)
 // 교관 머리줄의 나가기 = 학생 화면 (평가 결과 · 학습자료 · 질문 — pages/ui Frame) 과 같은 오른쪽 끝 「✕ 닫기」 (교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」)
-export const HomeLink = () => <a key="home" href="/" aria-label="닫기 · 과제 현황" style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
+export const HomeLink = ({ to = '/', up = '과제 현황' }) => <a key="home" href={to} aria-label={`닫기 · ${up}`} style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
 export const savedKinds = (sub) => new Set([...(sub?.overlays || []).map((o) => o.layer), ...((sub?.orgs || []).length ? ['org'] : [])]);
 export { MAP_LAYERS };

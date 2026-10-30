@@ -13,7 +13,7 @@ import { register } from './registry.jsx';
 import GenInstQueue from './gen/InstQueue.jsx';
 import GenDefInstQueue from './gen/DefInstQueue.jsx';
 import { wire, field } from '../dc/wire.js';
-import { C, HomeLink, InstLinks } from './common.jsx';
+import { C, HomeLink } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { api, hhmm } from '../data/api.js';
 import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
@@ -140,9 +140,8 @@ function queueOf(Gen, def) {
     const q = s.q;
     const head = `교관 모드 · 과제 [${task.code}] ${task.title}`;
     const menu = {
-      'a:답안 목록': { onClick: nav(ctx, 'InstQueue') },
-      'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.selId ? { sub: s.selId } : undefined) },
-      'a:학습자료': { onClick: nav(ctx, 'InstLearn') }
+      // 시안 머리줄의 화면 메뉴 (답안 목록 · 답안 평가 · 학습자료) 없음 — 위계대로 (common HomeLink)
+      'a:답안 목록': { hidden: true }, 'a:답안 평가': { hidden: true }, 'a:학습자료': { hidden: true }
     };
     const titleText = { '교관 모드 · 과제 [A-03] 대대 공격': head, '교관 모드 · 과제 [D-02] 대대 방어': head };
     if (!q) {
@@ -242,8 +241,7 @@ function queueOf(Gen, def) {
         }
       },
       $after: (k) => {
-        if (k === 'div#3') return [<InstLinks key="lead" id={task.id} part="lead" />, <HomeLink key="home" />];
-        if (k === 'a:학습자료') return <InstLinks key="tail" id={task.id} part="tail" />;
+        if (k === 'div#3') return <HomeLink key="home" />;
         if (k === 'button:루브릭 편집') return <KeyButton key="key" taskId={task.id} />;
         if (k === 'div#1' && s.rub) return <RubricDialog self={self} task={{ ...task, ...(q.task || {}) }} />;
         return null;
