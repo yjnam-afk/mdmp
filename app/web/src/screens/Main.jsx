@@ -105,7 +105,9 @@ function mainOf(Gen, def) {
     const acts = [['참모·주요직위자 현상황 고지', false, null], ['현행작전평가', false, null], ['최초 상황평가', false, null], ['지휘관 최초계획 작성', filled(d.guide), 'rcv-1'], ['최초 준비명령 작성·하달', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
       .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
     const ticks = d.acts && typeof d.acts === 'object' ? d.acts : {};
-    const tick = (i) => { if (readOnly) return; save({ acts: { ...ticks, [i]: !(ticks[i] || acts[i].on) } }); };
+    // 체크 값: 손으로 켜고 끈 것이 있으면 그것, 없으면 카드가 채워졌는지 (끌 수 없던 것 — 교관 2026-10-30 「왜 안 눌리는 게 있어」)
+    const isOn = (i) => (ticks[i] !== undefined && ticks[i] !== null ? !!ticks[i] : !!acts[i].on);
+    const tick = (i) => { if (readOnly) return; save({ acts: { ...ticks, [i]: !isOn(i) } }); };
     const open = self.state.ref;
     const kinds = savedKinds(sub);
     const need = needLayers(task.need); // 요구 도/서식 (교관 과제 출제 › 세부 설정)
@@ -231,10 +233,10 @@ function mainOf(Gen, def) {
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
         if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
         if (key === 'span#24') {
-          const nOn = acts.filter((x, i) => x.on || ticks[i]).length;
+          const nOn = acts.filter((x, i) => isOn(i)).length;
           return [
             <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#1A211D', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</span></span>,
-            ...acts.map((a, i) => { const on = a.on || !!ticks[i]; return (
+            ...acts.map((a, i) => { const on = isOn(i); return (
               <label key={i} style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#1A211D' : '#59625C', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
                 <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#4A6B2F' }} />
                 <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>

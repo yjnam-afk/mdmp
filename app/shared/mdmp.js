@@ -79,10 +79,10 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
       // 현행작전평가 · 최초 상황평가: 1단계 참모 활동 — 학생이 아군 현황 (문제지) 과 명령서를 보고 쓴다 (교관 2026-10-29 「1단계에서 입력했어야 · 5개잖아」).
       // 화면에서는 맨 앞 카드 둘이지만 여기서는 뒤 — 과제 설정 (config.outputs 의 '0-i' 키) 이 어긋나지 않게
       // 체크 목록 (rcv.acts — 2026-10-30 시안 캡처대로: 카드 없이 체크만)
-      { name: '현행작전평가', done: !!(r.acts && r.acts[1]) || filled(r.assess) },
-      { name: '최초 상황평가', done: !!(r.acts && r.acts[2]) || filled(r.initial) },
+      { name: '현행작전평가', done: r.acts && r.acts[1] != null ? !!r.acts[1] : filled(r.assess) },
+      { name: '최초 상황평가', done: r.acts && r.acts[2] != null ? !!r.acts[2] : filled(r.initial) },
       // 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 (대상 · 요지) — 교관 2026-10-29 「체크박스가 전부야?」
-      { name: '참모 · 주요직위자 현상황 고지', done: !!(r.acts && r.acts[0]) || all(r.briefTo, r.briefNote) }
+      { name: '참모 · 주요직위자 현상황 고지', done: r.acts && r.acts[0] != null ? !!r.acts[0] : all(r.briefTo, r.briefNote) }
     ],
     2: [
       { name: '문제규정', done: filled(m.problem) },
