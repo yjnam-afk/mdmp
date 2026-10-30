@@ -7,6 +7,7 @@ import { api, HttpError } from './api.js';
 import { flow } from './flow.js';
 import { liveRoute } from './live.js';
 import { geo, tileProxy } from './geo.js';
+import { aetem } from './aetem.js';
 import { syncStatus } from './api.js';
 import { all as allRows } from './db.js';
 import { one } from './db.js';
@@ -23,6 +24,7 @@ app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(
 app.use('/api', api);
 app.use('/api', flow);
 app.use('/api', geo);
+app.use('/api', aetem);
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
 const dist = path.join(here, '..', '..', 'web', 'dist');
 if (fs.existsSync(dist)) {

@@ -416,6 +416,7 @@ function overlayOf(Gen, def) {
       area: !given && !s.value?.shapes?.length ? (boundsArea(reference.map((r) => r.shapes)) || DEFAULT_AREA) : null,
       reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
       defaultUnitSide: 'blue', simple: true, noAutoPane: embedded,
+      analysis: !embedded, // 「크게」 (전체 화면) 만 — aetem 지형 분석 레이어 (관측 영역 · 가시권 · 접근로). 작은 칸은 보기만
       tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type),
       // 편제 옆칸 (편집기 왼쪽 레일 「편제」 — 교관 2026-10-29 「편제를 왜 여기에 넣었는데」: 떠 있는 창이 아니라 레이어 · 보관함과 같은 옆칸)
       orbatPanel: org ? <OobPanel self={self} org={org} placed={placed} ro={ro} coa={s.coa} /> : null,
