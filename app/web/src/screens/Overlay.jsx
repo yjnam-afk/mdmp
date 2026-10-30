@@ -432,7 +432,8 @@ function overlayOf(Gen, def) {
     );
     const libBtn = !given && !ro && !embedded ? <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button> : null;
     // 전투편성표: 왼쪽 칸 · 전체 화면 편집기 모두 (교관 2026-10-30 「여기 위에도 전투편성표」) — 닫으면 연 곳으로
-    const orgBtn = !given && !ro ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', embedded ? { coa: s.coa, back: ctx.mapPane?.back || 'COA' } : { coa: s.coa, back: 'Overlay', layer: s.type, oback: backTo })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button> : null;
+    // 작은 칸에는 없음 (교관 2026-10-30 「편집기 작게 볼때는 전투편성표 집어넣던지」) — 「크게」 화면 머리줄에서
+    const orgBtn = !given && !ro && !embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', embedded ? { coa: s.coa, back: ctx.mapPane?.back || 'COA' } : { coa: s.coa, back: 'Overlay', layer: s.type, oback: backTo })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button> : null;
     const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기에서 그리기 (닫으면 이 단계로) — 이 칸은 보기만" aria-label="크게 · 그리기 — 전체 화면 편집기">{ro ? '크게' : '크게 · 그리기'}</button> : null;
     const closeBtn = !embedded ? <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button> : null;
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)

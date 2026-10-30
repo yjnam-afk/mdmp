@@ -137,7 +137,6 @@ function coaOf(Gen, def) {
         };
       }),
       $t: texts({
-        '(Assess relative combat power · 방책 공통)': '(Assess relative combat power)', // 「방책 공통 · 먼저」 는 칩으로
         '겹쳐 보기': `방책 ${k} 방책도 · 도/서식 ${need.length}종 중 ${nSaved}종 저장`,
         // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
         '2. 작전의 틀 · 3. 작전개념': '2. 작전의 틀',
@@ -161,7 +160,7 @@ function coaOf(Gen, def) {
           case 'label#32': return { hidden: true }; // 작전개념 칸은 제 카드 (3.) 로
           case 'div#19': return pane ? { style: { display: 'none' }, 'aria-hidden': true } : { className: 'coa-tabs', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } }; // 탭 줄 — 편집기 머리줄로 옮김
           case 'section#7': return { className: 'coa-common' }; // 방책 공통 · 먼저 하는 영역 (styles.css)
-          case 'section#22': return { className: 'coa-of' }; // 방책별 카드 묶음 (styles.css .coa-of — 교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」)
+          case 'section#22': return { className: pane ? 'coa-of coa-of-first' : 'coa-of' }; // 방책별 카드 묶음 (styles.css .coa-of — 교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」)
           case 'section#33': return { hidden: true }; // 시안의 도/서식 8칸 (빈 썸네일)
           case 'section#49': return { hidden: true }; // 시안의 큰 지도 — 4. 방책도 카드 (sheetCard) 로
           case 'a#38': { const o = savedOf(TL[idx[0]]); return { title: o ? `방책 ${k} · ${o.coa === 'common' ? '공통 · ' : ''}v${o.version} 열기` : `방책 ${k} · 새로 작성` }; }
@@ -199,9 +198,6 @@ function coaOf(Gen, def) {
         if (key === 'button:+ 방책 추가' && canDel) {
           return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`선택한 방책 ${k}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
-        // 방책 공통 칩 · 방책별 영역 머리 (편집기 머리줄과 같은 색 — 왼쪽 편집기 + 오른쪽 2 ~ 4 카드가 이 방책 하나의 영역)
-        if (key === 'span#10') return <span key="first" className="coa-first">먼저 · 모든 방책 공통</span>;
-        if (key === 'div#19' && pane) return [st.note ? <span key="note" role="alert" style={{ fontSize: 12, color: C.warn }}>{st.note}</span> : null, <div key="band" className="coa-tabs coa-band"><b>방책 {k}</b><span>도식 · 서식 — 왼쪽 편집기와 아래 카드가 이 방책 하나</span></div>];
         if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
         return null;
       }

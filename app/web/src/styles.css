@@ -378,10 +378,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-add { min-width: 34px; padding: 0; font-size: 18px; font-weight: 700; color: #E6EAE2; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { padding: 0 10px; font-size: 12px; color: #F2B8B3; } /* 고른 방책 삭제 — 「+」 옆 */
 
-/* 3단계: 「1. 상대적 전투력 비교」 = 방책 공통 · 먼저 하는 영역 (따뜻한 바탕 · 칩) — 아래 방책별 영역과 띄운다 / 방책별 영역 = 짙은 머리 띠 (편집기 머리줄과 같은 색) + 2 ~ 4 카드 한 덩어리 */
+/* 3단계: 「1. 상대적 전투력 비교」 (방책 공통) 는 따뜻한 바탕으로 방책별 카드와 구분 (교관 2026-10-30) */
 .screen .coa-common { background: #FBF8EE !important; border-color: #E4D9B5 !important; }
-.screen .coa-first { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #F3E3B5; color: #6B4A00; font-size: 12px; font-weight: 700; vertical-align: 2px; }
-.screen .coa-band { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; padding: 10px 18px; border-radius: 12px 12px 0 0; background: #1F2A24; color: #FFFFFF; }
-.screen .coa-band b { font-size: 16px; white-space: nowrap; flex: none; }
-.screen .coa-band span { font-size: 12px; color: #C8D0C4; }
-.screen.split .coa-band + .coa-of { margin-top: -8px !important; border-top: none !important; }
+.screen .coa-of.coa-of-first { margin-top: 0 !important; border-top: 1px solid #D3D8D0 !important; border-radius: 12px 12px 0 0 !important; } /* 탭 줄이 편집기로 가서 2 ~ 4 카드 묶음의 윗변이 된다 */
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { flex: none; }
