@@ -132,21 +132,27 @@ input, textarea, button, select { font-family: inherit; }
   /* 3단계 방책수립: 큰 방책도 지도가 2열 흐름 (column-count) 안에서는 캔버스가 만들어지지 않는다 — 넓어도 한 열 */
   .screen.split.split-COA .split-main main { column-count: 1; }
 }
-/* 도/서식 편집기 (Overlay) 풀화면 (교관 2026-10-29): 단계 바 없음 · 위 얇은 줄 (제목 · 유형 탭 · 이름 · 연결 방책 · 함께 보이기) · 지도가 나머지 전부 · 버전 기록 숨김 */
+/* 편집기 창 (도/서식 편집기 · 전투편성표): 과제 상단 바와 같은 규칙 — 제목 왼쪽 · ✕ 닫기 오른쪽 · 꼬리줄 없음 · 저장은 자동
+   (교관 2026-10-29 「닫기 버튼 위치 통일성이 깨진 것 같다」). 머리줄 52px 하나, 나머지는 전부 내용 */
+.screen .ed-bar { display: flex; align-items: center; gap: 10px; height: 52px; flex: none; box-sizing: border-box; padding: 0 12px 0 16px; background: #1F2A24; color: #FFFFFF; }
+.screen .ed-bar-ti { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.screen .ed-bar-ti span { font-weight: 400; color: #C8D0C4; font-size: 13px; }
+.screen .ed-bar-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.08); overflow-x: auto; scrollbar-width: none; flex: none; }
+.screen .ed-bar-tabs::-webkit-scrollbar { height: 0; }
+.screen .ed-bar-tabs button { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #DDE3DA; font-size: 13px; font-weight: 500; font-family: inherit; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.screen .ed-bar-tabs button.is-on { background: #FFFFFF; color: #1A211D; font-weight: 700; }
+.screen .ed-bar-tabs button i { width: 6px; height: 6px; border-radius: 50%; background: #8DB86B; }
+.screen .ed-bar-sp { flex: 1 1 auto; }
+.screen .ed-bar-st { font-size: 12px; color: #C8D0C4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.screen .ed-bar-x { height: 44px; min-width: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; background: transparent; color: #E6EAE2; font-size: 14px; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; flex: none; cursor: pointer; }
+@media (max-width: 900px) { .screen .ed-bar-st { display: none; } .screen .ed-bar-tabs button { padding: 0 9px; font-size: 12px; } }
+/* 도/서식 편집기 (Overlay) 풀화면: 단계 바 없음 · 머리줄 (bar) · 지도가 나머지 전부 (시안의 유형 탭 · 이름 칸 · 함께 보이기 · 버전 기록 · 꼬리줄은 없다) */
 .screen.scr-Overlay nav[aria-label="MDMP 단계"] { display: none !important; }
-.screen.scr-Overlay .ov-main { padding: 6px 12px 8px !important; gap: 6px !important; }
-.screen.scr-Overlay .ov-title { display: none !important; } /* 제목 줄 없음 — 알림은 꼬리줄 (2026-10-29) */
-.screen.scr-Overlay .ov-title > span:first-child { display: none; }
-.screen.scr-Overlay .ov-types button { height: 36px !important; font-size: 13px !important; }
-.screen.scr-Overlay .ov-meta input, .screen.scr-Overlay .ov-meta button { height: 38px !important; }
-.screen.scr-Overlay .ov-meta { gap: 8px !important; }
-.screen.scr-Overlay .ov-with { padding: 6px 12px !important; gap: 6px !important; order: 10; }
-.screen.scr-Overlay .ov-with button { height: 34px !important; font-size: 12px !important; }
-.screen.scr-Overlay .ov-map { order: 20; }
+.screen.scr-Overlay > div:first-child { overflow: hidden !important; }
+.screen.scr-Overlay .ov-main { flex: 1 1 auto !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 8px 10px 10px !important; gap: 0 !important; overflow: hidden !important; }
+.screen.scr-Overlay .ov-title, .screen.scr-Overlay .ov-with, .screen.scr-Overlay .ov-ver, .screen.scr-Overlay footer { display: none !important; }
+.screen.scr-Overlay .ov-map { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; }
 .screen.scr-Overlay .ov-map ~ div { display: none !important; } /* 지도 뒤의 펜 안내 글 — 편집기 자체 안내로 충분 */
-.screen.scr-Overlay .ov-ver { display: none !important; }
-.screen.scr-Overlay footer { height: 56px !important; padding: 0 12px !important; }
-.screen.scr-Overlay footer button, .screen.scr-Overlay footer a { height: 42px !important; }
 /* 답안지 반쪽의 단계 제목 줄 (「3단계 · 방책수립 COA Development」): 단계 바에 이미 있다 — 제목 · 영문 부제는 빼고 「필수 산출물 n / m」 칩만
    (교관 2026-10-29 「위에 단계 이름이 있는데 각 화면마다 적어야 하나」) */
 .screen.split .split-main main > div:first-child > h1 { display: none !important; }
@@ -245,20 +251,25 @@ input, textarea, button, select { font-family: inherit; }
 .screen.scr-TaskOrg footer button, .screen.scr-TaskOrg footer a, .screen.scr-DefTaskOrg footer button, .screen.scr-DefTaskOrg footer a { height: 42px !important; }
 .screen.scr-TaskOrg footer > span, .screen.scr-DefTaskOrg footer > span { display: none; }
 .screen.scr-TaskOrg footer > :last-child, .screen.scr-DefTaskOrg footer > :last-child { margin-left: auto; }
+/* 머리줄 (bar) 하나 — 시안의 제목 줄 · 꼬리줄은 없다 (닫기는 머리줄 오른쪽, 저장은 자동) */
+.screen.scr-TaskOrg footer, .screen.scr-DefTaskOrg footer, .screen.scr-TaskOrg main > .to-head, .screen.scr-DefTaskOrg main > .to-head { display: none !important; }
 /* 전투편성표 (aetem 편제 관리: 편제 목록 | 편제 트리 | 부대 편집) — 칸마다 따로 스크롤, 화면은 고정 높이.
    가로 넓은 화면 3열 · 그 밖 (세로 태블릿) 2열: 방책 목록은 가로 한 줄, 트리 | 부대 편집 */
 .screen.scr-TaskOrg > div:first-child, .screen.scr-DefTaskOrg > div:first-child { overflow: hidden !important; }
-.screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { display: grid !important; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; column-count: auto !important; flex: 1 1 auto !important; overflow: hidden !important; min-height: 0; }
+.screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { display: grid !important; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr); gap: 10px; column-count: auto !important; flex: 1 1 auto !important; overflow: hidden !important; min-height: 0; }
 .screen.scr-TaskOrg main > *, .screen.scr-DefTaskOrg main > * { margin-bottom: 0 !important; min-height: 0; }
 .screen.scr-TaskOrg main > .to-head, .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-head, .screen.scr-DefTaskOrg main > .to-list { grid-column: 1 / -1; column-span: none; }
 .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-list { flex-direction: row !important; align-items: center; flex-wrap: wrap; padding: 6px 10px !important; }
 .screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 38px !important; }
 .screen.scr-TaskOrg main > .to-tree, .screen.scr-TaskOrg main > .to-info, .screen.scr-DefTaskOrg main > .to-tree, .screen.scr-DefTaskOrg main > .to-info { overflow-y: auto; }
 @media (orientation: landscape) and (min-width: 1100px) {
-  .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: 180px minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); }
+  .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: 180px minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); }
   .screen.scr-TaskOrg main > .to-list, .screen.scr-DefTaskOrg main > .to-list { grid-column: auto; flex-direction: column !important; align-items: stretch; flex-wrap: nowrap; padding: 10px 12px !important; overflow-y: auto; }
   .screen.scr-TaskOrg main > .to-list > button, .screen.scr-DefTaskOrg main > .to-list > button { min-height: 44px !important; }
 }
 /* 편집기 편제 옆칸 (왼쪽 레일 「편제」): 밝은 판이 어두운 옆칸 안에 카드로 — 목록은 옆칸 스크롤에 맡긴다 */
 .geo-root .ov-pane-orbat .ov-pane-list > .ov-oob { width: calc(var(--pane-w) - 20px); }
 .geo-root .ov-pane-orbat .ov-oob [role="list"] { overflow: visible; }
+/* 세로 태블릿의 편제 · 가져오기 옆칸 (아래에서 올라오는 판): 카드가 판의 폭을 다 쓰고 부대 목록은 두 열 */
+.geo-root .ov-port .ov-pane-orbat .ov-pane-list > .ov-oob { grid-column: 1 / -1; width: auto; align-self: stretch; } /* 세로 옆칸의 격자 (120px 칸) 를 가로질러 */
+.geo-root .ov-port .ov-pane-orbat .ov-oob [role="list"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; align-content: start; }

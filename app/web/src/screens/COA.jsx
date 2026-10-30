@@ -5,7 +5,7 @@
 //   4. 방책 도/서식 8칸 → 선택한 방책의 최신 저장본(sub.overlays · sub.orgs, 'common'은 모든 방책에 해당) · 썸네일은 그 층의 실제 도식
 //      칸을 누르면 도/서식 편집기(Overlay ?layer&coa) / 전투편성 편집기(TaskOrg ?coa) · 보관함에서 불러오기 → Library
 //   겹쳐 보기: 켠 층의 선택한 방책 도식을 큰 지도에 겹쳐 표시
-import { register } from './registry.jsx';
+import { register, AtkMap, DefMap } from './registry.jsx';
 import GenCOA from './gen/COA.jsx';
 import GenDefCOA from './gen/DefCOA.jsx';
 import { wire, field, texts } from '../dc/wire.js';
@@ -88,36 +88,49 @@ function coaOf(Gen, def) {
     const savedOf = (key) => (key === 'org' ? org : latest[key]);
     const need = needLayers(ctx.task?.need).map((l) => l.key); // 요구 도/서식 (적 방책 is the instructor's)
     const nSaved = need.filter((key) => savedOf(key)).length;
-    const shown = VT.filter((key) => st.v[key] && data[key]?.shapes?.length);
 
-    // 4. 방책도 (교관 2026-10-29 「하나씩 그리는 거지? UI/UX 가 이상하다」): 방책도는 지도 하나에 층 (기동 · 화력 · 방호 …) 을 얹는 것 — 편집기 하나가 안에서
-    //    유형 · 방책을 바꾸므로 「방책도 그리기」 단추 하나로 연다 (기동부터). 전투편성표는 다른 편집기라 단추 따로. 도/서식 8종은 작성 현황 한 줄 (누르면 그 층으로)
-    const tileName = (i) => v.tiles?.[i]?.name || v.tiles?.[i]?.title || TL[i];
-    const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 8, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: primary ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' });
-    const chips = (
-      <div key="coa-actions" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button type="button" onClick={() => nav('Overlay', { layer: 'friendly', coa: k })} style={btn(true)} title="지도 위에 기동을 그리고, 편집기 안에서 화력 · 방호 · 정보 · 지속지원 · 지휘통제 층을 바꿔 그립니다">✎ 방책도 그리기</button>
-          <button type="button" onClick={() => nav('TaskOrg', { coa: k })} style={btn(false)} title="이 방책의 전투편성 (편제 트리) — 방책도의 편제 판에 올라갑니다">전투편성표</button>
-          <button type="button" onClick={() => nav('Library', { coa: k })} style={btn(false)}>도/서식 보관함</button>
-          <span style={{ fontSize: 12, color: C.sub }}>편집기는 창처럼 열립니다 · 저장하면 이 화면으로 돌아옵니다</span>
+    // 4. 방책도 — 방책마다 지도 한 장에 층 (전투편성 · 기동 · 화력 …) 을 얹는 것 (교관 2026-10-29 「막무가내로 만들지 말고 생각 좀」: 토글 칩 · 작성 현황 줄 ·
+    //    편집기 탭에 같은 층이 세 번 있었고, 그릴 수 없는 큰 지도가 편집기처럼 보였다). 4단계의 참조 도/서식 카드와 같은 꼴 — 썸네일 (저장된 층 전부를 겹친 정지 그림,
+    //    누르면 편집기) + 층 목록 (상태 · 누르면 그 층으로 편집기 / 전투편성표) + 「방책도 그리기」 하나. 보관함은 편집기 안 「가져오기」 로 갔다
+    const SHEETS = [['org', '전투편성'], ['friendly', '기동 (방책도)'], ['fire', '화력'], ['intel', '정보'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
+    const Map = def ? DefMap : AtkMap;
+    const openSheet = (key) => (key === 'enemy' ? nav('Overlay', { layer: 'enemy' }) : key === 'org' ? nav('TaskOrg', { coa: k }) : nav('Overlay', { layer: key, coa: k }));
+    const stateOf = (key) => {
+      const o = savedOf(key);
+      if (!o) return null;
+      if (key === 'org') return `부대 ${(o.units || []).length}`;
+      const cnt = o.format === 'geo' ? (o.shapes || []).length : (o.strokes || []).length;
+      return `${cnt}개${o.coa === 'common' ? ' · 공통' : ''}`;
+    };
+    const rowBtn = (key, name, st) => (
+      <button key={key} type="button" onClick={() => openSheet(key)} title={key === 'enemy' ? '적 방책 — 교관 제공 (보기)' : `${name} 열기`}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.line}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+        <span style={{ width: 8, height: 8, borderRadius: '50%', background: st === null ? '#E4C98A' : '#8DB86B', flex: 'none' }} />
+        <span style={{ flex: 1, fontWeight: 600 }}>{name}</span>
+        <span style={{ fontSize: 12, color: st === null ? '#9A5B00' : C.sub }}>{st === null ? '미작성' : st}</span>
+      </button>
+    );
+    const sheetCard = (
+      <section key="sheets" className="coa-of coa-of-last" aria-label={`방책 ${k} 방책도`} style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 18px 12px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>4. 방책도 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
+          <span style={{ fontSize: 12, color: C.sub }}>도/서식 {need.length}종 중 {nSaved}종 작성</span>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 12, color: C.sub }}>
-          <span>작성 현황</span>
-          {TL.map((key, i) => {
-            const o = savedOf(key);
-            const isEnemy = key === 'enemy';
-            const done = isEnemy || !!o;
-            const status = isEnemy ? '교관 제공' : o ? `v${o.version}${o.coa === 'common' ? ' 공통' : ''}` : '미작성';
-            const go = () => (isEnemy ? null : key === 'org' ? nav('TaskOrg', { coa: k }) : nav('Overlay', { layer: key, coa: k }));
-            return (
-              <button key={key} type="button" onClick={go} title={isEnemy ? '적 방책 — 교관 제공' : `${tileName(i)} 열기`} style={{ border: 'none', background: 'transparent', padding: 0, fontSize: 12, fontFamily: 'inherit', color: C.ink, cursor: isEnemy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: done ? '#8DB86B' : '#E4C98A' }} />{tileName(i)} <span style={{ color: done ? C.sub : '#9A5B00' }}>{status}</span>
-              </button>
-            );
-          })}
+        <div style={{ display: 'flex', gap: 12, alignItems: 'stretch', flexWrap: 'wrap' }}>
+          <div role="button" tabIndex={0} aria-label={`방책 ${k} 방책도 열기`} onClick={() => openSheet('friendly')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openSheet('friendly'); }}
+            style={{ flex: '1 1 240px', minWidth: 200, minHeight: 176, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, background: '#E6EAE0', position: 'relative', cursor: 'pointer' }}>
+            <Map data={data} still showEnemy showFriendly showIntel showFire showObstacle showSustain showC2 />
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '4px 8px', background: 'rgba(31,42,36,0.78)', color: '#FFFFFF', fontSize: 11, pointerEvents: 'none' }}>{nSaved ? `저장된 ${nSaved}종을 겹친 모습 · 누르면 편집기` : '아직 그린 것이 없습니다 · 누르면 편집기'}</div>
+          </div>
+          <div style={{ flex: '1 1 220px', minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {rowBtn('enemy', '적 방책', '교관 제공')}
+            {SHEETS.filter(([key]) => need.includes(key)).map(([key, name]) => rowBtn(key, name, stateOf(key)))}
+          </div>
         </div>
-      </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" onClick={() => openSheet('friendly')} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>✎ 방책도 그리기</button>
+        </div>
+      </section>
     );
 
     return {
@@ -159,27 +172,17 @@ function coaOf(Gen, def) {
           case 'label#32': return { hidden: true }; // 작전개념 칸은 제 카드 (3.) 로
           case 'div#19': return { className: 'coa-tabs', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } }; // 탭 줄 = 판의 윗변
           case 'section#22': return { className: 'coa-of' }; // 방책별 카드 묶음 (styles.css .coa-of — 교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」)
-          // 시안의 도/서식 8칸 (빈 썸네일) 은 숨기고, 「겹쳐 보기」 를 큰 방책도로 — 지도 360px 이상
-          case 'section#33': return { hidden: true };
-          case 'section#49': return { className: 'coa-map coa-of coa-of-last', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: 'none', minHeight: '520px' } };
-          // 높이는 고정값 — flex: 1 이면 넓은 배치 (main 이 block) 에서 높이가 정해지지 않아 지도 안쪽이 0px 가 된다
-          case 'div#53': return { style: { flex: 'none', height: '420px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #D3D8D0', position: 'relative' } };
+          case 'section#33': return { hidden: true }; // 시안의 도/서식 8칸 (빈 썸네일)
+          case 'section#49': return { hidden: true }; // 시안의 큰 지도 — 4. 방책도 카드 (sheetCard) 로
           case 'a#38': { const o = savedOf(TL[idx[0]]); return { title: o ? `방책 ${k} · ${o.coa === 'common' ? '공통 · ' : ''}v${o.version} 열기` : `방책 ${k} · 새로 작성` }; }
           case 'div#41': return savedOf('org') ? undefined : { style: { width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', opacity: 0.35 } };
           // tile thumbnails: a still image of that layer (적 방책: the 상급부대 투명도) · 겹쳐 보기: a plain movable map
           case 'dc-import#40': return { data, still: true, hq: TL[idx[0]] === 'enemy' };
-          case 'dc-import#54': return { data, lite: true };
-          case 'button#52': {
-            // a layer without saved strokes for this COA is drawn faded (still toggles)
-            const t = v.toggles[idx[0]], has = (data[VT[idx[0]]]?.shapes || []).length > 0;
-            return { title: has ? '저장된 도식 있음' : `방책 ${k}에 저장된 도식 없음`, style: { height: '40px', padding: '0 10px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', background: t.bg, color: t.fg, border: `1.5px solid ${t.bd}`, opacity: has ? 1 : 0.5 } };
-          }
           default: return undefined;
         }
       },
       $after: (key, idx) => {
-        if (key === 'div#53') return chips; // 지도 아래: 방책도 그리기 · 전투편성표 · 보관함 + 작성 현황
-        if (key === 'section#22') return (
+        if (key === 'section#22') return [
           <section key="concept" className="coa-of" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>3. 작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
@@ -188,21 +191,14 @@ function coaOf(Gen, def) {
             <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}
               {...field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro)}
               style={{ boxSizing: 'border-box', width: '100%', minHeight: 96, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', color: C.ink, resize: 'vertical', background: ro ? '#F4F5F2' : '#FFFFFF' }} />
-          </section>
-        );
+          </section>,
+          sheetCard
+        ];
         // 「+ 방책 추가」 옆에 「방책 n 삭제」 — 지금 선택한 방책 (탭 사이의 × 는 어느 탭 것인지 모호했다, 교관 2026-10-29)
         if (key === 'button:+ 방책 추가' && canDel) {
           return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`선택한 방책 ${k}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`} style={{ height: 48, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
         if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
-        if (key === 'dc-import#54' && !shown.length) {
-          const any = Object.values(data).some((x) => (x?.shapes || []).length);
-          return (
-            <div style={{ position: 'absolute', left: 8, top: 8, padding: '4px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.92)', border: `1px solid ${C.line}`, fontSize: 12, color: C.sub, pointerEvents: 'none' }}>
-              {any ? `켠 층에는 방책 ${k}의 저장된 도식이 없습니다` : `방책 ${k}에 저장된 도/서식이 없습니다 · 위 칸을 눌러 작성하세요`}
-            </div>
-          );
-        }
         return null;
       }
     };

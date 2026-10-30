@@ -33,7 +33,7 @@ const DRAW_TOOLS: { id: PrimitiveTool; label: string; key: string }[] = [
   { id: 'unit', label: '부대', key: 'U' },
 ]
 
-export default function ToolRail({ tool, allow, canDraw = true, pointActive, layersOpen, groupsOpen, archiveOpen, orbatOpen = false, hasOrbat = false, simple = false, onSelect, onOpenPoint, onToggleLayers, onToggleGroups, onToggleArchive, onToggleOrbat }: {
+export default function ToolRail({ tool, allow, canDraw = true, pointActive, layersOpen, groupsOpen, archiveOpen, orbatOpen = false, hasOrbat = false, importOpen = false, hasImport = false, simple = false, onSelect, onOpenPoint, onToggleLayers, onToggleGroups, onToggleArchive, onToggleOrbat, onToggleImport }: {
   tool: ToolId
   allow?: ToolId[]                 // 화면이 도구를 제한하면(IPB 등) 그 목록만 세운다
   // MDMP port: false = nothing can be drawn or placed here (보기 전용 · 선택만) — 그룹 · 보관함 are not offered
@@ -47,6 +47,10 @@ export default function ToolRail({ tool, allow, canDraw = true, pointActive, lay
   orbatOpen?: boolean
   hasOrbat?: boolean
   onToggleOrbat?: () => void
+  // MDMP 가져오기 옆칸 (내가 그린 방책도 → 이 방책도): the host passes the panel
+  importOpen?: boolean
+  hasImport?: boolean
+  onToggleImport?: () => void
   // MDMP 학생 편집기: 선택 · 편제 · 레이어 · 그리기 도구만 (그룹 · 부호 보관함 없음)
   simple?: boolean
   onSelect: (id: PrimitiveTool) => void
@@ -69,6 +73,7 @@ export default function ToolRail({ tool, allow, canDraw = true, pointActive, lay
       )}
       {hasOrbat && simple && <Btn id="orbat" on={orbatOpen} title="편제" onClick={() => onToggleOrbat?.()} />}
       <Btn id="layers" on={layersOpen} title="레이어" onClick={onToggleLayers} />
+      {hasImport && simple && <Btn id="import" on={importOpen} title="가져오기" onClick={() => onToggleImport?.()} />}
       {hasOrbat && !simple && <Btn id="orbat" on={orbatOpen} title="편제" onClick={() => onToggleOrbat?.()} />}
       {canDraw && !simple && (<>
         <div className="rail-sep" />

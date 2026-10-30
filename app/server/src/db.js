@@ -81,6 +81,8 @@ addCol('overlays', 'format', "TEXT NOT NULL DEFAULT 'svg'");
 addCol('overlays', 'shapes', 'TEXT');
 addCol('overlays', 'layers', 'TEXT');
 addCol('overlays', 'auto', 'INTEGER NOT NULL DEFAULT 0');
+// 전투편성도 같은 규칙: auto = 자동 저장 버전 (편집기를 닫을 때 버전으로 고정)
+addCol('orgs', 'auto', 'INTEGER NOT NULL DEFAULT 0');
 addCol('tasks', 'hq_meta', 'TEXT');
 addCol('tasks', 'hq_show', "TEXT NOT NULL DEFAULT '[]'");
 // 답안지 (평가용 · 학생 비공개): the instructor's model order, same oplan-bundle form (imported or written in the editor)

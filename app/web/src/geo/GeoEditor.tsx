@@ -90,6 +90,8 @@ export interface GeoEditorProps {
   headerExtra?: ReactNode
   /** MDMP: 편제 옆칸 content (왼쪽 레일 「편제」) — 전투편성 → 지도 배치 */
   orbatPanel?: ReactNode
+  /** MDMP: 가져오기 옆칸 content (왼쪽 레일 「가져오기」) — 내가 그린 방책도 → 이 방책도 */
+  importPanel?: ReactNode
   /** MDMP 학생 편집기 간소화 — OverlayEditorCanvas.simple · MapTools.simple */
   simple?: boolean
   className?: string
@@ -130,7 +132,7 @@ const idOf = (o: object) => { let n = arrIds.get(o); if (!n) { n = nextArrId++; 
 
 export default function GeoEditor({
   value, area, readOnly, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
-  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, simple, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
+  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
   images, onMap,
 }: GeoEditorProps) {
   const [map, setMap] = useState<maplibregl.Map | null>(null)
@@ -379,6 +381,7 @@ export default function GeoEditor({
           expectMissing
           headerExtra={headerExtra}
           orbatPanel={orbatPanel}
+          importPanel={importPanel}
           simple={simple}
           defaultUnitSide={defaultUnitSide}
           onChange={onChangeCb}

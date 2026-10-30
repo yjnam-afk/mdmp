@@ -83,7 +83,7 @@ export function syncStatus(t) {
 export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];
 const forStudent = (t, uid) => STUDENT_VISIBLE.includes(t.status) && (P(t.targets, []).length === 0 || P(t.targets, []).includes(uid));
 const overlayRow = (o) => ({ id: o.id, layer: o.layer, coa: o.coa, version: o.version, name: o.name, format: o.format || 'svg', strokes: P(o.strokes, []), shapes: P(o.shapes, []), layers: P(o.layers, []), auto: !!o.auto, createdAt: o.created_at });
-const orgRow = (o) => ({ id: o.id, coa: o.coa, version: o.version, units: P(o.units, []), createdAt: o.created_at });
+const orgRow = (o) => ({ id: o.id, coa: o.coa, version: o.version, units: P(o.units, []), auto: !!o.auto, createdAt: o.created_at });
 export const overlaysOf = (sid) => all('SELECT * FROM overlays WHERE submission_id = ? ORDER BY layer, coa, version', sid).map(overlayRow);
 export const orgsOf = (sid) => all('SELECT * FROM orgs WHERE submission_id = ? ORDER BY coa, version', sid).map(orgRow);
 const minutesOf = (s) => s.submitted_at ? Math.round((Date.parse(s.submitted_at) - Date.parse(s.started_at)) / 60000) : null;
@@ -224,17 +224,42 @@ api.post('/submissions/:id/overlays', need(), (req, res) => {
   run('UPDATE submissions SET updated_at = ? WHERE id = ?', now(), s.id);
   res.json(overlayRow(one('SELECT * FROM overlays WHERE id = ?', id)));
 });
-// 전투편성: list, save a new version
+// 내 계정이 그린 도/서식 전부 — 편집기 「가져오기」 후보: 과제 · 방책 · 유형마다 최신 geo 버전 (도형이 있는 것만), 최근 것부터.
+//   그린 것은 따로 보관함에 넣지 않아도 모두 후보다 (교관 2026-10-29 「기존에 사용했던 거는 자동 저장하면 되는 거 아냐 · 미리 보고 적용」)
+api.get('/me/overlays', need(), (req, res) => {
+  const rows = all(`SELECT o.*, s.task_id, t.code AS task_code, t.title AS task_title, t.type AS task_type FROM overlays o
+    JOIN submissions s ON s.id = o.submission_id JOIN tasks t ON t.id = s.task_id
+    WHERE s.student_id = ? AND o.format = 'geo' ORDER BY o.version DESC, o.id DESC`, req.user.id);
+  const seen = new Set(), out = [];
+  for (const o of rows) {
+    const k = `${o.submission_id}:${o.layer}:${o.coa}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const r = overlayRow(o);
+    if (!r.shapes.length) continue;
+    out.push({ ...r, submissionId: o.submission_id, taskId: o.task_id, taskCode: o.task_code, taskTitle: o.task_title, taskType: o.task_type });
+  }
+  out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  res.json(out);
+});
+// 전투편성: list, save a new version — auto (자동 저장) rewrites the current auto version in place; a fixing save (auto:false) closes it
 api.get('/submissions/:id/orgs', need(), (req, res) => { const s = ownSub(req); res.json(orgsOf(s.id)); });
 api.post('/submissions/:id/orgs', need(), (req, res) => {
   const s = writable(req);
-  const { coa = '1', units = [] } = req.body || {};
+  const { coa = '1', units = [], auto = false } = req.body || {};
   if (!/^(common|[1-9])$/.test(String(coa))) throw new HttpError(400, '연결 방책이 올바르지 않습니다');
   if (!Array.isArray(units) || JSON.stringify(units).length > 500000) throw new HttpError(400, '편성이 올바르지 않습니다');
-  const v = (one('SELECT MAX(version) v FROM orgs WHERE submission_id = ? AND coa = ?', s.id, String(coa)).v || 0) + 1;
-  const r = run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, ?, ?, ?)', s.id, String(coa), v, J(units), now());
+  const last = one('SELECT * FROM orgs WHERE submission_id = ? AND coa = ? ORDER BY version DESC, id DESC LIMIT 1', s.id, String(coa));
+  let id;
+  if (last && last.auto) {
+    run('UPDATE orgs SET units = ?, auto = ?, created_at = ? WHERE id = ?', J(units), auto ? 1 : 0, now(), last.id);
+    id = last.id;
+  } else {
+    const v = (last?.version || 0) + 1;
+    id = run('INSERT INTO orgs (submission_id, coa, version, units, auto, created_at) VALUES (?, ?, ?, ?, ?, ?)', s.id, String(coa), v, J(units), auto ? 1 : 0, now()).lastInsertRowid;
+  }
   run('UPDATE submissions SET updated_at = ? WHERE id = ?', now(), s.id);
-  res.json(orgRow(one('SELECT * FROM orgs WHERE id = ?', r.lastInsertRowid)));
+  res.json(orgRow(one('SELECT * FROM orgs WHERE id = ?', id)));
 });
 // 교관에게 제출 — fixes the version
 api.post('/submissions/:id/submit', need('student'), (req, res) => {

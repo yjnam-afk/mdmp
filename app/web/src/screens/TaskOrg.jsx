@@ -16,6 +16,8 @@ import GenTaskOrg from './gen/TaskOrg.jsx';
 import GenDefTaskOrg from './gen/DefTaskOrg.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
+import { hhmm, mdhm } from '../data/api.js';
+const when = (iso) => { if (!iso) return '—'; const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? hhmm(iso) : mdhm(iso); };
 import { drawMilitarySymbol } from '@geo/lib/editor/symbols';
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
 
@@ -271,7 +273,23 @@ function engine(self) {
   const info = () => self._info;
 
   E.msg = (text) => { clearTimeout(E.timer); self.setState({ msg: text }); E.timer = setTimeout(() => self.setState({ msg: null }), 4000); };
-  E.persist = (units) => { const i = info(); if (!i || i.readOnly) return; const base = i.saved ? i.saved.units : DEFAULT[i.def ? 'def' : 'atk']; writeDraft(i.sid, i.coa, sameUnits(units, base) ? null : units); };
+  E.persist = (units) => { const i = info(); if (!i || i.readOnly) return; const base = i.saved ? i.saved.units : DEFAULT[i.def ? 'def' : 'atk']; writeDraft(i.sid, i.coa, sameUnits(units, base) ? null : units); E.auto(); };
+  // 자동 저장 (도/서식 편집기와 같은 규칙): 바뀌고 1.5초 뒤 이 방책의 자동 저장 버전으로; ✕ 닫기가 버전으로 고정한다 (fix). 기본 편성 그대로면 저장하지 않는다
+  E.auto = () => { clearTimeout(E.autoT); E.autoT = setTimeout(() => E.autoSave(false), 1500); };
+  E.autoSave = async (fix) => {
+    clearTimeout(E.autoT); E.autoT = null;
+    const i = info(), ctx = self.context;
+    if (!i || i.readOnly || !ctx?.store) return;
+    if (E.saving) { if (!fix) E.auto(); return; }
+    const units = st().units, saved = latestOrg(ctx.sub.orgs, i.coa);
+    const same = saved ? sameUnits(units, saved.units) : sameUnits(units, DEFAULT[i.def ? 'def' : 'atk']);
+    if (same && !(fix && saved?.auto)) return;
+    E.saving = true;
+    try { await ctx.store.saveOrg({ coa: i.coa, units: units.map(clean), auto: !fix }); writeDraft(i.sid, i.coa, null); }
+    catch (e) { E.msg(`서버에 저장하지 못했습니다 · ${e.message} · 편집 내용은 이 단말에 남아 있습니다`); if (!fix) E.auto(); }
+    E.saving = false;
+    self.forceUpdate?.();
+  };
   E.commit = (next, key = null, extra = {}) => {
     if (info()?.readOnly) return;
     if (key === null || key !== E.lastKey) { E.past.push(st().units); if (E.past.length > 100) E.past.shift(); }
@@ -680,21 +698,19 @@ function orgOf(Gen, def) {
     const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
     const canSave = !readOnly && !s.saving;
     const close = () => ctx.nav('COA', { coa });
-    // 저장 → 이 방책의 전투편성으로 고정하고 3단계로 돌아간다; 바뀐 게 없으면 그냥 닫는다
-    const save = async () => {
-      if (!canSave) return;
-      if (!dirty) { close(); return; }
-      self.setState({ saving: true });
-      try {
-        const o = await store.saveOrg({ coa, units: units.map(clean) });
-        writeDraft(sub.id, coa, null);
-        self.setState({ saving: false });
-        close();
-      } catch (e) {
-        self.setState({ saving: false });
-        E.msg(`저장하지 못했습니다 (${e.message}) · 편집 내용은 이 단말에 보관됩니다`);
-      }
-    };
+    // ✕ 닫기 → 자동 저장 버전을 이 방책의 전투편성으로 고정하고 3단계로 (저장 단추 없음 — 도/서식 편집기와 같은 규칙, 교관 2026-10-29 「닫기 버튼 위치 통일성」)
+    const closeNow = async () => { if (canSave) { self.setState({ saving: true }); await E.autoSave(true); self.setState({ saving: false }); } close(); };
+    const save = closeNow;
+    const status = readOnly ? '제출한 답안 · 보기 전용' : s.saving || E.saving ? '저장 중…' : !saved && isDefault ? '기본 편성' : dirty ? '저장 대기' : `자동 저장됨 ${when(saved.createdAt)}`;
+    // 창의 머리줄 (과제 상단 바 · 도/서식 편집기와 같은 규칙): 제목 왼쪽 · 상태 · ✕ 닫기 오른쪽
+    const bar = (
+      <div key="bar" className="ed-bar">
+        <div className="ed-bar-ti"><b>방책 {coa} 전투편성</b></div>
+        <span className="ed-bar-sp" />
+        <span className="ed-bar-st">부대 {units.length} · {status}</span>
+        <button type="button" className="ed-bar-x" onClick={closeNow} aria-label="닫기 · 방책수립으로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+      </div>
+    );
     const noop = () => {};
 
     return {
@@ -724,9 +740,10 @@ function orgOf(Gen, def) {
           // 펜 도구 없음 (태블릿: 끌기 · 그리기 대신 트리 단추) · 확대 줄은 편성도 보기에서만
           case 'section:펜 도구': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'div#30': return { style: { display: 'none' }, 'aria-hidden': true };
+          case 'footer#67': return { style: { display: 'none' }, 'aria-hidden': true }; // 꼬리줄 없음 — 닫기는 머리줄, 저장은 자동
           case 'section:편성도': return { className: 'to-tree' };
           case 'section:부대 정보': return { className: 'to-info' };
-          case 'div#4': return { className: 'to-head' };
+          case 'div#4': return { className: 'to-head', style: { display: 'none' }, 'aria-hidden': true }; // 시안의 제목 줄 — 머리줄 (bar) 로
           case 'h2#55': case 'div#56': case 'div#62': case 'label#66': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용이 없습니다 · 닫습니다' : undefined };
@@ -735,6 +752,7 @@ function orgOf(Gen, def) {
       },
       $after: (key) => {
         switch (key) {
+          case 'dc-import#2': return bar; // 머리줄 (단계 바 자리)
           // 꼬리줄: 방책도 편집기 (이 방책의 아군 방책도) · 도/서식 보관함 — 편집기끼리 오간다 (Overlay 와 짝)
           // 꼬리줄에 다른 편집기 · 보관함 단추 없음 — 3단계에서 열렸다 닫히는 창 (교관 2026-10-29)
           // 방책 선택 (header, beside the title)
@@ -860,12 +878,12 @@ function orgOf(Gen, def) {
     const pick = units[2] || units[0];
     return {
       units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, zoom: 1, mode: 'view', collapsed: [], palm: readPalm(), editing: null, saving: false, nameFocus: false,
-      msg: restore ? `저장하지 않은 편집 내용을 이 단말에서 불러왔습니다 · 「방책 ${coa} 전투편성으로 저장」을 누르세요` : null
+      msg: restore ? '이 단말에 남아 있던 편집 내용을 불러왔습니다 · 자동 저장됩니다' : null
     };
   });
   class Org extends W {
     componentDidMount() { super.componentDidMount?.(); if (this.state.msg) { const E = (this._eng ||= engine(this)); E.timer = setTimeout(() => this.setState({ msg: null }), 6000); } }
-    componentWillUnmount() { if (this._eng) clearTimeout(this._eng.timer); super.componentWillUnmount?.(); }
+    componentWillUnmount() { if (this._eng) { clearTimeout(this._eng.timer); if (this._eng.autoT) this._eng.autoSave(false); } super.componentWillUnmount?.(); }
   }
   return Org;
 }

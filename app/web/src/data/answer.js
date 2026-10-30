@@ -81,9 +81,9 @@ function createStore(taskId, key = false) {
       set({ sub: recompute({ ...state.sub, overlays: [...state.sub.overlays.filter((x) => x.id !== o.id), o] }) });
       return o;
     },
-    async saveOrg({ coa, units }) {
-      const o = await api.post(`/submissions/${state.sub.id}/orgs`, { coa, units });
-      set({ sub: recompute({ ...state.sub, orgs: [...state.sub.orgs, o] }) });
+    async saveOrg({ coa, units, auto = false }) {
+      const o = await api.post(`/submissions/${state.sub.id}/orgs`, { coa, units, auto });
+      set({ sub: recompute({ ...state.sub, orgs: [...state.sub.orgs.filter((x) => x.id !== o.id), o] }) });
       return o;
     },
     async submit() {

@@ -7,6 +7,7 @@
 //   자동 저장: every change is kept on this device at once and saved to the server a moment later as the open 자동 저장
 //   version (POST overlays {format:'geo', auto:true}); 「방책 n에 저장」 fixes it as the COA's 도/서식 (a numbered version; the next change starts a new one).
 //   적 방책: given by the instructor (상급부대 투명도 · 정보 부록) — shown read-only, nothing to draw.
+import { useEffect, useState } from 'react';
 import { register } from './registry.jsx';
 import GenOverlay from './gen/Overlay.jsx';
 import GenDefOverlay from './gen/DefOverlay.jsx';
@@ -17,7 +18,7 @@ import { hqBundle, enemySheets } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 import { MAP_LAYERS, LAYER_COUNTS } from '../../../shared/mdmp.js';
-import { hhmm, mdhm } from '../data/api.js';
+import { api, hhmm, mdhm } from '../data/api.js';
 import { orgUnitsOf, sidcOf, symOf, treeRows, Sym } from './TaskOrg.jsx';
 
 export { LAYER_COLOR, TAB_NAME };
@@ -119,7 +120,7 @@ function switchDoc(self, layer, coaWanted) {
   flush(self);
   self.ed.last = null; self.ed.changed = false;
   const doc = loadDoc(ctx, layer, coa);
-  self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false], pick: null });
+  self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false], pick: null, pv: null });
 }
 function restore(self, o) {
   if (self.context.readOnly || !isGeo(o)) return;
@@ -207,6 +208,107 @@ function OobPanel({ self, org, placed, ro, coa }) {
   );
 }
 
+// ── 가져오기 (레일 「가져오기」 옆칸): 내 계정이 그린 방책도 전부 (이 과제의 다른 방책 · 다른 과제) — 그린 것은 따로 저장하지 않아도 모두 후보다
+//   (교관 2026-10-29 「기존에 사용했던 거는 자동 저장하면 되는 거 아냐 · 미리 보고 적용」). 줄을 누르면 지도에 반투명으로 미리 보이고,
+//   「넣기 / 겹쳐 넣기」 「바꾸기」 로 이 방책도에 복사한다 (새 id · 다른 답안 · 방책의 편제 링크는 떼고). 도/서식 보관함 화면을 대신한다
+export const importLabel = (o) => `${o.taskCode || ''} ${coaLabel(o.coa)} ${TAB_NAME[o.layer] || o.layer}`.trim();
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+function copyOf(o, keepOob) {
+  const lm = new Map((o.layers || []).map((l) => [l.id, 'L' + uid()]));
+  const sm = new Map((o.shapes || []).map((sh) => [sh.id, uid()]));
+  const layers = (o.layers || []).map((l) => ({ ...l, id: lm.get(l.id) }));
+  const shapes = (o.shapes || []).map((sh) => {
+    const x = { ...sh, id: sm.get(sh.id), layer: lm.get(sh.layer) || sh.layer };
+    if (!keepOob) delete x.oobId;
+    if (Array.isArray(x.unit_ids)) x.unit_ids = x.unit_ids.map((i) => sm.get(i) || i);
+    return x;
+  });
+  return { shapes, layers };
+}
+// a small still of the drawing (lon/lat → box, no map tiles — cheap enough for a long list)
+function Thumb({ shapes, color }) {
+  const pts = [];
+  for (const sh of shapes || []) for (const p of sh.points || []) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push(p);
+  const W = 84, H = 56, pad = 5;
+  if (!pts.length) return <svg width={W} height={H} aria-hidden="true" style={{ display: 'block', background: '#EEF1EA', borderRadius: 4 }} />;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const kx = Math.cos(((y0 + y1) / 2) * Math.PI / 180);
+  const sx = (x1 - x0) * kx || 1e-6, sy = (y1 - y0) || 1e-6, sc = Math.min((W - pad * 2) / sx, (H - pad * 2) / sy);
+  const ox = (W - sx * sc) / 2, oy = (H - sy * sc) / 2;
+  const X = (x) => ox + (x - x0) * kx * sc, Y = (y) => H - oy - (y - y0) * sc;
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ display: 'block', background: '#EEF1EA', borderRadius: 4, flex: 'none' }}>
+      {(shapes || []).map((sh, i) => {
+        const ps = (sh.points || []).filter((p) => Array.isArray(p)).map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`);
+        if (!ps.length) return null;
+        if (ps.length === 1) { const [cx, cy] = ps[0].split(','); return <circle key={i} cx={cx} cy={cy} r={2.4} fill={color} />; }
+        return sh.type === 'polygon' ? <polygon key={i} points={ps.join(' ')} fill={color} fillOpacity={0.15} stroke={color} strokeWidth={1.3} /> : <polyline key={i} points={ps.join(' ')} fill="none" stroke={color} strokeWidth={1.3} />;
+      })}
+    </svg>
+  );
+}
+function ImportPanel({ self }) {
+  const s = self.state, ed = self.ed, ctx = self.context;
+  const [list, setList] = useState(ed.imports || null);
+  const [err, setErr] = useState('');
+  const [kind, setKind] = useState(s.type === 'enemy' ? 'friendly' : s.type);
+  useEffect(() => {
+    if (ed.imports) return undefined;
+    let on = true;
+    api.get('/me/overlays').then((r) => { ed.imports = r; if (on) setList(r); }).catch((e) => { if (on) setErr(e.message); });
+    return () => { on = false; };
+  }, []);
+  const sheets = MAP_LAYERS.filter((k) => k !== 'enemy');
+  const mine = (o) => o.submissionId === ctx.sub.id && String(o.coa) === String(s.coa);
+  const rows = (list || []).filter((o) => o.layer === kind && !(mine(o) && o.layer === s.type));
+  const cur = () => ed.handle.current?.getValue?.() || ed.last || s.value || { shapes: [], layers: [] };
+  const empty = cur().shapes.length === 0;
+  const preview = (o) => self.setState({ pv: s.pv && s.pv.id === o.id ? null : o });
+  const apply = (o, replace) => {
+    const c = cur();
+    const { shapes, layers } = copyOf(o, mine(o));
+    const value = replace ? { shapes, layers, name: s.name } : { shapes: [...c.shapes, ...shapes], layers: [...(c.layers || []), ...layers], name: s.name };
+    ed.last = value; ed.changed = true;
+    self.setState({ value, count: value.shapes.length, nonce: s.nonce + 1, pv: null, msg: `${importLabel(o)}${replace ? '(으)로 바꿨습니다' : '을(를) 겹쳐 넣었습니다'}` });
+    clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
+  };
+  const btn = { height: 30, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
+  return (
+    <div className="ov-oob" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+      <div style={{ padding: '8px 10px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>내가 그린 방책도가 모두 모입니다. 줄을 누르면 지도에 미리 보이고, 넣기를 누르면 {coaLabel(s.coa)} {TAB_NAME[s.type] || ''}에 복사됩니다.</div>
+      <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
+        {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#1F2A24' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
+      </div>
+      <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
+        {err && <div style={{ padding: 12, fontSize: 12, color: C.warn }}>{err}</div>}
+        {!err && !list && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>불러오는 중…</div>}
+        {list && !rows.length && <div style={{ padding: 12, fontSize: 12, color: C.sub, lineHeight: 1.5 }}>가져올 {TAB_NAME[kind]} 도/서식이 없습니다.</div>}
+        {rows.map((o) => {
+          const on = s.pv && s.pv.id === o.id;
+          return (
+            <div key={o.id} role="listitem" onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 6, background: on ? '#F1F5EC' : 'transparent', border: `1px solid ${on ? '#4A6B2F' : 'transparent'}`, cursor: 'pointer' }}>
+              <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#1A211D'} />
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)}{mine(o) ? '' : ''}</span>
+                <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle}</span>
+                <span style={{ fontSize: 10, color: on ? '#2A3F1A' : C.sub }}>{(o.shapes || []).length}개 · {when(o.createdAt)}{on ? ' · 지도에 미리 보는 중' : ''}</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {s.pv && (
+        <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: `1px solid ${C.line}`, background: '#F7F8F5' }}>
+          <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 36, fontSize: 12, background: '#4A6B2F', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
+          {!empty && <button type="button" onClick={() => { if (window.confirm(`지금 그린 ${TAB_NAME[s.type]} 도/서식을 지우고 바꿀까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 36, fontSize: 12 }}>바꾸기</button>}
+          <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 36, fontSize: 12 }}>취소</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const pill = { padding: '6px 12px', borderRadius: '999px', background: 'rgba(31,42,36,0.92)', color: '#FFFFFF', fontSize: '12px' };
 const HIDE = { style: { display: 'none' } };
 
@@ -250,6 +352,8 @@ function overlayOf(Gen, def) {
       return units.length ? [{ key: `orbat:${s.coa}:${units.length}`, label: `편제 (${coaLabel(s.coa)} 기동 방책도)`, color: LAYER_COLOR.friendly, shapes: units, layers: f.layers || [], opacity: 1 }] : [];
     })();
     const reference = [
+      // 가져오기 미리보기: 고른 방책도를 반투명으로 (넣기 전)
+      ...(s.pv ? [{ key: 'pv:' + s.pv.id, label: `미리보기 · ${importLabel(s.pv)}`, color: LAYER_COLOR[s.pv.layer] || '#1A211D', shapes: s.pv.shapes || [], layers: s.pv.layers || [], opacity: 0.6 }] : []),
       ...orbatRef,
       ...(bundle ? hqOverlays(bundle, given ? enemyIds : undefined).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: given ? 1 : 0.55 })) : []),
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && k !== 'enemy' && s.vis[k] && refAll[k]?.shapes?.length)
@@ -292,13 +396,35 @@ function overlayOf(Gen, def) {
       defaultUnitSide: 'blue', simple: true,
       tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type),
       // 편제 옆칸 (편집기 왼쪽 레일 「편제」 — 교관 2026-10-29 「편제를 왜 여기에 넣었는데」: 떠 있는 창이 아니라 레이어 · 보관함과 같은 옆칸)
-      orbatPanel: org ? <OobPanel self={self} org={org} placed={placed} ro={ro} coa={s.coa} /> : null, width: WIDTHS[s.w] ?? 3, dash: false, pressure: s.pressure, snap: s.snap, palm: s.palm,
+      orbatPanel: org ? <OobPanel self={self} org={org} placed={placed} ro={ro} coa={s.coa} /> : null,
+      // 가져오기 옆칸 (레일 「가져오기」): 내가 그린 방책도 → 이 방책도
+      importPanel: ro ? null : <ImportPanel self={self} />, width: WIDTHS[s.w] ?? 3, dash: false, pressure: s.pressure, snap: s.snap, palm: s.palm,
       onChange: (json, dirty) => { if (self.state.count !== json.shapes.length) self.setState({ count: json.shapes.length }); if (dirty) changed(self, json); },
       onPen: () => { if (!self.state.penSeen) self.setState({ penSeen: true }); },
       onHistory: (u, r) => { const c = self.state.canUndo; if (c[0] !== u || c[1] !== r) self.setState({ canUndo: [u, r] }); },
       onRelease: () => self.setState({ dt: null, mode: 'pen', sym: self.state.sym }),
       handleRef: ed.handle
     };
+
+    // 창의 머리줄 (과제 상단 바와 같은 규칙 — 제목 왼쪽 · ✕ 닫기 오른쪽 · 꼬리줄 없음; 교관 2026-10-29 「닫기 버튼 위치 통일성」):
+    //   「방책 n 방책도」 · 층 선택 (기동 · 화력 · 정보 · 방호 · 지속지원 · 지휘통제 — 적 방책은 그리는 대상이 아니라 참고 층) · 저장 상태 · ✕ 닫기.
+    //   닫기 = 자동 저장 버전을 이 방책의 도/서식으로 고정하고 3단계로 (저장 단추 없음 — 버전은 뒤에서만 센다)
+    const sheets = MAP_LAYERS.filter((k) => k !== 'enemy');
+    const hasOf = (k) => (k === s.type ? n > 0 : !!refAll[k]?.shapes?.length);
+    const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
+      : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
+    const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav('COA', s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
+    const bar = (
+      <div key="bar" className="ed-bar">
+        <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>
+        <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
+          {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
+        </div>
+        <span className="ed-bar-sp" />
+        <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
+        <button type="button" className="ed-bar-x" onClick={closeNow} aria-label="닫기 · 방책수립으로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+      </div>
+    );
 
     return {
       layerName: given ? TITLE.enemy : String(s.name || '').trim() || defaultName(s.type, s.coa),
@@ -331,6 +457,7 @@ function overlayOf(Gen, def) {
       $el: (key, idx) => {
         switch (key) {
           case 'div#17': return HIDE; // 공통 · 방책 n 단추 줄
+          case 'div#10': case 'div#12': case 'footer#83': return HIDE; // 시안의 유형 탭 · 이름 칸 · 꼬리줄 — 머리줄 (bar) 하나로
           case 'input#14': return field(given ? TITLE.enemy : s.name, (x) => { self.setState({ name: x }); ed.changed = true; clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS); }, ro);
           case 'button:공통': return coaBtn('common', true);
           case 'button:방책 1': return coaBtn('1');
@@ -349,10 +476,10 @@ function overlayOf(Gen, def) {
             return { onPointerDown: (e) => startDrag(self, e, i, pal[i]), style: { height: '44px', padding: '0 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '600', opacity: usePalette ? '1' : '0.45', background: on ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', border: `1.5px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, touchAction: 'none' } };
           }
           // the map box: the geo editor (its own 확대 · 회전 · 맞춤 tools) — the prototype's map controls are not needed
-          case 'div#52': return { className: 'ov-map', ref: (el) => { self._mapEl = el; }, style: { height: 'max(420px, calc(100dvh / var(--z, 1) - 250px))', flex: 'none', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
+          case 'div#52': return { className: 'ov-map', ref: (el) => { self._mapEl = el; }, style: { flex: '1 1 auto', minHeight: 0, position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
           case 'dc-import#54': return { geoEdit };
           // the larger map box: the screen body scrolls instead of squeezing the rows above it
-          case 'main#3': return { className: 'noshrink ov-main' };
+          case 'main#3': return { className: 'ov-main' }; // 지도가 나머지 전부 (styles.css .scr-Overlay)
           // 풀화면 편집기 (교관 2026-10-29 「편집기는 풀화면으로 쓰고 싶다」): 위 얇은 줄 (유형 탭 · 이름 · 연결 방책 · 함께 보이기) + 지도가 나머지 전부 — styles.css .scr-Overlay
           // 제목 줄 없음 (교관 2026-10-29 「필요 영역이야?」): 종류 · 연결 방책은 아래 줄에 있고, 도형 수 · 저장 상태 알림은 꼬리줄로
           case 'div#4': return { className: 'ov-title', style: { display: 'none' }, 'aria-hidden': true };
@@ -374,6 +501,7 @@ function overlayOf(Gen, def) {
       $after: (key) => {
         // 꼬리줄에 다른 편집기 · 보관함 단추 없음 — 편집기는 3단계에서 열렸다 닫히는 창 (교관 2026-10-29 「팝업 상태에서 또 팝업이 열린 구조」)
         switch (key) {
+          case 'dc-import#2': return bar; // 머리줄 (단계 바 자리)
           // 꼬리줄 알림 (제목 줄에서 옮김): 도형 수 · 저장 상태
           case 'span#84': return [
             <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#F6E7C8' : '#DCE7D0', color: off ? '#7A4700' : '#2A3F1A', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' (과다)' : n < lo ? ' (부족)' : ''}`}</span>,
@@ -397,7 +525,7 @@ function overlayOf(Gen, def) {
       const any = (ctx.sub.overlays || []).filter((o) => o.layer === type).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
       coa = any ? String(any.coa) : coas[0] || '1';
     }
-    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: 'pen', dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, pick: null };
+    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: 'pen', dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
   });
 }
 

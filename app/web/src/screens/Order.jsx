@@ -381,6 +381,8 @@ function orderOf(Gen, def) {
         return { ...a, n: i + 1, name, on: annexOn[i], box: annexOn[i] ? '#4A6B2F' : '#FFFFFF', note: d ? (d.sync ? d.version : `v${d.version} · 작성됨`) : '미작성', noteColor: d ? '#59625C' : '#9A5B00', pick: () => toggleAnnex(i) };
       }),
       $t: texts({
+        // 꼬리줄 단추는 다른 단계와 같은 꼴 「이전 · 단계 이름」 (교관 2026-10-29 통일성)
+        '이전': '이전 · 방책승인',
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
         '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''} · 버전 고정 (읽기 전용)` : undefined,
         '교관에게 제출': ctx.keyMode ? '답안지 완료 · 돌아가기' : readOnly ? '제출 완료' : undefined
@@ -388,6 +390,7 @@ function orderOf(Gen, def) {
       $el: (key, idx) => {
         const i = idx && idx[0];
         switch (key) {
+          case 'h1#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 단계 제목은 단계 바에 있다 (1~6단계와 같게)
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
           case 'button#6': return { 'aria-pressed': item === i, title: `${['1. 상황', '2. 임무', '3. 실시', '4. 지속지원', '5. 지휘통신'][i]} · ${STATE_NAME[status[i]]}` };
           case 'button:가. 작전개념': return subBtn(0);
