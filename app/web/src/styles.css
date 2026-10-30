@@ -281,3 +281,18 @@ input, textarea, button, select { font-family: inherit; }
 /* 편집기 머리줄 「보관함」 단추 (닫기 왼쪽) */
 .screen .ed-bar-lib { margin-right: 2px; }
 .screen .ed-bar-lib[aria-pressed="true"] { background: #4A6B2F; border-color: #4A6B2F; }
+/* 편집기 안의 우리 판 (편제 옆칸 · 보관함 서랍): 편집기의 어두운 판 색으로 (교관 2026-10-30 「컬러가 죄다 흰색인데」) — 인라인 밝은 색을 덮는다.
+   편집기 변수: 바탕 #0b0f17 · 카드 #171a21 · 글 #E6EAE2 · 선 rgba(255,255,255,.14) · 강조 #248aff (aetem 도크) */
+.ov-dark, .ov-dark div[style*="rgb(255, 255, 255)"], .ov-dark div[style*="#FFFFFF"] { background: #171a21 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.14) !important; box-shadow: none !important; }
+.ov-dark div, .ov-dark span, .ov-dark b, .ov-dark label { border-color: rgba(255,255,255,.14) !important; }
+.ov-dark span, .ov-dark b, .ov-dark label { color: #E6EAE2 !important; }
+.ov-dark span[style*="color: rgb(89, 98, 92)"], .ov-dark span[style*="color: rgb(138, 147, 140)"], .ov-dark div[style*="color: rgb(89, 98, 92)"] { color: #A9B3B8 !important; }
+.ov-dark [role="listitem"], .ov-dark [role="list"] > div { background: transparent !important; }
+.ov-dark [role="listitem"]:hover { background: rgba(255,255,255,.05) !important; }
+.ov-dark [role="listitem"][data-on="1"] { background: rgba(36,138,255,.16) !important; border-color: rgba(36,138,255,.5) !important; }
+.ov-dark button { background: #242a36 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.18) !important; }
+.ov-dark button[aria-pressed="true"] { background: #248aff !important; border-color: #248aff !important; color: #FFFFFF !important; }
+.ov-dark button:disabled { opacity: .4; }
+.ov-dark input, .ov-dark select, .ov-dark textarea { background: #242a36 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.18) !important; }
+.ov-dark svg { background: #242a36 !important; }
+.ov-dark .ov-lib-hd { background: #0b0f17 !important; }

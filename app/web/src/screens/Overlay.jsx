@@ -180,7 +180,7 @@ function OobPanel({ self, org, placed, ro, coa }) {
   const btn = { height: 32, padding: '0 10px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
   const src = org.source === 'draft' ? '미저장 편집' : org.source === 'saved' ? `v${org.version}` : '기본 편성';
   return (
-    <div className="ov-oob" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+    <div className="ov-oob ov-dark" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}><b style={{ fontSize: 12, color: C.ink }}>{coaLabel(coa)}</b> · {src} · 배치 {nPlaced}/{units.length}</div>
         <div style={{ padding: '6px 12px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>{ro ? '제출한 답안 · 보기 전용' : '부대의 「배치」를 누른 뒤 지도를 누르면 그 자리에 놓입니다. 놓인 부대는 「선택」 으로 옮깁니다.'}</div>
         <div style={{ display: 'flex', gap: 6, padding: '6px 10px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
@@ -190,7 +190,7 @@ function OobPanel({ self, org, placed, ro, coa }) {
           {rows.map((r) => {
             const u = r.u, n = placed[u.id] || 0, armed = s.pick && s.pick.id === u.id, sy = symOf(u);
             return (
-              <div key={u.id} role="listitem" data-oob={u.id} onClick={() => { if (n) locate(u); }} title={n ? '지도의 이 부대로' : undefined}
+              <div key={u.id} role="listitem" data-oob={u.id} data-on={armed ? 1 : 0} onClick={() => { if (n) locate(u); }} title={n ? '지도의 이 부대로' : undefined}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 6, background: armed ? '#F1F5EC' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
                 <Sym sidc={sidcOf(u)} size={28} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -275,7 +275,7 @@ function ImportPanel({ self }) {
   };
   const btn = { height: 30, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   return (
-    <div className="ov-oob" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+    <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
       <div style={{ padding: '8px 10px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>내가 그린 방책도가 모두 모입니다. 줄을 누르면 지도에 미리 보이고, 넣기를 누르면 {coaLabel(s.coa)} {TAB_NAME[s.type] || ''}에 복사됩니다.</div>
       <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
         {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#1F2A24' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
@@ -287,7 +287,7 @@ function ImportPanel({ self }) {
         {rows.map((o) => {
           const on = s.pv && s.pv.id === o.id;
           return (
-            <div key={o.id} role="listitem" onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 6, background: on ? '#F1F5EC' : 'transparent', border: `1px solid ${on ? '#4A6B2F' : 'transparent'}`, cursor: 'pointer' }}>
+            <div key={o.id} role="listitem" data-on={on ? 1 : 0} onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 6, background: on ? '#F1F5EC' : 'transparent', border: `1px solid ${on ? '#4A6B2F' : 'transparent'}`, cursor: 'pointer' }}>
               <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#1A211D'} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)}{mine(o) ? '' : ''}</span>
@@ -519,7 +519,7 @@ function overlayOf(Gen, def) {
           case 'div#1': return [
             s.ghost ? <div key="ghost" style={{ ...pill, position: 'fixed', left: s.ghost.x, top: s.ghost.y, transform: 'translate(-50%, -130%)', pointerEvents: 'none', zIndex: 50 }}>{s.ghost.name}</div> : null,
             s.lib && !given && !ro ? (
-              <aside key="lib" className="ov-lib" role="dialog" aria-label="도/서식 보관함" style={{ position: 'fixed', top: 52, right: 0, bottom: 0, width: 'min(380px, 92vw)', zIndex: 60, display: 'flex', flexDirection: 'column', background: '#F4F6F1', borderLeft: `1px solid ${C.line}`, boxShadow: '-8px 0 24px rgba(0,0,0,.18)' }}>
+              <aside key="lib" className="ov-lib ov-dark" role="dialog" aria-label="도/서식 보관함" style={{ position: 'fixed', top: 52, right: 0, bottom: 0, width: 'min(380px, 92vw)', zIndex: 60, display: 'flex', flexDirection: 'column', background: '#F4F6F1', borderLeft: `1px solid ${C.line}`, boxShadow: '-8px 0 24px rgba(0,0,0,.18)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 8px 14px', borderBottom: `1px solid ${C.line}`, background: '#FFFFFF' }}>
                   <b style={{ fontSize: 15, flex: 1 }}>도/서식 보관함 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>· 내가 그린 방책도 → {coaLabel(s.coa)} {TAB_NAME[s.type]}</span></b>
                   <button type="button" onClick={() => self.setState({ lib: false, pv: null })} aria-label="보관함 닫기" style={{ height: 36, minWidth: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>
