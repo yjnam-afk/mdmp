@@ -329,14 +329,6 @@ function orderOf(Gen, def) {
             return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<div style={{ height: 320, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap static overlays={[{ key: kind, shapes: d.shapes || [], layers: d.layers || [] }]} height={320} label={`부록 ${i + 1} ${n}`} /></div></div>;
           })}
         </P>
-        {annexOn[ANNEXES.length - 1] && (
-          <P t={`부록 ${ANNEXES.length} · 동시통합도 · 결심지원형판 (4단계${syncCoa ? ` · 방책 ${syncCoa}` : ''})`}>
-            {syncRows.length > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14 }}><thead><tr>{['시간 · 사건', '아군 행동', '적 대응', '아군 역대응', '결정적'].map((h) => <th key={h} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2', textAlign: 'left' }}>{h}</th>)}</tr></thead>
-              <tbody>{syncRows.map((r, i) => <tr key={i}>{[r.time, r.own, r.enemy, r.counter, r.key ? '★' : ''].map((x, j) => <td key={j} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{x}</td>)}</tr>)}</tbody></table>}
-            {syncCells > 0 && <table style={{ borderCollapse: 'collapse', fontSize: 12, marginLeft: 14, marginTop: 8 }}><thead><tr><th style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>기능 ＼ 국면</th>{syncColKeys.map((c) => <th key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', background: '#F4F5F2' }}>{c}국면</th>)}</tr></thead>
-              <tbody>{SYNC_FN.map((f, i) => <tr key={f}><td style={{ border: '1px solid #D3D8D0', padding: '3px 6px', fontWeight: 600 }}>{f}</td>{syncColKeys.map((c) => <td key={c} style={{ border: '1px solid #D3D8D0', padding: '3px 6px', verticalAlign: 'top' }}>{String(syncMat[`${i}-${c}`] || '')}</td>)}</tr>)}</tbody></table>}
-          </P>
-        )}
       </Sheet>
     );
 

@@ -26,7 +26,7 @@ export const LAYERS = [
 export const STUDENT_LAYERS = LAYERS.filter((l) => l.key !== 'enemy');
 export const MAP_LAYERS = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
 // 부록 7종 (7단계) ↔ 도/서식
-export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2'], ['동시통합도 · 결심지원형판', 'sync']];
+export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2']]; // 시안의 부록 7종 (부록 8 「동시통합도 · 결심지원형판」 은 뺌 — 교관 2026-10-30 ㅇㅇ)
 // 7단계 1. 상황 — 가. 적군 · 나. 아군 · 다. 배속 및 파견 세 칸 (sitEnemy · sitOwn · sitAttach); 옛 답안의 한 칸 (situation) 도 읽는다
 export const SIT = [['sitEnemy', '가. 적군'], ['sitOwn', '나. 아군'], ['sitAttach', '다. 배속 및 파견']];
 export function situationText(o = {}) {
