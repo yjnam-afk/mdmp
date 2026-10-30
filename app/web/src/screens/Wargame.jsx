@@ -268,12 +268,13 @@ function wargameOf(Gen, def) {
     const STAGE_SHORT = ['준비', '실시', '결과물', '보완'];
     const stageBar = (
       <div key="stages" ref={panelRef} className="war-bar" role="tablist" aria-label="워게임 절차" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12 }}>
-        <div role="group" aria-label="워게임 방책" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none' }}>
-          {coas.map((k, i) => { const on = k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => { put({ coa: k }); if (mp) mp.setCoa(k); }} style={{ height: 38, padding: '0 14px', border: 'none', borderLeft: i ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{coaLabel(k)}</button>; })}
+        {/* 방책 탭: 3단계 방책수립의 탭과 같은 모양 (gen/COA button#20) — 두 단계가 이어져 보이게 (교관 2026-10-30) */}
+        <div role="group" aria-label="워게임 방책" style={{ display: 'flex', gap: 6, flex: 'none' }}>
+          {coas.map((k) => { const on = k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => { put({ coa: k }); if (mp) mp.setCoa(k); }} style={{ height: 44, padding: '0 18px', borderRadius: 8, fontSize: 15, fontWeight: on ? 700 : 500, background: on ? '#F1F5EC' : '#FFFFFF', border: on ? '2px solid #4A6B2F' : '1px solid #C2C9BF', color: '#1A211D', fontFamily: 'inherit', cursor: 'pointer' }}>{coaLabel(k)}</button>; })}
         </div>
         <div role="group" aria-label="절차" style={{ display: 'flex', gap: 6, flex: '1 1 360px', minWidth: 0 }}>
         {STAGES.map((nm, i) => { const on = stage === i; return (
-          <button key={i} type="button" role="tab" aria-selected={on} title={nm} onClick={() => goStage(i)} style={{ flex: '1 1 0', minWidth: 0, height: 38, padding: '0 6px', borderRadius: 8, border: `1px solid ${on ? '#1F2A24' : '#C2C9BF'}`, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+          <button key={i} type="button" role="tab" aria-selected={on} title={nm} onClick={() => goStage(i)} style={{ flex: '1 1 0', minWidth: 0, height: 44, padding: '0 8px', borderRadius: 8, border: `1px solid ${on ? '#1F2A24' : '#C2C9BF'}`, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: doneOf[i] ? '#8DB86B' : on ? '#FFFFFF55' : '#E4C98A', flex: 'none' }} />{i + 1} {nm}
           </button>
         ); })}

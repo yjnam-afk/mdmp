@@ -423,6 +423,7 @@ function overlayOf(Gen, def) {
     const bar = (
       <div key="bar" className="ed-bar">
         <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>
+        {embedded && ctx.mapPane?.pickable && !given && <div className="ed-bar-tabs" role="group" aria-label="방책">{coas.map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} onClick={() => ctx.mapPane.setCoa(k)}>{coaLabel(k)}</button>)}</div>}
         <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
           {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
         </div>

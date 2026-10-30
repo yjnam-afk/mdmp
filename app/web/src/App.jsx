@@ -31,7 +31,7 @@ import MapPane from './pages/student/MapPane.jsx';
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
 // 지도 칸이 있는 단계 (aetem 틀: 왼쪽 지도 칸 = 편집기 그대로 · 오른쪽 서식 칸 — 교관 2026-10-30): 문제지와 같은 자리를 번갈아 쓴다
-const MAP_SCREENS = ['COA', 'Wargame'];
+const MAP_SCREENS = ['COA', 'Wargame', 'Decision', 'Approve']; // 5 · 6단계도 (교관 2026-10-30 「방책비교 · 방책승인까지 모두 방책이 보여야」) — 칸 머리줄에서 방책을 고른다
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 비공개 창 */ } };
 const RAIL_STEP = { Main: '1', Mission: '2', COA: '3', Wargame: '4', Decision: '5', Approve: '6', Order: '7' }; // 시안의 <Rail active> 와 같다
@@ -102,7 +102,7 @@ function StudentPage({ user, keyMode = false }) {
   useEffect(() => {
     if (!A.sub || !hasMap) return;
     const coas = coasOfSub(A.sub);
-    const want = String(query.coa || (screen === 'Wargame' ? A.sub.steps?.war?.coa : lsGet('mdmp.coaSel.' + A.sub.id)) || '');
+    const want = String(query.coa || (screen === 'Wargame' ? A.sub.steps?.war?.coa : screen === 'Decision' || screen === 'Approve' ? (A.sub.steps?.dec?.approved || lsGet('mdmp.coaSel.' + A.sub.id)) : lsGet('mdmp.coaSel.' + A.sub.id)) || '');
     setMapCoa(coas.includes(want) ? want : coas[0]);
   }, [screen, A.sub?.id, hasMap]); // eslint-disable-line react-hooks/exhaustive-deps
   if (A.loading) return <Loading />;
@@ -122,7 +122,7 @@ function StudentPage({ user, keyMode = false }) {
     nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
-    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, open: () => setLeft('map'), setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => { setMapLayer(l); setLeft('map'); } } : null
+    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, pickable: screen === 'Decision' || screen === 'Approve', open: () => setLeft('map'), setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => { setMapLayer(l); setLeft('map'); } } : null
   };
   const page = <S key={screen + JSON.stringify(query)} />;
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);

@@ -140,7 +140,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
 .screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
 .screen.split .map-col .ov-embed .ov-lib { position: absolute !important; top: 52px !important; }
-.screen.split .map-col .ov-embed .ed-bar { padding: 0 8px 0 12px; gap: 6px; }
+.screen.split .map-col .ov-embed .ed-bar { padding: 4px 8px 4px 12px; gap: 6px; height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 4px; } /* 좁은 칸: 방책 · 층 · 보관함 · 크게가 두 줄로 */
 .screen.split .map-col .ov-embed .ed-bar-st { display: none; }
 .screen.split .map-col .ov-embed .ov-main { padding: 6px !important; }
 /* 4단계 서식 칸: 한 열 (2열 흐름 없음 — 방책 · 절차 탭 한 줄 + 카드 하나) */
