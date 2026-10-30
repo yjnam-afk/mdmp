@@ -55,8 +55,11 @@ function coaOf(Gen, def) {
     const addCoa = () => {
       if (ro) return roNote();
       if (coas.length >= MAX_COA) return self.setState({ note: `방책은 최대 ${MAX_COA}개까지 발전합니다 — 방책분석 · 비교 단계에서 모든 방책을 워게임하고 비교해야 하므로 수를 제한합니다. 필요 없는 방책을 삭제한 뒤 추가하세요.` });
-      const n = String(Math.max(0, ...coas.map(Number).filter(Number.isFinite)) + 1);
-      save({ coas: [...coas, n] });
+      // 비어 있는 가장 작은 번호부터 (1 · 2 를 지우고 더하면 다시 1 · 2) — 번호만 올리면 방책 3 · 4 · 5 가 된다 (교관 2026-10-30 「방책 3, 4, 5 가 뭐냐고」)
+      let n = 1;
+      while (coas.includes(String(n))) n++;
+      n = String(n);
+      save({ coas: [...coas, n].sort((a, b) => Number(a) - Number(b)) });
       pickCoa(n);
     };
     // 삭제: 어느 방책이든 (둘은 남긴다) — 탭마다 × (교관 2026-10-29 「왜 방책 3만 나오지」). 번호는 그대로라 사이가 빌 수 있다 (저장된 도/서식이 번호로 묶여 있어서)

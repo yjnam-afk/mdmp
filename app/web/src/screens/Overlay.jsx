@@ -425,6 +425,7 @@ function overlayOf(Gen, def) {
         </div>
         <span className="ed-bar-sp" />
         <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
+        {!given && !ro && <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button>}
         <button type="button" className="ed-bar-x" onClick={closeNow} aria-label="닫기 · 방책수립으로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </div>
     );
@@ -513,7 +514,20 @@ function overlayOf(Gen, def) {
           case 'div#52': return hint ? <div style={{ fontSize: 12, color: C.sub, padding: '2px 4px' }}>{hint}{s.penSeen ? ` · 펜 연결됨 · 필압 ${s.pressure ? '켬' : '끔'}` : ''}</div> : null;
           case 'button:방책 3': return <>{coas.filter((c) => !['1', '2', '3'].includes(c)).map((c) => { const p = coaBtn(c); return <button key={c} {...p}>{coaLabel(c)}</button>; })}</>;
           case 'h2#80': return versions.length ? null : <div style={{ fontSize: 13, color: C.sub, padding: '8px 0', lineHeight: 1.5 }}>{given ? '교관 제공 · 버전 없음' : '아직 저장한 버전이 없습니다.'}</div>;
-          case 'div#1': return s.ghost ? <div style={{ ...pill, position: 'fixed', left: s.ghost.x, top: s.ghost.y, transform: 'translate(-50%, -130%)', pointerEvents: 'none', zIndex: 50 }}>{s.ghost.name}</div> : null;
+          // 도/서식 보관함 서랍 (머리줄 「보관함」 — 편집기와 함께, 그리기 도구 레일에는 없음; 교관 2026-10-30 「도서식보관함은 편집툴과 함께 있어야 해」):
+          //   내가 그린 같은 종류의 투명도 목록 · 줄을 누르면 지도에 반투명 미리보기 · 넣기 / 바꾸기 (ImportPanel)
+          case 'div#1': return [
+            s.ghost ? <div key="ghost" style={{ ...pill, position: 'fixed', left: s.ghost.x, top: s.ghost.y, transform: 'translate(-50%, -130%)', pointerEvents: 'none', zIndex: 50 }}>{s.ghost.name}</div> : null,
+            s.lib && !given && !ro ? (
+              <aside key="lib" className="ov-lib" role="dialog" aria-label="도/서식 보관함" style={{ position: 'fixed', top: 52, right: 0, bottom: 0, width: 'min(380px, 92vw)', zIndex: 60, display: 'flex', flexDirection: 'column', background: '#F4F6F1', borderLeft: `1px solid ${C.line}`, boxShadow: '-8px 0 24px rgba(0,0,0,.18)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 8px 14px', borderBottom: `1px solid ${C.line}`, background: '#FFFFFF' }}>
+                  <b style={{ fontSize: 15, flex: 1 }}>도/서식 보관함 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>· 내가 그린 방책도 → {coaLabel(s.coa)} {TAB_NAME[s.type]}</span></b>
+                  <button type="button" onClick={() => self.setState({ lib: false, pv: null })} aria-label="보관함 닫기" style={{ height: 36, minWidth: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>
+                </div>
+                <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 10 }}><ImportPanel self={self} /></div>
+              </aside>
+            ) : null
+          ];
           default: return null;
         }
       }
@@ -528,7 +542,7 @@ function overlayOf(Gen, def) {
       const any = (ctx.sub.overlays || []).filter((o) => o.layer === type).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
       coa = any ? String(any.coa) : coas[0] || '1';
     }
-    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: null, dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
+    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: null, dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, lib: false, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
   });
 }
 

@@ -278,3 +278,6 @@ input, textarea, button, select { font-family: inherit; }
 .cp-ratio { flex-wrap: nowrap !important; }
 .cp-num::-webkit-outer-spin-button, .cp-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .cp-num { -moz-appearance: textfield; appearance: textfield; }
+/* 편집기 머리줄 「보관함」 단추 (닫기 왼쪽) */
+.screen .ed-bar-lib { margin-right: 2px; }
+.screen .ed-bar-lib[aria-pressed="true"] { background: #4A6B2F; border-color: #4A6B2F; }
