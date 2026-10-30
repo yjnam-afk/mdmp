@@ -212,7 +212,7 @@ function libraryOf(Gen, def) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: C.sub }}>
           <span>투명도</span>{SHEETS.map((k) => <button key={k} type="button" aria-pressed={ikind === k} onClick={() => self.setState({ ikind: k, inote: null })} style={ichip(ikind === k)}>{TAB_NAME[k]}{s.imports ? ` ${s.imports.filter((o) => o.layer === k).length}` : ''}</button>)}
-          <span style={{ marginLeft: 8 }}>넣을 방책</span>{coas.map((c) => <button key={c} type="button" aria-pressed={itarget === c} onClick={() => self.setState({ itarget: c, inote: null })} style={ichip(itarget === c)}>{coaLabel(c)}</button>)}
+          <span role="group" aria-label="넣을 방책" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginLeft: 8 }}><span>넣을 방책</span>{coas.map((c) => <button key={c} type="button" aria-pressed={itarget === c} onClick={() => self.setState({ itarget: c, inote: null })} style={ichip(itarget === c)}>{coaLabel(c)}</button>)}</span>{/* 한 묶음으로 줄바꿈 — 세로 화면에서 「방책 3」 만 다음 줄로 떨어졌다 */}
         </div>
         {s.importsErr && <div style={{ fontSize: 12, color: C.red }}>{s.importsErr}</div>}
         {!s.imports && !s.importsErr && <div style={{ fontSize: 12, color: C.sub }}>불러오는 중…</div>}
