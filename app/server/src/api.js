@@ -193,6 +193,33 @@ api.put('/submissions/:id/steps', need(), (req, res) => {
 
 // 방책 삭제 + 뒤 번호 당기기 (교관 2026-10-30 「2번을 지웠다고 1 다음에 3이 오는 게 이상」): 번호가 데이터 키라서 steps 의 방책 키 ·
 //   도/서식 (overlays) · 전투편성 (orgs) 의 coa 를 한 트랜잭션으로 옮긴다. 지운 방책의 도/서식 · 전투편성은 지운다 (번호가 당겨지니 보관함에 남길 수 없다).
+// 방책 추가: 그 번호에 남은 것 (예전에 지운 방책의 도/서식 · 전투편성 · 입력) 을 비우고 새로 — 교관 2026-10-30 「왜 새거가 없지」
+api.post('/submissions/:id/coa/add', need(), (req, res) => {
+  const s = writable(req);
+  const n = String(req.body?.coa || '');
+  if (!/^[1-9]$/.test(n)) throw new HttpError(400, '방책 번호가 올바르지 않습니다');
+  const steps = P(s.steps, {});
+  const c = steps.coa || {};
+  const coas = Array.isArray(c.coas) && c.coas.length ? c.coas.map(String) : ['1', '2', '3'];
+  if (coas.includes(n)) throw new HttpError(409, '이미 있는 방책입니다');
+  if (coas.length >= 5) throw new HttpError(409, '방책은 최대 5개입니다');
+  const drop = (o) => { if (o && typeof o === 'object' && !Array.isArray(o)) delete o[n]; };
+  const keyed = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
+  for (const [step, keys] of Object.entries(keyed)) { if (!steps[step]) continue; for (const key of keys) drop(steps[step][key]); }
+  const w = steps.war || null;
+  if (w && w.sync && typeof w.sync === 'object' && !Object.values(w.sync).some((v) => typeof v === 'string')) drop(w.sync);
+  const d = steps.dec || null;
+  if (d && Array.isArray(d.crit)) d.crit.forEach((r) => drop(r && r.vals));
+  steps.coa = { ...c, coas: [...coas, n].sort((a, b) => Number(a) - Number(b)) };
+  tx(() => {
+    run('DELETE FROM overlays WHERE submission_id = ? AND coa = ?', s.id, n);
+    run('DELETE FROM orgs WHERE submission_id = ? AND coa = ?', s.id, n);
+    const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['add:' + n] });
+    run('UPDATE submissions SET steps = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(hist.slice(-2000)), now(), s.id);
+  });
+  res.json({ ok: true, coas: steps.coa.coas });
+});
+
 api.post('/submissions/:id/coa/delete', need(), (req, res) => {
   const s = writable(req);
   const n = String(req.body?.coa || '');

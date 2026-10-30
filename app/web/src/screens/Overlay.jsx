@@ -317,7 +317,7 @@ function overlayOf(Gen, def) {
   return wire(Gen, (self, v) => {
     const ctx = self.context;
     if (!ctx || ctx.role !== 'student') return {};
-    const backTo = (ctx.params || {}).back === 'Wargame' ? 'Wargame' : 'COA';
+    const backTo = ['Wargame', 'Decision', 'Approve'].includes((ctx.params || {}).back) ? ctx.params.back : 'COA'; // 연 단계로 (5 · 6단계의 「크게」 도)
     const embedded = !!ctx.embedded; // 3 · 4단계의 지도 칸 안 (창이 아니라 칸: ✕ 닫기 없음 · 「크게」 = 전체 화면 편집기) // 4단계 보완에서 열었으면 닫을 때 4단계로 (교관 2026-10-30 「보완된 방책은 방책을 다시 열어 수정」)
     if (!self.ed) {
       self.ed = { handle: { current: null }, timer: 0, changed: false, last: null, dragAt: 0 };
@@ -338,7 +338,7 @@ function overlayOf(Gen, def) {
     const pal = PALETTE[def ? 'def' : 'atk'][s.type] || [];
     // 시안의 펜 필기 (mode 'pen') 는 기본이 아니다 — 펜 층이 지도 위에 깔려 편집기 도구 (기동경로 · 통제선 …) 의 누름을 가로채 도형이 안 올라갔다
     // (교관 2026-10-30 「편집기에 오브젝트 안 올라간다」); 그리기는 편집기 자체 도구로, 편제 배치만 mark
-    const tool = ro ? null : s.pick ? 'mark' : s.dt || (s.mode ? MODE_TOOL[s.mode] : null) || null;
+    const tool = ro || embedded ? null : s.pick ? 'mark' : s.dt || (s.mode ? MODE_TOOL[s.mode] : null) || null;
     // 편제 판 (기동 방책도): 이 방책의 전투편성 · 지도에 놓인 부대 (oobId 링크) 수
     const org = s.type === 'friendly' ? orgUnitsOf(sub, s.coa, def, ctx.readOnly) : null;
     const placed = {};
@@ -397,7 +397,7 @@ function overlayOf(Gen, def) {
       key: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`,
       value: given ? null : s.value,
       area: !given && !s.value?.shapes?.length && !reference.length ? DEFAULT_AREA : null,
-      reference, readOnly: ro, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
+      reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
       defaultUnitSide: 'blue', simple: true, noAutoPane: embedded,
       tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type),
       // 편제 옆칸 (편집기 왼쪽 레일 「편제」 — 교관 2026-10-29 「편제를 왜 여기에 넣었는데」: 떠 있는 창이 아니라 레이어 · 보관함과 같은 옆칸)
@@ -427,16 +427,15 @@ function overlayOf(Gen, def) {
         {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
       </div>
     );
-    const libBtn = !given && !ro ? <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button> : null;
-    const orgBtn = embedded && !given && !ro ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', { coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button> : null;
-    // 문제지 (3단계부터 — 꼭 볼 때만): 누르면 편집기 자리 위로 문제지 (App.jsx .pp-over)
-    const ppBtn = embedded && ctx.mapPane?.problem ? <button type="button" className="ed-bar-x" aria-pressed={!!ctx.mapPane.problem.open} onClick={ctx.mapPane.problem.toggle} title="문제지 보기 (편집기 위로 — 닫으면 편집기)">문제지</button> : null;
-    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기 (닫으면 이 단계로)" aria-label="크게 — 전체 화면 편집기">크게</button> : null;
+    const libBtn = !given && !ro && !embedded ? <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함 — 내가 그린 방책도를 이 방책도에 넣기">보관함</button> : null;
+    // 전투편성표: 왼쪽 칸 · 전체 화면 편집기 모두 (교관 2026-10-30 「여기 위에도 전투편성표」) — 닫으면 연 곳으로
+    const orgBtn = !given && !ro ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', embedded ? { coa: s.coa, back: ctx.mapPane?.back || 'COA' } : { coa: s.coa, back: 'Overlay', layer: s.type, oback: backTo })} title="전투편성표 (창 — 닫으면 이 단계로)">전투편성표</button> : null;
+    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기에서 그리기 (닫으면 이 단계로) — 이 칸은 보기만" aria-label="크게 · 그리기 — 전체 화면 편집기">{ro ? '크게' : '크게 · 그리기'}</button> : null;
     const closeBtn = !embedded ? <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button> : null;
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
     const bar = embedded ? (
       <div key="bar" className="ed-bar ed-bar-embed">
-        <div className="ed-bar-row">{title}{picker}<span className="ed-bar-sp" />{libBtn}{orgBtn}{ppBtn}{bigBtn}</div>
+        <div className="ed-bar-row">{title}{picker}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
         {layerTabs}
       </div>
     ) : (
@@ -444,7 +443,7 @@ function overlayOf(Gen, def) {
         {title}{layerTabs}
         <span className="ed-bar-sp" />
         <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} (권장 ${lo}–${hi}) · ${status}`}</span>
-        {libBtn}{closeBtn}
+        {orgBtn}{libBtn}{closeBtn}
       </div>
     );
 

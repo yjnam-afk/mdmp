@@ -59,8 +59,8 @@ function coaOf(Gen, def) {
       let n = 1;
       while (coas.includes(String(n))) n++;
       n = String(n);
-      save({ coas: [...coas, n].sort((a, b) => Number(a) - Number(b)) });
-      pickCoa(n);
+      // 서버가 그 번호에 남은 것 (예전에 지운 방책의 도/서식 · 전투편성 · 입력) 을 비우고 더한다 — 새 방책은 빈 것부터 (교관 2026-10-30 「왜 새거가 없지」)
+      store.addCoa(n).then(() => pickCoa(n)).catch((e) => self.setState({ note: e.message || '방책을 더하지 못했습니다' }));
     };
     // 삭제: 어느 방책이든 (둘은 남긴다) — 뒤 번호는 당겨진다 (교관 2026-10-30 「2번을 지웠다고 1 다음에 3이 오는 게 이상」): 서버가 입력 · 도/서식 · 전투편성을 한 번에 옮긴다
     const delCoaOf = async (n) => {

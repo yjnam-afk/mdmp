@@ -223,6 +223,22 @@ export default function GeoEditor({
     return store.subscribe(apply)
   }, [store, refDoc, viewOnly])
 
+  // 보기 전용 (방책 단계의 왼쪽 칸 — 교관 2026-10-30 「작은 화면으로는 못 그리게」): 저장본 불러오기 (load) 가 없어 카메라가 도형에 맞춰지지 않았다 —
+  // 처음 한 번 보이는 도형 (방책도 · 참고 층) 범위로 맞춘다
+  const roFitRef = useRef(false)
+  useEffect(() => {
+    if (!readOnly || !map || roFitRef.current) return
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity
+    for (const x of sources) for (const sh of (x.shapes ?? []) as { points?: [number, number][] }[]) for (const p of sh?.points ?? []) {
+      const [lng, lat] = p; if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue
+      if (lng < a) a = lng; if (lat < b) b = lat; if (lng > c) c = lng; if (lat > d) d = lat
+    }
+    if (a > c || b > d) return
+    map.fitBounds([[a, b], [c, d]], { padding: 40, maxZoom: 15, animate: false })
+    roFitRef.current = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readOnly, map, refSig])
+
   // MDMP: the working layer keeps the host's name (workLayerName) — never AURON's 「기본」 (fresh store, a reload, the
   // 레이어 panel's blank-name fallback). An empty name while typing is left alone.
   useEffect(() => {

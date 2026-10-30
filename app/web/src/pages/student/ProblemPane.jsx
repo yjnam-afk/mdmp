@@ -48,8 +48,17 @@ export function PaneLine({ onSize }) {
   return <div className="pp-line" role="separator" aria-label="왼쪽 칸 폭 조절 — 끌어서" title="끌어서 폭 조절" onPointerDown={down} />;
 }
 
-// onFold (1 · 2단계): 머리줄 「◂ 접기」 · 접히면 띠 「문제지 ▸」 — onClose (3단계부터 덮어 연 문제지): 「✕ 닫기」
-export default function ProblemPane({ task, size, onClose = null, onFold = null }) {
+// 접힌 문제지 = 왼쪽 끝 짙은 띠 「문제지 ▸」 (세로 화면: 위쪽 짙은 줄 「문제지 ▾ 펼치기」) — 모든 단계에서 문제지를 여는 곳은 이것 하나
+export function ProblemStrip({ onOpen }) {
+  return (
+    <div className="pp-col folded">
+      <button type="button" className="pp-unfold" onClick={onOpen} aria-label="문제지 펼치기" title="누르면 문제지 펼치기"><span className="pp-unfold-h">문제지 ▸</span><span className="pp-unfold-v">문제지 ▾ 펼치기</span></button>
+    </div>
+  );
+}
+
+// onFold: 머리줄 「◂ 접기」 (모든 단계에서 문제지를 닫는 곳은 이것 하나) · 1 · 2단계는 size.fold 면 띠만
+export default function ProblemPane({ task, size, onFold = null }) {
   const key = 'mdmp.pp.' + task.id;
   const [tab, setTab] = useState(() => Math.min(2, Number(ls.get(key + '.tab')) || 0));
   const [, tick] = useState(0);
@@ -66,20 +75,13 @@ export default function ProblemPane({ task, size, onClose = null, onFold = null 
       : tab === 1 ? <span style={{ fontSize: 13, color: C.sub }}>작전지역 지도가 없습니다</span>
       : <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ flex: 1, minHeight: 200 }} />)
     : <ProblemSheet key={'pb' + task.id} task={task} student editable={false} edit={noop} setTask={noop} rerender={rerender} tab0={tab} onTab={setTab} onFold={null} />;
-  if (onFold && size?.fold) {
-    return (
-      <div className="pp-col folded">
-        <button type="button" className="pp-unfold" onClick={() => onFold(false)} aria-label="문제지 펼치기" title="누르면 문제지 펼치기"><span className="pp-unfold-h">문제지 ▸</span><span className="pp-unfold-v">문제지 ▾ 펼치기</span></button>
-      </div>
-    );
-  }
+  if (onFold && size?.fold) return <ProblemStrip onOpen={() => onFold(false)} />;
   return (
     <div className="pp-col" style={size ? { '--pp-w': size.w + '%', '--pp-h': size.h + '%' } : undefined}>
       <div className="ed-bar pp-hd">
-        <div className="ed-bar-ti"><b>문제지</b><span> · 보기 전용</span></div>
+        <div className="ed-bar-ti"><b>문제지</b></div>
         <span className="ed-bar-sp" />
         {onFold && <button type="button" className="ed-bar-x" onClick={() => onFold(true)} aria-label="문제지 접기" title="누르면 문제지 접기"><span className="pp-unfold-h">◂ 접기</span><span className="pp-unfold-v">▴ 접기</span></button>}
-        {onClose && <button type="button" className="ed-bar-x" onClick={onClose} aria-label="문제지 닫기 · 편집기로"><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>}
       </div>
       <aside className="pp" aria-label="문제지">
         {plain && (

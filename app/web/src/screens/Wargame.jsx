@@ -116,7 +116,8 @@ function wargameOf(Gen, def) {
     const wide = panelPx === 0 || panelPx >= 600;
     const panelRef = (el) => { if (!el || self._ro) return; self._ro = new ResizeObserver((es) => { const px = Math.round(es[0].contentRect.width); if (px !== self.state.panelPx) self.setState({ panelPx: px }); }); self._ro.observe(el); };
     const mp = ctx.mapPane || null; // 지도 칸 (있으면 편집기 창 대신 칸이 그 층으로)
-    const toLayer = (layer) => { if (mp) mp.setLayer(layer); else nav('Overlay', { layer, coa, back: 'Wargame' }); };
+    // 그리기는 전체 화면 편집기에서만 (왼쪽 칸은 보기 — 교관 2026-10-30 「작은 화면으로는 못 그리게」): 칸도 그 층으로 맞춰 두고 연다
+    const toLayer = (layer) => { if (mp) mp.setLayer(layer); nav('Overlay', { layer, coa, back: 'Wargame' }); };
     const sheet = self.state.sheet || null; // 열린 작성 창 (지금은 안 씀 — 도표는 카드에 그대로)
     const openSheet = (k) => self.setState({ sheet: k });
     const closeSheet = () => self.setState({ sheet: null });
@@ -160,7 +161,7 @@ function wargameOf(Gen, def) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 13, color: C.sub, flex: '1 1 260px' }}>표적은 지도에서 찍습니다 (화력 층 · 원형 · 사각 · 선 표적 · TRP) — 찍은 표적이 줄로 오고, 타격 수단 · 우선순위 · 결심지점 · 결심 조건을 여기서 적습니다</span>
           <span style={{ fontSize: 12, color: fireCount ? '#3E5A27' : C.sub }}>표적 {fireCount}{lo.fire ? ` · 화력 층 v${lo.fire.version}` : ''}</span>
-          <button type="button" onClick={() => toLayer('fire')} title="왼쪽 편집기를 화력 층으로 — 표적을 찍으면 여기 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>표적 찍기 · 화력 층 편집기</button>
+          <button type="button" onClick={() => toLayer('fire')} title="화력 층 편집기 (전체 화면) — 표적을 찍으면 여기 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>표적 찍기 · 화력 층 편집기</button>
         </div>
         {fireRows.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: FIRE_COLS.map(([, , w]) => (w === 1 ? 'minmax(0, 1fr)' : w + 'px')).join(' '), gap: 6, alignItems: 'center' }}>
@@ -236,8 +237,8 @@ function wargameOf(Gen, def) {
         <span style={{ fontSize: 12, color: C.sub }}>{coaLabel(coa)} 작전개념 — 3단계 것과 같은 글 · 여기서 바로 고칩니다</span>
         <textarea aria-label={`${coaLabel(coa)} 작전개념`} rows={4} placeholder="방책수립에서 아직 작전개념을 쓰지 않았습니다" {...field(conceptAll[coa], (x) => store.saveStep('coa', { concept: { ...conceptAll, [coa]: x } }), readOnly)}
           style={{ boxSizing: 'border-box', width: '100%', minHeight: 88, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
-        <span style={{ fontSize: 12, color: C.sub }}>방책도 — 왼쪽 편집기에서 바로 고칩니다 (자동 저장)</span>
-        <button type="button" onClick={() => toLayer('friendly')} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start' }}>{coaLabel(coa)} 방책도 고치기 (왼쪽 지도 칸)</button>
+        <span style={{ fontSize: 12, color: C.sub }}>방책도 — 전체 화면 편집기에서 고칩니다 (자동 저장)</span>
+        <button type="button" onClick={() => toLayer('friendly')} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start' }}>{coaLabel(coa)} 방책도 고치기</button>
       </div>
     );
 
@@ -259,7 +260,7 @@ function wargameOf(Gen, def) {
     // 1. 준비 카드의 머리 (order -1 로 맨 앞) · 참조 방책도 메모 (지도는 왼쪽)
     const dot = (ok) => <span aria-label={ok ? '작성함' : '아직'} title={ok ? '작성함' : '아직'} style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: ok ? '#8DB86B' : '#E4C98A', margin: '0 6px 2px 2px', verticalAlign: 'middle' }} />;
     const prepHead = <div key="prep-head" style={{ order: -1, display: 'flex', flexDirection: 'column', gap: 2 }}><h2 style={{ margin: 0, fontSize: 16 }}>1. 워게임 준비 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2><span style={{ fontSize: 12, color: C.sub }}>{STAGE_NOTE[0]}</span></div>;
-    const refBlock = <div key="ref" style={{ fontSize: 12, color: C.sub, padding: '8px 10px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 8 }}><b style={{ color: C.ink }}>참조 방책도</b> — 왼쪽 편집기 (층을 겹쳐 봅니다 · 그리기도 거기서) · 적 방책({worst ? '최위험' : '최유력'}){enemyLine(task.enemyInfo, worst) ? ` · ${enemyLine(task.enemyInfo, worst)}` : ''}<br />{refNote}</div>;
+    const refBlock = <div key="ref" style={{ fontSize: 12, color: C.sub, padding: '8px 10px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 8 }}><b style={{ color: C.ink }}>참조 방책도</b> — 왼쪽 칸에서 층을 겹쳐 봅니다 (그리기는 「크게 · 그리기」) · 적 방책({worst ? '최위험' : '최유력'}){enemyLine(task.enemyInfo, worst) ? ` · ${enemyLine(task.enemyInfo, worst)}` : ''}<br />{refNote}</div>;
 
     // 마법사 (교관 2026-10-30 「(가)로 가」): 방책 하나에 대해 1 준비 → 2 실시 → 3 결과물 → 4 보완 을 한 번에 하나씩 · 탭에 그 방책의 진행 (점)
     const STAGES = ['워게임 준비', '워게임 실시', '결과물 작성', '보완된 방책'];
@@ -292,7 +293,7 @@ function wargameOf(Gen, def) {
       outs,
       $t: texts({
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
-        '아군 행동 – 적 대응 – 아군 역대응 기록표': '2. 워게임 기록표', '통합전투력운용도표': '3. 결과물 작성', '보완된 방책': '4. 보완된 방책', 
+        '아군 행동 – 적 대응 – 아군 역대응 기록표': '2. 아군 행동 – 적 대응 – 아군 역대응 기록표', // 시안 제목 그대로 (교관 2026-10-30 「이거 어디갔냐고」) '통합전투력운용도표': '3. 결과물 작성', '보완된 방책': '4. 보완된 방책', 
         '방책수립 도/서식에 반영': `방책수립으로 (${coaLabel(coa)} 수정)`,
         1: coas[0], 2: coas[1] ?? '—', 3: coas[2] ?? '—',
         [`참조 도/서식 · 적 방책(최유력) + ${def ? '방어' : '아군'} 방책 1`]: `참조 도/서식 · 적 방책(${worst ? '최위험' : '최유력'}) + ${def ? '방어' : '아군'} 방책 ${coa}`,
@@ -315,7 +316,7 @@ function wargameOf(Gen, def) {
           case 'button:최위험': return enemyBtn(true);
           case 'section#9': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '10px' });
           case 'div#13': case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
-          case 'div#15': case 'div#19': return { style: { display: 'flex', flex: '1 1 auto', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden' } };
+          case 'div#15': case 'div#19': return { style: { display: 'flex', flex: '0 0 auto', border: '1px solid #C2C9BF', borderRadius: '8px', overflow: 'hidden' } }; // 시안처럼 버튼 크기만큼 (칸 끝까지 늘이면 오른쪽이 빈 상자 — 교관 2026-10-30)
           case 'section#20': return secStyle(key, { ...SEC, padding: '8px 14px', flexDirection: 'row', alignItems: 'center', gap: '12px', flexWrap: 'wrap' });
           case 'section#26': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'div#39': return { style: { display: 'flex', flexDirection: 'column', gap: '10px' } };

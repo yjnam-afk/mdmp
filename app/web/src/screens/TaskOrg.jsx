@@ -697,7 +697,7 @@ function orgOf(Gen, def) {
     const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [], si = cur ? sibs.indexOf(cur) : -1;
     const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
     const canSave = !readOnly && !s.saving;
-    const close = () => ctx.nav(['COA', 'Wargame', 'Decision', 'Approve'].includes(ctx.params?.back) ? ctx.params.back : 'COA', { coa }); // 연 단계로 (지도 칸 머리줄의 「전투편성표」)
+    const close = () => (ctx.params?.back === 'Overlay' ? ctx.nav('Overlay', { coa, layer: ctx.params.layer || 'friendly', back: ['COA', 'Wargame'].includes(ctx.params.oback) ? ctx.params.oback : 'COA' }) : ctx.nav(['COA', 'Wargame', 'Decision', 'Approve'].includes(ctx.params?.back) ? ctx.params.back : 'COA', { coa })); // 연 단계로 (지도 칸 머리줄의 「전투편성표」)
     // ✕ 닫기 → 자동 저장 버전을 이 방책의 전투편성으로 고정하고 3단계로 (저장 단추 없음 — 도/서식 편집기와 같은 규칙, 교관 2026-10-29 「닫기 버튼 위치 통일성」)
     const closeNow = async () => { if (canSave) { self.setState({ saving: true }); await E.autoSave(true); self.setState({ saving: false }); } close(); };
     const save = closeNow;

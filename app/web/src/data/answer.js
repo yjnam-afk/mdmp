@@ -86,10 +86,20 @@ function createStore(taskId, key = false) {
       set({ sub: recompute({ ...state.sub, orgs: [...state.sub.orgs.filter((x) => x.id !== o.id), o] }) });
       return o;
     },
-    // 방책 삭제 (뒤 번호 당김 — 서버가 steps · 도/서식 · 전투편성을 한 번에 옮긴다) → 다시 읽기
+    // 방책 추가: 서버가 그 번호에 남은 것을 비우고 더한다 · 이 기기의 안 보낸 도/서식 (지운 방책 것) 도 버린다
+    async addCoa(coa) {
+      await flush();
+      moveDrafts(state.sub.id, (k) => (k === String(coa) ? null : k));
+      const r = await api.post(`/submissions/${state.sub.id}/coa/add`, { coa });
+      await load();
+      return r;
+    },
+    // 방책 삭제 (뒤 번호 당김 — 서버가 steps · 도/서식 · 전투편성을 한 번에 옮긴다) → 다시 읽기 · 이 기기의 안 보낸 도/서식도 같이 당긴다
     async deleteCoa(coa) {
       await flush();
+      const n = Number(coa);
       const r = await api.post(`/submissions/${state.sub.id}/coa/delete`, { coa });
+      moveDrafts(state.sub.id, (k) => (Number(k) === n ? null : /^[1-9]$/.test(k) && Number(k) > n ? String(Number(k) - 1) : k));
       await load();
       return r;
     },
@@ -102,6 +112,17 @@ function createStore(taskId, key = false) {
     flush
   };
 }
+// 이 기기의 안 보낸 도/서식 (screens/Overlay.jsx DKEY: mdmp.ovgeo.<답안>.<층>.<방책>) — 방책 번호가 바뀌면 같이 옮기고, null 이면 버린다
+function moveDrafts(sid, to) {
+  try {
+    const pre = `mdmp.ovgeo.${sid}.`; const keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(pre)) keys.push(k); }
+    const moved = [];
+    for (const k of keys.sort()) { const i = k.lastIndexOf('.'); const coa = k.slice(i + 1); const nk = to(coa); if (nk === coa) continue; const v = localStorage.getItem(k); localStorage.removeItem(k); if (nk != null) moved.push([k.slice(0, i + 1) + nk, v]); }
+    for (const [k, v] of moved) localStorage.setItem(k, v);
+  } catch { /* 비공개 창 */ }
+}
+
 export function answerStore(taskId, key = false) {
   const k = (key ? 'key:' : '') + taskId;
   if (!stores.has(k)) { const s = createStore(String(taskId), key); stores.set(k, s); s.load(); }

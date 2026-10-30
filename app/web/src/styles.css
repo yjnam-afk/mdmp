@@ -136,7 +136,8 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
    안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */
-.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
+.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; flex-basis: calc(var(--pp-w, 44%) - 46px); min-width: 314px; } /* 띠 (46px) + 편집기 = 1 · 2단계 문제지 폭 — 경계선이 모든 단계에서 같은 자리 */
+@media (orientation: portrait) { .screen.split .split-row > .pp-col.map-col { flex-basis: calc(var(--pp-h, 42%) - 46px); min-height: 354px; } } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
 .screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
 .screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
 .screen.split .map-col .ov-embed .ov-lib { position: absolute !important; top: 52px !important; }
@@ -224,7 +225,7 @@ input, textarea, button, select { font-family: inherit; }
   .screen.split .pp-unfold-v { display: inline; }
 }
 /* 접혔을 때 답안지가 2열로 흩어지지 않게 (교관 2026-10-30 「문제지 닫았을 때 UI가 이게 뭐야」) */
-@media (orientation: landscape) and (min-width: 1100px) { .screen.split .split-row > .pp-col.folded ~ .split-main main { column-count: 1 !important; } }
+@media (orientation: landscape) and (min-width: 1100px) { .screen.split .split-row > .pp-col.folded + .split-main main { column-count: 1 !important; } }
 /* 왼쪽 칸 머리줄 (문제지): 편집기 칸 머리줄 첫 줄과 같은 모양 · 높이 */
 .screen.split .pp-col > .ed-bar.pp-hd { height: auto; min-height: 46px; padding: 6px 10px; gap: 6px; }
 .screen.split .pp-col > .ed-bar.pp-hd .ed-bar-x { height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; }
@@ -343,3 +344,28 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #EEF1EA; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
 .screen.split .split-row > .pp-over > .pp-col { flex: 1 1 0 !important; width: 100%; height: auto; min-width: 0 !important; min-height: 0 !important; }
 @media (orientation: portrait) { .screen.split .split-row > .pp-over { right: 0; bottom: auto; width: auto; height: var(--pp-h, 42%); min-height: 400px; box-shadow: 0 10px 24px rgba(0,0,0,.18); } }
+/* 왼쪽 칸 편집기 = 보기만: 아래 도구줄 (선택 · 편제 · 레이어) 없음 — 그리기 · 고치기는 「크게 · 그리기」 (교관 2026-10-30 「이것도 필요없을거 같은데」) */
+.screen.split .map-col .rail { display: none !important; }
+
+/* 한 화면 (교관 2026-10-30 「한 화면 같지 않은 ui」 「간격이 너무 좁다」): 왼쪽 · 오른쪽이 같은 바탕 위의 카드 — 왼쪽 칸 (문제지 · 편집기) 도 둥근 카드,
+   가운데는 선 대신 바탕 틈 (끌기 손잡이는 틈 가운데 작은 막대), 접힌 문제지 띠도 둥근 카드 */
+.screen.split > .split-row { background: #EEF1EA; }
+.screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 10px 8px 10px 12px; box-sizing: border-box; background: transparent; }
+.screen.split .pp-col > .ed-bar.pp-hd { border-radius: 12px 12px 0 0; }
+.screen.split .pp-col > .pp { border: 1px solid #D7DCD3; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; background: #F7F8F5; }
+.screen.split .split-row > .pp-col.map-col { padding: 10px 8px 10px 6px; }
+.screen.split .map-col > .screen.ov-embed { border-radius: 12px; }
+.screen.split .split-row > .pp-over { background: #EEF1EA; box-shadow: none; }
+.screen.split .split-row > .pp-line { width: 6px; margin: 0 -3px; background: transparent; }
+.screen.split .split-row > .pp-line::before { content: ''; position: absolute; left: 1px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: #B9C0B5; }
+.screen.split .split-row > .pp-col.folded { background: transparent; padding: 10px 0 10px 12px; box-sizing: border-box; }
+.screen.split .pp-col.folded > .pp-unfold { width: 34px; border-radius: 12px; }
+@media (orientation: portrait) {
+  .screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 10px 12px 8px; }
+  .screen.split .split-row > .pp-col.map-col { padding: 6px 12px 8px; }
+  .screen.split .split-row > .pp-line { width: auto; height: 6px; margin: -3px 0; }
+  .screen.split .split-row > .pp-line::before { left: 50%; top: 1px; width: 44px; height: 4px; margin: 0 0 0 -22px; }
+  .screen.split .split-row > .pp-col.folded { padding: 10px 12px 0; }
+  .screen.split .pp-col.folded > .pp-unfold { width: 100%; height: 36px; }
+}
+.screen.split .split-row > .pp-over > .pp-col { display: flex; flex-direction: column; } /* 덮어 연 문제지도 1 · 2단계 문제지와 같은 세로 칸 — 아니면 내용 길이만큼 늘어나 아래가 잘렸다 */

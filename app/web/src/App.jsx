@@ -26,7 +26,7 @@ import InstQnA from './pages/inst/QnA.jsx';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
-import ProblemPane, { PaneLine, usePaneSize } from './pages/student/ProblemPane.jsx';
+import ProblemPane, { PaneLine, ProblemStrip, usePaneSize } from './pages/student/ProblemPane.jsx';
 import MapPane from './pages/student/MapPane.jsx';
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
@@ -124,7 +124,7 @@ function StudentPage({ user, keyMode = false }) {
     nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
     home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
-    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, pickable: screen === 'Decision' || screen === 'Approve', setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l), problem: { open: ppOpen, toggle: () => setPpOpen((v) => !v) } } : null,
+    mapPane: hasMap ? { coa: mapCoa, layer: mapLayer, pickable: screen === 'Decision' || screen === 'Approve', setCoa: (k) => setMapCoa(String(k)), setLayer: (l) => setMapLayer(l) } : null,
   };
   const page = <S key={screen + JSON.stringify(query)} />;
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);
@@ -137,8 +137,10 @@ function StudentPage({ user, keyMode = false }) {
           {/* 왼쪽 칸 (모든 단계 같은 규칙 — 교관 2026-10-30 「UI 통일성」): 짙은 머리줄 · 같은 폭 · 경계는 얇은 선 (끌면 폭).
               1 · 2단계 = 문제지 (늘 펼침) · 3단계부터 = 방책도 편집기, 문제지는 편집기 머리줄 「문제지」 로 같은 자리 · 같은 머리줄로 덮어 열고 「✕ 닫기」 */}
           {hasMap ? <>
+            {/* 3단계부터: 왼쪽 끝 띠 「문제지 ▸」 (1 · 2단계 접힘과 같은 띠) + 편집기 — 펼치면 문제지가 띠 · 편집기 자리를 1 · 2단계와 같은 폭으로 덮고 「◂ 접기」 로 닫는다 */}
+            <ProblemStrip onOpen={() => setPpOpen(true)} />
             <MapPane coa={mapCoa || coasOfSub(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} size={ppSize} />
-            {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onClose={() => setPpOpen(false)} /></div>}
+            {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onFold={() => setPpOpen(false)} /></div>}
           </> : <ProblemPane task={A.task} size={ppSize} onFold={(v) => setPpSize('fold', v, true)} />}
           {hasMap || !ppSize.fold ? <PaneLine onSize={setPpSize} /> : null}
           <div className="split-main">{page}</div></div></> : page}
