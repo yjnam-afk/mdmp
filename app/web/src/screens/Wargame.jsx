@@ -138,12 +138,10 @@ function wargameOf(Gen, def) {
     const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
     const syncGrid = (
       <div key="sync-grid" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 12, color: C.sub }}>{colsNote} · 칸 = 그 사건에서 그 기능이 할 일</span>
         <div style={{ display: 'grid', gridTemplateColumns: `100px repeat(${COLS.length}, minmax(0, 1fr))` /* 96px 로 시작하면 반 가르기 CSS 가 시안의 4열로 덮어쓴다 */, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
           <span style={{ fontSize: 12, color: C.sub }}>기능</span>{COLS.map((c) => <span key={c.key} style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
           {SYNC_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sync[`${r}-${c.key}`] || ''} readOnly={readOnly} onChange={(e) => putSync({ ...sync, [`${r}-${c.key}`]: e.target.value })} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 6, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />)])}
         </div>
-        <span style={{ fontSize: 12, color: syncCount ? '#3E5A27' : C.sub }}>작성 {syncCount} / {SYNC_FN.length * COLS.length} 칸</span>
       </div>
     );
     const setSust = (k, x) => { if (readOnly) return; save({ sust: { ...sustAll, [coa]: { ...sust, [k]: x } } }); };
@@ -178,11 +176,7 @@ function wargameOf(Gen, def) {
     );
     const sustBody = (
       <div key="sust" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, color: C.sub }}>기능마다 사건 · 국면별 운용 (보급로 · 보급소 · 수송 · 정비 · 환자 후송) — 글로 적습니다</span>
-          <span style={{ marginLeft: 'auto', fontSize: 12, color: sustCount ? '#3E5A27' : C.sub }}>작성 {sustCount} / {SUST_FN.length * COLS.length}</span>
-
-        </div>
+        {/* 안내 · 작성 수 없음 */}
         <div style={{ display: 'grid', gridTemplateColumns: `72px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
           <span style={tHead}>기능</span>{COLS.map((c) => <span key={c.key} style={{ ...tHead, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
           {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c, ci) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sust[`${r}-${c.key}`] || ''} readOnly={readOnly} placeholder={ci === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c.key}`, e.target.value)} style={tIn} />)])}
@@ -192,7 +186,7 @@ function wargameOf(Gen, def) {
 
     const etcBody = (
       <div key="etc" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={{ fontSize: 13, color: C.sub }}>통합전투력운용 · 화력 · 지속지원 말고 더 내는 결과물 (결심지원형판 · 결심지원매트릭스 · 정보수집계획 갱신 · 통제수단 수정 …) — 한 장에 제목과 내용 · 그림은 방책도 편집기의 층에</span>
+        <span style={{ fontSize: 13, color: C.sub }}>결심지원형판 · 결심지원매트릭스 · 정보수집계획 · 통제수단 수정 등</span>
         {etcList.map((it, i) => (
           <div key={i} style={{ ...card, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -235,10 +229,9 @@ function wargameOf(Gen, def) {
     const reflectBox = (
       <div key="concept" style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.line}`, paddingTop: 8, marginTop: 4 }}>
         <b style={{ fontSize: 13 }}>방책수립 도/서식에 반영</b>
-        <span style={{ fontSize: 12, color: C.sub }}>{coaLabel(coa)} 작전개념 — 3단계 것과 같은 글 · 여기서 바로 고칩니다</span>
+        <span style={{ fontSize: 12, color: C.sub }}>{coaLabel(coa)} 작전개념</span>
         <textarea aria-label={`${coaLabel(coa)} 작전개념`} rows={4} placeholder="방책수립에서 아직 작전개념을 쓰지 않았습니다" {...field(conceptAll[coa], (x) => store.saveStep('coa', { concept: { ...conceptAll, [coa]: x } }), readOnly)}
           style={{ boxSizing: 'border-box', width: '100%', minHeight: 88, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F4F5F2' : '#FFFFFF' }} />
-        <span style={{ fontSize: 12, color: C.sub }}>방책도 — 전체 화면 편집기에서 고칩니다 (자동 저장)</span>
         <button type="button" onClick={() => toLayer('friendly')} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start' }}>{coaLabel(coa)} 방책도 고치기</button>
       </div>
     );
@@ -260,7 +253,7 @@ function wargameOf(Gen, def) {
 
     // 1. 준비 카드의 머리 (order -1 로 맨 앞) · 참조 방책도 메모 (지도는 왼쪽)
     const dot = (ok) => <span aria-label={ok ? '작성함' : '아직'} title={ok ? '작성함' : '아직'} style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: ok ? '#8DB86B' : '#E4C98A', margin: '0 6px 2px 2px', verticalAlign: 'middle' }} />;
-    const prepHead = <div key="prep-head" style={{ order: -1, flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}><h2 style={{ margin: 0, fontSize: 16 }}>1. 워게임 준비 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2><span style={{ fontSize: 12, color: C.sub }}>{STAGE_NOTE[0]}</span></div>;
+    const prepHead = <div key="prep-head" style={{ order: -1, flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}><h2 style={{ margin: 0, fontSize: 16 }}>1. 워게임 준비 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>({coaLabel(coa)})</span></h2></div>;
     const refBlock = <div key="ref" style={{ fontSize: 12, color: C.sub, padding: '8px 10px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 8 }}><b style={{ color: C.ink }}>참조 방책도</b> — 왼쪽 칸에서 층을 겹쳐 봅니다 (그리기는 「크게 · 그리기」) · 적 방책({worst ? '최위험' : '최유력'}){enemyLine(task.enemyInfo, worst) ? ` · ${enemyLine(task.enemyInfo, worst)}` : ''}<br />{refNote}</div>;
 
     // 마법사 (교관 2026-10-30 「(가)로 가」): 방책 하나에 대해 1 준비 → 2 실시 → 3 결과물 → 4 보완 을 한 번에 하나씩 · 탭에 그 방책의 진행 (점)
@@ -371,11 +364,8 @@ function wargameOf(Gen, def) {
           resCard('sync', syncGrid), resCard('fire', fireBody), resCard('sust', sustBody), resCard('etc', etcBody)
         ];
         if (key === 'a#42__' && idx && idx[0] === 1) return <button key="tgt" type="button" onClick={() => nav('Overlay', { layer: 'fire', coa, back: 'Wargame' })} title="지도에 표적을 찍습니다 (화력 층) — 찍은 표적이 통합화력운용도표의 줄이 됩니다" style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-end', marginTop: -2 }}>↳ 표적 찍기 · 화력 층 편집기{fireCount ? ` (${fireCount})` : ''}</button>;
-        if (key === 'h2#40') return <div key="d3" style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: C.sub }}>{dot(doneOf[2])}도표 네 장 — 방책마다 따로 · 자동 저장</div>;
-        if (key === 'h2#54') return <div key="d4" style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: C.sub, flexWrap: 'wrap' }}>{dot(doneOf[3])}<span key="n4">({coaLabel(coa)}) 보완 사항 — 워게임 결과로 무엇을 왜 바꾸는지 (5단계 방책비교에서 봅니다)</span></div>;
         if (key === 'textarea:보완된 방책') return reflectBox;
         if (key === 'h2#27') return [
-          <div key="note" style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: C.sub, flexWrap: 'wrap' }}>{dot(doneOf[1])}{STAGE_NOTE[1]} · 방법: {['지대별', '국면별', '혼합형'][method]} · 적 방책: {worst ? '최위험' : '최유력'}</div>,
         ];
         return null;
       }
