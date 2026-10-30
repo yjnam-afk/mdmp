@@ -236,7 +236,7 @@ function mainOf(Gen, def) {
             <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#1A211D', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</span></span>,
             ...acts.map((a, i) => { const on = a.on || !!ticks[i]; return (
               <label key={i} style={{ flex: '1 1 150px', minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#1A211D' : '#59625C', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
-                <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, accentColor: '#4A6B2F' }} />
+                <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#4A6B2F' }} />
                 <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>
               </label>
             ); })
