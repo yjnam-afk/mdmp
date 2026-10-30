@@ -113,7 +113,7 @@ export default function Page() {
       {st !== 'draft' && st !== 'scheduled' && (
         <section style={card}>
           <h2 style={h2}>현황</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(max-content, 1.3fr) repeat(5, minmax(0, 1fr))', gap: 8 }}>{/* 제출 n / m 칸은 숫자 폭만큼 (잘렸다) */}
             {tiles.map(([k, v, col]) => (
               <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, color: C.sub }}>{k}</span>

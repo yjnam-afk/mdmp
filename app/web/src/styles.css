@@ -418,3 +418,5 @@ input, textarea, button, select { font-family: inherit; }
 .l2f > main > :last-child { flex: 1 0 auto; }
 /* 과제 출제 › 모범답안: 세로 태블릿은 산출물 선택 (위, 낮게) · 학생 화면 (아래) */
 @media (orientation: portrait) { .screen .key-main { flex-direction: column !important; } .screen .key-side { width: auto !important; max-height: 34%; } }
+/* 과제 출제 본문: 넘치면 스크롤 (시안은 overflow hidden — 채점 기준 「치명적 오류」 줄이 잘렸다) */
+.screen .ia-scroll { overflow-y: auto !important; }

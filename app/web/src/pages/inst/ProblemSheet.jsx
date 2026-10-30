@@ -209,7 +209,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
             {student ? (!bundle ? wait : <Suspense fallback={wait}><OrderDoc inline bundle={bundle} title={hq?.name} taskId={task.id} onClose={null} heading={{ issuing_unit: String(task.hqOrderNo || '').replace(/\s*작전\s*(명령|계획).*$/, ''), order_number: task.hqOrderNo, map_ref: task.area }} /></Suspense>)
             : editorReady ? (
               <Suspense fallback={wait}>
-                <OpordHost key={epoch} embed kind="higher" title="상급부대 작전명령" bundle={hq ? bundle : null} readOnly={!editable} onSave={saveOrder} images={images}
+                <OpordHost key={epoch} embed minBody kind="higher" title="상급부대 작전명령" bundle={hq ? bundle : null} readOnly={!editable} onSave={saveOrder} images={images}
                   headingExtra={<>{student && brief.oursUnit && <span style={{ flex: 'none', fontSize: 12, color: C.sub }}>우리 부대 <b style={{ padding: '2px 8px', borderRadius: 999, background: C.greenL, color: C.ink, fontSize: 12 }}>{brief.oursUnit}</b></span>}
                     {!student && units.length > 0 &&
                     // 우리 부대: one of the order's 예하부대 (3. 실시 다. 예하부대 과업) — students get its 과업 as theirs (작전지역 · 관심지역 = 그 대대 구역)

@@ -31,7 +31,7 @@ function railOf(Gen, title) {
       $t: texts({
         [`보병학교 · 학생장교 · 과제 [A-03]`]: ctx.keyMode ? `교관 · 모범답안 (학생 비공개) · 과제 [${task.code}]` : `${task.school} · 학생장교 · 과제 [${task.code}]`,
         [title]: task.title,
-        '02:31:40': ctx.keyMode ? '모범답안' : sub.status === 'submitted' ? '00:00:00' : remaining(sub.startedAt, task.minutes),
+        '02:31:40': ctx.keyMode ? '' : sub.status === 'submitted' ? '00:00:00' : remaining(sub.startedAt, task.minutes),
         '자동 저장됨': save[0]
       }),
       $el: els({
