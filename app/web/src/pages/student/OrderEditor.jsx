@@ -43,6 +43,7 @@ export function seedBundle(defaultManual, src) {
   });
   m.nodes = fill(m.nodes);
   const b = { format: 'oplan-bundle/1', kind: 'own', manual_opord: m };
+  if (src.header && Object.values(src.header).some((x) => String(x || '').trim())) b.header = src.header;
   if (src.drawing?.shapes?.length) b.drawing = src.drawing;
   return b;
 }

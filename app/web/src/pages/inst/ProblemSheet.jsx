@@ -207,7 +207,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         {tab === 0 && <>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
             {/* 학생: 편집기가 아니라 보기 전용 명령서 (기본문 · 부록 · 투명도 — 목차 레일) — 교관 2026-10-29 「에디터가 바로 들어가면 어카냐, 학생 화면이야」 */}
-            {student ? (!bundle ? wait : <Suspense fallback={wait}><OrderDoc inline bundle={bundle} title={hq?.name} taskId={task.id} onClose={null} /></Suspense>)
+            {student ? (!bundle ? wait : <Suspense fallback={wait}><OrderDoc inline bundle={bundle} title={hq?.name} taskId={task.id} onClose={null} heading={{ issuing_unit: String(task.hqOrderNo || '').replace(/\s*작전\s*(명령|계획).*$/, ''), order_number: task.hqOrderNo, map_ref: task.area }} /></Suspense>)
             : editorReady ? (
               <Suspense fallback={wait}>
                 <OpordHost key={epoch} embed kind="higher" title="상급부대 작전명령" bundle={hq ? bundle : null} readOnly={!editable} onSave={saveOrder} images={images}

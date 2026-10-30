@@ -32,7 +32,7 @@ const withHeader = (b, h) => {
 // extra (the host's controls: 저장 상태 · 우리 부대 · 크게 보기) sits at the end of that line
 function Heading({ value, onChange, readOnly, light, folded: fold0 = false, extra }) {
   const fg = light ? '#1A211D' : '#f1f5f9', sub = light ? '#59625C' : '#9a9aa0', line = light ? '#C2C9BF' : '#3d3f45', bg = light ? '#FFFFFF' : '#171a21';
-  const [folded, setFolded] = useState(fold0);
+  const [folded, setFolded] = useState(false); // 처음엔 펼침 — 접힌 한 줄로는 표제가 안 보였다 (교관 2026-10-30)
   if (folded) {
     const sum = [[value.issuing_unit, value.order_number].filter(Boolean).join(' '), value.map_ref].filter(Boolean).join(' · ');
     return (

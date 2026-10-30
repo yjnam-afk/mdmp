@@ -15,6 +15,24 @@ const KO = '가나다라마바사아자차카타파하';
 const MARK = [(i) => `${i + 1}.`, (i) => `${KO[i] || i + 1}.`, (i) => `${i + 1})`, (i) => `${KO[i] || i + 1})`, (i) => `(${i + 1})`, (i) => `(${KO[i] || i + 1})`];
 const mark = (d, i) => (MARK[d] || MARK[MARK.length - 1])(i);
 
+// ── 표제 (교관 2026-10-30 「표제가 제대로 안 보이는」): bundle.header — 없으면 heading (과제 정보: 상급부대 명령 번호 · 작전 지역 도엽)
+export function HeadingBlock({ h }) {
+  const v = (k) => String(h?.[k] || '').trim();
+  if (!['issuing_unit', 'location', 'dtg', 'operation_name', 'order_number', 'map_ref', 'classification'].some(v)) return null;
+  return (
+    <section aria-label="표제" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 0 12px', borderBottom: '1px solid #D3D8D0', marginBottom: 4 }}>
+      {v('classification') && <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{v('classification')}</div>}
+      <div style={{ alignSelf: 'flex-end', textAlign: 'right', fontSize: 14, lineHeight: 1.6 }}>
+        {v('issuing_unit') && <div>{v('issuing_unit')}</div>}
+        {v('location') && <div>{v('location')}</div>}
+        {v('dtg') && <div>{v('dtg')}</div>}
+      </div>
+      {(v('operation_name') || v('order_number')) && <div style={{ textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{[v('order_number'), v('operation_name') && `(${v('operation_name')})`].filter(Boolean).join(' ')}</div>}
+      {v('map_ref') && <div style={{ fontSize: 14 }}>참조: {v('map_ref')}</div>}
+    </section>
+  );
+}
+
 // ── 기본문
 function Node({ n, d, i }) {
   const kids = n.children || [];
@@ -183,7 +201,8 @@ function tocOf(o) {
 //   (2026-10-28 「목차 있잖아」 · 「태블릿이야」 — 펼침 메뉴 아님 — 투명도 탭 없음: 문제지의 작전지역 지도 · 적 상황 탭이 지도를 맡는다)
 //   extras [{ key, num, label, render }]: 목차 레일 끝에 이어 붙는 문제지의 다른 면 (작전지역 지도 · 적 상황 · 핵심 항목) — 고르면 본문 자리에
 //   (교관 2026-10-29 「좌측 상단 탭 줄이 필요하냐」 — 탭 줄 없이 명령서의 목차 레일 하나로) · onFold: 머리줄의 「접기」
-export default function OrderDoc({ bundle, title, onClose, taskId, inline = false, extras = [], onFold, view: viewProp, onView }) {
+export default function OrderDoc({ bundle, title, onClose, taskId, inline = false, extras = [], onFold, view: viewProp, onView, heading = null }) {
+  const head = bundle?.header && Object.values(bundle.header).some((x) => String(x || '').trim()) ? bundle.header : heading;
   const images = useHqImages(taskId, taskId ? bundle : null);
   const [tab, setTab] = useState('기본문');
   const [viewState, setViewState] = useState(null);
@@ -252,7 +271,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
               <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: 8, overflowY: 'auto' }}>{xcur.render()}</div>
             ) : (
               <div ref={bodyRef} style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', padding: '12px 12px 40px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}><HeadingBlock h={head} />{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
                 {o.annexDocRich && <Annexes doc={o.annexDocRich} bundle={bundle} images={images} />}
               </div>
             )}
@@ -280,7 +299,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
         ) : (
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '20px 28px 40px' }}>
             {tab === '기본문'
-              ? <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
+              ? <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}><HeadingBlock h={head} />{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
               : o.annexDocRich ? <Annexes doc={o.annexDocRich} bundle={bundle} images={images} /> : <p style={{ color: C.sub }}>부록 없음</p>}
           </div>
         )}

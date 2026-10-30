@@ -14,6 +14,7 @@ import { wire, field, texts } from '../dc/wire.js';
 import { C, sansKR } from './common.jsx';
 import { approvedCoa } from './Decision.jsx';
 import OrderEditor, { fieldsOfDoc } from '../pages/student/OrderEditor.jsx';
+import { GeoMap } from '../map/geo.jsx';
 import { ANNEXES, SIT, STEPS, latestOverlays, missionSentence, situationText } from '../../../shared/mdmp.js';
 const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
 // 상급부대 1항 글을 가 · 나 · 다 로 가른다 (「가. 적군 …  나. 아군 …  다. 배속 …」)
@@ -208,7 +209,8 @@ function orderOf(Gen, def) {
       sitEnemy: o.sitEnemy || sitSrc.sitEnemy, sitOwn: o.sitOwn || sitSrc.sitOwn, sitAttach: o.sitAttach || sitSrc.sitAttach,
       mission: filled(o.mission) ? o.mission : ms, purpose: filled(o.intent) ? o.intent : derived.intent, keytasks: filled(o.keytasks) ? o.keytasks : derived.keytasks, endstate: filled(o.endstate) ? o.endstate : derived.endstate,
       concept: conceptLines, units: unitsSrc, coord: filled(o.coord) ? o.coord : [mustText, ccirText, timeText].filter(filled).join('\n'),
-      sustain: filled(o.sustain) ? o.sustain : sustOf, c2: o.c2 || '', drawing: drawSrc
+      sustain: filled(o.sustain) ? o.sustain : sustOf, c2: o.c2 || '', drawing: drawSrc,
+      header: { issuing_unit: String(brief.oursUnit || '').trim(), map_ref: String(task.area || '').trim() } // 표제 (명령 번호 · 일시 · 작전명은 학생이)
     };
     const saveDoc = (b) => { if (readOnly) return; store.saveStep('ord', { doc: b, ...fieldsOfDoc(b) }); };
     const editor = <div key="opord" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '12px 16px', boxSizing: 'border-box' }}><OrderEditor key={sub.id} doc={o.doc || null} sources={orderSources} onSave={saveDoc} readOnly={readOnly} /></div>;
@@ -318,12 +320,14 @@ function orderOf(Gen, def) {
         <P t="4. 지속지원">{body(o.sustain)}</P>
         <P t="5. 지휘 및 통신">{body(o.c2)}</P>
         <P t={`부록 · 도/서식 (${annexOn.filter(Boolean).length} / ${ANNEXES.length} 첨부)`}>
-          {ANNEXES.map(([n, kind], i) => (
-            <div key={n} style={{ display: 'flex', gap: 8, fontSize: 13, paddingLeft: 14, borderBottom: '1px solid #EEF0EC', padding: '6px 0 6px 14px' }}>
-              <span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>
-              <span style={{ color: !annexDoc[i] ? C.warn : annexOn[i] ? '#3E5A27' : C.sub }}>{!annexDoc[i] ? '미작성' : `${annexOn[i] ? '첨부' : '미첨부'} · ${kind === 'sync' ? annexDoc[i].version : `v${annexDoc[i].version}`}`}</span>
-            </div>
-          ))}
+          {ANNEXES.map(([n, kind], i) => {
+            const d = annexDoc[i];
+            const head = <div style={{ display: 'flex', gap: 8, fontSize: 13, fontWeight: 600 }}><span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>{!d && <span style={{ color: C.warn, fontWeight: 400 }}>미작성</span>}{d && !annexOn[i] && <span style={{ color: C.sub, fontWeight: 400 }}>미첨부</span>}</div>;
+            if (!d || !annexOn[i] || kind === 'sync') return <div key={n} style={{ padding: '6px 0 6px 14px', borderBottom: '1px solid #EEF0EC' }}>{head}</div>;
+            if (kind === 'org') return <div key={n} style={{ padding: '6px 0 8px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 4 }}>{head}{(d.units || []).filter((u) => u && filled(u.name)).map((u, j) => <div key={j} style={{ fontSize: 13, paddingLeft: 78 }}>{u.name}{filled(u.role) ? ` · ${u.role}` : ''}{filled(u.rel) && u.rel !== '편성' ? ` · ${u.rel}` : ''}</div>)}</div>;
+            // 도/서식 = 그 층을 지도 위에 그린 그림 (투명도 캡처)
+            return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<div style={{ height: 320, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap static overlays={[{ key: kind, shapes: d.shapes || [], layers: d.layers || [] }]} height={320} label={`부록 ${i + 1} ${n}`} /></div></div>;
+          })}
         </P>
         {annexOn[ANNEXES.length - 1] && (
           <P t={`부록 ${ANNEXES.length} · 동시통합도 · 결심지원형판 (4단계${syncCoa ? ` · 방책 ${syncCoa}` : ''})`}>
