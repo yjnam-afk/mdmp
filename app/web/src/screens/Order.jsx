@@ -60,6 +60,25 @@ function latestOrg(orgs = [], coa) {
   return (coa && newest(orgs.filter((o) => o.coa === coa || o.coa === 'common'))) || newest(orgs);
 }
 
+// 전투편성표 (미리보기 부록 1): 상급 부대 아래로 들여 쓴 표 — 부대 · 역할 · 지휘 · 지원 관계 · 지휘관 · 병력 · 과업 (다 빈 열은 숨김)
+function OrgTable({ units }) {
+  const list = units.filter((u) => u && filled(u.name));
+  const kids = (pid) => list.filter((u) => (u.parent || null) === pid);
+  const rows = []; const walk = (pid, d) => { for (const u of kids(pid)) { rows.push([u, d]); walk(u.id, d + 1); } }; walk(null, 0);
+  for (const u of list) if (!rows.some(([x]) => x === u)) rows.push([u, 0]); // 상급 부대를 못 찾은 것
+  const byId = Object.fromEntries(list.map((u) => [u.id, u]));
+  const rel = (u) => { const r = filled(u.rel) && u.rel !== '편성' ? u.rel : ''; const to = filled(u.support) ? (byId[u.support]?.name || u.support) : ''; return [r, to].filter(Boolean).join(' · '); };
+  const COLS = [['부대', (u) => u.name], ['역할', (u) => u.role || ''], ['지휘 · 지원 관계', rel], ['지휘관', (u) => u.cmd || ''], ['병력', (u) => u.strength || ''], ['과업', (u) => u.mission || '']];
+  const show = COLS.filter(([, g], j) => j === 0 || rows.some(([u]) => filled(String(g(u) || ''))));
+  const td = { border: '1px solid #D3D8D0', padding: '6px 10px', fontSize: 13, verticalAlign: 'top', textAlign: 'left' };
+  return (
+    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 900 }}>
+      <thead><tr>{show.map(([h]) => <th key={h} style={{ ...td, background: '#F4F5F2', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map(([u, d]) => <tr key={u.id}>{show.map(([h, g], j) => <td key={h} style={{ ...td, ...(j === 0 ? { paddingLeft: 10 + d * 18, fontWeight: d === 0 ? 700 : 500, whiteSpace: 'nowrap' } : {}) }}>{g(u)}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
+
 function Sheet({ title, children, actions, full }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(20,28,24,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: full ? 12 : 24, boxSizing: 'border-box', fontFamily: sansKR, color: C.ink }}>
@@ -324,7 +343,7 @@ function orderOf(Gen, def) {
             const d = annexDoc[i];
             const head = <div style={{ display: 'flex', gap: 8, fontSize: 13, fontWeight: 600 }}><span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>{!d && <span style={{ color: C.warn, fontWeight: 400 }}>미작성</span>}{d && !annexOn[i] && <span style={{ color: C.sub, fontWeight: 400 }}>미첨부</span>}</div>;
             if (!d || !annexOn[i] || kind === 'sync') return <div key={n} style={{ padding: '6px 0 6px 14px', borderBottom: '1px solid #EEF0EC' }}>{head}</div>;
-            if (kind === 'org') return <div key={n} style={{ padding: '6px 0 8px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 4 }}>{head}{(d.units || []).filter((u) => u && filled(u.name)).map((u, j) => <div key={j} style={{ fontSize: 13, paddingLeft: 78 }}>{u.name}{filled(u.role) ? ` · ${u.role}` : ''}{filled(u.rel) && u.rel !== '편성' ? ` · ${u.rel}` : ''}</div>)}</div>;
+            if (kind === 'org') return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<OrgTable units={d.units || []} /></div>; // 전투편성표 = 표 (교관 2026-10-30)
             // 도/서식 = 그 층을 지도 위에 그린 그림 (투명도 캡처)
             return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<div style={{ height: 320, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap static overlays={[{ key: kind, shapes: d.shapes || [], layers: d.layers || [] }]} height={320} label={`부록 ${i + 1} ${n}`} /></div></div>;
           })}
