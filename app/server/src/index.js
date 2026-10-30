@@ -35,7 +35,8 @@ if (fs.existsSync(dist)) {
 app.use((err, _req, res, _next) => {
   const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
   if (status >= 500) console.error(err);
-  res.status(status).json({ error: status >= 500 ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
+  // 서버가 일부러 낸 오류 (HttpError — 예: 「Python이 설치되어 있지 않아 문서를 읽을 수 없습니다」) 는 500 이어도 그 문구를 보낸다
+  res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
 });
 
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();

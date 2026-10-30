@@ -16,8 +16,11 @@ async function req(method, url, body) {
 // a file sent as is (POST, raw body) — e.g. 작전명령 문서 가져오기
 async function upload(url, file) {
   const r = await fetch('/api' + url, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: file });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, j.error || '요청에 실패했습니다', j);
+  const text = await r.text().catch(() => '');
+  let j = {};
+  try { j = text ? JSON.parse(text) : {}; } catch { /* JSON 이 아닌 응답 (프록시 · 서버 꺼짐) */ }
+  // 서버가 JSON 을 주지 않았으면 상태 코드와 응답 앞부분을 붙인다 — 「요청에 실패했습니다」 만으로는 원인을 알 수 없었다
+  if (!r.ok) throw new ApiError(r.status, j.error || `요청에 실패했습니다 (HTTP ${r.status}${text && !j.error ? ' · ' + text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) : ''})`, j);
   return j;
 }
 export const api = {
