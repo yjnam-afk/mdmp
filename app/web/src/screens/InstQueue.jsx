@@ -39,8 +39,10 @@ const CHIP = { '완료': ['#DCE7D0', '#2A3F1A'], '채점 중': ['#F6E7C8', '#7A4
 const BINS = [['~59', 0, 59, '#B3261E'], ['60s', 60, 69, '#C98A1A'], ['70s', 70, 79, '#8DA879'], ['80s', 80, 89, '#4A6B2F'], ['90~', 90, 999, '#2A3F1A']];
 // prototype styles copied where an element needs one more property (list scroll · sticky head · rows that must not shrink)
 const LIST_STYLE = { flex: 'none', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '8px 10px 10px', display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '533px', overflowY: 'auto', boxSizing: 'border-box' };
-const HEAD_STYLE = { display: 'grid', gridTemplateColumns: '150px 58px 54px 1fr 96px 70px', gap: '8px', padding: '0 8px', fontSize: '11px', fontWeight: '600', color: '#59625C', position: 'sticky', top: '-8px', zIndex: 1, background: '#FFFFFF', boxShadow: '0 -8px 0 #FFFFFF, 0 4px 0 #FFFFFF', flexShrink: 0 };
-const ROW_STYLE = { height: '58px', flexShrink: 0, display: 'grid', gridTemplateColumns: '150px 58px 54px 1fr 96px 70px', gap: '8px', alignItems: 'center', padding: '0 8px', borderRadius: '8px', textAlign: 'left' };
+// 열: 답안 · 제출 · 소요 · 단계 점 · 상태 · 점수 — 시안 폭 (150 · 58 · 54 · 96 · 70) 은 태블릿 가로 (목록 칸 ~650px) 에서 점수가 잘렸다
+const COLS = '136px 52px 44px minmax(0, 1fr) 84px 44px';
+const HEAD_STYLE = { display: 'grid', gridTemplateColumns: COLS, gap: '8px', padding: '0 8px', fontSize: '11px', fontWeight: '600', color: '#59625C', position: 'sticky', top: '-8px', zIndex: 1, background: '#FFFFFF', boxShadow: '0 -8px 0 #FFFFFF, 0 4px 0 #FFFFFF', flexShrink: 0 };
+const ROW_STYLE = { height: '58px', flexShrink: 0, display: 'grid', gridTemplateColumns: COLS, gap: '8px', alignItems: 'center', padding: '0 8px', borderRadius: '8px', textAlign: 'left' };
 const DOT = (bad) => ({ width: '16px', height: '16px', boxSizing: 'border-box', borderRadius: '50%', background: bad ? '#FFFFFF' : '#4A6B2F', border: `2px solid ${bad ? '#B8860B' : '#4A6B2F'}`, flex: 'none' });
 
 // 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1)
