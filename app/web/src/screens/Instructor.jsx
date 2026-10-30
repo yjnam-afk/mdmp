@@ -137,7 +137,7 @@ function stepLines(tab, sub, def) {
     }
     case 1: {
       const tasks = (m.tasks || []).filter((t) => s(t.text));
-      const fmt = (list) => (list.length ? list.map((t) => s(t.text) + (s(t.purpose) ? ` (목적: ${s(t.purpose)})` : '') + (t.essential ? ' ★' : '')).join(' · ') : NA);
+      const fmt = (list) => (list.length ? list.map((t) => s(t.text) + (t.essential ? ' ★' : '')).join(' · ') : NA);
       return [
         prod([2]),
         ['재기술 임무', mission5W(m) || ([m.who, m.when, m.where, m.what, m.why].some(s) ? [m.who, m.when, m.where, m.what, m.why].map(or).join(' / ') + ' (5W 일부 미기재)' : NA)],
@@ -172,7 +172,7 @@ function stepLines(tab, sub, def) {
       return [
         prod([4]),
         ...(rows.length ? rows : [['행동–대응–역대응', NA]]),
-        ['통합전투력운용도표', sync ? `${sync}칸 작성` : NA],
+        ['동시통합', `6개 기능 × 4개 국면 중 ${sync}/24칸 작성`],
         // 결과물 표 — 공용 답안 항목 (shared answerItems: AI 비교와 같은 글)
         ...['war.fire', 'war.sust', 'war.etc'].map((key) => items.find((x) => x.key === key)).filter(Boolean).map((x) => [x.label, x.text || NA]),
         ...(rev.length ? rev.map(([k, x]) => [`보완된 방책 ${k}`, x]) : [['보완된 방책', NA]])
