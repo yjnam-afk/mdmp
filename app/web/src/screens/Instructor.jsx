@@ -162,7 +162,7 @@ function stepLines(tab, sub, def) {
     }
     case 3: {
       const rows = Object.entries(w.rows || {}).flatMap(([k, list]) => (list || []).map((x, i) => [`방책 ${k} · 사건 ${i + 1}`, `${or(x.time)} · ${or(x.own)} → ${or(x.enemy)} → ${or(x.counter)}` + (x.key ? ' · 결정적 사건' : '')]));
-      const sync = Object.values(w.sync || {}).filter((x) => s(x)).length;
+      const sync = Object.values(w.sync || {}).reduce((n, v) => n + (v && typeof v === 'object' ? Object.values(v).filter((x) => s(x)).length : s(v) ? 1 : 0), 0);
       const rev = Object.entries(w.revised || {}).filter(([, x]) => s(x));
       return [
         prod([4]),

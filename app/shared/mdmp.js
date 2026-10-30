@@ -68,6 +68,9 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
   const kinds = new Set([...overlays.map((x) => x.layer), ...(orgs.length ? ['org'] : [])]);
   const cp = Array.isArray(c.cp) ? c.cp : [];
   const rows = Object.values(w.rows || {}).flat();
+  // 통합전투력운용도표: 방책마다 { [coa]: { 'r-c': text } } (옛 평평한 모양도 읽는다) — 한 방책이라도 24칸을 다 채우면 됨
+  const syncCells = (sy) => Object.values(sy || {}).map((v) => (v && typeof v === 'object' ? Object.values(v).filter(filled).length : filled(v) ? 1 : 0));
+  const syncMax = (sy) => { const c = syncCells(sy); const nested = Object.values(sy || {}).some((v) => v && typeof v === 'object'); return nested ? Math.max(0, ...c) : c.reduce((a, b) => a + b, 0); };
   const sync = w.sync || {};
   const crit = Array.isArray(d.crit) ? d.crit : [];
   const annexOn = (o.annex || []).filter(Boolean).length;
@@ -100,7 +103,7 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
     ],
     4: [
       { name: '행동–대응–역대응 기록표', done: rows.some((x) => x && all(x.time, x.own, x.enemy, x.counter)) },
-      { name: '통합전투력운용도표', done: Object.values(sync).filter(filled).length >= 24 },
+      { name: '통합전투력운용도표', done: syncMax(sync) >= 24 },
       { name: '보완된 방책', done: Object.values(w.revised || {}).some(filled) }
     ],
     5: [
@@ -182,8 +185,9 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   // 4단계
   for (const [k, list] of Object.entries(w.rows || {})) (Array.isArray(list) ? list : []).forEach((x, i) => out.push(it(3, `war.rows.${k}.${i}`, `방책 ${k} · 사건 ${i + 1}`, x && [x.time, x.own, x.enemy, x.counter].some(s_) ? `${s_(x.time) || '(미기재)'} · ${s_(x.own) || '(미기재)'} → ${s_(x.enemy) || '(미기재)'} → ${s_(x.counter) || '(미기재)'}` + (x.key ? ' · 결정적 사건' : '') : '')));
   if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '행동–대응–역대응', ''));
-  const sync = Object.values(w.sync || {}).filter((x) => s_(x)).length;
-  out.push(it(3, 'war.sync', '동시통합', sync ? `6개 기능 × 4개 국면 중 ${sync}/24칸 작성` : ''));
+  const syncBy = w.sync && Object.values(w.sync).some((v) => v && typeof v === 'object') ? Object.entries(w.sync).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.values(v).filter((x) => s_(x)).length]) : [['1', Object.values(w.sync || {}).filter((x) => s_(x)).length]];
+  const syncText = syncBy.filter(([, n]) => n).map(([k, n]) => `방책 ${k}: 6개 기능 × 4개 국면 중 ${n}/24칸`).join(' · ');
+  out.push(it(3, 'war.sync', '동시통합', syncText));
   const rev = Object.entries(w.revised || {}).filter(([, x]) => s_(x));
   if (rev.length) for (const [k, x] of rev) out.push(it(3, `war.revised.${k}`, `보완된 방책 ${k}`, x));
   else out.push(it(3, 'war.revised', '보완된 방책', ''));
