@@ -15,6 +15,7 @@ import { C, sansKR } from './common.jsx';
 import { approvedCoa } from './Decision.jsx';
 import OrderEditor, { fieldsOfDoc } from '../pages/student/OrderEditor.jsx';
 import { GeoMap } from '../map/geo.jsx';
+import { Sym, sidcOf } from './TaskOrg.jsx';
 import { ANNEXES, SIT, STEPS, latestOverlays, missionSentence, situationText } from '../../../shared/mdmp.js';
 const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
 // 상급부대 1항 글을 가 · 나 · 다 로 가른다 (「가. 적군 …  나. 아군 …  다. 배속 …」)
@@ -60,21 +61,32 @@ function latestOrg(orgs = [], coa) {
   return (coa && newest(orgs.filter((o) => o.coa === coa || o.coa === 'common'))) || newest(orgs);
 }
 
-// 전투편성표 (미리보기 부록 1): 상급 부대 아래로 들여 쓴 표 — 부대 · 역할 · 지휘 · 지원 관계 · 지휘관 · 병력 · 과업 (다 빈 열은 숨김)
+// 전투편성표 (미리보기 부록 1) — 교관이 보여 준 실제 양식 (교관 2026-10-30 「전투편성은 이렇게 생겼어」): 열 = 임무부대 (대대본부 아래 기동부대 · 역할 이름),
+//   행 = 주요부대 · 배속 · 작전통제 · 직접지원, 맨 아래 「일반지원 / 기타」 (본부 · 그 밖의 부대) — 칸마다 부대부호 + 부대 이름
+const MANEUVER = ['주공', '조공', '예비', '경계', '주전투'];
 function OrgTable({ units }) {
   const list = units.filter((u) => u && filled(u.name));
-  const kids = (pid) => list.filter((u) => (u.parent || null) === pid);
-  const rows = []; const walk = (pid, d) => { for (const u of kids(pid)) { rows.push([u, d]); walk(u.id, d + 1); } }; walk(null, 0);
-  for (const u of list) if (!rows.some(([x]) => x === u)) rows.push([u, 0]); // 상급 부대를 못 찾은 것
-  const byId = Object.fromEntries(list.map((u) => [u.id, u]));
-  const rel = (u) => { const r = filled(u.rel) && u.rel !== '편성' ? u.rel : ''; const to = filled(u.support) ? (byId[u.support]?.name || u.support) : ''; return [r, to].filter(Boolean).join(' · '); };
-  const COLS = [['부대', (u) => u.name], ['역할', (u) => u.role || ''], ['지휘 · 지원 관계', rel], ['지휘관', (u) => u.cmd || ''], ['병력', (u) => u.strength || ''], ['과업', (u) => u.mission || '']];
-  const show = COLS.filter(([, g], j) => j === 0 || rows.some(([u]) => filled(String(g(u) || ''))));
-  const td = { border: '1px solid #D3D8D0', padding: '6px 10px', fontSize: 13, verticalAlign: 'top', textAlign: 'left' };
+  if (!list.length) return null;
+  const root = list.find((u) => !u.parent) || list[0];
+  const kids = (id) => list.filter((u) => u.parent === id);
+  const relOf = (u) => u.rel || '편성';
+  let cols = kids(root.id).filter((u) => relOf(u) === '편성' && MANEUVER.includes(u.role));
+  if (!cols.length) cols = kids(root.id).filter((u) => relOf(u) === '편성');
+  const used = new Set([...cols.map((c) => c.id)]);
+  const ROWS = [['주요부대', (c) => [c]], ['배속', (c) => kids(c.id).filter((u) => relOf(u) === '배속')], ['작전통제', (c) => kids(c.id).filter((u) => relOf(u) === '작전통제')], ['직접지원', (c) => list.filter((u) => relOf(u) === '직접지원' && (u.support === c.id || u.parent === c.id))]];
+  const grid = ROWS.map(([, pick]) => cols.map((c) => { const xs = pick(c); xs.forEach((u) => used.add(u.id)); return xs; }));
+  // 기동부대의 제 편성 예하 (소대 등) 는 그 부대 안 — 표에 따로 안 낸다
+  cols.forEach((c) => kids(c.id).filter((u) => relOf(u) === '편성').forEach((u) => used.add(u.id)));
+  const etc = list.filter((u) => !used.has(u.id));
+  const td = { border: '1.5px solid #1A211D', padding: '8px 6px', fontSize: 13, verticalAlign: 'middle', textAlign: 'center' };
+  const cell = (xs) => <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', gap: 8 }}>{xs.map((u) => <div key={u.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 48 }}><Sym sidc={sidcOf(u)} size={42} /><span style={{ fontSize: 12, lineHeight: 1.2 }}>{u === root ? '본부' : u.name}</span></div>)}</div>;
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 900 }}>
-      <thead><tr>{show.map(([h]) => <th key={h} style={{ ...td, background: '#F4F5F2', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map(([u, d]) => <tr key={u.id}>{show.map(([h, g], j) => <td key={h} style={{ ...td, ...(j === 0 ? { paddingLeft: 10 + d * 18, fontWeight: d === 0 ? 700 : 500, whiteSpace: 'nowrap' } : {}) }}>{g(u)}</td>)}</tr>)}</tbody>
+    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 980, tableLayout: 'fixed' }}>
+      <thead><tr><th style={{ ...td, width: 92, fontWeight: 700 }}>구 분</th>{cols.map((c) => <th key={c.id} style={{ ...td, fontWeight: 700 }}>{c.role || c.name}</th>)}</tr></thead>
+      <tbody>
+        {ROWS.map(([name], r) => <tr key={name}><th style={{ ...td, fontWeight: 700 }}>{name}</th>{cols.map((c, j) => <td key={c.id} style={td}>{cell(grid[r][j])}</td>)}</tr>)}
+        <tr><th style={{ ...td, fontWeight: 700 }}>일반지원 / 기타</th><td colSpan={Math.max(1, cols.length)} style={td}>{cell(etc)}</td></tr>
+      </tbody>
     </table>
   );
 }
