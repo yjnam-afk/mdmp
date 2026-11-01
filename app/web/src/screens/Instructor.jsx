@@ -30,7 +30,7 @@ import { LAYER_COLOR } from '../map/layers.js';
 import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
 import { api, hhmm, mdhm, getToken } from '../data/api.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, answerItems } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, answerItems } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 
 const TOOLS = [['펜', '#C62828', 'pen'], ['형광', '#F2D94E', 'hl'], ['메모 핀', '#1E4A78', 'pin'], ['지우개', '#8B948C', 'erase']];
@@ -463,9 +463,13 @@ function instructorOf(Gen, def) {
           case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8C1D17', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
           case 'div#3': return <HomeLink key="home" />;
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
-          // 출제 › 채점 기준에서 교관이 쓴 이 영역의 등급 기준 (있으면 답안 위에)
+          // 루브릭 매트릭스의 이 영역 줄 (등급 수준 A · B · C · D·F — 교관이 루브릭에 쓴 것만) 을 답안 위에
           case 'span#40': return [
-            areas[tab]?.criteria ? <div key="crit" role="note" style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.5, color: '#2A3F1A', background: '#F1F5EC', border: '1px solid #C9D4BE', borderRadius: 8, padding: '8px 10px' }}><b>평가 기준 · {areas[tab].name}</b>{'\n'}{areas[tab].criteria}</div> : null,
+            LEVELS.some(([k]) => areas[tab]?.levels?.[k]) ? (
+              <div key="lv" role="note" aria-label={`${areas[tab].name} 루브릭 수준`} className="lv-row" style={{ display: 'grid', gap: 6 }}>
+                {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 8, border: '1px solid #D3D8D0', background: { A: '#F1F5EC', B: '#F7F9F4', C: '#FBF6EA', D: '#FBEFEE' }[k], color: areas[tab].levels?.[k] ? C.ink : '#A9B1A6' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
+              </div>
+            ) : null,
             tab === 2 && st.mapText ? <button key="maptext" onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button> : null,
             tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
           ];

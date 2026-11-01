@@ -15,7 +15,8 @@ import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
-import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
+import { RubricMatrix, RubricEditor } from '../pages/inst/Rubric.jsx';
 import ProblemSheet from '../pages/inst/ProblemSheet.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -41,64 +42,34 @@ const DEFAULT_CONFIG = () => {
   return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [false, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
 };
 
-// 영역별 평가 기준 (교관 2026-11-01 「루브릭 입력이 없는데」 → 1번): 루브릭 영역 줄 안에서 설명 (답안 평가 루브릭 줄에 보임) · 등급 기준
-// (A · B · C 가 어떤 수준인지) 을 교관이 쓴다 — 칸을 벗어나면 저장 (PUT /tasks/:id/rubric) · AI 비교는 등급 기준을 판정 근거로 함께 본다 (compare.js)
-function AreaCriteria({ rub, i, save }) {
-  const a = rub.areas[i] || {};
-  const [draft, setDraft] = useState(null); // { f, v } — 쓰는 중인 칸
-  const val = (f) => (draft && draft.f === f ? draft.v : a[f] || '');
-  const commit = () => {
-    if (!draft) return;
-    const { f, v } = draft;
-    setDraft(null);
-    if ((a[f] || '') === v.trim()) return;
-    save(rub.areas.map((x, k) => (k === i ? { ...x, [f]: v.trim() } : x)));
-  };
-  const box = { width: '100%', boxSizing: 'border-box', border: '1px solid #C2C9BF', borderRadius: 8, padding: '8px 10px', fontSize: 14, fontFamily: 'inherit', color: '#1A211D', background: '#FFFFFF' };
+// 채점 기준 단계의 루브릭 (교관 2026-11-01 「매트릭스처럼 · 따로 열고 수정하고 닫아야 · 설정에서」): 과제 루브릭을 표로 보여 주기만 —
+// 「다른 루브릭 고르기」 (교관 메인 › 루브릭 관리의 템플릿을 이 과제에 복사) · 「이 과제만 고치기」 (편집 창 → 저장 / 취소)
+function TaskRubric({ t, rub, save }) {
+  const [tpls, setTpls] = useState(null);
+  const [pick, setPick] = useState(false);
+  const [edit, setEdit] = useState(false);
+  useEffect(() => { api.get('/rubrics').then(setTpls).catch(() => setTpls([])); }, []);
+  const mine = (tpls || []).filter((x) => x.type === t.type);
+  const src = rub.from ? `${rub.from.name}${rub.from.edited ? ' · 이 과제에서 고침' : ''}` : '기본 루브릭';
+  const choose = async (x) => { if (!window.confirm(`「${x.name}」 루브릭으로 바꿀까요? (이 과제에서 고친 내용은 사라집니다)`)) return; await save({ ...x.rubric, from: { id: x.id, name: x.name } }); setPick(false); };
+  const sb = { height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
   return (
-    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <input aria-label={`${a.name} 설명`} placeholder="영역 설명 (무엇을 보는지)" value={val('desc')} onFocus={() => setDraft({ f: 'desc', v: a.desc || '' })}
-        onChange={(e) => setDraft({ f: 'desc', v: e.target.value })} onBlur={commit} style={{ ...box, height: 44 }} />
-      <textarea aria-label={`${a.name} 등급 기준`} placeholder="등급 기준 — A: … / B: … / C: … 한 줄씩 (AI 비교도 봄)" value={val('criteria')} rows={2}
-        onFocus={() => setDraft({ f: 'criteria', v: a.criteria || '' })} onChange={(e) => setDraft({ f: 'criteria', v: e.target.value })} onBlur={commit}
-        style={{ ...box, minHeight: 60, resize: 'vertical', lineHeight: 1.5 }} />
-    </div>
-  );
-}
-
-// AI 비교 항목 가중치 (교관 2026-11-01 「다 고쳐」): AI 는 항목마다 일치 · 부분 · 누락 · 상이만 판정하고, 영역 등급은
-// 판정 점수 (1 · 0.5 · 0 · 0) × 이 가중치로 계산한다 — 핵심 항목은 기본 3 · 2, 0 = 등급에 넣지 않음 (rubric.itemW, 바꾼 것만 저장)
-const AREA_NAMES = ['1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5~6 비교·승인', '7 명령완성'];
-function ItemWeights({ rub, def, save }) {
-  const [open, setOpen] = useState(false);
-  const list = weightItems(def);
-  const changed = Object.keys(rub.itemW || {}).length;
-  const set = (base, v) => { const o = { ...(rub.itemW || {}) }; if (v === (ITEM_WEIGHT_DEFAULT[base] ?? 1)) delete o[base]; else o[base] = v; save(o); };
-  const btn = (on) => ({ width: 44, height: 40, borderRadius: 8, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', border: `1px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D' });
-  return (
-    <section aria-label="AI 비교 항목 가중치" style={{ background: '#FFFFFF', border: '1px solid #E2E6DF', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, breakInside: 'avoid' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#1A211D' }}>AI 비교 항목 가중치</h3>
-        <span style={{ flex: 1, minWidth: 200, fontSize: 13, color: '#59625C' }}>영역 등급 = 항목 판정 (일치 1 · 부분 0.5 · 누락 · 상이 0) × 가중치 · 0 = 등급에 넣지 않음{changed ? ` · 기본값에서 ${changed}개 바꿈` : ''}</span>
-        {changed > 0 && <button type="button" onClick={() => save({})} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>기본값으로</button>}
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: '1px solid #4A6B2F', background: open ? '#F1F5EC' : '#FFFFFF', color: '#2A3F1A', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{open ? '접기' : '항목 보기'}</button>
+    <section aria-label="평가 루브릭" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12, breakInside: 'avoid' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 16, flex: 1, minWidth: 200 }}>평가 루브릭 <span style={{ fontSize: 13, fontWeight: 500, color: '#59625C' }}>· {src}</span></h2>
+        <button type="button" aria-expanded={pick} onClick={() => setPick(!pick)} style={{ ...sb, ...(pick ? { border: '2px solid #4A6B2F', background: '#F1F5EC' } : {}) }}>다른 루브릭 고르기</button>
+        <button type="button" onClick={() => setEdit(true)} style={{ ...sb, border: 'none', background: '#4A6B2F', color: '#FFFFFF' }}>이 과제만 고치기</button>
       </div>
-      {open && AREA_NAMES.map((an, tab) => (
-        <div key={an} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#3E5A27', padding: '6px 0 2px', borderTop: tab ? '1px solid #E2E6DF' : 'none' }}>{an}</div>
-          <div className="iw-grid">
-            {list.filter((x) => x.tab === tab).map((x) => {
-              const v = itemWeight(rub, x.base);
-              return (
-                <div key={x.base} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: v ? '#1A211D' : '#8B948C', fontWeight: v >= 3 ? 700 : 400 }}>{x.label}</span>
-                  {[0, 1, 2, 3].map((n) => <button key={n} type="button" aria-label={`${x.label} 가중치 ${n}`} aria-pressed={v === n} onClick={() => set(x.base, n)} style={btn(v === n)}>{n}</button>)}
-                </div>
-              );
-            })}
-          </div>
+      {pick && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: '#F4F5F2' }}>
+          <span style={{ fontSize: 13, color: '#59625C' }}>루브릭 관리의 {t.type === 'def' ? '방어' : '공격'} 루브릭:</span>
+          {tpls === null ? <span style={{ fontSize: 13 }}>불러오는 중…</span> : mine.map((x) => <button key={x.id} type="button" onClick={() => choose(x)} aria-pressed={rub.from?.id === x.id && !rub.from?.edited} style={{ ...sb, ...(rub.from?.id === x.id ? { border: '2px solid #4A6B2F' } : {}) }}>{x.name}</button>)}
+          <a href="/i/rubrics" style={{ fontSize: 13, color: '#1F5FA8', marginLeft: 'auto' }}>루브릭 관리로 ›</a>
         </div>
-      ))}
+      )}
+      <RubricMatrix rubric={rub} />
+      {edit && <RubricEditor type={t.type} title="루브릭 고치기 · 이 과제만" sub={`과제 출제 · [${t.code}] ${t.title}`} rubric={rub} onClose={() => setEdit(false)}
+        onSave={async (r) => { await save({ ...r, ...(rub.from ? { from: { ...rub.from, edited: true } } : {}) }); setEdit(false); }} />}
     </section>
   );
 }
@@ -226,8 +197,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'input#120': { ...field(openAt, (x) => self.setState({ openEdit: x }), !editable), placeholder: '비우면 즉시 공개 · MM-DD HH:MM' },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
       'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: adv !== 'eval', className: 'ia-memo' },
-      'section:평가 루브릭': { hidden: adv !== 'eval' },
-      'span#103': { hidden: true }, 'div#101': { style: { display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '10px 0', borderBottom: '1px solid #EEF0EB' } }, 'span#102': { style: { fontSize: '14px', fontWeight: '700', width: '118px', flex: 'none', paddingTop: '11px' } }, /* 영역 줄 = 이름 · 설명/등급 기준 입력 · 가중치 (아래 $after span#103) */ 'div#114': { hidden: !at(2) },
+      'section:평가 루브릭': { hidden: true },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
       'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요? (가중치 · 치명적 오류 · 영역 설명 · 등급 기준 · AI 항목 가중치)')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
@@ -259,10 +229,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
         </nav>
       );
       // 평가 루브릭 아래: AI 비교 항목 가중치 (영역 등급 = 판정 × 가중치)
-      // 루브릭 영역 줄 안: 설명 · 등급 기준 입력 (이름 · 가중치와 같은 줄 — 교관 2026-11-01 「밑에서 입력하고 위에서 평가하고 … 이게 뭔 UI냐」)
-      if (key === 'span#103') return <AreaCriteria key="ac" rub={rub} i={idx[0]} save={(areas) => putRubric(areas, rub.fatal || [])} />;
-      // 평가 루브릭 아래: AI 비교 항목 가중치 (영역 등급 = 판정 × 가중치)
-      if (key === 'section:평가 루브릭' && adv === 'eval') return <ItemWeights key="iw" rub={rub} def={def} save={(itemW) => putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), rub.fatal || [], itemW)} />;
+      // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
+      if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
       // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다

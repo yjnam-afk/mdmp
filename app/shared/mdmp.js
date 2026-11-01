@@ -328,6 +328,26 @@ export function verdictGrade(items, rubric) {
   return { pct, gradeIndex: GRADES.findIndex((g) => g[0] === name), counts };
 }
 
+// ── 루브릭 매트릭스 (교관 2026-11-01 「루브릭은 매트릭스처럼」): 줄 = 평가 영역 (가중치 · 설명), 칸 = 등급 수준 — 영역마다 수준 설명
+//    areas[i].levels = { A, B, C, D } (교관이 씀) · 채점 화면은 그 영역 줄을 답안 위에 · AI 비교는 판정 근거로 받는다
+export const LEVELS = [['A', 'A+ · A', '우수'], ['B', 'B+ · B · B-', '보통 (합격)'], ['C', 'C', '미흡'], ['D', 'D · F', '불합격']];
+export const levelsText = (a) => LEVELS.filter(([k]) => String(a?.levels?.[k] || '').trim()).map(([k, g]) => `${k} (${g}): ${String(a.levels[k]).trim()}`).join('\n');
+// 루브릭 본문 검사 · 정리 (과제 루브릭 · 루브릭 관리 템플릿 같은 규칙) → { rubric } 또는 { error }
+export function cleanRubric(b = {}) {
+  const areas = Array.isArray(b.areas) ? b.areas : [];
+  if (areas.length !== 6 || areas.some((a) => !a || !String(a.name || '').trim() || !(Number.isInteger(a.w) && a.w >= 0))) return { error: '평가 영역 6개와 가중치를 입력하세요' };
+  if (areas.reduce((x, a) => x + a.w, 0) !== 100) return { error: '가중치 합계는 100이어야 합니다' };
+  const fatal = [...new Set((Array.isArray(b.fatal) ? b.fatal : []).map((x) => String(x).trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
+  // AI 비교 항목 가중치 { 항목 (itemBase): 0~3 } — 기본값과 다른 것만
+  const itemW = Object.fromEntries(Object.entries(b.itemW && typeof b.itemW === 'object' ? b.itemW : {}).filter(([k, v]) => /^[a-z]+\.[A-Za-z]+$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 3 && v !== (ITEM_WEIGHT_DEFAULT[k] ?? 1)).slice(0, 80));
+  const lv = (a) => { const o = {}; for (const [k] of LEVELS) { const t = String(a?.levels?.[k] || '').trim().slice(0, 400); if (t) o[k] = t; } return Object.keys(o).length ? { levels: o } : {}; };
+  return { rubric: {
+    areas: areas.map((a) => ({ name: String(a.name).trim().slice(0, 30), w: a.w, desc: String(a.desc || '').trim().slice(0, 300), ...lv(a) })), fatal,
+    ...(Object.keys(itemW).length ? { itemW } : {}),
+    ...(b.from && typeof b.from === 'object' && Number.isInteger(b.from.id) ? { from: { id: b.from.id, name: String(b.from.name || '').slice(0, 60), edited: !!b.from.edited } } : {})
+  } };
+}
+
 // {total, done, gradeIndex, grade, capped, pass} from area grade indexes {areaIdx: gradeIdx} and fatal tags
 export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.areas) {
   let total = 0, done = 0;

@@ -453,3 +453,9 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 /* 출제 › 채점 기준 · AI 비교 항목 가중치: 가로 화면은 두 줄씩 */
 .iw-grid { display: grid; grid-template-columns: 1fr; column-gap: 24px; row-gap: 2px; }
 @media (orientation: landscape) and (min-width: 1100px) { .iw-grid { grid-template-columns: 1fr 1fr; } }
+
+/* 루브릭 매트릭스 (pages/inst/Rubric.jsx): 영역 칸 + 등급 수준 네 칸 */
+.rb-grid { grid-template-columns: minmax(200px, 1.2fr) repeat(4, minmax(0, 1fr)); }
+@media (orientation: portrait) { .rb-grid { grid-template-columns: minmax(150px, 1fr) repeat(4, minmax(0, 1fr)); } }
+/* 답안 평가: 그 영역의 루브릭 수준 네 칸 (답안 위) */
+.lv-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }

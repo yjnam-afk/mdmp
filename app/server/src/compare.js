@@ -7,7 +7,7 @@
 // 문제지 (상급부대 명령 · 적 상황 · 우리 부대) 도 함께 보낸다 — 답안지와 달라도 문제지 상황에서 타당한 방책 · 판단은 상이 대신 부분.
 // 한 번 더 (7번째): 답안 전체를 훑어 루브릭의 치명적 오류 (의도–실시 불일치 · 필수과업 누락 …) 에 해당하는지 근거와 함께 제안.
 // The result is a suggestion the instructor confirms ([확인]) — it never writes the grade itself.
-import { GRADES, answerItems, verdictGrade, itemWeight } from '../../shared/mdmp.js';
+import { GRADES, answerItems, verdictGrade, itemWeight, levelsText } from '../../shared/mdmp.js';
 import { drawingItems } from './drawText.js';
 
 const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
@@ -36,7 +36,7 @@ function userPrompt(ctx, tab, items) {
   return `과제: [${ctx.code}] ${ctx.title} (${ctx.type === 'def' ? '방어' : '공격'})\n`
     + (ctx.problem ? `\n문제지:\n${ctx.problem}\n\n` : '')
     + `비교 단계: ${TAB_NAME[tab]}\n평가 영역: ${a.name} — ${a.desc || ''}\n`
-    + (a.criteria ? `교관 평가 기준 (판정에 반영 — 이 기준에 못 미치면 부분 · 어긋나면 상이):\n${a.criteria}\n` : '')
+    + (levelsText(a) ? `교관 루브릭 수준 (판정에 반영 — A 수준이면 일치, B · C 수준이면 부분, D 수준 · 어긋나면 상이):\n${levelsText(a)}\n` : '')
     + `\n항목:\n${lines}\n\n`
     + `출력 형식 (JSON만):\n{"items":[{"item":"항목 이름(위 [ ] 안 그대로)","verdict":"일치|부분|누락|상이","note":"빠진 것 · 다른 것 (120자 이내, 일치면 \\"\\")"}],`
     + `"summary":"이 영역 답안의 잘된 점 · 부족한 점 한 줄 (80자 이내)"}\n항목 ${items.length}개 모두 포함한다.`;

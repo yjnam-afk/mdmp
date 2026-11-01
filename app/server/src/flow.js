@@ -12,7 +12,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, now, J, P, DATA_DIR } from './db.js';
-import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow } from './api.js';
+import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow, defaultRubric } from './api.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../shared/mdmp.js';
 import { emit } from './live.js';
 import { orderGeo, enemyFromDrawing, enemySheetsOf } from './orderGeo.js';
@@ -62,7 +62,7 @@ flow.post('/tasks', need('instructor'), (req, res) => {
   const r = run(`INSERT INTO tasks (code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, status, targets, created_by, created_at)
     VALUES (?, ?, ?, '보병학교', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
   nextCode(type), f.title || (type === 'def' ? '대대 방어 작전명령' : '대대 공격 작전명령'), type, f.unit || '보병대대(증강)', f.minutes || 180,
-  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(RUBRIC_DEFAULT[type]), f.targets || '[]', req.user.id, now());
+  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type)), f.targets || '[]', req.user.id, now());
   changed(r.lastInsertRowid, 'instructor');
   res.json(taskRow(taskOf(r.lastInsertRowid), true));
 });
@@ -104,7 +104,7 @@ flow.put('/tasks/:id', need('instructor'), (req, res) => {
     const was = P(t.config, {});
     f.config = J(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config);
   }
-  if (b.type && !live && b.type !== t.type) f.rubric = J(RUBRIC_DEFAULT[b.type]);
+  if (b.type && !live && b.type !== t.type) f.rubric = J(defaultRubric(b.type === 'def' ? 'def' : 'atk'));
   if (b.closeAt !== undefined) {
     if (b.closeAt !== null && Number.isNaN(Date.parse(b.closeAt))) throw new HttpError(400, '마감 시각이 올바르지 않습니다');
     f.close_at = b.closeAt;

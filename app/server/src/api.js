@@ -4,7 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
-import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, ITEM_WEIGHT_DEFAULT } from '../../shared/mdmp.js';
+import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, cleanRubric } from '../../shared/mdmp.js';
 
 export const api = express.Router();
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -394,20 +394,46 @@ api.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   emit('graded', { taskId: s.task_id, submissionId: s.id, code: s.code, done: !!g.done }, 'instructor');
   res.json({ grade: gradeRow(g), result: computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas), statusLabel: statusOf(s) });
 });
-// rubric (루브릭 편집)
+// rubric (과제 출제 › 채점 기준 · 답안 목록 › 루브릭 편집): 과제의 루브릭 (템플릿에서 복사한 것 · 이 과제에서 고친 것)
 api.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
-  const b = req.body || {};
-  const areas = Array.isArray(b.areas) ? b.areas : [];
-  if (areas.length !== 6 || areas.some((a) => !a || !String(a.name || '').trim() || !(Number.isInteger(a.w) && a.w >= 0))) throw new HttpError(400, '평가 영역 6개와 가중치를 입력하세요');
-  if (areas.reduce((x, a) => x + a.w, 0) !== 100) throw new HttpError(400, '가중치 합계는 100이어야 합니다');
-  const fatal = (Array.isArray(b.fatal) ? b.fatal : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 12);
-  // AI 비교 항목 가중치 { 항목 (itemBase): 0~3 } — 기본값과 다른 것만 저장 (shared ITEM_WEIGHT_DEFAULT)
-  const itemW = Object.fromEntries(Object.entries(b.itemW && typeof b.itemW === 'object' ? b.itemW : {}).filter(([k, v]) => /^[a-z]+\.[A-Za-z]+$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 3 && v !== (ITEM_WEIGHT_DEFAULT[k] ?? 1)).slice(0, 80));
-  const rubric = { areas: areas.map((a) => ({ name: String(a.name).trim(), w: a.w, desc: String(a.desc || '').trim().slice(0, 300), ...(String(a.criteria || '').trim() ? { criteria: String(a.criteria).trim().slice(0, 1500) } : {}) })), fatal, ...(Object.keys(itemW).length ? { itemW } : {}) };
+  const { rubric, error } = cleanRubric(req.body || {});
+  if (error) throw new HttpError(400, error);
   run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rubric), t.id);
   emit('task', { taskId: t.id, status: t.status }, 'instructor');
   res.json(rubric);
+});
+// ── 루브릭 관리 (교관 메인 › 루브릭 관리): 공격 · 방어 템플릿. 처음엔 기본 루브릭 둘 (RUBRIC_DEFAULT)
+if (!one('SELECT id FROM rubric_templates LIMIT 1')) for (const type of ['atk', 'def']) run('INSERT INTO rubric_templates (type, name, rubric, updated_at) VALUES (?, ?, ?, ?)', type, `기본 루브릭 · ${type === 'def' ? '방어' : '공격'}`, J(RUBRIC_DEFAULT[type]), now());
+const tplRow = (r) => ({ id: r.id, type: r.type, name: r.name, rubric: P(r.rubric, RUBRIC_DEFAULT[r.type]), updatedAt: r.updated_at });
+const tplOf = (id) => { const r = one('SELECT * FROM rubric_templates WHERE id = ?', id); if (!r) throw new HttpError(404, '없는 루브릭입니다'); return r; };
+// 새 과제 · 유형을 바꾼 과제가 받는 루브릭 = 그 유형의 첫 템플릿 (없으면 기본)
+export const defaultRubric = (type) => { const r = one('SELECT * FROM rubric_templates WHERE type = ? ORDER BY id LIMIT 1', type); return r ? { ...P(r.rubric, RUBRIC_DEFAULT[type]), from: { id: r.id, name: r.name } } : RUBRIC_DEFAULT[type]; };
+api.get('/rubrics', need('instructor'), (_req, res) => res.json(all('SELECT * FROM rubric_templates ORDER BY type, id').map(tplRow)));
+api.post('/rubrics', need('instructor'), (req, res) => {
+  const b = req.body || {};
+  const type = b.type === 'def' ? 'def' : 'atk';
+  const { rubric, error } = cleanRubric(b.rubric || RUBRIC_DEFAULT[type]);
+  if (error) throw new HttpError(400, error);
+  const name = String(b.name || '').trim().slice(0, 60) || '새 루브릭';
+  const r = run('INSERT INTO rubric_templates (type, name, rubric, created_by, updated_at) VALUES (?, ?, ?, ?, ?)', type, name, J({ ...rubric, from: undefined }), req.user.id, now());
+  res.json(tplRow(tplOf(r.lastInsertRowid)));
+});
+api.put('/rubrics/:id', need('instructor'), (req, res) => {
+  const r0 = tplOf(req.params.id);
+  const b = req.body || {};
+  const name = b.name !== undefined ? String(b.name).trim().slice(0, 60) : r0.name;
+  if (!name) throw new HttpError(400, '루브릭 이름을 입력하세요');
+  let rubric = P(r0.rubric, RUBRIC_DEFAULT[r0.type]);
+  if (b.rubric !== undefined) { const c = cleanRubric(b.rubric); if (c.error) throw new HttpError(400, c.error); rubric = { ...c.rubric, from: undefined }; }
+  run('UPDATE rubric_templates SET name = ?, rubric = ?, updated_at = ? WHERE id = ?', name, J(rubric), now(), r0.id);
+  res.json(tplRow(tplOf(r0.id)));
+});
+api.delete('/rubrics/:id', need('instructor'), (req, res) => {
+  const r0 = tplOf(req.params.id);
+  if (one('SELECT COUNT(*) AS n FROM rubric_templates WHERE type = ?', r0.type).n <= 1) throw new HttpError(409, `${r0.type === 'def' ? '방어' : '공격'} 루브릭이 하나뿐이라 지울 수 없습니다`);
+  run('DELETE FROM rubric_templates WHERE id = ?', r0.id);
+  res.json({ ok: true });
 });
 // 학습자료 큐레이션 (per task): candidates from grades + saved curation data
 api.get('/tasks/:id/learn', need('instructor'), (req, res) => {

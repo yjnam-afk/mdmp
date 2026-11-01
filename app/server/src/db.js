@@ -100,6 +100,12 @@ addCol('submissions', 'is_key', 'INTEGER NOT NULL DEFAULT 0');
 addCol('grades', 'ai', 'TEXT');
 // 문제지 핵심 항목 (학생 1단계): { enemy, friendly, mission, intent, ours, oursUnit, coord, units: [{ unit, text }] }
 addCol('tasks', 'brief', "TEXT NOT NULL DEFAULT '{}'");
+// 루브릭 관리 (교관 메인 › 루브릭 관리): 공격 · 방어 루브릭 템플릿 — 과제 출제 › 채점 기준에서 골라 과제에 복사 (tasks.rubric)
+db.exec(`
+CREATE TABLE IF NOT EXISTS rubric_templates (
+  id INTEGER PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL, rubric TEXT NOT NULL, created_by INTEGER, updated_at TEXT NOT NULL
+);
+`);
 db.exec(`
 CREATE TABLE IF NOT EXISTS questions (
   id INTEGER PRIMARY KEY, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,

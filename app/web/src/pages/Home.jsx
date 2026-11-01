@@ -34,6 +34,8 @@ function Header({ user, onLogout, title, sub, alerts = [], nav }) {
           <span style={{ fontSize: 12, color: '#A9B3A9' }}>{sub}</span>
           <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
         </div>
+        {/* 설정: 루브릭 관리 (공격 · 방어 루브릭 템플릿 — 교관 2026-11-01 「루브릭은 설정 같은 데서」) */}
+        {user.role === 'instructor' && <button type="button" onClick={() => nav('/i/rubrics')} style={hb}>루브릭 관리</button>}
         <span style={{ fontFamily: mono, fontSize: 15, fontWeight: 600 }}>{String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</span>
         <div style={{ position: 'relative', flex: 'none' }}>
           <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`알림${alerts.length ? ` · ${alerts.length}건` : ''}`}
