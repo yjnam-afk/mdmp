@@ -12,7 +12,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, now, J, P, DATA_DIR } from './db.js';
-import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow, defaultRubric } from './api.js';
+import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow, defaultRubric, hashPw } from './api.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../shared/mdmp.js';
 import { emit } from './live.js';
 import { orderGeo, enemyFromDrawing, enemySheetsOf } from './orderGeo.js';
@@ -168,6 +168,23 @@ flow.delete('/tasks/:id', need('instructor'), (req, res) => {
   res.json({ ok: true });
 });
 flow.get('/students', need('instructor'), (_req, res) => res.json(all("SELECT id, serial, name FROM users WHERE role = 'student' ORDER BY serial")));
+// 설정 › 학생 명단 (교관 2026-11-01): 학생장교 계정 추가 (처음 비밀번호 1234) · 이름 고침 · 비밀번호 초기화 (1234) — 지우기는 없음 (답안이 남는다)
+const SERIAL = /^\d{2}-\d{5}$/;
+flow.post('/students', need('instructor'), (req, res) => {
+  const serial = String(req.body?.serial || '').trim(), name = String(req.body?.name || '').trim().slice(0, 30);
+  if (!SERIAL.test(serial)) throw new HttpError(400, '군번은 00-00000 모양입니다');
+  if (!name) throw new HttpError(400, '이름을 입력하세요');
+  if (one('SELECT id FROM users WHERE serial = ?', serial)) throw new HttpError(409, '이미 있는 군번입니다');
+  const r = run("INSERT INTO users (serial, name, role, pw) VALUES (?, ?, 'student', ?)", serial, name, hashPw('1234'));
+  res.json(one('SELECT id, serial, name FROM users WHERE id = ?', r.lastInsertRowid));
+});
+flow.put('/students/:id', need('instructor'), (req, res) => {
+  const u = one("SELECT * FROM users WHERE id = ? AND role = 'student'", req.params.id);
+  if (!u) throw new HttpError(404, '없는 학생입니다');
+  if (req.body?.name !== undefined) { const name = String(req.body.name).trim().slice(0, 30); if (!name) throw new HttpError(400, '이름을 입력하세요'); run('UPDATE users SET name = ? WHERE id = ?', name, u.id); }
+  if (req.body?.resetPassword) { run('UPDATE users SET pw = ? WHERE id = ?', hashPw('1234'), u.id); run('DELETE FROM sessions WHERE user_id = ?', u.id); }
+  res.json(one('SELECT id, serial, name FROM users WHERE id = ?', u.id));
+});
 
 // ── 결과 공개
 const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];

@@ -22,7 +22,7 @@ import NewBuild from './pages/NewBuild.jsx';
 import { startLive, stopLive } from './data/live.js';
 import InstAuthor from './screens/InstAuthor.jsx';
 import Release from './pages/inst/Release.jsx';
-import RubricsPage from './pages/inst/Rubric.jsx';
+import Settings from './pages/inst/Settings.jsx';
 import InstQnA from './pages/inst/QnA.jsx';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
@@ -250,7 +250,8 @@ export default function App() {
     <Routes key={fresh}>
       <Route path="/" element={<Home key={user.id} user={user} onLogout={logout} />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
-      <Route path="/i/rubrics" element={user.role === 'instructor' ? <RubricsPage /> : <Problem text="교관 화면입니다" />} />
+      <Route path="/i/settings/:tab?" element={user.role === 'instructor' ? <Settings /> : <Problem text="교관 화면입니다" />} />
+      <Route path="/i/rubrics" element={<Navigate to="/i/settings/rubrics" replace />} />
       <Route path="/i/new" element={user.role === 'instructor' ? <InstAuthor user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/Author" element={user.role === 'instructor' ? <InstAuthor user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/Release" element={user.role === 'instructor' ? <Release user={user} /> : <Problem text="교관 화면입니다" />} />

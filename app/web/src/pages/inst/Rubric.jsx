@@ -1,12 +1,13 @@
 // 루브릭 매트릭스 (교관 2026-11-01 「루브릭은 매트릭스처럼 · 따로 열고 수정하고 닫아야 · 설정에서」):
 //   RubricMatrix — 읽기 전용 표: 줄 = 평가 영역 (이름 · 가중치 · 설명), 칸 = 등급 수준 (A · B · C · D·F — shared LEVELS) + 치명적 오류
 //   RubricEditor — 따로 여는 편집 창 (전체 화면): 같은 표를 칸마다 고치고 · 치명적 오류 · AI 비교 항목 가중치 → 「저장」 / 「취소」 로 닫기
-//   RubricsPage  — 교관 메인 › 루브릭 관리 (/i/rubrics): 공격 · 방어 템플릿 목록 · 보기 · 고치기 · 복사 · 이름 · 삭제
+//   RubricsPanel — 교관 메인 › 설정 › 루브릭 (/i/settings/rubrics): 공격 · 방어 템플릿 목록 · 보기 · 고치기 · 복사 · 이름 · 삭제
 // 과제 출제 › 채점 기준 은 과제 루브릭을 표로 보여 주고 「다른 루브릭 고르기」 (템플릿 → 과제에 복사) · 「이 과제만 고치기」 (편집 창).
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RUBRIC_DEFAULT, LEVELS, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
 import { api } from '../../data/api.js';
-import { C, font, mono, btn, smallBtn, chip, Frame, Notice, Loading, TYPE } from '../ui.jsx';
+import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE } from '../ui.jsx';
 
 const cell = { padding: '8px 10px', borderTop: `1px solid ${C.line}`, fontSize: 13, lineHeight: 1.45, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' };
 const LV_BG = { A: '#F1F5EC', B: '#F7F9F4', C: '#FBF6EA', D: '#FBEFEE' };
@@ -65,7 +66,8 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
   const ta = { boxSizing: 'border-box', width: '100%', minHeight: 84, height: '100%', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 13, lineHeight: 1.45, fontFamily: font, color: C.ink, resize: 'vertical', background: '#FFFFFF' };
   const inp = { boxSizing: 'border-box', height: 44, padding: '0 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: font, color: C.ink, background: '#FFFFFF' };
   const list = weightItems(type === 'def');
-  return (
+  // body 로 (portal) — 부른 화면의 겹침 순서 · 「.screen main」 규칙에 갇히지 않게
+  return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 90, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
       <header style={{ flex: 'none', height: 64, background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -149,12 +151,13 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
         <button type="button" onClick={onClose} disabled={busy} style={btn(false)}>취소</button>
         <button type="button" onClick={save} disabled={busy} style={btn(true, { opacity: busy ? 0.6 : 1 })}>{busy ? '저장 중…' : '저장'}</button>
       </footer>
-    </div>
+    </div>,
+    document.body
   );
 }
 
-// ── 루브릭 관리 (교관 메인 › 루브릭 관리)
-export default function RubricsPage() {
+// ── 루브릭 관리 (교관 메인 › 설정 › 루브릭 — pages/inst/Settings)
+export function RubricsPanel() {
   const [list, setList] = useState(null);
   const [type, setType] = useState('atk');
   const [sel, setSel] = useState(null);
@@ -170,7 +173,7 @@ export default function RubricsPage() {
     try { await api.delete(`/rubrics/${cur.id}`); setSel(null); setMsg('지웠습니다'); load(); } catch (e) { setErr(e.message); }
   };
   return (
-    <Frame title="루브릭 관리" sub="교관 모드 · 공격 · 방어 루브릭 — 과제 출제 › 채점 기준에서 골라 씁니다">
+    <>
       <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {['atk', 'def'].map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => { setType(t); setSel(null); }} style={smallBtn(type === t)}>{TYPE[t][0]}</button>)}
@@ -202,6 +205,6 @@ export default function RubricsPage() {
             setEdit(null); setErr(''); setMsg('저장했습니다 · 이미 만든 과제의 루브릭은 바뀌지 않습니다 (과제 출제 › 채점 기준에서 다시 고르기)'); await load(); setSel(r.id);
           }} />
       )}
-    </Frame>
+    </>
   );
 }

@@ -9,6 +9,7 @@
 //   5 배포: 배포 설정 (공개 시각 'MM-DD HH:MM' · 비우면 즉시 · 옵션 · 2차 채점 표본 → config) · 출제 점검 (GET /tasks/:id/checks + 루브릭)
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import GenInstAuthor from './gen/InstAuthor.jsx';
 import { wire, field, texts, els } from '../dc/wire.js';
@@ -64,7 +65,7 @@ function TaskRubric({ t, rub, save }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: '#F4F5F2' }}>
           <span style={{ fontSize: 13, color: '#59625C' }}>루브릭 관리의 {t.type === 'def' ? '방어' : '공격'} 루브릭:</span>
           {tpls === null ? <span style={{ fontSize: 13 }}>불러오는 중…</span> : mine.map((x) => <button key={x.id} type="button" onClick={() => choose(x)} aria-pressed={rub.from?.id === x.id && !rub.from?.edited} style={{ ...sb, ...(rub.from?.id === x.id ? { border: '2px solid #4A6B2F' } : {}) }}>{x.name}</button>)}
-          <a href="/i/rubrics" style={{ fontSize: 13, color: '#1F5FA8', marginLeft: 'auto' }}>루브릭 관리로 ›</a>
+          <a href="/i/settings/rubrics" style={{ fontSize: 13, color: '#1F5FA8', marginLeft: 'auto' }}>설정 › 루브릭 ›</a>
         </div>
       )}
       <RubricMatrix rubric={rub} />
@@ -107,11 +108,21 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     ...(() => { const p = c.keyProg || []; const have = p.reduce((n, x) => n + x.have, 0), req = p.reduce((n, x) => n + x.req, 0);
       return [['답안지 (모범답안)', req > 0 && have >= req, p.length ? `작성 ${have} / ${req}${have < req ? ' · 배포 뒤에도 쓸 수 있음' : ''}` : '확인 중…', 'key', true]]; })()
   ];
-  const step = Math.min(LAST, s.step || 0);
+  // 모범답안은 단계 화면이 아니라 전체 화면 쓰기 (go) — 주소 (?step=3) 로 들어와도 밑 화면은 채점 기준
+  const step = Math.min(LAST, s.step || 0) === KEY_STEP ? KEY_STEP + 1 : Math.min(LAST, s.step || 0);
   // 3 · 4단계 = the prototype's 'out' · 'eval' views · 5 배포 = the prototype's step 2 (at(i) = the prototype step i is shown)
   const adv = step === 3 ? 'eval' : null;
   const keyStep = step === KEY_STEP;
-  const go = (x) => { const n = Math.max(0, Math.min(LAST, typeof x === 'string' ? VIEW_STEP[x] : x)); if (n === KEY_STEP) c.reloadKey?.(); self.setState({ step: n }); };
+  // 모범답안 단계 = 바로 쓰기 (교관 2026-11-01 「모범답안 단계 … 저게 최선이냐」 → 「단계 = 바로 쓰기」): 누르면 요약 화면 없이 학생과 같은 1 ~ 7단계 화면을
+  // 전체 화면으로 열고 (이어 쓸 단계부터), 밑의 출제 화면은 다음 단계 (채점 기준 — 뒤 단계에서 왔으면 그대로) 로 — 「✕ 닫기」 면 거기로 돌아온다
+  const keyProg = c.keyProg || [];
+  const keyHave = keyProg.reduce((n, x) => n + x.have, 0), keyReq = keyProg.reduce((n, x) => n + x.req, 0);
+  const keyNext = MDMP_STEPS.find((st) => { const p = keyProg.find((x) => x.n === st.n); return p && p.have < p.req; });
+  const go = (x) => {
+    const n = Math.max(0, Math.min(LAST, typeof x === 'string' ? VIEW_STEP[x] : x));
+    if (n === KEY_STEP) { c.reloadKey?.(); c.setKeyOpen(keyNext ? keyNext.screen : 'Main'); self.setState({ step: Math.max(s.step || 0, KEY_STEP + 1) }); return; }
+    self.setState({ step: n });
+  };
   // 답안지 (모범답안) 쓰기: 학생 답안지 화면을 답안지 모드로 (/k/:id/…) · 닫기는 이 3단계로 (sessionStorage keyBack)
   const openKey = (screen) => { try { sessionStorage.setItem('mdmp.keyBack.' + t.id, `/i/${t.id}/Author?step=${KEY_STEP + 1}`); } catch { /* 비공개 창 */ } window.location.assign(`/k/${t.id}/${screen}`); };
   const at = (i) => !adv && !keyStep && (step === LAST ? 2 : step) === i;
@@ -214,7 +225,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     $after: (key, idx) => {
       // 머리 줄 (과제 이름 뒤): 단계 1 과제 · 2 문제지 · 3 산출물 · 4 채점 기준 · 5 배포 — 어두운 머리 줄 위의 분절 단추 (3 · 4는 기본값에서 바꾸면 노란 점)
       // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
-      if (key === 'header#2') return (
+      if (key === 'header#2') return [
         <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#1F2A24', borderTop: '1px solid #2E3D34' }}>
           {STEPS.map((name, i) => {
             const on = step === i, ch = i === 3 && advChanged.eval;
@@ -224,65 +235,24 @@ const Wired = wire(GenInstAuthor, (self, v) => {
                   background: on ? '#2E3D34' : 'transparent', color: '#E6EAE2' }}>
                 <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
                   background: on ? '#E9C46A' : 'transparent', color: on ? '#1F2A24' : '#E6EAE2', border: on ? 'none' : '1.5px solid #A9B1A6' }}>{i + 1}</span>{name}
+                {i === KEY_STEP && keyReq > 0 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 500, color: keyHave >= keyReq ? '#B9D99A' : '#E9C46A' }}>{keyHave}/{keyReq}</span>}
                 {ch && <span aria-label="변경됨" title="기본값에서 바꿈" style={{ width: 7, height: 7, borderRadius: '50%', background: '#E9C46A' }} />}
               </button>
             );
           })}
-        </nav>
-      );
+        </nav>,
+        // 모범답안 쓰기 (전체 화면 · 학생과 같은 화면 — 답안지 모드 /k/:id/…?embed=1 · 그 화면의 「✕ 닫기」 가 postMessage 로 닫는다)
+        // body 로 (portal) — 머리줄 안에 두면 그 겹침 순서에 갇혀 아래 화면 요소가 「✕ 닫기」 를 가린다
+        c.keyOpen ? createPortal(
+          <div key="keyopen" role="dialog" aria-label="모범답안 작성" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 80, background: '#ECEEE9' }}>
+            <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen}?embed=1`} style={{ width: '100%', height: '100%', border: 'none', display: 'block' }} />
+          </div>, document.body, 'keyopen'
+        ) : null
+      ];
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
       if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
-      // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다
-      // 답안지 (모범답안) — 따로 띠를 두지 않고 산출물 안에: 머리 줄에 작성 n/28, 단계 카드마다 「답안 n/m」 (누르면 그 단계의 학생 답안지 화면을
-      // 답안지 모드로 · 닫기는 이 3단계로). 진행은 c.keyProg (GET /tasks/:id/keysub)
-      // 모범답안 단계: 단계 카드마다 항목 작성 ○ / ● · n / m — 고르는 체크 없음, 모두 쓴다 (교관 2026-11-01 「다 작성해야 하는 거 아냐」 「없애」)
-      // 「모범답안 쓰기」 · 카드 = 학생과 같은 1 ~ 7단계 화면을 전체 화면으로 (답안지 모드 /k/:id/…?embed=1 · ✕ 닫기 → 여기로)
-      if (key === 'main#13' && keyStep) {
-        const prog = c.keyProg || [];
-        const have = prog.reduce((n, x) => n + x.have, 0), req = prog.reduce((n, x) => n + x.req, 0);
-        const next = MDMP_STEPS.find((st) => { const p = prog.find((x) => x.n === st.n); return p && p.have < p.req; });
-        return (
-          <main key="keypanel" style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', overflow: 'auto' }}>
-            {/* 카드 하나: 모범답안 n / m · 진행 막대 · 단계 줄 (학생 단계 바 모양 — 누르면 그 단계부터) · 「모범답안 쓰기」 — 항목 목록 없음 (교관 2026-11-01 「7단계 리스트 보이는 건 불필요」) */}
-            <section aria-label="모범답안" style={{ width: '100%', maxWidth: 1100, margin: '0 auto', boxSizing: 'border-box', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <b style={{ fontSize: 19 }}>모범답안 <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 16, color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</span></b>
-                  <span style={{ fontSize: 13, color: '#59625C' }}>학생이 쓰는 1 ~ 7단계 항목 전부 · 학생과 같은 화면이 전체 화면으로 열리고 「✕ 닫기」 로 돌아옵니다</span>
-                </div>
-                <button type="button" onClick={() => c.setKeyOpen(next ? next.screen : 'Main')}
-                  style={{ height: 52, padding: '0 28px', borderRadius: 10, border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>
-                  {!have ? '모범답안 쓰기 · 1단계부터' : next ? `이어서 쓰기 · ${next.n}단계 ${next.name}` : '모범답안 고치기 · 1단계부터'}
-                </button>
-              </div>
-              <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: '#E2E6DF', overflow: 'hidden' }}><div style={{ width: `${req ? Math.round((have / req) * 100) : 0}%`, height: '100%', background: '#4A6B2F' }} /></div>
-              <nav aria-label="단계별 모범답안" className="key-steps" style={{ display: 'grid', gap: 8 }}>
-                {MDMP_STEPS.map((st) => {
-                  const p = prog.find((x) => x.n === st.n) || { have: 0, req: 0 };
-                  const full = p.req > 0 && p.have >= p.req, some = p.have > 0;
-                  return (
-                    <button key={st.n} type="button" onClick={() => c.setKeyOpen(st.screen)} aria-label={`${st.n}단계 ${st.name} 모범답안 ${p.have} / ${p.req} — 쓰기`}
-                      style={{ minHeight: 64, padding: '8px 10px', borderRadius: 10, border: `1px solid ${full ? '#4A6B2F' : '#C2C9BF'}`, background: full ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', fontFamily: 'inherit', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                        <span style={{ width: 22, height: 22, borderRadius: '50%', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
-                          background: full ? '#4A6B2F' : 'transparent', color: full ? '#FFFFFF' : '#1A211D', border: full ? 'none' : `1.5px solid ${some ? '#4A6B2F' : '#A9B1A6'}` }}>{full ? '✓' : st.n}</span>{st.name}
-                      </span>
-                      <span style={{ fontSize: 12, fontFamily: "'IBM Plex Mono', monospace", color: full ? '#2A3F1A' : some ? '#7A4700' : '#59625C' }}>{p.have} / {p.req}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </section>
-            {c.keyOpen && (
-              <div role="dialog" aria-label="모범답안 작성" style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#ECEEE9' }}>
-                <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen}?embed=1`} style={{ width: '100%', height: '100%', border: 'none', display: 'block' }} />
-              </div>
-            )}
-          </main>
-        );
-      }
       // 답안지 서랍 (그 자리에서 쓰기 · 표 · 지도 항목만 학생 화면으로)
       // (산출물 카드의 「답안 n/m」 단추 · 답안지 수는 모범답안 단계로 옮김)
       // 시나리오명 아래: 문제지 (학생 1단계의 세 버튼)

@@ -1,0 +1,113 @@
+// 교관 메인 › 설정 (/i/settings/:tab — 교관 2026-11-01 「설정에 루브릭 외엔 있을 게 없나」 → 루브릭 · 시나리오 · 문서 보관함 · 학생 명단):
+//   rubrics   — 공격 · 방어 루브릭 템플릿 (pages/inst/Rubric RubricsPanel)
+//   scenarios — 과제에 넣은 상급부대 계획 · 명령 (GET /scenarios — 같은 명령은 한 줄, 어느 과제에 쓰였는지 · 그 과제 출제로)
+//   students  — 학생장교 계정 (GET /students · POST · PUT 이름 / 비밀번호 1234 로 초기화) — 지우기 없음 (답안이 남는다)
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { api } from '../../data/api.js';
+import { C, font, mono, btn, smallBtn, chip, Frame, Notice, Loading, TYPE, STATUS } from '../ui.jsx';
+import { RubricsPanel } from './Rubric.jsx';
+
+const TABS = [['rubrics', '루브릭'], ['scenarios', '시나리오 · 문서 보관함'], ['students', '학생 명단']];
+const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 };
+const inp = { boxSizing: 'border-box', height: 44, padding: '0 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: font, color: C.ink, background: '#FFFFFF' };
+
+function ScenariosPanel() {
+  const nav = useNavigate();
+  const [list, setList] = useState(null);
+  const [f, setF] = useState('전체');
+  const [err, setErr] = useState('');
+  useEffect(() => { api.get('/scenarios').then(setList).catch((e) => { setErr(e.message); setList([]); }); }, []);
+  const shown = (list || []).filter((s) => f === '전체' || TYPE[s.type][0] === f);
+  return (
+    <section style={panel}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {['전체', '공격', '방어'].map((x) => <button key={x} type="button" aria-pressed={f === x} onClick={() => setF(x)} style={smallBtn(f === x)}>{x}</button>)}
+        <span style={{ flex: 1, minWidth: 220, fontSize: 13, color: C.sub, textAlign: 'right' }}>과제 출제 › 문제지에서 넣은 상급부대 계획 · 명령 — 새 과제에서는 「시나리오 보관함에서 추가」로 가져옵니다</span>
+      </div>
+      {err && <Notice kind="error">{err}</Notice>}
+      {list === null ? <Loading /> : !shown.length ? <span style={{ color: C.sub }}>없음</span> : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 10 }}>
+          {shown.map((s) => (
+            <article key={s.from} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={chip(TYPE[s.type][1], TYPE[s.type][2])}>{TYPE[s.type][0]}</span>
+                <b style={{ flex: 1, minWidth: 0, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.hqOrderNo || s.name}</b>
+              </div>
+              <span style={{ fontSize: 13 }}>{s.scenario || '—'}</span>
+              <span style={{ fontSize: 12, color: C.sub }}>{[s.unit, s.area].filter(Boolean).join(' · ')}</span>
+              {s.sheets.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{s.sheets.map((n) => <span key={n} style={{ ...chip('#F4F5F2', C.sub), fontWeight: 500 }}>{n}</span>)}</div>}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 2 }}>
+                <span style={{ fontSize: 12, color: C.sub }}>쓴 과제</span>
+                {s.usedBy.map((u) => <button key={u.id} type="button" onClick={() => nav(`/i/${u.id}/Author`)} style={{ ...smallBtn(false), height: 40, fontFamily: mono }}>{u.code} <span style={{ fontFamily: font, fontSize: 11, color: C.sub }}>{(STATUS[u.status] || [''])[0]}</span></button>)}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function StudentsPanel() {
+  const [list, setList] = useState(null);
+  const [q, setQ] = useState('');
+  const [add, setAdd] = useState({ serial: '', name: '' });
+  const [edit, setEdit] = useState(null); // { id, name }
+  const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const load = () => api.get('/students').then(setList).catch((e) => { setErr(e.message); setList([]); });
+  useEffect(() => { load(); }, []);
+  const run = async (f, ok) => { setErr(''); setMsg(''); try { await f(); setMsg(ok); await load(); } catch (e) { setErr(e.message); } };
+  const shown = (list || []).filter((u) => !q.trim() || u.serial.includes(q.trim()) || u.name.includes(q.trim()));
+  const fmt = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
+  return (
+    <section style={panel}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <b style={{ fontSize: 15 }}>학생장교 {list ? list.length : '…'}명</b>
+        <input aria-label="찾기" placeholder="군번 · 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inp, width: 200 }} />
+        <span style={{ flex: 1 }} />
+        <input aria-label="새 학생 군번" placeholder="군번 00-00000" inputMode="numeric" value={add.serial} onChange={(e) => setAdd({ ...add, serial: fmt(e.target.value) })} style={{ ...inp, width: 150, fontFamily: mono }} />
+        <input aria-label="새 학생 이름" placeholder="이름" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} style={{ ...inp, width: 140 }} />
+        <button type="button" onClick={() => run(async () => { await api.post('/students', add); setAdd({ serial: '', name: '' }); }, `추가했습니다 · 처음 비밀번호 1234`)} style={btn(true, { height: 44 })}>학생 추가</button>
+      </div>
+      {err && <Notice kind="error">{err}</Notice>}
+      {msg && !err && <Notice>{msg}</Notice>}
+      {list === null ? <Loading /> : (
+        <div className="st-grid" style={{ display: 'grid', gap: 6 }}>
+          {shown.map((u) => (
+            <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '4px 10px', border: `1px solid ${C.line}`, borderRadius: 8 }}>
+              <span style={{ fontFamily: mono, fontSize: 14, width: 86, flex: 'none' }}>{u.serial}</span>
+              {edit?.id === u.id ? (
+                <>
+                  <input aria-label={`${u.serial} 이름`} autoFocus value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다'); }} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                  <button type="button" onClick={() => run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다')} style={smallBtn(true)}>저장</button>
+                  <button type="button" onClick={() => setEdit(null)} style={smallBtn(false)}>취소</button>
+                </>
+              ) : (
+                <>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}</span>
+                  <button type="button" onClick={() => setEdit({ id: u.id, name: u.name })} style={smallBtn(false)}>이름</button>
+                  <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 1234 로 초기화할까요? (로그인 중이면 로그아웃됩니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), `${u.serial} 비밀번호를 1234 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
+                </>
+              )}
+            </div>
+          ))}
+          {!shown.length && <span style={{ color: C.sub }}>없음</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function Settings() {
+  const { tab = 'rubrics' } = useParams();
+  const cur = TABS.find(([k]) => k === tab) || TABS[0];
+  return (
+    <Frame title="설정" sub="교관 모드 · 루브릭 · 시나리오 · 문서 보관함 · 학생 명단" menu={TABS.map(([k, l]) => [l, `/i/settings/${k}`])} current={cur[1]}>
+      {cur[0] === 'rubrics' && <RubricsPanel />}
+      {cur[0] === 'scenarios' && <ScenariosPanel />}
+      {cur[0] === 'students' && <StudentsPanel />}
+    </Frame>
+  );
+}
