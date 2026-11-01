@@ -23,9 +23,7 @@ function alertsOf(tasks) {
   return out;
 }
 function Header({ user, onLogout, title, sub, alerts = [], nav }) {
-  const [now, setNow] = useState(new Date());
   const [open, setOpen] = useState(false);
-  useEffect(() => { const i = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(i); }, []);
   const hb = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer', fontFamily: font };
   return (
     <>
@@ -36,7 +34,7 @@ function Header({ user, onLogout, title, sub, alerts = [], nav }) {
         </div>
         {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 (교관 2026-11-01) */}
         {user.role === 'instructor' && <button type="button" onClick={() => nav('/i/settings')} style={hb}>설정</button>}
-        <span style={{ fontFamily: mono, fontSize: 15, fontWeight: 600 }}>{String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</span>
+        {/* 시각 없음 — 교관 메인에 필요 없다 (교관 2026-11-01 「00:25 는 교관 화면에 왜 있지」) */}
         <div style={{ position: 'relative', flex: 'none' }}>
           <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`알림${alerts.length ? ` · ${alerts.length}건` : ''}`}
             style={{ ...hb, background: open ? C.dark2 : 'transparent', display: 'flex', alignItems: 'center', gap: 6 }}>
