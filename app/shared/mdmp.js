@@ -119,7 +119,8 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
     ],
     5: [
       { name: '방책별 장 · 단점', done: coas.every((k) => all(d.pros?.[k]?.pro, d.pros?.[k]?.con)) },
-      { name: '평가요소 · 가중치 비교표', done: crit.length > 0 && crit.every((x) => filled(x.name) && coas.every((k) => filled(String(x.vals?.[k] ?? '')))) },
+      // 방책이 하나 (모범답안) 면 견줄 칸이 없다 — 평가요소 이름 · 가중치만
+      { name: '평가요소 · 가중치 비교표', done: crit.length > 0 && crit.every((x) => filled(x.name) && (coas.length === 1 ? filled(String(x.w ?? '')) : coas.every((k) => filled(String(x.vals?.[k] ?? ''))))) },
       { name: '건의 방책 · 근거', done: filled(d.recommend) }
     ],
     6: [
