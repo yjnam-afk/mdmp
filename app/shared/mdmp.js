@@ -288,6 +288,48 @@ export const RUBRIC_DEFAULT = {
     fatal: ['경계–주전투 연계 부재', '철수 기준 미설정', '역습 조건 미설정', '도/서식 간 모순']
   }
 };
+// ── AI 비교 등급 = 규칙 (교관 2026-11-01 「다 고쳐」): AI 는 항목 판정만 (일치 · 부분 · 누락 · 상이), 영역 등급은 판정 × 항목 가중치로 계산
+//    — 같은 판정이면 늘 같은 등급. 항목 가중치: 핵심 항목 기본값 (아래) · 교관이 출제 › 채점 기준에서 바꿈 (rubric.itemW { 항목: 0~3 }, 0 = 등급에 안 넣음)
+export const VERDICT_SCORE = { '일치': 1, '부분': 0.5, '누락': 0, '상이': 0 };
+// 방책마다 · 사건마다 같은 항목 (coa.concept.1 · war.rows.2.0) 은 한 이름 (coa.concept · war.rows)
+export const itemBase = (key) => String(key || '').replace(/(\.\d+)+$/, '');
+export const ITEM_WEIGHT_DEFAULT = {
+  'rcv.guide': 2, 'rcv.time': 2, 'rcv.wno': 2,
+  'msn.essential': 3, 'msn.specified': 2, 'msn.mission': 3, 'msn.intent': 2, 'msn.must': 2, 'msn.mustNot': 2,
+  'coa.concept': 3, 'coa.cells': 2, 'draw.friendly': 2, 'draw.fire': 2,
+  'war.rows': 2, 'war.sync': 2, 'war.revised': 2,
+  'dec.crit': 2, 'dec.recommend': 2, 'dec.decision': 2,
+  'ord.mission': 3, 'ord.concept': 3, 'ord.intent': 2, 'ord.keytasks': 2, 'ord.subTasks': 2
+};
+export const itemWeight = (rubric, key) => { const b = itemBase(key); const v = rubric?.itemW?.[b]; return Number.isInteger(v) && v >= 0 && v <= 3 ? v : ITEM_WEIGHT_DEFAULT[b] ?? 1; };
+// 출제 › 채점 기준의 항목 가중치 목록: [{ tab, base, label }] (방책 · 사건 번호를 뗀 이름)
+export function weightItems(def = false) {
+  const seen = new Set(), out = [];
+  const steps = { coa: { cp: [{ own: 'x' }] }, war: { rows: { 1: [{ own: 'x' }] }, revised: { 1: 'x' } } };
+  for (const x of [...answerItems(steps, ['1'], def), ...STUDENT_LAYERS.map((l) => ({ tab: 2, key: `draw.${l.key}`, label: `도/서식 · ${LAYERS.find((y) => y.key === l.key)?.name || l.key}` }))]) {
+    const base = itemBase(x.key);
+    if (seen.has(base) || base === 'war.etc') continue;
+    seen.add(base);
+    out.push({ tab: x.tab, base, label: x.label.replace(/\s*\(방책 1\)/, '').replace(/\s*#1$/, '').replace(/^(상대적 전투력 비교 결과) 1$/, '$1') });
+  }
+  return out.sort((a, b) => a.tab - b.tab);
+}
+// [{tab, key, verdict}] (한 영역) → { pct, gradeIndex, counts } — 가중치 0 인 항목은 빼고, 남은 것이 없으면 null
+export function verdictGrade(items, rubric) {
+  let sum = 0, got = 0;
+  const counts = { '일치': 0, '부분': 0, '누락': 0, '상이': 0 };
+  for (const x of items) {
+    if (!(x.verdict in VERDICT_SCORE)) continue;
+    counts[x.verdict] += 1;
+    const w = itemWeight(rubric, x.key);
+    sum += w; got += w * VERDICT_SCORE[x.verdict];
+  }
+  if (!sum) return null;
+  const pct = Math.round((got / sum) * 100);
+  const name = CUTS.find((c) => pct >= c[0])[1];
+  return { pct, gradeIndex: GRADES.findIndex((g) => g[0] === name), counts };
+}
+
 // {total, done, gradeIndex, grade, capped, pass} from area grade indexes {areaIdx: gradeIdx} and fatal tags
 export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.areas) {
   let total = 0, done = 0;

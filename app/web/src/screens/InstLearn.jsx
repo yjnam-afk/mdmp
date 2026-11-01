@@ -57,8 +57,10 @@ function learnOf(Gen, def) {
     const s = self.state;
     const head = `교관 모드 · 과제 [${task.code}] ${task.title}`;
     const menu = {
-      // 시안 머리줄의 화면 메뉴 (답안 목록 · 답안 평가 · 학습자료) 없음 — 위계대로 (common HomeLink)
-      'a:답안 목록': { hidden: true }, 'a:답안 평가': { hidden: true }, 'a:학습자료': { hidden: true }
+      // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
+      'a:답안 목록': { onClick: nav(ctx, 'InstQueue') },
+      'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined) },
+      'a:학습자료': { onClick: nav(ctx, 'InstLearn') }
     };
     const titleText = { '교관 모드 · 과제 [A-03] 대대 공격': head, '교관 모드 · 과제 [D-02] 대대 방어': head };
     const L = s.L;

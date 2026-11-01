@@ -977,6 +977,18 @@ flow.get('/tasks/:id/key', need('instructor'), (req, res) => {
 // instructor confirms on the screen; the instructor's own 등급 · 태그 are never written here. 교관 전용: the student result
 // (GET /tasks/:id/result) picks its fields and never includes it.
 const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']); for (const o of overlays) if (o.coa !== 'common') set.add(String(o.coa)); return [...set].sort(); };
+// 문제지 글 (AI 비교 · 치명적 오류 확인이 함께 본다): 상황 · 상급부대 명령 · 적 상황 · 우리 부대 과업
+const problemText = (t) => {
+  const br = P(t.brief, {});
+  const ours = (br.units || []).find((u) => u.unit && u.unit === br.oursUnit);
+  return [
+    t.scenario && `상황: ${t.scenario}`,
+    t.area && `작전 지역: ${t.area}`,
+    (t.hq_order || br.mission) && `상급부대 계획 · 명령 (${t.hq_order_no || ''}):\n${String(t.hq_order || br.mission).slice(0, 3500)}`,
+    (br.enemy || t.enemy_info) && `적 상황:\n${String(br.enemy || t.enemy_info).slice(0, 1500)}`,
+    ours && `우리 부대 (${ours.unit}) 과업:\n${String(ours.text || '').slice(0, 800)}`
+  ].filter(Boolean).join('\n\n');
+};
 flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor'), async (req, res, next) => {
   try {
     const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
@@ -995,8 +1007,8 @@ flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor
     const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
     const steps = P(s.steps, {});
     const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
-      draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null });
-    const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
+      draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
+    const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
     const cur = gradeOf(s.id);
     if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
     else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, req.user.id, now(), J(ai));

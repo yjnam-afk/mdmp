@@ -15,7 +15,7 @@ import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
-import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../shared/mdmp.js';
 import ProblemSheet from '../pages/inst/ProblemSheet.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -41,6 +41,43 @@ const DEFAULT_CONFIG = () => {
   return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [false, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
 };
 
+// AI 비교 항목 가중치 (교관 2026-11-01 「다 고쳐」): AI 는 항목마다 일치 · 부분 · 누락 · 상이만 판정하고, 영역 등급은
+// 판정 점수 (1 · 0.5 · 0 · 0) × 이 가중치로 계산한다 — 핵심 항목은 기본 3 · 2, 0 = 등급에 넣지 않음 (rubric.itemW, 바꾼 것만 저장)
+const AREA_NAMES = ['1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5~6 비교·승인', '7 명령완성'];
+function ItemWeights({ rub, def, save }) {
+  const [open, setOpen] = useState(false);
+  const list = weightItems(def);
+  const changed = Object.keys(rub.itemW || {}).length;
+  const set = (base, v) => { const o = { ...(rub.itemW || {}) }; if (v === (ITEM_WEIGHT_DEFAULT[base] ?? 1)) delete o[base]; else o[base] = v; save(o); };
+  const btn = (on) => ({ width: 44, height: 40, borderRadius: 8, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', border: `1px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D' });
+  return (
+    <section aria-label="AI 비교 항목 가중치" style={{ background: '#FFFFFF', border: '1px solid #E2E6DF', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, breakInside: 'avoid' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#1A211D' }}>AI 비교 항목 가중치</h3>
+        <span style={{ flex: 1, minWidth: 200, fontSize: 13, color: '#59625C' }}>영역 등급 = 항목 판정 (일치 1 · 부분 0.5 · 누락 · 상이 0) × 가중치 · 0 = 등급에 넣지 않음{changed ? ` · 기본값에서 ${changed}개 바꿈` : ''}</span>
+        {changed > 0 && <button type="button" onClick={() => save({})} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>기본값으로</button>}
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: '1px solid #4A6B2F', background: open ? '#F1F5EC' : '#FFFFFF', color: '#2A3F1A', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{open ? '접기' : '항목 보기'}</button>
+      </div>
+      {open && AREA_NAMES.map((an, tab) => (
+        <div key={an} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#3E5A27', padding: '6px 0 2px', borderTop: tab ? '1px solid #E2E6DF' : 'none' }}>{an}</div>
+          <div className="iw-grid">
+            {list.filter((x) => x.tab === tab).map((x) => {
+              const v = itemWeight(rub, x.base);
+              return (
+                <div key={x.base} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: v ? '#1A211D' : '#8B948C', fontWeight: v >= 3 ? 700 : 400 }}>{x.label}</span>
+                  {[0, 1, 2, 3].map((n) => <button key={n} type="button" aria-label={`${x.label} 가중치 ${n}`} aria-pressed={v === n} onClick={() => set(x.base, n)} style={btn(v === n)}>{n}</button>)}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 const Wired = wire(GenInstAuthor, (self, v) => {
   const c = self.context;
   const t = c.task;
@@ -53,7 +90,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const w = s.wEdit || rub.areas.map((a) => a.w);
   const wSum = w.reduce((a, b) => a + b, 0);
   const allTags = [...new Set([...RUBRIC_DEFAULT[t.type].fatal, ...(rub.fatal || []), ...(s.extraTags || [])])];
-  const putRubric = (areas, fatal) => c.saveRubric({ areas, fatal });
+  const putRubric = (areas, fatal, itemW = rub.itemW) => c.saveRubric({ areas, fatal, ...(itemW ? { itemW } : {}) });
   const setW = (i, d) => {
     const a = w.slice(); a[i] = Math.max(0, Math.min(60, a[i] + d));
     self.setState({ wEdit: a });
@@ -195,6 +232,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
           })}
         </nav>
       );
+      // 평가 루브릭 아래: AI 비교 항목 가중치 (영역 등급 = 판정 × 가중치)
+      if (key === 'section:평가 루브릭' && adv === 'eval') return <ItemWeights key="iw" rub={rub} def={def} save={(itemW) => putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), rub.fatal || [], itemW)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
       // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다

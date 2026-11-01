@@ -4,7 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
-import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES } from '../../shared/mdmp.js';
+import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, ITEM_WEIGHT_DEFAULT } from '../../shared/mdmp.js';
 
 export const api = express.Router();
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -401,7 +401,9 @@ api.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
   if (areas.length !== 6 || areas.some((a) => !a || !String(a.name || '').trim() || !(Number.isInteger(a.w) && a.w >= 0))) throw new HttpError(400, '평가 영역 6개와 가중치를 입력하세요');
   if (areas.reduce((x, a) => x + a.w, 0) !== 100) throw new HttpError(400, '가중치 합계는 100이어야 합니다');
   const fatal = (Array.isArray(b.fatal) ? b.fatal : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 12);
-  const rubric = { areas: areas.map((a) => ({ name: String(a.name).trim(), w: a.w, desc: String(a.desc || '').trim() })), fatal };
+  // AI 비교 항목 가중치 { 항목 (itemBase): 0~3 } — 기본값과 다른 것만 저장 (shared ITEM_WEIGHT_DEFAULT)
+  const itemW = Object.fromEntries(Object.entries(b.itemW && typeof b.itemW === 'object' ? b.itemW : {}).filter(([k, v]) => /^[a-z]+\.[A-Za-z]+$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 3 && v !== (ITEM_WEIGHT_DEFAULT[k] ?? 1)).slice(0, 80));
+  const rubric = { areas: areas.map((a) => ({ name: String(a.name).trim(), w: a.w, desc: String(a.desc || '').trim() })), fatal, ...(Object.keys(itemW).length ? { itemW } : {}) };
   run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rubric), t.id);
   emit('task', { taskId: t.id, status: t.status }, 'instructor');
   res.json(rubric);

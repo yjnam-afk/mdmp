@@ -309,9 +309,11 @@ function instructorOf(Gen, def) {
       const x = Number(g.common[i]) || 0;
       return { name: n, st: ['', '· 양호', '· 보완'][x], pick: () => change(self, { common: { ...g.common, [i]: (x + 1) % 3 } }), bg: ['#FFFFFF', '#E4EDD8', '#F6E7C8'][x], fg: ['#1A211D', '#2A3F1A', '#7A4700'][x], bd: ['#C2C9BF', '#4A6B2F', '#B8860B'][x] };
     });
+    // AI 가 짚은 치명적 오류 (grade.ai.fatal) — 교관이 눌러야 태그가 된다 (B- 상한)
+    const aiFatal = new Map(((ai && ai.fatal) || []).map((f) => [f.name, f.note]));
     const tags = fatal.map((t) => {
-      const on = g.tags.includes(t);
-      return { name: t, on, pick: () => change(self, { tags: on ? g.tags.filter((x) => x !== t) : [...g.tags, t] }), bg: on ? '#FBE9E7' : '#FFFFFF', fg: on ? '#8C1D17' : '#1A211D', bd: on ? '#B3261E' : '#C2C9BF' };
+      const on = g.tags.includes(t), sug = aiFatal.has(t);
+      return { name: sug && !on ? `${t} · AI 제안` : t, on, pick: () => change(self, { tags: on ? g.tags.filter((x) => x !== t) : [...g.tags, t] }), bg: on ? '#FBE9E7' : sug ? '#FFF6F4' : '#FFFFFF', fg: on || sug ? '#8C1D17' : '#1A211D', bd: on || sug ? '#B3261E' : '#C2C9BF' };
     });
     const first = d && d.grade;
     const cand = second ? !!first?.candidate : g.candidate;
@@ -353,8 +355,9 @@ function instructorOf(Gen, def) {
         const r = await api.post(`/submissions/${sub.id}/compare`);
         if (self.dead) return;
         const n = (r.ai.items || []).length, na = Object.keys(r.ai.areas || {}).length;
+        const fz = (r.ai.fatal || []).length ? ` · 치명적 오류 제안: ${r.ai.fatal.map((f) => `${f.name} (${f.note})`).join(' / ')}` : '';
         const warn = (r.ai.errors || []).length ? ' · ' + r.ai.errors.join(' / ') : (r.ai.skipped || []).length ? ` · 답안지에 없는 ${r.ai.skipped.map((t) => ['1', '2', '3', '4', '5·6', '7'][t]).join('·')}단계는 비교하지 않음` : '';
-        self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료 · 항목 ${n} · 영역 제안 ${na} — 제안은 [확인]을 눌러야 등급에 들어갑니다${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
+        self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료 · 항목 ${n} · 영역 제안 ${na}${fz} — 제안은 [확인] · 태그를 눌러야 등급에 들어갑니다${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
       } catch (e) {
         if (self.dead) return;
         const m = e.status === 409 && /답안지/.test(e.message) ? '답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안' : e.status === 503 ? '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)' : e.message;
@@ -387,7 +390,8 @@ function instructorOf(Gen, def) {
       $el: (key, idx) => {
         if (key === 'main#6') return { className: 'g-grade' }; // 가로: 답안 | 루브릭 두 칸이 같은 높이로 화면을 채움 (styles.css — 두 단 흐름은 왼쪽 아래가 비었다)
         switch (key) {
-          case 'a:답안 목록': case 'a:답안 평가': case 'a:학습자료': return { hidden: true }; // 화면 메뉴 없음 — 위계대로 (common HomeLink)
+          case 'a:답안 평가': return { onClick: (e) => e.preventDefault(), 'aria-current': 'page' }; // 채점 작업 화면 셋은 시안대로 머리줄 단추 (common 위계 주석)
+          case 'button#76': { const n = aiFatal.get(fatal[idx[0]]); return n ? { title: `AI 근거: ${n}` } : undefined; } // 치명적 오류 칩 — AI 가 짚은 근거
           case 'button:이전 답안': return { disabled: !loaded || pos.total < 2 };
           case 'button:다음 답안': return { disabled: !loaded || pos.total < 2 };
           case 'span#11': return { style: { display: 'none' } };
@@ -455,7 +459,9 @@ function instructorOf(Gen, def) {
       },
       $after: (key, idx) => {
         switch (key) {
-          case 'div#3': return <HomeLink key="home" to={`/i/${ctx.task.id}/InstQueue`} up="답안 목록" />; // 답안 평가는 답안 목록 아래 단계
+          // AI 가 짚은 치명적 오류의 근거 (칩만으로는 왜인지 모른다 · 태블릿은 마우스 올림이 없다)
+          case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8C1D17', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
+          case 'div#3': return <HomeLink key="home" />;
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
           case 'span#40': return tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null;
           case 'button:작성 과정 재생':
