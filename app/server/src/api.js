@@ -404,7 +404,7 @@ api.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
   const fatal = (Array.isArray(b.fatal) ? b.fatal : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 12);
   // AI 비교 항목 가중치 { 항목 (itemBase): 0~3 } — 기본값과 다른 것만 저장 (shared ITEM_WEIGHT_DEFAULT)
   const itemW = Object.fromEntries(Object.entries(b.itemW && typeof b.itemW === 'object' ? b.itemW : {}).filter(([k, v]) => /^[a-z]+\.[A-Za-z]+$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 3 && v !== (ITEM_WEIGHT_DEFAULT[k] ?? 1)).slice(0, 80));
-  const rubric = { areas: areas.map((a) => ({ name: String(a.name).trim(), w: a.w, desc: String(a.desc || '').trim() })), fatal, ...(Object.keys(itemW).length ? { itemW } : {}) };
+  const rubric = { areas: areas.map((a) => ({ name: String(a.name).trim(), w: a.w, desc: String(a.desc || '').trim().slice(0, 300), ...(String(a.criteria || '').trim() ? { criteria: String(a.criteria).trim().slice(0, 1500) } : {}) })), fatal, ...(Object.keys(itemW).length ? { itemW } : {}) };
   run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rubric), t.id);
   emit('task', { taskId: t.id, status: t.status }, 'instructor');
   res.json(rubric);

@@ -5,7 +5,7 @@
 //     작전지역 지도 / 적 상황 · 정보) · 작전명령 문서 · 시나리오 보관함 fill them · the prototype's 첨부 · 지도 · 적 상황 rows are hidden
 //   3 산출물 · 4 채점 기준 (기본값이 있어 그대로 넘겨도 된다 — 바꾸면 단계에 노란 점):
 //     산출물: 요구 산출물 · 요구 도/서식 · 학생 공개 참고자료 → task.config (적 방책: 교관 제공 — always off) — 학생 화면의 작성 현황 · n/m · 미작성 경고
-//     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 (가중치 ± → PUT /tasks/:id/rubric when the sum is 100 · 치명적 오류 · + 추가 · 기본 루브릭)
+//     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 (가중치 ± → PUT /tasks/:id/rubric when the sum is 100 · 치명적 오류 · + 추가 · 기본값으로 되돌리기) · 영역별 평가 기준 (설명 · 등급 기준 — 교관이 씀, AI 비교도 본다)
 //   5 배포: 배포 설정 (공개 시각 'MM-DD HH:MM' · 비우면 즉시 · 옵션 · 2차 채점 표본 → config) · 출제 점검 (GET /tasks/:id/checks + 루브릭)
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -40,6 +40,39 @@ const DEFAULT_CONFIG = () => {
   Object.values(OUTPUT_NAMES).forEach((names, si) => names.forEach((_, i) => { outputs[si + '-' + i] = true; }));
   return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [false, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
 };
+
+// 영역별 평가 기준 (교관 2026-11-01 「루브릭 입력이 없는데」 → 1번): 영역마다 설명 (채점 화면 루브릭 줄에 보임) · 등급 기준 (A · B · C 가
+// 어떤 수준인지) 을 교관이 쓴다 — 칸을 벗어나면 저장 (PUT /tasks/:id/rubric) · AI 비교는 등급 기준을 판정 근거로 함께 본다 (compare.js)
+function AreaCriteria({ rub, save }) {
+  const [draft, setDraft] = useState(null); // { i, f, v } — 쓰는 중인 칸
+  const val = (i, f) => (draft && draft.i === i && draft.f === f ? draft.v : rub.areas[i]?.[f] || '');
+  const commit = () => {
+    if (!draft) return;
+    const { i, f, v } = draft;
+    setDraft(null);
+    if ((rub.areas[i]?.[f] || '') === v.trim()) return;
+    save(rub.areas.map((a, k) => (k === i ? { ...a, [f]: v.trim() } : a)));
+  };
+  const box = { width: '100%', boxSizing: 'border-box', border: '1px solid #C2C9BF', borderRadius: 8, padding: '8px 10px', fontSize: 14, fontFamily: 'inherit', color: '#1A211D', background: '#FFFFFF' };
+  return (
+    <section aria-label="영역별 평가 기준" style={{ background: '#FFFFFF', border: '1px solid #E2E6DF', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, breakInside: 'avoid' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#1A211D' }}>영역별 평가 기준</h3>
+        <span style={{ fontSize: 13, color: '#59625C' }}>설명은 답안 평가 화면의 루브릭 줄에 · 등급 기준은 채점자와 AI 비교가 함께 봅니다 · 칸을 벗어나면 저장</span>
+      </div>
+      {rub.areas.map((a, i) => (
+        <div key={i} className="ac-row" style={{ display: 'grid', gap: 8, paddingTop: i ? 10 : 0, borderTop: i ? '1px solid #E2E6DF' : 'none' }}>
+          <b style={{ fontSize: 14, color: '#3E5A27' }}>{a.name} <span style={{ fontWeight: 500, color: '#59625C' }}>· {a.w}%</span></b>
+          <input aria-label={`${a.name} 설명`} placeholder="영역 설명 (무엇을 보는지)" value={val(i, 'desc')} onFocus={() => setDraft({ i, f: 'desc', v: a.desc || '' })}
+            onChange={(e) => setDraft({ i, f: 'desc', v: e.target.value })} onBlur={commit} style={{ ...box, height: 44 }} />
+          <textarea aria-label={`${a.name} 등급 기준`} placeholder={'등급 기준 — A · B · C 가 어떤 수준인지 한 줄씩\nA: …\nB: …'} value={val(i, 'criteria')} rows={3}
+            onFocus={() => setDraft({ i, f: 'criteria', v: a.criteria || '' })} onChange={(e) => setDraft({ i, f: 'criteria', v: e.target.value })} onBlur={commit}
+            style={{ ...box, minHeight: 76, resize: 'vertical', lineHeight: 1.5 }} />
+        </div>
+      ))}
+    </section>
+  );
+}
 
 // AI 비교 항목 가중치 (교관 2026-11-01 「다 고쳐」): AI 는 항목마다 일치 · 부분 · 누락 · 상이만 판정하고, 영역 등급은
 // 판정 점수 (1 · 0.5 · 0 · 0) × 이 가중치로 계산한다 — 핵심 항목은 기본 3 · 2, 0 = 등급에 넣지 않음 (rubric.itemW, 바꾼 것만 저장)
@@ -181,7 +214,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     footNote: c.msg || '', // 아래 막대 설명 문장 없음 (모바일 검수 2026-10-30)
     notReady: !ready, deployBg: ready ? '#4A6B2F' : '#A9B1A6', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
     $t: texts({ '08:55': hhmm(c.now.toISOString()), '초안 자동 저장': statusText,
-      '템플릿 불러오기': '기본 루브릭 불러오기', '대상 기수 · 반': '대상 학생',
+      '템플릿 불러오기': '기본값으로 되돌리기', '대상 기수 · 반': '대상 학생',
       '· 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다': '· 학생 1단계의 세 버튼에 그대로 표시',
       '교관 전용 · 출제 의도와 모범 답안 요지': '교관 전용 · 출제 의도', '답안 평가 화면의 루브릭 옆에 함께 표시됩니다': '답안 평가 화면에 표시' }),
     $el: els({
@@ -204,7 +237,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'section:평가 루브릭': { hidden: adv !== 'eval' }, 'div#114': { hidden: !at(2) },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
-      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal); } },
+      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요? (가중치 · 치명적 오류 · 영역 설명 · 등급 기준 · AI 항목 가중치)')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
       'button:+ 추가': { onClick: () => { const n = window.prompt('치명적 오류 이름'); if (n && n.trim()) { self.setState({ extraTags: [...(s.extraTags || []), n.trim()] }); putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), [...(rub.fatal || []), n.trim()]); } } },
       // the prototype's section numbers (1~6) do not match the 5 steps
       'span#15': { hidden: true }, 'span#66': { hidden: true }, 'span#89': { hidden: true }, 'span#97': { hidden: true }, 'span#116': { hidden: true },
@@ -233,7 +266,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
         </nav>
       );
       // 평가 루브릭 아래: AI 비교 항목 가중치 (영역 등급 = 판정 × 가중치)
-      if (key === 'section:평가 루브릭' && adv === 'eval') return <ItemWeights key="iw" rub={rub} def={def} save={(itemW) => putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), rub.fatal || [], itemW)} />;
+      // 평가 루브릭 아래: 영역별 평가 기준 (교관이 씀) · AI 비교 항목 가중치 (영역 등급 = 판정 × 가중치)
+      if (key === 'section:평가 루브릭' && adv === 'eval') return [
+        <AreaCriteria key="ac" rub={rub} save={(areas) => putRubric(areas, rub.fatal || [])} />,
+        <ItemWeights key="iw" rub={rub} def={def} save={(itemW) => putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), rub.fatal || [], itemW)} />
+      ];
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
       // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다

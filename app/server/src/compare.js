@@ -35,7 +35,9 @@ function userPrompt(ctx, tab, items) {
   const lines = items.map((x, i) => { const d = /^도\/서식/.test(x.label); return `${i + 1}. [${x.label}]${x.w >= 3 ? ' (핵심 항목)' : ''}\n  답안지: ${cl(x.ref, 1500, d) || '(미기재)'}\n  학생: ${cl(x.stu, 1200, d) || '(미기재)'}`; }).join('\n');
   return `과제: [${ctx.code}] ${ctx.title} (${ctx.type === 'def' ? '방어' : '공격'})\n`
     + (ctx.problem ? `\n문제지:\n${ctx.problem}\n\n` : '')
-    + `비교 단계: ${TAB_NAME[tab]}\n평가 영역: ${a.name} — ${a.desc || ''}\n\n항목:\n${lines}\n\n`
+    + `비교 단계: ${TAB_NAME[tab]}\n평가 영역: ${a.name} — ${a.desc || ''}\n`
+    + (a.criteria ? `교관 평가 기준 (판정에 반영 — 이 기준에 못 미치면 부분 · 어긋나면 상이):\n${a.criteria}\n` : '')
+    + `\n항목:\n${lines}\n\n`
     + `출력 형식 (JSON만):\n{"items":[{"item":"항목 이름(위 [ ] 안 그대로)","verdict":"일치|부분|누락|상이","note":"빠진 것 · 다른 것 (120자 이내, 일치면 \\"\\")"}],`
     + `"summary":"이 영역 답안의 잘된 점 · 부족한 점 한 줄 (80자 이내)"}\n항목 ${items.length}개 모두 포함한다.`;
 }

@@ -463,7 +463,12 @@ function instructorOf(Gen, def) {
           case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8C1D17', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
           case 'div#3': return <HomeLink key="home" />;
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
-          case 'span#40': return tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null;
+          // 출제 › 채점 기준에서 교관이 쓴 이 영역의 등급 기준 (있으면 답안 위에)
+          case 'span#40': return [
+            areas[tab]?.criteria ? <div key="crit" role="note" style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.5, color: '#2A3F1A', background: '#F1F5EC', border: '1px solid #C9D4BE', borderRadius: 8, padding: '8px 10px' }}><b>평가 기준 · {areas[tab].name}</b>{'\n'}{areas[tab].criteria}</div> : null,
+            tab === 2 && st.mapText ? <button key="maptext" onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button> : null,
+            tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
+          ];
           case 'button:작성 과정 재생':
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts
             return (
@@ -508,9 +513,6 @@ function instructorOf(Gen, def) {
                 <button onClick={() => self.setState({ mapText: true })} style={{ height: '40px', padding: '0 9px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #C2C9BF', background: '#FFFFFF', color: C.ink }}>서술 보기</button>
               </Fragment>
             );
-          case 'span#40':
-            if (tab === 2 && st.mapText) return <button onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button>;
-            return null;
           case 'div#41': {
             if (!loaded || idx[0] !== lines.length - 1) return null;
             const strokes = (ann.text || {})[tab] || [];
