@@ -271,51 +271,41 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 모범답안 단계: 단계 카드마다 항목 작성 ○ / ● · n / m — 고르는 체크 없음, 모두 쓴다 (교관 2026-11-01 「다 작성해야 하는 거 아냐」 「없애」)
       // 「모범답안 쓰기」 · 카드 = 학생과 같은 1 ~ 7단계 화면을 전체 화면으로 (답안지 모드 /k/:id/…?embed=1 · ✕ 닫기 → 여기로)
       if (key === 'main#13' && keyStep) {
-        const prog = c.keyProg || [], out = c.keyOut || {};
+        const prog = c.keyProg || [];
         const have = prog.reduce((n, x) => n + x.have, 0), req = prog.reduce((n, x) => n + x.req, 0);
         const next = MDMP_STEPS.find((st) => { const p = prog.find((x) => x.n === st.n); return p && p.have < p.req; });
         return (
-          <main key="keypanel" style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '10px 20px 12px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' }}>
-            {/* 머리: 모범답안 n / m · 「모범답안 쓰기」 하나 → 학생과 같은 화면을 전체 화면으로 (✕ 닫기 → 여기로) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '12px 16px', flex: 'none' }}>
-              <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <b style={{ fontSize: 17 }}>모범답안 <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</span></b>
-                <span style={{ fontSize: 13, color: '#59625C' }}>학생이 쓰는 1 ~ 7단계 항목 전부 · 학생과 같은 화면이 전체 화면으로 열리고 「✕ 닫기」 로 돌아옵니다</span>
+          <main key="keypanel" style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', overflow: 'auto' }}>
+            {/* 카드 하나: 모범답안 n / m · 진행 막대 · 단계 줄 (학생 단계 바 모양 — 누르면 그 단계부터) · 「모범답안 쓰기」 — 항목 목록 없음 (교관 2026-11-01 「7단계 리스트 보이는 건 불필요」) */}
+            <section aria-label="모범답안" style={{ width: '100%', maxWidth: 1100, margin: '0 auto', boxSizing: 'border-box', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <b style={{ fontSize: 19 }}>모범답안 <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 16, color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</span></b>
+                  <span style={{ fontSize: 13, color: '#59625C' }}>학생이 쓰는 1 ~ 7단계 항목 전부 · 학생과 같은 화면이 전체 화면으로 열리고 「✕ 닫기」 로 돌아옵니다</span>
+                </div>
+                <button type="button" onClick={() => c.setKeyOpen(next ? next.screen : 'Main')}
+                  style={{ height: 52, padding: '0 28px', borderRadius: 10, border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>
+                  {!have ? '모범답안 쓰기 · 1단계부터' : next ? `이어서 쓰기 · ${next.n}단계 ${next.name}` : '모범답안 고치기 · 1단계부터'}
+                </button>
               </div>
-              <button type="button" onClick={() => c.setKeyOpen(next ? next.screen : 'Main')}
-                style={{ height: 52, padding: '0 28px', borderRadius: 10, border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>
-                {!have ? '모범답안 쓰기 · 1단계부터' : next ? `이어서 쓰기 · ${next.n}단계 ${next.name}` : '모범답안 고치기 · 1단계부터'}
-              </button>
-            </div>
-            {/* 단계 카드: 항목마다 모범답안 ○ / ● · n / m — 누르면 그 단계부터 쓰기 */}
-            <div className="key-grid" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', gap: 10 }}>
-              {[1, 2, 3, 4, 5, 6, 7].map((n) => {
-                const st = MDMP_STEPS.find((x) => x.n === n);
-                const p = prog.find((x) => x.n === n) || { have: 0, req: 0 };
-                const names = OUTPUT_NAMES[n] || [], done = new Map((out[n] || []).map((x) => [x.name, x.done]));
-                const full = p.req > 0 && p.have >= p.req;
-                return (
-                  <button type="button" key={n} onClick={() => st && c.setKeyOpen(st.screen)} aria-label={`${n}단계 ${st?.name} 모범답안 쓰기`} style={{ minHeight: 0, textAlign: 'left', fontFamily: 'inherit', color: '#1A211D', cursor: 'pointer', background: '#FFFFFF', border: `1px solid ${full ? '#B9CBA4' : '#D3D8D0'}`, borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBottom: 4 }}>
-                      <span style={{ width: 24, height: 24, borderRadius: '50%', background: full ? '#4A6B2F' : '#1F2A24', color: '#FFFFFF', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{n}</span>
-                      <b style={{ fontSize: 15, flex: 1 }}>{st?.name}</b>
-                      <span style={{ fontSize: 13, fontFamily: "'IBM Plex Mono', monospace", color: full ? '#2A3F1A' : '#59625C' }}>{p.have} / {p.req}</span>
-                    </div>
-                    <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', width: '100%' }}>
-                      {names.map((nm) => {
-                        const dn = !!done.get(nm);
-                        return (
-                          <div key={nm} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 14 }}>
-                            <span aria-label={dn ? '작성됨' : '미작성'} style={{ width: 12, height: 12, borderRadius: '50%', flex: 'none', boxSizing: 'border-box', border: `2px solid ${dn ? '#4A6B2F' : '#A9B1A6'}`, background: dn ? '#4A6B2F' : 'transparent' }} />
-                            <span style={{ flex: 1, minWidth: 0, color: dn ? '#1A211D' : '#59625C' }}>{nm}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+              <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: '#E2E6DF', overflow: 'hidden' }}><div style={{ width: `${req ? Math.round((have / req) * 100) : 0}%`, height: '100%', background: '#4A6B2F' }} /></div>
+              <nav aria-label="단계별 모범답안" className="key-steps" style={{ display: 'grid', gap: 8 }}>
+                {MDMP_STEPS.map((st) => {
+                  const p = prog.find((x) => x.n === st.n) || { have: 0, req: 0 };
+                  const full = p.req > 0 && p.have >= p.req, some = p.have > 0;
+                  return (
+                    <button key={st.n} type="button" onClick={() => c.setKeyOpen(st.screen)} aria-label={`${st.n}단계 ${st.name} 모범답안 ${p.have} / ${p.req} — 쓰기`}
+                      style={{ minHeight: 64, padding: '8px 10px', borderRadius: 10, border: `1px solid ${full ? '#4A6B2F' : '#C2C9BF'}`, background: full ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', fontFamily: 'inherit', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        <span style={{ width: 22, height: 22, borderRadius: '50%', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
+                          background: full ? '#4A6B2F' : 'transparent', color: full ? '#FFFFFF' : '#1A211D', border: full ? 'none' : `1.5px solid ${some ? '#4A6B2F' : '#A9B1A6'}` }}>{full ? '✓' : st.n}</span>{st.name}
+                      </span>
+                      <span style={{ fontSize: 12, fontFamily: "'IBM Plex Mono', monospace", color: full ? '#2A3F1A' : some ? '#7A4700' : '#59625C' }}>{p.have} / {p.req}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </section>
             {c.keyOpen && (
               <div role="dialog" aria-label="모범답안 작성" style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#ECEEE9' }}>
                 <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen}?embed=1`} style={{ width: '100%', height: '100%', border: 'none', display: 'block' }} />
