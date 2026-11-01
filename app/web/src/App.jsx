@@ -154,10 +154,10 @@ function StudentPage({ user, keyMode = false }) {
         setCoa: (k) => { setMapCoa(String(k)); lsSet('mdmp.coaSel.' + A.sub.id, String(k)); }, setLayer: (l) => setMapLayer(l),
         // 머리줄 탭: 칸의 방책 + 서식의 방책 (교관 2026-10-30 — 방책 고르는 곳은 하나)
         select: (k) => { setMapCoa(String(k)); lsSet('mdmp.coaSel.' + A.sub.id, String(k)); hooks.onPick?.(String(k)); },
-        addable: screen === 'COA' && !(keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open'),
+        addable: screen === 'COA' && !keyMode && !(A.sub.status === 'submitted' || A.task.status !== 'open'), // 모범답안은 방책 하나 — 추가 없음
         add: () => hooks.onAdd?.(),
         // 길게 누르기 메뉴 (3단계) · 지우는 중인 방책은 탭에서 뺀다
-        menu: screen === 'COA' ? (k) => setCoaSheet(String(k)) : null,
+        menu: screen === 'COA' && !keyMode ? (k) => setCoaSheet(String(k)) : null,
         pendingDel
       };
     })() : null,

@@ -38,6 +38,8 @@ function railOf(Gen, title) {
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
         // 도/서식 보관함 단추는 단계 바에 없다 — 편집기 꼬리줄에서 연다 (교관 2026-10-29 「여기엔 왜 있니」)
         'a#5': { hidden: true },
+        // 과제 출제 › 모범답안 칸 안 (embed): 제목 줄 (과제 이름 · 자동 저장 · 닫기) 은 출제 머리줄이 대신 — 단계 바만 (교관 2026-11-01 「들어가는 흐름이 어색」)
+        ...(ctx.embed ? { 'div#1': { hidden: true } } : {}),
         // 반 가르기: 단계 바는 App.jsx 가 전체 폭 위에 하나 (full) 그린다 — 단계 화면 안의 것은 숨긴다
         ...(ctx.split && !self.props.full ? { 'nav:MDMP 단계': { hidden: true } } : {})
       }),

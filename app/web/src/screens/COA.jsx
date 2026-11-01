@@ -74,7 +74,7 @@ function coaOf(Gen, def) {
       if (!silent && !window.confirm(msg)) return;
       try { await store.deleteCoa(n); pickCoa(String(Math.min(Number(n), coas.length - 1))); } catch (e) { self.setState({ note: e.message || '삭제하지 못했습니다' }); }
     };
-    const canDel = coas.length > 2;
+    const canDel = coas.length > 2 && !ctx.keyMode;
     // 편집기 머리줄 탭이 방책을 고르고 더한다 (App.jsx mapPane.select · add)
     const pane = ctx.mapPane || null;
     if (pane?.hooks) { pane.hooks.onPick = (n) => { remember(sub.id, n); self.setState({ k: n, note: null }); }; pane.hooks.onAdd = addCoa; pane.hooks.onDel = delCoaOf; }
@@ -152,7 +152,8 @@ function coaOf(Gen, def) {
           return field(cp[r]?.[f], (x) => setCp(r, f, x), ro);
         }
         switch (key) {
-          case 'button:+ 방책 추가': return { onClick: addCoa, title: coas.length >= MAX_COA ? `최대 ${MAX_COA}개` : undefined };
+          // 모범답안은 방책 하나 (승인 방책) — 방책 추가 없음 (교관 2026-11-01 「방책 1·2·3 을 다 써야 하나」)
+          case 'button:+ 방책 추가': return ctx.keyMode ? { hidden: true } : { onClick: addCoa, title: coas.length >= MAX_COA ? `최대 ${MAX_COA}개` : undefined };
           case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return field(cells[idx[0]], (x) => setCell(idx[0], x), ro);
           case 'textarea:방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가':
           case 'textarea:방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지·격멸하는가':

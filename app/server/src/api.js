@@ -172,6 +172,13 @@ api.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
     run("INSERT INTO submissions (task_id, student_id, code, started_at, updated_at, is_key) VALUES (?, ?, '답안지', ?, ?, 1)", t.id, req.user.id, now(), now());
     s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
   }
+  // 모범답안은 방책 하나 (승인 방책 = 1) — 학생처럼 방책 셋을 쓰지 않는다 (교관 2026-11-01 「방책 1·2·3 을 다 써야 하나」).
+  // 방책 목록을 아직 정하지 않은 답안지만 (이미 여러 방책을 쓴 답안지는 그대로)
+  const st = P(s.steps, {});
+  if (!Array.isArray(st.coa?.coas) || !st.coa.coas.length) {
+    run('UPDATE submissions SET steps = ? WHERE id = ?', J({ ...st, coa: { ...(st.coa || {}), coas: ['1'] }, dec: { ...(st.dec || {}), approved: st.dec?.approved || '1' } }), s.id);
+    s = one('SELECT * FROM submissions WHERE id = ?', s.id);
+  }
   res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }) });
 });
 

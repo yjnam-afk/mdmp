@@ -78,7 +78,11 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
   // 도/서식 (그린 부호 · 통제수단 · 전투편성) 도 3단계 항목으로 — draw = { overlays, orgs } (학생) · keyDraw (답안지)
   const stu = [...answerItems(steps, coas, def), ...(draw ? drawingItems(steps, draw.overlays, draw.orgs) : [])];
   const key = keySteps || keyDraw ? [...(keySteps ? answerItems(keySteps, keyCoas || coas, def) : []), ...(keyDraw ? drawingItems(keySteps || {}, keyDraw.overlays, keyDraw.orgs) : [])] : [];
-  const keyBy = new Map(key.map((x) => [x.label, x.text]));
+  // 답안지가 방책 하나 (모범답안 = 승인 방책) 면 학생의 승인 방책과 견준다 — 「작전개념 (방책 1)」 → 「작전개념 (방책 n)」
+  const kc = keyCoas || [];
+  const appr = String(steps?.dec?.approved || coas[0] || '1');
+  const relabel = kc.length === 1 && kc[0] !== appr ? (l) => l.replace(`(방책 ${kc[0]})`, `(방책 ${appr})`) : (l) => l;
+  const keyBy = new Map(key.map((x) => [relabel(x.label), x.text]));
   const ctx = { code: task.code, title: task.title, type: task.type, problem: String(problem || '').trim().slice(0, 6000) };
   const tabs = [0, 1, 2, 3, 4, 5].filter((tab) => rubric.areas[tab]);
   const items = [], areas = {}, skipped = [], errors = [];

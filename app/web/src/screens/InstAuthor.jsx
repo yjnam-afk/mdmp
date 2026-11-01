@@ -9,7 +9,6 @@
 //   5 배포: 배포 설정 (공개 시각 'MM-DD HH:MM' · 비우면 즉시 · 옵션 · 2차 채점 표본 → config) · 출제 점검 (GET /tasks/:id/checks + 루브릭)
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import GenInstAuthor from './gen/InstAuthor.jsx';
 import { wire, field, texts, els } from '../dc/wire.js';
@@ -108,21 +107,22 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     ...(() => { const p = c.keyProg || []; const have = p.reduce((n, x) => n + x.have, 0), req = p.reduce((n, x) => n + x.req, 0);
       return [['답안지 (모범답안)', req > 0 && have >= req, p.length ? `작성 ${have} / ${req}${have < req ? ' · 배포 뒤에도 쓸 수 있음' : ''}` : '확인 중…', 'key', true]]; })()
   ];
-  // 모범답안은 단계 화면이 아니라 전체 화면 쓰기 (go) — 주소 (?step=3) 로 들어와도 밑 화면은 채점 기준
-  const step = Math.min(LAST, s.step || 0) === KEY_STEP ? KEY_STEP + 1 : Math.min(LAST, s.step || 0);
+  const step = Math.min(LAST, s.step || 0);
   // 3 · 4단계 = the prototype's 'out' · 'eval' views · 5 배포 = the prototype's step 2 (at(i) = the prototype step i is shown)
   const adv = step === 3 ? 'eval' : null;
   const keyStep = step === KEY_STEP;
-  // 모범답안 단계 = 바로 쓰기 (교관 2026-11-01 「모범답안 단계 … 저게 최선이냐」 → 「단계 = 바로 쓰기」): 누르면 요약 화면 없이 학생과 같은 1 ~ 7단계 화면을
-  // 전체 화면으로 열고 (이어 쓸 단계부터), 밑의 출제 화면은 다음 단계 (채점 기준 — 뒤 단계에서 왔으면 그대로) 로 — 「✕ 닫기」 면 거기로 돌아온다
+  // 모범답안 단계 = 출제 화면 안에서 바로 쓰기 (교관 2026-11-01 「저게 최선이냐」 → 「단계 = 바로 쓰기」 → 「들어가는 흐름이 어색」): 요약 카드도,
+  // 따로 덮는 창도 없이 단계 바 아래 칸에 학생과 같은 1 ~ 7단계 화면 (답안지 모드 /k/:id/…?embed=1 — 그 화면의 제목 줄 · 닫기 없음).
+  // 7단계 「모범답안 완료 · 채점 기준」 이 출제의 다음 단계로 (postMessage mdmp-key-next)
   const keyProg = c.keyProg || [];
   const keyHave = keyProg.reduce((n, x) => n + x.have, 0), keyReq = keyProg.reduce((n, x) => n + x.req, 0);
   const keyNext = MDMP_STEPS.find((st) => { const p = keyProg.find((x) => x.n === st.n); return p && p.have < p.req; });
   const go = (x) => {
     const n = Math.max(0, Math.min(LAST, typeof x === 'string' ? VIEW_STEP[x] : x));
-    if (n === KEY_STEP) { c.reloadKey?.(); c.setKeyOpen(keyNext ? keyNext.screen : 'Main'); self.setState({ step: Math.max(s.step || 0, KEY_STEP + 1) }); return; }
+    if (n === KEY_STEP) { c.reloadKey?.(); c.setKeyOpen(keyNext ? keyNext.screen : 'Main'); } else if (c.keyOpen) c.setKeyOpen(null);
     self.setState({ step: n });
   };
+  if (c.goRef) c.goRef.current = go;
   // 답안지 (모범답안) 쓰기: 학생 답안지 화면을 답안지 모드로 (/k/:id/…) · 닫기는 이 3단계로 (sessionStorage keyBack)
   const openKey = (screen) => { try { sessionStorage.setItem('mdmp.keyBack.' + t.id, `/i/${t.id}/Author?step=${KEY_STEP + 1}`); } catch { /* 비공개 창 */ } window.location.assign(`/k/${t.id}/${screen}`); };
   const at = (i) => !adv && !keyStep && (step === LAST ? 2 : step) === i;
@@ -199,6 +199,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
       'nav:출제 단계': { hidden: true }, // 머리줄은 학생 단계 화면처럼 한 줄 (제목 · 시각 · 닫기) — 단계는 그 아래 줄
       'span#7': { hidden: true }, // 머리줄 시계 없음 — 문제를 내는 교관에게 시각은 필요 없다 (교관 2026-10-30 「교관이 문제 내는데 위에 타이머 머니」)
+      'footer#142': keyStep ? { hidden: true } : undefined, // 모범답안 칸 안의 화면이 제 꼬리줄 (단계 이전 · 다음 · 7단계 「모범답안 완료 · 채점 기준」) 을 가진다
       'main#13': keyStep ? { hidden: true } : { className: 'ia-scroll' }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다) // 모범답안 단계: 시안 본문 대신 아래 $after main#13
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
       'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
@@ -241,14 +242,14 @@ const Wired = wire(GenInstAuthor, (self, v) => {
             );
           })}
         </nav>,
-        // 모범답안 쓰기 (전체 화면 · 학생과 같은 화면 — 답안지 모드 /k/:id/…?embed=1 · 그 화면의 「✕ 닫기」 가 postMessage 로 닫는다)
-        // body 로 (portal) — 머리줄 안에 두면 그 겹침 순서에 갇혀 아래 화면 요소가 「✕ 닫기」 를 가린다
-        c.keyOpen ? createPortal(
-          <div key="keyopen" role="dialog" aria-label="모범답안 작성" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 80, background: '#ECEEE9' }}>
-            <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen}?embed=1`} style={{ width: '100%', height: '100%', border: 'none', display: 'block' }} />
-          </div>, document.body, 'keyopen'
-        ) : null
+        null
       ];
+      // 모범답안 단계: 단계 바 아래 칸 전체 = 학생과 같은 화면 (iframe · 이어 쓸 단계부터 — 그 안의 단계 바로 넘김)
+      if (key === 'main#13' && keyStep) return (
+        <div key="keyin" style={{ flex: 1, minHeight: 0, display: 'flex', background: '#ECEEE9' }}>
+          <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`} style={{ flex: 1, width: '100%', border: 'none', display: 'block' }} />
+        </div>
+      );
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
       if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
@@ -282,6 +283,7 @@ export default function InstAuthorPage({ user }) {
   const [keyProg, setKeyProg] = useState(null);   // 답안지 (모범답안) 진행 — 출제 점검 줄 (GET /tasks/:id/keysub)
   const [keyOut, setKeyOut] = useState(null);     // 답안지 항목별 작성 여부 (stepOutputs — 켠 항목만)
   const loadKeyRef = useRef(null);
+  const goRef = useRef(null); // Wired 의 단계 이동 (모범답안 칸의 알림으로 다음 단계)
   const [keyOpen, setKeyOpen] = useState(null); // 모범답안 전체 화면 (학생과 같은 화면 · iframe) — 그 화면의 「✕ 닫기」 가 postMessage 로 닫는다
   const [save, setSave] = useState('');
   const [savedAt, setSavedAt] = useState(null);
@@ -306,7 +308,8 @@ export default function InstAuthorPage({ user }) {
     api.get('/students').then(setStudents).catch(() => setStudents([]));
     const i = setInterval(() => setNow(new Date()), 15000);
     // 모범답안 칸 (iframe) 에서 쓰는 동안 왼쪽 작성 ○ / ● 를 따라 갱신
-    const onMsg = (e) => { if (e.origin === window.location.origin && e.data?.type === 'mdmp-key-close') { setKeyOpen(null); loadKeyRef.current?.(); } };
+    // 모범답안 칸의 「모범답안 완료 · 채점 기준」 (mdmp-key-next) · 옛 닫기 (mdmp-key-close) → 출제의 다음 단계 (채점 기준)
+    const onMsg = (e) => { if (e.origin === window.location.origin && ['mdmp-key-close', 'mdmp-key-next'].includes(e.data?.type)) { loadKeyRef.current?.(); goRef.current?.(KEY_STEP + 1); } };
     window.addEventListener('message', onMsg);
     const kp = setInterval(() => { if (document.querySelector('iframe[title^="모범답안"]')) loadKeyRef.current?.(); }, 4000);
     return () => { clearInterval(i); clearInterval(kp); window.removeEventListener('message', onMsg); };
@@ -329,7 +332,7 @@ export default function InstAuthorPage({ user }) {
   if (err) return <div style={{ padding: 40, fontFamily: "'IBM Plex Sans KR', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
   if (!task) return <div style={{ padding: 40, fontFamily: "'IBM Plex Sans KR', sans-serif", color: '#59625C' }}>불러오는 중…</div>;
   const ctx = {
-    user, task, checks, students, keyProg, setKeyProg, keyOut, reloadKey, keyOpen, setKeyOpen, save, savedAt, msg, now,
+    user, task, checks, students, keyProg, setKeyProg, keyOut, reloadKey, keyOpen, setKeyOpen, goRef, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id); },
     edit: (patch, nowSave) => {
       setTask((t) => ({ ...t, ...patch }));
