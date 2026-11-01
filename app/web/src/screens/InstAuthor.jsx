@@ -5,7 +5,7 @@
 //     작전지역 지도 / 적 상황 · 정보) · 작전명령 문서 · 시나리오 보관함 fill them · the prototype's 첨부 · 지도 · 적 상황 rows are hidden
 //   3 산출물 · 4 채점 기준 (기본값이 있어 그대로 넘겨도 된다 — 바꾸면 단계에 노란 점):
 //     산출물: 요구 산출물 · 요구 도/서식 · 학생 공개 참고자료 → task.config (적 방책: 교관 제공 — always off) — 학생 화면의 작성 현황 · n/m · 미작성 경고
-//     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 (가중치 ± → PUT /tasks/:id/rubric when the sum is 100 · 치명적 오류 · + 추가 · 기본값으로 되돌리기) · 영역별 평가 기준 (설명 · 등급 기준 — 교관이 씀, AI 비교도 본다)
+//     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 매트릭스 (보기 · 다른 루브릭 고르기 · 이 과제만 고치기 — pages/inst/Rubric)
 //   5 배포: 배포 설정 (공개 시각 'MM-DD HH:MM' · 비우면 즉시 · 옵션 · 2차 채점 표본 → config) · 출제 점검 (GET /tasks/:id/checks + 루브릭)
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -228,7 +228,6 @@ const Wired = wire(GenInstAuthor, (self, v) => {
           })}
         </nav>
       );
-      // 평가 루브릭 아래: AI 비교 항목 가중치 (영역 등급 = 판정 × 가중치)
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
       if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)

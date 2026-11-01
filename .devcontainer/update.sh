@@ -3,7 +3,13 @@
 # 실행: bash .devcontainer/update.sh   (Codespace 를 켤 때마다 저절로도 돈다 — devcontainer.json postStartCommand)
 set -e
 cd "$(dirname "$0")/.."
-git pull --ff-only || echo "※ git pull 실패 (고친 파일이 있으면 그대로 둠) — 지금 코드로 빌드합니다"
+# GitHub 의 지금 브랜치와 똑같이 맞춘다 — Codespace 에서 고친 것은 /tmp/codespace-backup.diff 로 남기고 버림
+# (git pull 은 꼬이면 실패하고 옛 코드로 빌드했다 — 교관 2026-11-01 「바뀐 게 없는데」)
+BR="$(git rev-parse --abbrev-ref HEAD)"
+git diff > /tmp/codespace-backup.diff 2>/dev/null || true
+git merge --abort 2>/dev/null || true
+if git fetch origin "$BR"; then git reset --hard "origin/$BR"; else echo "※ GitHub 에서 받지 못함 — 지금 코드로 빌드합니다"; fi
+echo "코드: $(git log --oneline -1)"
 if ! python3 -c "import pypdfium2, PIL, pydantic, numpy" 2>/dev/null; then
   sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip libreoffice-writer-nogui fonts-nanum
   pip3 install --break-system-packages pypdfium2 pillow pydantic numpy
