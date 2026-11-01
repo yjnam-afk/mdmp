@@ -62,8 +62,6 @@ export function latestOverlays(overlays = [], coa) {
 // Required outputs per step: [{name, done}] — the counts shown as 「n / m」 on the steps, the queue dots and 「단계 부실」.
 // need = what the task asks for (task.need, 교관 과제 출제 › 세부 설정):
 //   outputs { '<step-1>-<i>': false } drops that item · layers [bool × 8, LAYERS order] = the 도/서식 the 3단계 「도/서식」 counts
-// 교관이 끈 요구 산출물 (task.need.outputs['<단계-1>-<i>'] === false) — 학생 화면은 그 입력란을 숨긴다 (시안 「선택한 항목이 학생 화면의 입력란과 제출 점검 목록이 됩니다」)
-export const outputOff = (need, n, i) => need?.outputs?.[`${n - 1}-${i}`] === false;
 export const needLayers = (need) => STUDENT_LAYERS.filter((l) => !Array.isArray(need?.layers) || need.layers[LAYERS.indexOf(l)] !== false);
 export function stepOutputs(steps = {}, overlays = [], orgs = [], need = null) {
   const out = allOutputs(steps, overlays, orgs, needLayers(need));

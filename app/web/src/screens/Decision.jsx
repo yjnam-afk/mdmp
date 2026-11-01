@@ -3,7 +3,6 @@
 //   순위법 / 점수법: 총계 = Σ 가중치 × 순위 (낮을수록 유리) | Σ 가중치 × 점수 (높을수록 유리) → 우선순위
 //   평가요소 chips: suggestions from that source (지휘관 계획지침 = 1·2단계 지침 문구, 작전 원칙, 전투수행기능, 방책 특성)
 //   warnings: 가중치 합계 ≠ 100 · 순위법 같은 행의 중복 순위 / 범위 밖 순위
-import { outputOff } from '../../../shared/mdmp.js';
 import { register } from './registry.jsx';
 import GenDecision from './gen/Decision.jsx';
 import GenDefDecision from './gen/DefDecision.jsx';
@@ -144,9 +143,6 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         ...(approveMode ? { '이전 · 방책분석': '이전 · 방책비교' } : { '다음 · 명령 완성': '다음 · 방책승인' })
       }),
       $el: (key, idx) => {
-        // 교관이 끈 산출물은 입력란을 숨김 (5단계: 0 장 · 단점 · 1 평가요소 비교표 · 2 건의 / 6단계: 0 지휘관 결심 · 1 조정 · 보완)
-        const HIDE56 = { 'section#9': [5, 0], 'section#16': [5, 1], 'label#45': [5, 2], 'label#46': [6, 0], 'label#47': [6, 1] };
-        if (HIDE56[key] && outputOff(ctx.task?.need, ...HIDE56[key])) return { hidden: true };
         const i = idx && idx[0];
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };

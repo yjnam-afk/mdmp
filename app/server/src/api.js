@@ -57,7 +57,8 @@ api.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE toke
 api.get('/me', need(), (req, res) => res.json(userRow(req.user)));
 
 // ── shapes
-const needOf = (c) => ({ outputs: c.outputs || null, layers: Array.isArray(c.layers) ? c.layers.map((x) => x !== false) : null });
+const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (고르는 기능 없앰 — 교관 2026-11-01 「없애」 · 옛 과제의 config.outputs 는 무시)
+  layers: Array.isArray(c.layers) ? c.layers.map((x) => x !== false) : null });
 // full = instructor view: adds 교관 전용 메모 · 출제 설정 · 답안지 정보 (never sent to students)
 export const taskRow = (t, full = false) => t && ({
   id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,

@@ -10,7 +10,7 @@ import GenMission from './gen/Mission.jsx';
 import GenDefMission from './gen/DefMission.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
-import { missionSentence, outputOff } from '../../../shared/mdmp.js';
+import { missionSentence } from '../../../shared/mdmp.js';
 
 // ── 상급부대 명령 원문 → 항(1. 상황 …) → 세부항(가. 나. …) → 문장 단위
 function parseOrder(text) {
@@ -294,9 +294,6 @@ function missionOf(Gen, def) {
         '[누가]은(는) [언제] [어디서] [무엇을] 하여 [왜] 한다.': sentence
       }),
       $el: (key) => {
-        // 교관이 끈 산출물은 입력란을 숨김 (2단계: 0 문제규정 · 1 과업 목록 · 2 사실·가정·제한사항 · 3 임무진술 · 4 최초 지휘관 의도 · 5 CCIR · EEFI)
-        const HIDE2 = { 'label#58': 0, 'section#31': 1, 'section#48': 2, 'div#59': 3, 'label#67': 4, 'label#71': 5 };
-        if (HIDE2[key] !== undefined && outputOff(ctx.task?.need, 2, HIDE2[key])) return { hidden: true };
         switch (key) {
           case 'div#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 제목 줄 · 「필수 산출물 n / 6」 칩 — 단계 바 · 저장 상태와 중복 (교관 2026-10-30 「이건 뭐야」 「아직 삭제 안 되어 있네」)
           case 'span#7': return done ? { style: { ...S_STYLE.span7, background: C.greenL, color: '#3E5A27' }, title: `임무분석 필수 산출물 ${prog.req}종 작성 완료` } : { title: (sub.outputs?.[2] || []).filter((x) => !x.done).map((x) => x.name).join(' · ') + ' 미작성' };

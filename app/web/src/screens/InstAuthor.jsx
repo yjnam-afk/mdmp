@@ -101,7 +101,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), on ? rub.fatal.filter((x) => x !== name) : [...(rub.fatal || []), name]);
   };
   const outAllReal = Object.values(OUTPUT_NAMES).reduce((a, x) => a + x.length, 0);
-  const outOn = Object.entries(OUTPUT_NAMES).reduce((a, [n, names]) => a + names.filter((_, i) => cfg.outputs[(n - 1) + '-' + i] !== false).length, 0);
+  const outOn = outAllReal; // 요구 산출물은 모두 — 고르는 기능 없앰 (교관 2026-11-01 「없애」 · 옛 config.outputs 무시, 서버 needOf 와 같다)
   const layerOn = cfg.layers.filter(Boolean).length;
   const checks = [
     ...(c.checks || []).map((k) => [k.name, k.ok, k.ok ? '입력됨' : '미입력', CHECK_STEP(k.name)]),
@@ -239,28 +239,26 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다
       // 답안지 (모범답안) — 따로 띠를 두지 않고 산출물 안에: 머리 줄에 작성 n/28, 단계 카드마다 「답안 n/m」 (누르면 그 단계의 학생 답안지 화면을
       // 답안지 모드로 · 닫기는 이 3단계로). 진행은 c.keyProg (GET /tasks/:id/keysub)
-      // 모범답안 단계 (교관 2026-10-30 「학생한테 가면 안 되지 · 선택한 것만 입력」): 왼쪽 = 요구 산출물 선택 (켜고 끄기 — 켠 것만 학생 · 모범답안 입력란) ·
-      // 작성 ○ / ● / 오른쪽 = 학생과 같은 1 ~ 7단계 화면 (답안지 모드 /k/:id/…?embed=1 — 출제 화면 안의 칸, 닫기 없음, 단계를 넘겨도 칸 안)
+      // 모범답안 단계: 단계 카드마다 항목 작성 ○ / ● · n / m — 고르는 체크 없음, 모두 쓴다 (교관 2026-11-01 「다 작성해야 하는 거 아냐」 「없애」)
+      // 「모범답안 쓰기」 · 카드 = 학생과 같은 1 ~ 7단계 화면을 전체 화면으로 (답안지 모드 /k/:id/…?embed=1 · ✕ 닫기 → 여기로)
       if (key === 'main#13' && keyStep) {
         const prog = c.keyProg || [], out = c.keyOut || {};
         const have = prog.reduce((n, x) => n + x.have, 0), req = prog.reduce((n, x) => n + x.req, 0);
         const next = MDMP_STEPS.find((st) => { const p = prog.find((x) => x.n === st.n); return p && p.have < p.req; });
-        const toggle = async (k, on) => { if (!editable) return; setCfg({ outputs: { ...cfg.outputs, [k]: !on } }); await c.flush(); c.reloadKey?.(); };
         return (
           <main key="keypanel" style={{ flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '10px 20px 12px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' }}>
             {/* 머리: 모범답안 n / m · 「모범답안 쓰기」 하나 → 학생과 같은 화면을 전체 화면으로 (✕ 닫기 → 여기로) */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '12px 16px', flex: 'none' }}>
               <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <b style={{ fontSize: 17 }}>모범답안 <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have} / {req}</span></b>
-                <span style={{ fontSize: 13, color: '#59625C' }}>체크한 항목만 학생 화면 · 모범답안에 입력란이 나옵니다 · 학생과 같은 화면이 전체 화면으로 열리고 「✕ 닫기」 로 돌아옵니다</span>
-                {!editable && <span role="note" style={{ fontSize: 12, color: '#7A4700', marginTop: 2 }}>공개된 과제라 항목 체크는 바꿀 수 없습니다 (학생이 작성 중) · 모범답안은 그대로 씁니다</span>}
+                <span style={{ fontSize: 13, color: '#59625C' }}>학생이 쓰는 1 ~ 7단계 항목 전부 · 학생과 같은 화면이 전체 화면으로 열리고 「✕ 닫기」 로 돌아옵니다</span>
               </div>
               <button type="button" onClick={() => c.setKeyOpen(next ? next.screen : 'Main')}
                 style={{ height: 52, padding: '0 28px', borderRadius: 10, border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>
                 {!have ? '모범답안 쓰기 · 1단계부터' : next ? `이어서 쓰기 · ${next.n}단계 ${next.name}` : '모범답안 고치기 · 1단계부터'}
               </button>
             </div>
-            {/* 단계 카드: 그 단계의 요구 산출물 체크 (켠 것만 입력란) · 항목마다 모범답안 ○ / ● · n / m */}
+            {/* 단계 카드: 항목마다 모범답안 ○ / ● · n / m — 누르면 그 단계부터 쓰기 */}
             <div className="key-grid" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'grid', gap: 10 }}>
               {[1, 2, 3, 4, 5, 6, 7].map((n) => {
                 const st = MDMP_STEPS.find((x) => x.n === n);
@@ -268,25 +266,24 @@ const Wired = wire(GenInstAuthor, (self, v) => {
                 const names = OUTPUT_NAMES[n] || [], done = new Map((out[n] || []).map((x) => [x.name, x.done]));
                 const full = p.req > 0 && p.have >= p.req;
                 return (
-                  <section key={n} style={{ minHeight: 0, background: '#FFFFFF', border: `1px solid ${full ? '#B9CBA4' : '#D3D8D0'}`, borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <button type="button" key={n} onClick={() => st && c.setKeyOpen(st.screen)} aria-label={`${n}단계 ${st?.name} 모범답안 쓰기`} style={{ minHeight: 0, textAlign: 'left', fontFamily: 'inherit', color: '#1A211D', cursor: 'pointer', background: '#FFFFFF', border: `1px solid ${full ? '#B9CBA4' : '#D3D8D0'}`, borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBottom: 4 }}>
                       <span style={{ width: 24, height: 24, borderRadius: '50%', background: full ? '#4A6B2F' : '#1F2A24', color: '#FFFFFF', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{n}</span>
                       <b style={{ fontSize: 15, flex: 1 }}>{st?.name}</b>
                       <span style={{ fontSize: 13, fontFamily: "'IBM Plex Mono', monospace", color: full ? '#2A3F1A' : '#59625C' }}>{p.have} / {p.req}</span>
                     </div>
-                    <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-                      {names.map((nm, i) => {
-                        const k = (n - 1) + '-' + i, on = cfg.outputs[k] !== false, dn = on && done.get(nm);
+                    <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', width: '100%' }}>
+                      {names.map((nm) => {
+                        const dn = !!done.get(nm);
                         return (
-                          <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34, fontSize: 14, color: on ? '#1A211D' : '#8B948C', cursor: editable ? 'pointer' : 'default' }}>
-                            <input type="checkbox" checked={on} disabled={!editable} onChange={() => toggle(k, on)} aria-label={`${nm} 요구`} style={{ width: 18, height: 18, margin: 0, accentColor: '#4A6B2F', flex: 'none' }} />
-                            <span style={{ flex: 1, minWidth: 0 }}>{nm}</span>
-                            {on && <span aria-label={dn ? '모범답안 작성됨' : '모범답안 미작성'} title={dn ? '모범답안 작성됨' : '모범답안 미작성'} style={{ width: 12, height: 12, borderRadius: '50%', flex: 'none', boxSizing: 'border-box', border: `2px solid ${dn ? '#4A6B2F' : '#A9B1A6'}`, background: dn ? '#4A6B2F' : 'transparent' }} />}
-                          </label>
+                          <div key={nm} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, fontSize: 14 }}>
+                            <span aria-label={dn ? '작성됨' : '미작성'} style={{ width: 12, height: 12, borderRadius: '50%', flex: 'none', boxSizing: 'border-box', border: `2px solid ${dn ? '#4A6B2F' : '#A9B1A6'}`, background: dn ? '#4A6B2F' : 'transparent' }} />
+                            <span style={{ flex: 1, minWidth: 0, color: dn ? '#1A211D' : '#59625C' }}>{nm}</span>
+                          </div>
                         );
                       })}
                     </div>
-                  </section>
+                  </button>
                 );
               })}
             </div>

@@ -12,7 +12,7 @@ import GenMain from './gen/Main.jsx';
 import GenDefMain from './gen/DefMain.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, Panel, Pre, parseDT, fmtDur, pressed, savedKinds } from './common.jsx';
-import { LAYERS, needLayers, outputOff } from '../../../shared/mdmp.js';
+import { LAYERS, needLayers } from '../../../shared/mdmp.js';
 import { hqBundle, enemySheets, hqImages, enemyImageSheets } from '../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../map/geo.jsx';
 import EnemyEval from '../pages/EnemyEval.jsx';
@@ -191,10 +191,6 @@ function mainOf(Gen, def) {
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
       }),
       $el: (key, idx) => {
-        // 교관이 끈 산출물은 입력란을 숨김 (1단계: 0 계획지침 · 1 시간사용계획 · 2 준비명령)
-        if (key === 'section#27' && outputOff(task.need, 1, 0)) return { hidden: true };
-        if (key === 'section#32' && outputOff(task.need, 1, 1)) return { hidden: true };
-        if (key === 'section#43' && outputOff(task.need, 1, 2)) return { hidden: true };
         switch (key) {
           // 반 가르기 (ctx.split): 문제지는 옆 반쪽 (pages/student/ProblemPane) 에 늘 있다 — 여기 참고 단추 · 펼침 · 진행 칸은 숨긴다
           case `button:${REF[0]}`: return ctx.split ? { hidden: true } : refBtn(0);
@@ -237,13 +233,10 @@ function mainOf(Gen, def) {
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
         if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
         if (key === 'span#24') {
-          // 주요 활동 ↔ 1단계 산출물 번호 (현상황 고지 5 · 현행작전평가 3 · 최초 상황평가 4 · 계획지침 0 · 준비명령 2) — 교관이 끈 것은 숨김
-          const ACT_OUT = [5, 3, 4, 0, 2];
-          const shownAct = (i) => !outputOff(task.need, 1, ACT_OUT[i]);
-          const nOn = acts.filter((x, i) => shownAct(i) && isOn(i)).length;
+          const nOn = acts.filter((x, i) => isOn(i)).length;
           return [
-            <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#1A211D', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.filter((x, i) => shownAct(i)).length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.filter((x, i) => shownAct(i)).length}</span></span>,
-            ...acts.map((a, i) => { if (!shownAct(i)) return null; const on = isOn(i); return (
+            <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#1A211D', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</span></span>,
+            ...acts.map((a, i) => { const on = isOn(i); return (
               <label key={i} style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#1A211D' : '#59625C', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
                 <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#4A6B2F' }} />
                 <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>

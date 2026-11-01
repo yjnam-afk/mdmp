@@ -11,7 +11,7 @@ import GenDefCOA from './gen/DefCOA.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
 import { layerData } from './maps.jsx';
-import { latestOverlays, needLayers, outputOff } from '../../../shared/mdmp.js';
+import { latestOverlays, needLayers } from '../../../shared/mdmp.js';
 
 const FW = {
   atk: [['시/공간적 구분', ['적지종심 작전', '근접 작전', '후방지역 작전']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]],
@@ -145,10 +145,6 @@ function coaOf(Gen, def) {
         '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
       }),
       $el: (key, idx) => {
-        // 교관이 끈 산출물은 입력란을 숨김 (3단계: 0 상대적 전투력 · 1 작전의 틀 + 2 작전개념 (한 카드 — 둘 다 꺼야) · 3 도/서식)
-        if (key === 'section#7' && outputOff(ctx.task?.need, 3, 0)) return { hidden: true };
-        if (key === 'section#22' && outputOff(ctx.task?.need, 3, 1) && outputOff(ctx.task?.need, 3, 2)) return { hidden: true };
-        if (key === 'section#33' && outputOff(ctx.task?.need, 3, 3)) return { hidden: true };
         // 전투력비는 「아군 : 적」 두 숫자 ($after) — 글 칸은 숨긴다 (교관 2026-10-30 「전투력비는 몇 대 몇 맞지? 근데 그냥 텍스트였네」)
         if (key === 'input:전투력비') return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
         if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') {
