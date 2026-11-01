@@ -3,7 +3,7 @@
 //   · 역할 (시연용) radio: picks the role's demo account (군번 filled in) while 작업용 빠른 로그인 is on (GET /api/public);
 //     a demo 군번 with an empty password logs in through /login/demo — off on the server with MDMP_DEMO_LOGIN=0
 //   · the ✓ line names the account (demo accounts) or says what happens; a failed login turns it red with the reason
-//   · header clock · 교내망 연결 dot = server reachable · tiles = this device's unsent answer changes / drawings
+//   · header clock · 교내망 연결 dot = server reachable · 단말 상태 칸 없음 (앱 버전만 작게 — 동기화 대기는 학생 메인 머리줄)
 //   · hidden: the prototype's 시연 망 상태 전환 button and 화면 목록 link (no simulated network, no file list here) and its
 //     explanatory lines (역할 자동 판별 문구 · 등록 단말 / 마지막 동기화 · footer note); the ✓ line shows only a login error
 //     (no account name before login)
@@ -19,21 +19,6 @@ const ROLE = [['student', '학생장교', '내 과제로 이동'], ['instructor'
 const fmtSerial = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
 const p2 = (n) => String(n).padStart(2, '0');
 const stamp = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-// what this device keeps for later sending (answer changes waiting for the server, unsaved 도/서식 drawings)
-function deviceStore() {
-  const subs = new Set();
-  let pending = 0;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      let m = k.match(/^mdmp\.pending\.(\d+)$/);
-      if (m) { subs.add(m[1]); try { pending += Object.keys(JSON.parse(localStorage.getItem(k) || '{}')).length; } catch { /* broken entry */ } continue; }
-      m = k.match(/^mdmp\.ovdraft\.(\d+)\./);
-      if (m) subs.add(m[1]);
-    }
-  } catch { /* storage blocked */ }
-  return { answers: subs.size, pending };
-}
 const HIDE = { style: { display: 'none' } };
 
 const Wired = wire(GenLogin, (self) => {
@@ -41,7 +26,6 @@ const Wired = wire(GenLogin, (self) => {
   const demo = c.accounts.find((a) => a.serial === c.serial);
   const r = ROLE.findIndex(([k]) => k === (demo ? demo.role : c.role));
   const goLabel = ROLE[r][2];
-  const dev = deviceStore();
   const err = c.err;
   return {
     roles: ROLE.map(([k, n], i) => ({ name: n, on: r === i, pick: () => c.pickRole(k), bg: r === i ? '#1F2A24' : 'transparent', fg: r === i ? '#FFFFFF' : '#1A211D' })),
@@ -50,11 +34,6 @@ const Wired = wire(GenLogin, (self) => {
     roleHint: err,
     netDot: c.server === null ? '#A9B3A9' : c.server.ok ? '#8DB86B' : '#C98A1A',
     netLabel: c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인',
-    tiles: [
-      { label: '단말 저장 답안', value: dev.answers ? `${dev.answers}건` : '없음' },
-      { label: '동기화 대기', value: dev.pending ? `${dev.pending}건` : '없음' },
-      { label: '앱 버전', value: `v${pkg.version} 시제` }
-    ],
     $t: texts({
       '2026-10-15 08:52': stamp(c.now),
       '✓': err ? '!' : undefined
@@ -68,8 +47,12 @@ const Wired = wire(GenLogin, (self) => {
       'span#14': HIDE,
       'div#23': HIDE,
       'footer#30': HIDE,
-      'button#29': HIDE
-    })
+      'button#29': HIDE,
+      // 단말 상태 세 칸 (단말 저장 답안 · 동기화 대기 · 앱 버전) 은 로그인 화면에 둘 정보가 아니다 — 앱 버전만 아래에 작게,
+      // 동기화 대기는 로그인 뒤 학생 메인 머리줄로 (교관 2026-11-01 「로그인 화면에 있어야 해?」 → ㅇㅇ)
+      'section:단말 상태': HIDE
+    }),
+    $after: (key) => (key === 'section:단말 상태' ? <span key="ver" style={{ fontSize: 12, color: '#7E8A80' }}>앱 버전 v{pkg.version} 시제</span> : null)
   };
 });
 

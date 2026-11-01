@@ -7,6 +7,7 @@
 //   · 교관 공지 · 알림: derived from the tasks (공개 · 마감 · 결과 공개 · 질문 답변); 읽지 않음 = newer than the last visit
 //     (first visit on this device: the last 24 hours)
 //   · 실시간: any change on the server reloads the list
+import { pendingCount } from '../data/answer.js';
 import { useEffect, useState } from 'react';
 import GenStudentHome from './gen/StudentHome.jsx';
 import { wire, texts, els } from '../dc/wire.js';
@@ -115,6 +116,7 @@ const Wired = wire(GenStudentHome, (self) => {
   const shown = all.filter((x) => s.f === '전체' || x.v.status === s.f);
   const count = (k) => all.filter((x) => x.v.status === k).length;
   const writing = all.find((x) => x.v.status === '진행 중' && x.t.mine);
+  const pend = pendingCount(all.filter((x) => x.t.mine?.id).map((x) => x.t.mine.id));
   // header links: the selected task's page, else the first task that has one
   const linkTo = (ok, screen) => { const x = cur && ok(cur) ? cur : all.find(ok); return x ? { href: `/s/${x.t.id}/${screen}` } : { href: '#', 'aria-disabled': true, onClick: (e) => e.preventDefault(), style: { height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#7C877F', background: 'transparent', border: '1px solid #3E4C43', cursor: 'default' } }; };
   const nl = notices(tasks);
@@ -151,7 +153,7 @@ const Wired = wire(GenStudentHome, (self) => {
     $t: texts({
       '학생장교 모드 · 00기 1반 · 학생 03': `학생장교 모드 · ${c.user.name} · ${c.user.serial}`,
       '08:53': hhmm(c.now.toISOString()),
-      '동기화됨': c.online ? '동기화됨' : '연결 끊김',
+      '동기화됨': pend ? `동기화 대기 ${pend}건` : c.online ? '동기화됨' : '연결 끊김', // 단말에만 있는 답안 변경 (로그인 화면의 단말 상태 칸을 여기로 — 교관 2026-11-01)
       '읽지 않음 2': `읽지 않음 ${unread}`
     }),
     $el: els({
@@ -168,7 +170,7 @@ const Wired = wire(GenStudentHome, (self) => {
       'a:도/서식 보관함': { hidden: true },
       // 꼬리줄 (제출 후 수정 불가 · 작성 시작): 카드마다 작성 시작 · 이어서 작성 단추가 있어 중복 — 목록만 가린다 (교관 2026-10-29 「메인 화면에 이거 필요해」)
       'footer#49': { hidden: true },
-      'span#9': c.online ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#C98A1A' } },
+      'span#9': c.online && !pend ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#C98A1A' } },
       // the prototype's how-to lines (선택한 과제 기준 · 과제를 누르면 흐름과 안내가 바뀝니다)
       'span#16': { style: { display: 'none' } },
       'span#24': { style: { display: 'none' } },
