@@ -50,9 +50,11 @@ const Wired = wire(GenLogin, (self) => {
       'button#29': HIDE,
       // 단말 상태 세 칸 (단말 저장 답안 · 동기화 대기 · 앱 버전) 은 로그인 화면에 둘 정보가 아니다 — 앱 버전만 아래에 작게,
       // 동기화 대기는 로그인 뒤 학생 메인 머리줄로 (교관 2026-11-01 「로그인 화면에 있어야 해?」 → ㅇㅇ)
-      'section:단말 상태': HIDE
+      'section:단말 상태': HIDE,
+      // 탑바 없음 (교관 2026-11-02 「로그인 화면에 탑바 필요?」) — 학교 · 단말 이름은 아래 제목과 겹치고 시각은 태블릿 상태 표시줄에 있다 · 연결 표시는 아래 버전 줄로
+      'header#2': HIDE
     }),
-    $after: (key) => (key === 'section:단말 상태' ? <span key="ver" style={{ fontSize: 12, color: '#7E8A80' }}>앱 버전 v{pkg.version} 시제</span> : null)
+    $after: (key) => (key === 'section:단말 상태' ? <span key="ver" style={{ fontSize: 12, color: '#7E8A80', display: 'inline-flex', alignItems: 'center', gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: c.server === null ? '#A9B3A9' : c.server.ok ? '#8DB86B' : '#C98A1A' }} />{c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인'} · v{pkg.version}</span> : null)
   };
 });
 
