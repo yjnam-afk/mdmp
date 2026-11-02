@@ -457,13 +457,13 @@ function orderOf(Gen, def) {
       $t: texts({
         '2단계 임무진술 · 3~6단계 조정 · 보완된 방책에서 연결됨': '', // 설명 줄 없음 (모바일 검수 2026-10-30)
         // 꼬리줄 단추는 다른 단계와 같은 꼴 「이전 · 단계 이름」 (교관 2026-10-29 통일성)
-        '이전': '이전 · 방책승인',
+        '이전': ctx.keyMode ? '이전 · 방책비교 · 승인' : '이전 · 방책승인', // 모범답안은 5 · 6 한 화면
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
         '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''} · 버전 고정 (읽기 전용)` : undefined,
-        '교관에게 제출': ctx.keyMode ? '답안지 완료 · 돌아가기' : readOnly ? '제출 완료' : undefined
+        '교관에게 제출': ctx.keyMode ? (ctx.embed ? '모범답안 완료 · 채점 기준' : '모범답안 완료 · 돌아가기') : readOnly ? '제출 완료' : undefined
       }),
       $el: (key, idx) => {
-        if (key === 'a:이전') return { href: 'Approve.dc.html' }; // 6단계 방책승인 화면
+        if (key === 'a:이전') return { href: ctx.keyMode ? 'Decision.dc.html' : 'Approve.dc.html' }; // 6단계 방책승인 화면 (모범답안은 5단계 한 화면)
         const i = idx && idx[0];
         switch (key) {
           case 'h1#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 단계 제목은 단계 바에 있다 (1~6단계와 같게)
@@ -485,7 +485,8 @@ function orderOf(Gen, def) {
           case 'textarea#28': return cellField(i);
           case 'button:전체 미리보기': return { onClick: () => self.setState({ preview: true }) };
           case 'button:교관에게 제출': return ctx.keyMode
-            ? { onClick: async () => { await store.flush(); ctx.home(); } }
+            // 과제 출제 안 (embed): 출제의 다음 단계 (채점 기준) 로 — 출제 화면에 알림
+            ? { onClick: async () => { await store.flush(); if (ctx.embed) window.parent.postMessage({ type: 'mdmp-key-next' }, window.location.origin); else ctx.home(); } }
             : readOnly
             ? { disabled: true, style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#A9B3A9', color: '#FFFFFF', fontSize: '16px', fontWeight: '700' } }
             : { onClick: () => self.setState({ confirm: true, err: '' }) };

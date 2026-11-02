@@ -133,7 +133,7 @@ export default function Page() {
             </div>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-                {[['총점', <><b style={{ fontSize: 24 }}>{r.total}</b> / 100</>], ['결과 공개', mdhm(d.releasedAt)], ['내 답안', `${sub.code} · 제출 ${mdhm(sub.submittedAt)}`]].map(([k, v]) => (
+                {[['총점', <><b style={{ fontSize: 24 }}>{r.total}</b> / 100</>], ['결과 공개', mdhm(d.releasedAt)], ['내 답안', <><span style={{ whiteSpace: 'nowrap' }}>{sub.code} ·</span> <span style={{ whiteSpace: 'nowrap' }}>제출 {mdhm(sub.submittedAt)}</span></>]].map(([k, v]) => (
                   <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                     <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
                     <span style={{ fontFamily: mono, fontSize: 14 }}>{v}</span>

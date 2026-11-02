@@ -22,6 +22,7 @@ import NewBuild from './pages/NewBuild.jsx';
 import { startLive, stopLive } from './data/live.js';
 import InstAuthor from './screens/InstAuthor.jsx';
 import Release from './pages/inst/Release.jsx';
+import Settings from './pages/inst/Settings.jsx';
 import InstQnA from './pages/inst/QnA.jsx';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
@@ -71,11 +72,15 @@ function useDcLinks() {
       if (!cur) return;
       const screen = baseName(m[1]);
       const area = INSTRUCTOR_SCREENS.includes(screen) ? 'i' : cur[1] === 'k' ? 'k' : 's';
-      nav(`/${area}/${cur[2]}/${screen}${m[2] || ''}`);
+      // 모범답안 칸 안 (embed=1) 이면 단계를 넘겨도 칸 안에
+      const q = new URLSearchParams((m[2] || '').replace(/^\?/, ''));
+      if (area === 'k' && new URLSearchParams(loc.search).get('embed') === '1') q.set('embed', '1');
+      const qs = q.toString();
+      nav(`/${area}/${cur[2]}/${screen}${qs ? '?' + qs : ''}`);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
-  }, [nav, loc.pathname]);
+  }, [nav, loc.pathname, loc.search]);
 }
 
 const page = { fontFamily: "'IBM Plex Sans KR', system-ui, 'Malgun Gothic', sans-serif", color: '#1A211D' };
@@ -136,9 +141,11 @@ function StudentPage({ user, keyMode = false }) {
   const ctx = {
     role: 'student', keyMode, split, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
     readOnly: keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open',
-    nav: (to, q) => nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`),
+    // embed=1: 과제 출제 › 모범답안 칸 안 (iframe) — 단계를 넘겨도 칸 안에 머문다 · 닫기 없음 (교관 2026-10-30 「모범답안 쓰기 누르면 학생한테 가면 안 되지」)
+    embed: keyMode && query.embed === '1',
+    nav: (to, q) => { const p = new URLSearchParams(q || {}); if (keyMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => nav(keyMode ? back : '/'), homeHref: keyMode ? back : '/',
+    home: () => (keyMode && query.embed === '1' ? window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin) : nav(keyMode ? back : '/')), homeHref: keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});
@@ -147,10 +154,10 @@ function StudentPage({ user, keyMode = false }) {
         setCoa: (k) => { setMapCoa(String(k)); lsSet('mdmp.coaSel.' + A.sub.id, String(k)); }, setLayer: (l) => setMapLayer(l),
         // 머리줄 탭: 칸의 방책 + 서식의 방책 (교관 2026-10-30 — 방책 고르는 곳은 하나)
         select: (k) => { setMapCoa(String(k)); lsSet('mdmp.coaSel.' + A.sub.id, String(k)); hooks.onPick?.(String(k)); },
-        addable: screen === 'COA' && !(keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open'),
+        addable: screen === 'COA' && !keyMode && !(A.sub.status === 'submitted' || A.task.status !== 'open'), // 모범답안은 방책 하나 — 추가 없음
         add: () => hooks.onAdd?.(),
         // 길게 누르기 메뉴 (3단계) · 지우는 중인 방책은 탭에서 뺀다
-        menu: screen === 'COA' ? (k) => setCoaSheet(String(k)) : null,
+        menu: screen === 'COA' && !keyMode ? (k) => setCoaSheet(String(k)) : null,
         pendingDel
       };
     })() : null,
@@ -243,6 +250,8 @@ export default function App() {
     <Routes key={fresh}>
       <Route path="/" element={<Home key={user.id} user={user} onLogout={logout} />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/i/settings/:tab?" element={user.role === 'instructor' ? <Settings /> : <Problem text="교관 화면입니다" />} />
+      <Route path="/i/rubrics" element={<Navigate to="/i/settings/rubrics" replace />} />
       <Route path="/i/new" element={user.role === 'instructor' ? <InstAuthor user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/Author" element={user.role === 'instructor' ? <InstAuthor user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/Release" element={user.role === 'instructor' ? <Release user={user} /> : <Problem text="교관 화면입니다" />} />

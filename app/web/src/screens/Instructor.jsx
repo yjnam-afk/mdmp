@@ -22,7 +22,7 @@ import { register, AtkMap, DefMap } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, parseDT, fmtDur, HomeLink } from './common.jsx';
+import { C, HomeLink } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { hqBundle } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
@@ -30,7 +30,7 @@ import { LAYER_COLOR } from '../map/layers.js';
 import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
 import { api, hhmm, mdhm, getToken } from '../data/api.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, ANNEXES } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, answerItems } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 
 const TOOLS = [['펜', '#C62828', 'pen'], ['형광', '#F2D94E', 'hl'], ['메모 핀', '#1E4A78', 'pin'], ['지우개', '#8B948C', 'erase']];
@@ -39,25 +39,23 @@ const LAYER_NAME = Object.fromEntries(LAY);
 const CHIP = { '완료': ['#DCE7D0', '#2A3F1A'], '채점 중': ['#F6E7C8', '#7A4700'], '미채점': ['#E2E6DF', '#3D4640'], '2차 필요': ['#FBE9E7', '#8C1D17'], '작성 중': ['#E2E6DF', '#3D4640'] };
 // AI 비교 verdict chips
 const VERDICT = { '일치': ['#DCE7D0', '#2A3F1A', '#4A6B2F'], '부분': ['#F6E7C8', '#7A4700', '#B8860B'], '누락': ['#FBE9E7', '#8C1D17', '#B3261E'], '상이': ['#E8E2F3', '#4A2E7A', '#6B4BA3'] };
-const ACTS = ['참모·주요직위자 현상황 고지', '현행작전평가', '최초 상황평가', '지휘관 최초계획 작성', '최초 준비명령 작성·하달'];
 // step-time bar segments (prototype order) ↔ stepTimes keys
 const BARS = [['div#48', '1', 'rcv'], ['div#49', '2 임무분석', 'msn'], ['div#50', '3 방책수립', 'coa'], ['div#51', '4', 'war'], ['div#52', '5·6', 'dec'], ['div#53', '7 명령', 'ord']];
 const BAR_BG = ['#6E8A55', '#4A6B2F', '#3A5525', '#2A3F1A', '#6E8A55', '#4A6B2F'];
 const STEP_LABEL = { rcv: '1단계 계획·명령수령', msn: '2단계 임무분석', coa: '3단계 방책수립', war: '4단계 방책분석', dec: '5·6단계 비교·승인', ord: '7단계 명령완성' };
 const FIELD = {
   acts: '주요 활동', guide: '지휘관 최초 계획지침', tRecv: '시간사용계획', tH: '시간사용계획', wnoMission: '준비명령', wnoOrder: '준비명령',
-  tasks: '과업 목록', must: '준수사항', mustNot: '금지사항', facts: '사실·가정', problem: '문제규정', who: '임무진술', when: '임무진술', where: '임무진술',
-  what: '임무진술', why: '임무진술', guide2: '계획지침', ccir: 'CCIR·EEFI',
+  tasks: '과업 목록', must: '준수사항', mustNot: '금지사항', facts: '사실 및 가정', problem: '문제규정', who: '임무진술', when: '임무진술', where: '임무진술',
+  what: '임무진술', why: '임무진술', guide2: '수정된 지휘관 계획지침', ccir: '최초 CCIR · EEFI',
   cp: '상대적 전투력', coas: '방책 목록', fw: '작전의 틀', cells: '작전의 틀',
   stage: '워게임 설정', coa: '워게임 설정', method: '방법 선택', enemyCoa: '워게임 설정', rows: '행동–대응–역대응', sync: '통합전투력운용도표', revised: '보완된 방책',
   pros: '장·단점', crit: '평가요소·가중치', recommend: '건의 방책', decision: '지휘관 결심', adjust: '조정·보완',
-  situation: '1. 상황', mission: '2. 임무', keytasks: '주요과업', endstate: '최종상태', subTasks: '예하부대 과업', coord: '협조지시', sustain: '지속지원', c2: '지휘통신', annex: '부록'
+  situation: '1. 상황', mission: '2. 임무', keytasks: '주요과업', endstate: '최종상태', subTasks: '예하부대 과업', coord: '협조지시', sustain: '지속지원', c2: '지휘 및 통신', annex: '부록'
 };
 const FIELD_BY_STEP = { msn: { intent: '최초 지휘관 의도' }, coa: { concept: '작전개념' }, ord: { intent: '지휘관 의도', concept: '작전개념', fw: '작전의 틀' } };
 
 const NA = '(미기재)';
 const s = (x) => (typeof x === 'string' ? x.trim() : x == null ? '' : String(x));
-const or = (x) => s(x) || NA;
 const BLIND_KEY = 'mdmp.inst.blind';
 const backupKey = (sid, kind) => `mdmp.grade.${sid}.${kind}`;
 const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -86,122 +84,15 @@ function mainCoa(sub) {
   return m ? m[1] : s(sub.steps?.war?.coa) || '1';
 }
 
-// 재기술 임무 from the 5W — like shared missionSentence, without doubling a particle the student already wrote (「대대는」)
-const mission5W = (m = {}) => {
-  const w = [m.who, m.when, m.where, m.what, m.why].map(s);
-  if (!w.every(Boolean)) return '';
-  const who = /[은는이가]$/.test(w[0]) ? w[0] : `${w[0]}은(는)`;
-  const where = /에서$/.test(w[2]) ? w[2] : `${w[2]}에서`;
-  const what = /하여$/.test(w[3]) ? w[3] : `${w[3]}하여`;
-  const why = /(한다|함)\.?$/.test(w[4]) ? w[4].replace(/\.?$/, '.') : `${w[4]}한다.`;
-  return `${who} ${w[1]} ${where} ${what} ${why}`;
-};
-
-// ── the student's answer per tab (rubric area) as read-only lines [label, text]
-function decTotals(d, coas) {
-  const crit = Array.isArray(d.crit) ? d.crit : [];
-  if (!crit.length) return null;
-  const rank = d.method === 'rank';
-  const tot = Object.fromEntries(coas.map((k) => [k, crit.reduce((x, c) => x + (rank ? Number(c.vals?.[k]) || 0 : (Number(c.w) || 0) * (Number(c.vals?.[k]) || 0)), 0)]));
-  const order = [...coas].sort((a, b) => (rank ? tot[a] - tot[b] : tot[b] - tot[a]));
-  return { rank, tot, pos: (k) => order.indexOf(k) + 1 };
-}
+// ── the student's answer per tab (rubric area) as read-only lines [label, text] — shared answerItems: 학생 화면의 항목 이름
+//    그대로 · AI 비교와 같은 항목 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
+const PROD_STEPS = [[1], [2], [3], [4], [5, 6], [7]];
 function stepLines(tab, sub, def) {
-  const S = sub.steps || {};
-  const r = S.rcv || {}, m = S.msn || {}, c = S.coa || {}, w = S.war || {}, d = S.dec || {}, o = S.ord || {};
   const out = sub.outputs || {};
-  const coas = coasOf(sub);
-  const prod = (ns) => {
-    const list = ns.flatMap((n) => out[n] || []);
-    const miss = list.filter((x) => !x.done).map((x) => x.name);
-    return ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
-  };
-  switch (tab) {
-    case 0: {
-      const a = Array.isArray(r.acts) ? r.acts : [];
-      const rv = parseDT(r.tRecv), h = parseDT(r.tH);
-      const avail = rv !== null && h !== null && h > rv ? h - rv : null;
-      const time = s(r.tRecv) || s(r.tH)
-        ? `수령 ${or(r.tRecv)} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${or(r.tH)}` + (avail ? ` · 가용 ${fmtDur(avail)} → 대대 1/3 ${fmtDur(avail / 3)} · 예하 중대 2/3 ${fmtDur(avail * 2 / 3)}` : '')
-        : NA;
-      return [
-        prod([1]),
-        ['주요 활동', `${a.filter(Boolean).length} / ${ACTS.length} 수행` + (a.some(Boolean) ? ' · ' + ACTS.filter((_, i) => a[i]).join(' · ') : '')],
-        ['지휘관 최초 계획지침', or(r.guide)],
-        ['최초 시간사용계획', time],
-        ['준비명령', s(r.wnoMission) || s(r.wnoOrder) ? `${or(r.wnoMission)} — ${or(r.wnoOrder)}` : NA]
-      ];
-    }
-    case 1: {
-      const tasks = (m.tasks || []).filter((t) => s(t.text));
-      const fmt = (list) => (list.length ? list.map((t) => s(t.text) + (t.essential ? ' ★' : '')).join(' · ') : NA);
-      return [
-        prod([2]),
-        ['재기술 임무', mission5W(m) || ([m.who, m.when, m.where, m.what, m.why].some(s) ? [m.who, m.when, m.where, m.what, m.why].map(or).join(' / ') + ' (5W 일부 미기재)' : NA)],
-        ['문제규정', or(m.problem)],
-        ['필수과업', fmt(tasks.filter((t) => t.essential))],
-        ['명시과업', fmt(tasks.filter((t) => t.kind !== '추정'))],
-        ['묵시과업', fmt(tasks.filter((t) => t.kind === '추정'))],
-        ['제한사항', s(m.must) || s(m.mustNot) ? `준수: ${or(m.must)} / 금지: ${or(m.mustNot)}` : NA],
-        ['사실 · 가정', or(m.facts)],
-        ['최초 지휘관 의도', or(m.intent)],
-        ['계획지침', or(m.guide2)],
-        ['CCIR · EEFI', or(m.ccir)]
-      ];
-    }
-    case 2: {
-      const cp = Array.isArray(c.cp) ? c.cp : [];
-      const FW = def ? ['경계', '주방어', '예비/역습'] : ['결정적 작전', '형성 작전', '지속 작전'];
-      return [
-        prod([3]),
-        ...cp.slice(0, 4).map((x, i) => [`상대적 전투력 ${i + 1}`, x ? `아 ${or(x.own)} : 적 ${or(x.enemy)} · ${or(x.ratio)} · ${or(x.eval)}` : NA]),
-        ...coas.flatMap((k) => [
-          [`방책 ${k} 작전의 틀`, (c.cells?.[k] || []).some(s) ? (c.cells[k] || []).map((x, i) => `${FW[i] || i + 1}: ${or(x)}`).join(' / ') : NA],
-          [`방책 ${k} 작전개념`, or(c.concept?.[k])]
-        ])
-      ];
-    }
-    case 3: {
-      const rows = Object.entries(w.rows || {}).flatMap(([k, list]) => (list || []).map((x, i) => [`방책 ${k} · 사건 ${i + 1}`, `${or(x.time)} · ${or(x.own)} → ${or(x.enemy)} → ${or(x.counter)}` + (x.key ? ' · 결정적 사건' : '')]));
-      const sync = Object.values(w.sync || {}).reduce((n, v) => n + (v && typeof v === 'object' ? Object.values(v).filter((x) => s(x)).length : s(v) ? 1 : 0), 0);
-      const rev = Object.entries(w.revised || {}).filter(([, x]) => s(x));
-      return [
-        prod([4]),
-        ...(rows.length ? rows : [['행동–대응–역대응', NA]]),
-        ['동시통합', `6개 기능 × 4개 국면 중 ${sync}/24칸 작성`],
-        ...(rev.length ? rev.map(([k, x]) => [`보완된 방책 ${k}`, x]) : [['보완된 방책', NA]])
-      ];
-    }
-    case 4: {
-      const T = decTotals(d, coas);
-      const crit = Array.isArray(d.crit) ? d.crit : [];
-      return [
-        prod([5, 6]),
-        ...coas.map((k) => [`방책 ${k}`, (T ? `${T.rank ? '순위 합계' : '가중 합계'} ${T.tot[k]} · ${T.pos(k)}순위 · ` : '') + `장점: ${or(d.pros?.[k]?.pro)} / 단점: ${or(d.pros?.[k]?.con)}`]),
-        ['평가요소', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${or(x.name)}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}`).join(' · ') : NA],
-        ['건의 근거', or(d.recommend)],
-        ['지휘관 결심', or(d.decision)],
-        ['조정 · 보완', or(d.adjust)]
-      ];
-    }
-    case 5: {
-      const an = Array.isArray(o.annex) ? o.annex : [];
-      const ms = mission5W(m);
-      return [
-        prod([7]),
-        ['1. 상황', or(o.situation)],
-        ['2. 임무', s(o.mission) || (ms ? `${ms} (2단계 재기술 임무 연결)` : NA)],
-        ['지휘관 의도', s(o.intent) || s(o.keytasks) || s(o.endstate) ? `목적: ${or(o.intent)} · 핵심과업: ${or(o.keytasks)} · 최종상태: ${or(o.endstate)}` : NA],
-        ['3.가 작전개념', (o.concept || []).some(s) ? (o.concept || []).map((x, i) => `${i + 1}) ${or(x)}`).join(' / ') : NA],
-        ['3.나 예하부대 과업', or(o.subTasks)],
-        ['3.다 협조지시', or(o.coord)],
-        ['4. 지속지원', or(o.sustain)],
-        ['5. 지휘통신', or(o.c2)],
-        ['부록', `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + (an.some(Boolean) ? ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : '없음')]
-      ];
-    }
-    default: return [];
-  }
+  const list = (PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
+  const miss = list.filter((x) => !x.done).map((x) => x.name);
+  const prod = ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
+  return [prod, ...answerItems(sub.steps || {}, coasOf(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA])];
 }
 
 // ── 작성 과정: start, step edits (history), 도/서식 · 전투편성 versions, submit — in time order
@@ -314,6 +205,8 @@ async function load(self) {
     let pending = false;
     if (bk && bk.g && (!g0.updatedAt || bk.at > Date.parse(g0.updatedAt))) { g = { ...g, ...bk.g }; pending = true; } else if (bk) writeJSON(backupKey(d.submission.id, kind), null);
     self.setState({ d, kind, g, coa: mainCoa(d.submission), statusLabel: d.submission.statusLabel, savedAt: g0.updatedAt || null, save: g0.updatedAt ? 'saved' : '' }, () => { if (pending) save(self); });
+    // 모범답안 (답안지 — is_key 제출): 항목마다 학생 답안 아래에 함께 (교관 2026-10-30 「답안평가 화면 말이 되니 · 답안지가 보이나」)
+    if (!self.state.key || self.state.keyTask !== ctx.task.id) api.get(`/tasks/${ctx.task.id}/keysub`).then((r) => { if (!self.dead) self.setState({ key: r.submission || null, keyTask: ctx.task.id }); }).catch(() => {});
   } catch (e) {
     if (!self.dead) self.setState({ err: e.status === 404 ? '답안이 없습니다' : e.message });
   }
@@ -416,9 +309,11 @@ function instructorOf(Gen, def) {
       const x = Number(g.common[i]) || 0;
       return { name: n, st: ['', '· 양호', '· 보완'][x], pick: () => change(self, { common: { ...g.common, [i]: (x + 1) % 3 } }), bg: ['#FFFFFF', '#E4EDD8', '#F6E7C8'][x], fg: ['#1A211D', '#2A3F1A', '#7A4700'][x], bd: ['#C2C9BF', '#4A6B2F', '#B8860B'][x] };
     });
+    // AI 가 짚은 치명적 오류 (grade.ai.fatal) — 교관이 눌러야 태그가 된다 (B- 상한)
+    const aiFatal = new Map(((ai && ai.fatal) || []).map((f) => [f.name, f.note]));
     const tags = fatal.map((t) => {
-      const on = g.tags.includes(t);
-      return { name: t, on, pick: () => change(self, { tags: on ? g.tags.filter((x) => x !== t) : [...g.tags, t] }), bg: on ? '#FBE9E7' : '#FFFFFF', fg: on ? '#8C1D17' : '#1A211D', bd: on ? '#B3261E' : '#C2C9BF' };
+      const on = g.tags.includes(t), sug = aiFatal.has(t);
+      return { name: sug && !on ? `${t} · AI 제안` : t, on, pick: () => change(self, { tags: on ? g.tags.filter((x) => x !== t) : [...g.tags, t] }), bg: on ? '#FBE9E7' : sug ? '#FFF6F4' : '#FFFFFF', fg: on || sug ? '#8C1D17' : '#1A211D', bd: on || sug ? '#B3261E' : '#C2C9BF' };
     });
     const first = d && d.grade;
     const cand = second ? !!first?.candidate : g.candidate;
@@ -448,6 +343,7 @@ function instructorOf(Gen, def) {
     const firstNote = second && first ? (() => { const r = computeGrade(first.scores, first.tags, areas); return `1차 ${r.grade ? r.grade + ' · ' + r.total + '점' : '미채점'} · `; })() : '';
 
     const lines = loaded ? stepLines(tab, sub, def) : [['', st.err || '불러오는 중…']];
+    const keyLines = new Map(loaded && st.key ? stepLines(tab, st.key, def).filter(([, t]) => t && t !== NA) : []);
 
     const aiOf = (label) => ai && (ai.items || []).find((x) => x.tab === tab && x.item === label);
     const aiCount = (v) => (ai ? (ai.items || []).filter((x) => x.verdict === v).length : 0);
@@ -459,8 +355,9 @@ function instructorOf(Gen, def) {
         const r = await api.post(`/submissions/${sub.id}/compare`);
         if (self.dead) return;
         const n = (r.ai.items || []).length, na = Object.keys(r.ai.areas || {}).length;
+        const fz = (r.ai.fatal || []).length ? ` · 치명적 오류 제안: ${r.ai.fatal.map((f) => `${f.name} (${f.note})`).join(' / ')}` : '';
         const warn = (r.ai.errors || []).length ? ' · ' + r.ai.errors.join(' / ') : (r.ai.skipped || []).length ? ` · 답안지에 없는 ${r.ai.skipped.map((t) => ['1', '2', '3', '4', '5·6', '7'][t]).join('·')}단계는 비교하지 않음` : '';
-        self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료 · 항목 ${n} · 영역 제안 ${na} — 제안은 [확인]을 눌러야 등급에 들어갑니다${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
+        self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료 · 항목 ${n} · 영역 제안 ${na}${fz} — 제안은 [확인] · 태그를 눌러야 등급에 들어갑니다${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
       } catch (e) {
         if (self.dead) return;
         const m = e.status === 409 && /답안지/.test(e.message) ? '답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안' : e.status === 503 ? '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)' : e.message;
@@ -477,7 +374,9 @@ function instructorOf(Gen, def) {
       prev: () => go(pos.prev), next: () => go(pos.next),
       tabs: areas.map((a, i) => ({ name: a.name, pick: () => self.setState({ tab: i }), bar: tab === i ? '#4A6B2F' : 'transparent', fw: tab === i ? '700' : '500', fg: tab === i ? '#1A211D' : '#59625C' })),
       isLayer: tab === 2 && !st.mapText, notLayer: tab !== 2 || st.mapText,
-      lines: lines.map(([label, text]) => ({ label, text })),
+      // 학생 답안 + 그 아래 모범답안 (같은 이름의 항목 · 산출물 줄 빼고)
+      lines: lines.map(([label, text]) => { const k = label && label !== '산출물' ? keyLines.get(label) : null;
+        return { label, text: k ? <><span style={{ display: 'block' }}>{text}</span><span style={{ display: 'block', marginTop: 6, padding: '6px 8px', borderRadius: 6, background: '#EEF4FB', color: '#1E4A78', fontSize: 13, lineHeight: 1.5 }}><b style={{ fontSize: 12 }}>모범답안</b> · {k}</span></> : text }; }),
       rubric, common, tags, total: res.total, done: res.done, grade: gradeTxt, gradeBg: gc[0], gradeFg: gc[1],
       cand, sec, candBox: cand ? '#4A6B2F' : '#FFFFFF', secBox: sec ? '#4A6B2F' : '#FFFFFF',
       toggleCand: () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })),
@@ -489,8 +388,10 @@ function instructorOf(Gen, def) {
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 720 > label.length * 9 + 40 ? `${label} · ${b.m}분` : label]; }))
       }),
       $el: (key, idx) => {
+        if (key === 'main#6') return { className: 'g-grade' }; // 가로: 답안 | 루브릭 두 칸이 같은 높이로 화면을 채움 (styles.css — 두 단 흐름은 왼쪽 아래가 비었다)
         switch (key) {
-          case 'a:답안 평가': return { onClick: (e) => e.preventDefault(), 'aria-current': 'page' };
+          case 'a:답안 평가': return { onClick: (e) => e.preventDefault(), 'aria-current': 'page' }; // 채점 작업 화면 셋은 시안대로 머리줄 단추 (common 위계 주석)
+          case 'button#76': { const n = aiFatal.get(fatal[idx[0]]); return n ? { title: `AI 근거: ${n}` } : undefined; } // 치명적 오류 칩 — AI 가 짚은 근거
           case 'button:이전 답안': return { disabled: !loaded || pos.total < 2 };
           case 'button:다음 답안': return { disabled: !loaded || pos.total < 2 };
           case 'span#11': return { style: { display: 'none' } };
@@ -520,7 +421,7 @@ function instructorOf(Gen, def) {
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '8px', overflow: 'hidden', background: '#E6EAE0' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
-          case 'div#39': return { ref: self.textBoxRef, style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', height: '300px', boxSizing: 'border-box', overflowY: 'auto', position: 'relative' } };
+          case 'div#39': return { ref: self.textBoxRef, style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 300, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
           case 'span#43': { const t = lines[idx[0]]; return t && t[1] === NA ? { style: { flex: '1', fontSize: '14px', lineHeight: '1.5', color: '#6B736D' } } : undefined; }
           case 'button:작성 과정 재생': return { onClick: () => loaded && self.setState({ replay: true }), disabled: !loaded };
           // the 소요시간 row holds the 「AI 비교」 button too: label left, buttons right
@@ -558,9 +459,20 @@ function instructorOf(Gen, def) {
       },
       $after: (key, idx) => {
         switch (key) {
-          case 'div#3': return <HomeLink />;
+          // AI 가 짚은 치명적 오류의 근거 (칩만으로는 왜인지 모른다 · 태블릿은 마우스 올림이 없다)
+          case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8C1D17', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
+          case 'div#3': return <HomeLink key="home" />;
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
-          case 'span#40': return tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null;
+          // 루브릭 매트릭스의 이 영역 줄 (등급 수준 A · B · C · D·F — 교관이 루브릭에 쓴 것만) 을 답안 위에
+          case 'span#40': return [
+            LEVELS.some(([k]) => areas[tab]?.levels?.[k]) ? (
+              <div key="lv" role="note" aria-label={`${areas[tab].name} 루브릭 수준`} className="lv-row" style={{ display: 'grid', gap: 6 }}>
+                {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 8, border: '1px solid #D3D8D0', background: { A: '#F1F5EC', B: '#F7F9F4', C: '#FBF6EA', D: '#FBEFEE' }[k], color: areas[tab].levels?.[k] ? C.ink : '#A9B1A6' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
+              </div>
+            ) : null,
+            tab === 2 && st.mapText ? <button key="maptext" onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button> : null,
+            tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
+          ];
           case 'button:작성 과정 재생':
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts
             return (
@@ -605,9 +517,6 @@ function instructorOf(Gen, def) {
                 <button onClick={() => self.setState({ mapText: true })} style={{ height: '40px', padding: '0 9px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #C2C9BF', background: '#FFFFFF', color: C.ink }}>서술 보기</button>
               </Fragment>
             );
-          case 'span#40':
-            if (tab === 2 && st.mapText) return <button onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button>;
-            return null;
           case 'div#41': {
             if (!loaded || idx[0] !== lines.length - 1) return null;
             const strokes = (ann.text || {})[tab] || [];

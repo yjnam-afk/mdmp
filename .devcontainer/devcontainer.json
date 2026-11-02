@@ -1,0 +1,12 @@
+// GitHub Codespaces — 링크 하나로 앱 열기: 만들 때 화면 빌드 · 서버 설치, 켤 때마다 최신 코드로 다시 빌드 · 서버 실행 (update.sh), 8787 포트를 브라우저로 연다.
+// 시연 계정: 학생 00-00003 · 교관 00-11111 (비밀번호 1234). 교내망 aetem · 타일 서버에는 닿지 않는다 (인터넷 지도).
+// 작전명령 문서 가져오기 (PDF · HWPX · DOCX): Python (pypdfium2 · Pillow · pydantic · numpy) + LibreOffice (DOCX · DOC → PDF) + 한글 글꼴
+{
+  "name": "MDMP 작전명령 태블릿",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "containerEnv": { "MDMP_PYTHON": "python3" },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pip libreoffice-writer-nogui fonts-nanum && pip3 install --break-system-packages pypdfium2 pillow pydantic numpy && cd app/web && npm install && npm run build && cd ../server && npm install",
+  "postStartCommand": "bash .devcontainer/update.sh",
+  "forwardPorts": [8787],
+  "portsAttributes": { "8787": { "label": "MDMP 앱", "onAutoForward": "openBrowser" } }
+}

@@ -5,7 +5,7 @@
 //     작전지역 지도 / 적 상황 · 정보) · 작전명령 문서 · 시나리오 보관함 fill them · the prototype's 첨부 · 지도 · 적 상황 rows are hidden
 //   3 산출물 · 4 채점 기준 (기본값이 있어 그대로 넘겨도 된다 — 바꾸면 단계에 노란 점):
 //     산출물: 요구 산출물 · 요구 도/서식 · 학생 공개 참고자료 → task.config (적 방책: 교관 제공 — always off) — 학생 화면의 작성 현황 · n/m · 미작성 경고
-//     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 (가중치 ± → PUT /tasks/:id/rubric when the sum is 100 · 치명적 오류 · + 추가 · 기본 루브릭)
+//     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 매트릭스 (보기 · 다른 루브릭 고르기 · 이 과제만 고치기 — pages/inst/Rubric)
 //   5 배포: 배포 설정 (공개 시각 'MM-DD HH:MM' · 비우면 즉시 · 옵션 · 2차 채점 표본 → config) · 출제 점검 (GET /tasks/:id/checks + 루브릭)
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,14 +16,15 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
 import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
+import { RubricMatrix, RubricEditor } from '../pages/inst/Rubric.jsx';
 import ProblemSheet from '../pages/inst/ProblemSheet.jsx';
-import KeyDrawer from '../pages/inst/KeyDrawer.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
 // the steps — 3 산출물 · 4 채점 기준 show the prototype's 'out' · 'eval' sections (which prototype sections each shows is in $el below)
-const STEPS = ['과제', '문제지', '산출물', '채점 기준', '배포'];
+const STEPS = ['과제', '문제지', '모범답안', '채점 기준', '배포']; // 산출물 단계 뺌 (교관 2026-10-30 「산출물 단계는 불필요」) — 요구 산출물 · 도/서식은 기본값 (모두)
 const LAST = STEPS.length - 1;
-const VIEW_STEP = { out: 2, eval: 3 };
+const VIEW_STEP = { key: 2, eval: 3 };
+const KEY_STEP = 2; // 모범답안 (답안지) — 학생과 같은 1 ~ 7단계 화면 (답안지 모드) 으로 한 번에 쓴다 (교관 2026-10-30 「학생과 동일한 UI · 한방에」)
 // server check → step
 const CHECK_STEP = (name) => (/과제명|부대|제한시간/.test(name) ? 0 : 1);
 const p2 = (n) => String(n).padStart(2, '0');
@@ -41,6 +42,38 @@ const DEFAULT_CONFIG = () => {
   return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [false, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
 };
 
+// 채점 기준 단계의 루브릭 (교관 2026-11-01 「매트릭스처럼 · 따로 열고 수정하고 닫아야 · 설정에서」): 과제 루브릭을 표로 보여 주기만 —
+// 「다른 루브릭 고르기」 (교관 메인 › 루브릭 관리의 템플릿을 이 과제에 복사) · 「이 과제만 고치기」 (편집 창 → 저장 / 취소)
+function TaskRubric({ t, rub, save }) {
+  const [tpls, setTpls] = useState(null);
+  const [pick, setPick] = useState(false);
+  const [edit, setEdit] = useState(false);
+  useEffect(() => { api.get('/rubrics').then(setTpls).catch(() => setTpls([])); }, []);
+  const mine = (tpls || []).filter((x) => x.type === t.type);
+  const src = rub.from ? `${rub.from.name}${rub.from.edited ? ' · 이 과제에서 고침' : ''}` : '기본 루브릭';
+  const choose = async (x) => { if (!window.confirm(`「${x.name}」 루브릭으로 바꿀까요? (이 과제에서 고친 내용은 사라집니다)`)) return; await save({ ...x.rubric, from: { id: x.id, name: x.name } }); setPick(false); };
+  const sb = { height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
+  return (
+    <section aria-label="평가 루브릭" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12, breakInside: 'avoid' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 16, flex: 1, minWidth: 200 }}>평가 루브릭 <span style={{ fontSize: 13, fontWeight: 500, color: '#59625C' }}>· {src}</span></h2>
+        <button type="button" aria-expanded={pick} onClick={() => setPick(!pick)} style={{ ...sb, ...(pick ? { border: '2px solid #4A6B2F', background: '#F1F5EC' } : {}) }}>다른 루브릭 고르기</button>
+        <button type="button" onClick={() => setEdit(true)} style={{ ...sb, border: 'none', background: '#4A6B2F', color: '#FFFFFF' }}>이 과제만 고치기</button>
+      </div>
+      {pick && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: '#F4F5F2' }}>
+          <span style={{ fontSize: 13, color: '#59625C' }}>루브릭 관리의 {t.type === 'def' ? '방어' : '공격'} 루브릭:</span>
+          {tpls === null ? <span style={{ fontSize: 13 }}>불러오는 중…</span> : mine.map((x) => <button key={x.id} type="button" onClick={() => choose(x)} aria-pressed={rub.from?.id === x.id && !rub.from?.edited} style={{ ...sb, ...(rub.from?.id === x.id ? { border: '2px solid #4A6B2F' } : {}) }}>{x.name}</button>)}
+          <a href="/i/settings/rubrics" style={{ fontSize: 13, color: '#1F5FA8', marginLeft: 'auto' }}>설정 › 루브릭 ›</a>
+        </div>
+      )}
+      <RubricMatrix rubric={rub} />
+      {edit && <RubricEditor type={t.type} title="루브릭 고치기 · 이 과제만" sub={`과제 출제 · [${t.code}] ${t.title}`} rubric={rub} onClose={() => setEdit(false)}
+        onSave={async (r) => { await save({ ...r, ...(rub.from ? { from: { ...rub.from, edited: true } } : {}) }); setEdit(false); }} />}
+    </section>
+  );
+}
+
 const Wired = wire(GenInstAuthor, (self, v) => {
   const c = self.context;
   const t = c.task;
@@ -53,7 +86,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const w = s.wEdit || rub.areas.map((a) => a.w);
   const wSum = w.reduce((a, b) => a + b, 0);
   const allTags = [...new Set([...RUBRIC_DEFAULT[t.type].fatal, ...(rub.fatal || []), ...(s.extraTags || [])])];
-  const putRubric = (areas, fatal) => c.saveRubric({ areas, fatal });
+  const putRubric = (areas, fatal, itemW = rub.itemW) => c.saveRubric({ areas, fatal, ...(itemW ? { itemW } : {}) });
   const setW = (i, d) => {
     const a = w.slice(); a[i] = Math.max(0, Math.min(60, a[i] + d));
     self.setState({ wEdit: a });
@@ -64,25 +97,35 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), on ? rub.fatal.filter((x) => x !== name) : [...(rub.fatal || []), name]);
   };
   const outAllReal = Object.values(OUTPUT_NAMES).reduce((a, x) => a + x.length, 0);
-  const outOn = Object.entries(OUTPUT_NAMES).reduce((a, [n, names]) => a + names.filter((_, i) => cfg.outputs[(n - 1) + '-' + i] !== false).length, 0);
+  const outOn = outAllReal; // 요구 산출물은 모두 — 고르는 기능 없앰 (교관 2026-11-01 「없애」 · 옛 config.outputs 무시, 서버 needOf 와 같다)
   const layerOn = cfg.layers.filter(Boolean).length;
   const checks = [
     ...(c.checks || []).map((k) => [k.name, k.ok, k.ok ? '입력됨' : '미입력', CHECK_STEP(k.name)]),
-    ['요구 산출물', outOn > 0, outOn + ' / ' + outAllReal, 'out'],
-    ['요구 도/서식', layerOn > 0, layerOn + ' / 7종', 'out'],
     ['루브릭 가중치', wSum === 100, wSum === 100 ? '합계 100%' : '합계 ' + wSum + '% → 100% 필요', 'eval'],
     ['치명적 오류 기준', (rub.fatal || []).length > 0, (rub.fatal || []).length + '개 선택', 'eval'],
     // 답안지 (모범답안) — AI 비교의 기준. 배포 뒤에도 쓸 수 있어 배포를 막지는 않는다 (soft)
     ...(() => { const p = c.keyProg || []; const have = p.reduce((n, x) => n + x.have, 0), req = p.reduce((n, x) => n + x.req, 0);
-      return [['답안지 (모범답안)', req > 0 && have >= req, p.length ? `작성 ${have} / ${req}${have < req ? ' · 배포 뒤에도 쓸 수 있음' : ''}` : '확인 중…', 'out', true]]; })()
+      return [['답안지 (모범답안)', req > 0 && have >= req, p.length ? `작성 ${have} / ${req}${have < req ? ' · 배포 뒤에도 쓸 수 있음' : ''}` : '확인 중…', 'key', true]]; })()
   ];
   const step = Math.min(LAST, s.step || 0);
   // 3 · 4단계 = the prototype's 'out' · 'eval' views · 5 배포 = the prototype's step 2 (at(i) = the prototype step i is shown)
-  const adv = step === 2 ? 'out' : step === 3 ? 'eval' : null;
-  const go = (x) => self.setState({ step: Math.max(0, Math.min(LAST, typeof x === 'string' ? VIEW_STEP[x] : x)) });
+  const adv = step === 3 ? 'eval' : null;
+  const keyStep = step === KEY_STEP;
+  // 모범답안 단계 = 출제 화면 안에서 바로 쓰기 (교관 2026-11-01 「저게 최선이냐」 → 「단계 = 바로 쓰기」 → 「들어가는 흐름이 어색」): 요약 카드도,
+  // 따로 덮는 창도 없이 단계 바 아래 칸에 학생과 같은 1 ~ 7단계 화면 (답안지 모드 /k/:id/…?embed=1 — 그 화면의 제목 줄 · 닫기 없음).
+  // 7단계 「모범답안 완료 · 채점 기준」 이 출제의 다음 단계로 (postMessage mdmp-key-next)
+  const keyProg = c.keyProg || [];
+  const keyHave = keyProg.reduce((n, x) => n + x.have, 0), keyReq = keyProg.reduce((n, x) => n + x.req, 0);
+  const keyNext = MDMP_STEPS.find((st) => { const p = keyProg.find((x) => x.n === st.n); return p && p.have < p.req; });
+  const go = (x) => {
+    const n = Math.max(0, Math.min(LAST, typeof x === 'string' ? VIEW_STEP[x] : x));
+    if (n === KEY_STEP) { c.reloadKey?.(); c.setKeyOpen(keyNext ? keyNext.screen : 'Main'); } else if (c.keyOpen) c.setKeyOpen(null);
+    self.setState({ step: n });
+  };
+  if (c.goRef) c.goRef.current = go;
   // 답안지 (모범답안) 쓰기: 학생 답안지 화면을 답안지 모드로 (/k/:id/…) · 닫기는 이 3단계로 (sessionStorage keyBack)
-  const openKey = (screen) => { try { sessionStorage.setItem('mdmp.keyBack.' + t.id, `/i/${t.id}/Author?step=3`); } catch { /* 비공개 창 */ } window.location.assign(`/k/${t.id}/${screen}`); };
-  const at = (i) => !adv && (step === LAST ? 2 : step) === i;
+  const openKey = (screen) => { try { sessionStorage.setItem('mdmp.keyBack.' + t.id, `/i/${t.id}/Author?step=${KEY_STEP + 1}`); } catch { /* 비공개 창 */ } window.location.assign(`/k/${t.id}/${screen}`); };
+  const at = (i) => !adv && !keyStep && (step === LAST ? 2 : step) === i;
   const base = DEFAULT_CONFIG(), R0 = RUBRIC_DEFAULT[t.type];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const advChanged = {
@@ -145,7 +188,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     footNote: c.msg || '', // 아래 막대 설명 문장 없음 (모바일 검수 2026-10-30)
     notReady: !ready, deployBg: ready ? '#4A6B2F' : '#A9B1A6', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
     $t: texts({ '08:55': hhmm(c.now.toISOString()), '초안 자동 저장': statusText,
-      '템플릿 불러오기': '기본 루브릭 불러오기', '대상 기수 · 반': '대상 학생',
+      '템플릿 불러오기': '기본값으로 되돌리기', '· 영역별 A+~F · 가중 합산 · 기준 문구는 템플릿에서 불러옴': '· 영역별 A+~F · 가중 합산 · 영역마다 설명 · 등급 기준을 씀 (칸을 벗어나면 저장)', '대상 기수 · 반': '대상 학생',
       '· 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다': '· 학생 1단계의 세 버튼에 그대로 표시',
       '교관 전용 · 출제 의도와 모범 답안 요지': '교관 전용 · 출제 의도', '답안 평가 화면의 루브릭 옆에 함께 표시됩니다': '답안 평가 화면에 표시' }),
     $el: els({
@@ -153,19 +196,25 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'a:과제 현황': { hidden: true },
       'a:과제 출제': { hidden: true },
       'a:답안 평가': { hidden: true },
-      // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리 줄 안 (아래 $after div#3) — 본문 위 한 줄을 비운다
-      'nav:출제 단계': { hidden: true }, 'header#2': { className: 'au-hd' }, // 세로: 제목 한 줄 · 단계 탭 다음 줄 (태블릿 점검 — 제목이 「테스트 / 대대 방」 으로 잘렸다)
-      'span#7': { className: 'ia-clock' },
+      // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
+      'nav:출제 단계': { hidden: true }, // 머리줄은 학생 단계 화면처럼 한 줄 (제목 · 시각 · 닫기) — 단계는 그 아래 줄
+      'span#7': { hidden: true }, // 머리줄 시계 없음 — 문제를 내는 교관에게 시각은 필요 없다 (교관 2026-10-30 「교관이 문제 내는데 위에 타이머 머니」)
+      'footer#142': keyStep ? { hidden: true } : undefined, // 모범답안 칸 안의 화면이 제 꼬리줄 (단계 이전 · 다음 · 7단계 「모범답안 완료 · 채점 기준」) 을 가진다
+      'main#13': keyStep ? { hidden: true } : { className: 'ia-scroll' }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다) // 모범답안 단계: 시안 본문 대신 아래 $after main#13
+      // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
+      'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
       'input#20': { ...field(t.title, (x) => c.edit({ title: x }), !editable), 'aria-label': '과제명' },
       'input#42': { ...field(t.scenario, (x) => c.edit({ scenario: x }), !editable), 'aria-label': '훈련 시나리오명' },
       'textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준': field(t.note, (x) => c.edit({ note: x })),
       'input#120': { ...field(openAt, (x) => self.setState({ openEdit: x }), !editable), placeholder: '비우면 즉시 공개 · MM-DD HH:MM' },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
-      'section:기본 정보': { hidden: !at(0) }, 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: adv !== 'eval', className: 'ia-memo' },
-      'section:평가 루브릭': { hidden: adv !== 'eval' }, 'div#114': { hidden: !at(2) },
+      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: adv !== 'eval', className: 'ia-memo' },
+      'section:평가 루브릭': { hidden: true },
+      // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
+      'section:배포 설정': { hidden: adv === 'eval' }, 'section:출제 점검': { hidden: adv === 'eval' },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
-      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal); } },
+      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요? (가중치 · 치명적 오류 · 영역 설명 · 등급 기준 · AI 항목 가중치)')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
       'button:+ 추가': { onClick: () => { const n = window.prompt('치명적 오류 이름'); if (n && n.trim()) { self.setState({ extraTags: [...(s.extraTags || []), n.trim()] }); putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), [...(rub.fatal || []), n.trim()]); } } },
       // the prototype's section numbers (1~6) do not match the 5 steps
       'span#15': { hidden: true }, 'span#66': { hidden: true }, 'span#89': { hidden: true }, 'span#97': { hidden: true }, 'span#116': { hidden: true },
@@ -176,38 +225,37 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     }),
     $after: (key, idx) => {
       // 머리 줄 (과제 이름 뒤): 단계 1 과제 · 2 문제지 · 3 산출물 · 4 채점 기준 · 5 배포 — 어두운 머리 줄 위의 분절 단추 (3 · 4는 기본값에서 바꾸면 노란 점)
-      if (key === 'div#3') return (
-        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 10, background: 'rgba(255,255,255,0.08)' }}>
+      // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
+      if (key === 'header#2') return [
+        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#1F2A24', borderTop: '1px solid #2E3D34' }}>
           {STEPS.map((name, i) => {
-            const on = step === i, d = i < step, ch = (i === 2 && advChanged.out) || (i === 3 && advChanged.eval);
+            const on = step === i, ch = i === 3 && advChanged.eval;
             return (
               <button key={name} type="button" aria-current={on ? 'step' : undefined} onClick={() => go(i)}
-                style={{ height: 40, padding: '0 12px', borderRadius: 8, border: 'none', display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
-                  background: on ? '#E6EAE2' : 'transparent', color: on ? '#1F2A24' : '#E6EAE2' }}>
-                <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: '50%', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none',
-                  background: d ? '#8DB86B' : on ? '#E9C46A' : 'transparent', color: d || on ? '#1F2A24' : '#E6EAE2', border: d || on ? 'none' : '1px solid #7D8A80' }}>{d ? '✓' : i + 1}</span>{name}
+                style={{ flex: 1, minWidth: 0, height: 44, padding: '0 8px', borderRadius: 8, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
+                  background: on ? '#2E3D34' : 'transparent', color: '#E6EAE2' }}>
+                <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
+                  background: on ? '#E9C46A' : 'transparent', color: on ? '#1F2A24' : '#E6EAE2', border: on ? 'none' : '1.5px solid #A9B1A6' }}>{i + 1}</span>{name}
+                {i === KEY_STEP && keyReq > 0 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 500, color: keyHave >= keyReq ? '#B9D99A' : '#E9C46A' }}>{keyHave}/{keyReq}</span>}
                 {ch && <span aria-label="변경됨" title="기본값에서 바꿈" style={{ width: 7, height: 7, borderRadius: '50%', background: '#E9C46A' }} />}
               </button>
             );
           })}
-        </nav>
+        </nav>,
+        null
+      ];
+      // 모범답안 단계: 단계 바 아래 칸 전체 = 학생과 같은 화면 (iframe · 이어 쓸 단계부터 — 그 안의 단계 바로 넘김)
+      if (key === 'main#13' && keyStep) return (
+        <div key="keyin" style={{ flex: 1, minHeight: 0, display: 'flex', background: '#ECEEE9' }}>
+          <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`} style={{ flex: 1, width: '100%', border: 'none', display: 'block' }} />
+        </div>
       );
+      // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
+      if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
-      // 산출물 아래: 답안지 (모범답안) — 단계마다 학생 답안지 화면을 답안지 모드로 열어 채운다
-      // 답안지 (모범답안) — 따로 띠를 두지 않고 산출물 안에: 머리 줄에 작성 n/28, 단계 카드마다 「답안 n/m」 (누르면 그 단계의 학생 답안지 화면을
-      // 답안지 모드로 · 닫기는 이 3단계로). 진행은 c.keyProg (GET /tasks/:id/keysub)
       // 답안지 서랍 (그 자리에서 쓰기 · 표 · 지도 항목만 학생 화면으로)
-      if (key === 'section:단계별 요구 산출물' && s.keyStage) return <KeyDrawer key="kd" task={t} stage={s.keyStage} onClose={() => self.setState({ keyStage: null })} onSaved={(p) => c.setKeyProg?.(p)} onScreen={() => openKey(MDMP_STEPS.find((x) => x.n === s.keyStage)?.screen || 'Main')} />;
-      if (key === 'button:전체 선택' && adv === 'out') {
-        const p = c.keyProg || []; const have = p.reduce((n, x) => n + x.have, 0), req = p.reduce((n, x) => n + x.req, 0);
-        return <span key="kp" title="답안지 (모범답안): 요구 산출물마다 교관이 쓰는 정답 · AI 비교의 기준 · 학생 비공개 — 단계 카드의 「답안」으로 씁니다" style={{ fontSize: 12, color: '#59625C', whiteSpace: 'nowrap', marginLeft: 4 }}>답안지 <b style={{ fontFamily: "'IBM Plex Mono', monospace", color: req && have >= req ? '#2A3F1A' : '#7A4700' }}>{have}/{req}</b></span>;
-      }
-      if (key === 'button#77' && adv === 'out') {
-        const st = MDMP_STEPS[idx[0]]; const p = (c.keyProg || []).find((x) => x.n === st?.n); const done = p && p.req > 0 && p.have >= p.req;
-        return st ? <button key="ak" type="button" onClick={() => self.setState({ keyStage: st.n })} title={`${st.n}단계 ${st.name} 답안지 (모범답안) 쓰기 — 이 자리에서`}
-          style={{ height: 32, padding: '0 8px', borderRadius: 6, border: `1px solid ${done ? '#4A6B2F' : '#C2C9BF'}`, background: done ? '#F1F5EC' : '#FFFFFF', color: done ? '#2A3F1A' : '#1A211D', fontSize: 11, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>답안 {p ? `${p.have}/${p.req}` : ''}</button> : null;
-      }
+      // (산출물 카드의 「답안 n/m」 단추 · 답안지 수는 모범답안 단계로 옮김)
       // 시나리오명 아래: 문제지 (학생 1단계의 세 버튼)
       // 머리 줄 맨 오른쪽 (시각 · 저장 상태 뒤): 닫기 — 결과 공개 전이면 「유지하고 닫기 · 과제 삭제」를 묻는다 (모두 자동 저장되어 있다)
       if (key === 'div#6') return (
@@ -233,6 +281,10 @@ export default function InstAuthorPage({ user }) {
   const [checks, setChecks] = useState(null);
   const [students, setStudents] = useState(null);
   const [keyProg, setKeyProg] = useState(null);   // 답안지 (모범답안) 진행 — 출제 점검 줄 (GET /tasks/:id/keysub)
+  const [keyOut, setKeyOut] = useState(null);     // 답안지 항목별 작성 여부 (stepOutputs — 켠 항목만)
+  const loadKeyRef = useRef(null);
+  const goRef = useRef(null); // Wired 의 단계 이동 (모범답안 칸의 알림으로 다음 단계)
+  const [keyOpen, setKeyOpen] = useState(null); // 모범답안 전체 화면 (학생과 같은 화면 · iframe) — 그 화면의 「✕ 닫기」 가 postMessage 로 닫는다
   const [save, setSave] = useState('');
   const [savedAt, setSavedAt] = useState(null);
   const [msg, setMsg] = useState('');
@@ -240,6 +292,8 @@ export default function InstAuthorPage({ user }) {
   const pending = useRef({});
   const timer = useRef(0);
   const id = task?.id;
+  const reloadKey = () => id && api.get(`/tasks/${id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); }).catch(() => {});
+  loadKeyRef.current = reloadKey;
   const loadChecks = useCallback((tid) => api.get(`/tasks/${tid}/checks`).then(setChecks).catch(() => {}), []);
   useEffect(() => {
     (async () => {
@@ -248,12 +302,17 @@ export default function InstAuthorPage({ user }) {
         const t = taskId ? await api.get(`/tasks/${taskId}`) : await api.post('/tasks', { type: 'def' });
         if (!taskId) nav(`/i/${t.id}/Author`, { replace: true });
         setTask(t); loadChecks(t.id);
-        api.get(`/tasks/${t.id}/keysub`).then((r) => setKeyProg(r.submission?.progress || [])).catch(() => setKeyProg([]));
+        api.get(`/tasks/${t.id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); }).catch(() => setKeyProg([]));
       } catch (e) { setErr(e.message); }
     })();
     api.get('/students').then(setStudents).catch(() => setStudents([]));
     const i = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(i);
+    // 모범답안 칸 (iframe) 에서 쓰는 동안 왼쪽 작성 ○ / ● 를 따라 갱신
+    // 모범답안 칸의 「모범답안 완료 · 채점 기준」 (mdmp-key-next) · 옛 닫기 (mdmp-key-close) → 출제의 다음 단계 (채점 기준)
+    const onMsg = (e) => { if (e.origin === window.location.origin && ['mdmp-key-close', 'mdmp-key-next'].includes(e.data?.type)) { loadKeyRef.current?.(); goRef.current?.(KEY_STEP + 1); } };
+    window.addEventListener('message', onMsg);
+    const kp = setInterval(() => { if (document.querySelector('iframe[title^="모범답안"]')) loadKeyRef.current?.(); }, 4000);
+    return () => { clearInterval(i); clearInterval(kp); window.removeEventListener('message', onMsg); };
   }, [taskId]);
   useLive((d) => { if (id && String(d?.taskId) === String(id) && !timer.current && !Object.keys(pending.current).length) api.get(`/tasks/${id}`).then(setTask).catch(() => {}); });
   const flush = useCallback(async () => {
@@ -273,7 +332,7 @@ export default function InstAuthorPage({ user }) {
   if (err) return <div style={{ padding: 40, fontFamily: "'IBM Plex Sans KR', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
   if (!task) return <div style={{ padding: 40, fontFamily: "'IBM Plex Sans KR', sans-serif", color: '#59625C' }}>불러오는 중…</div>;
   const ctx = {
-    user, task, checks, students, keyProg, setKeyProg, save, savedAt, msg, now,
+    user, task, checks, students, keyProg, setKeyProg, keyOut, reloadKey, keyOpen, setKeyOpen, goRef, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id); },
     edit: (patch, nowSave) => {
       setTask((t) => ({ ...t, ...patch }));

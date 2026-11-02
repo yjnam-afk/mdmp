@@ -19,6 +19,7 @@ import { AREAS, type AreaId } from './lib/maplibre/areas'
 import type { OverlayJSON, OverlayShape, PlanLayer } from './lib/overlay/types'
 import { buildRefDoc, isRefId, isRefShape, refsOutOfSync, stripRefs, syncRefs, type RefDoc, type RefSource } from './lib/overlay/refLayers'
 import { PenPad, MapTools, placeMark, placeOrbat, paletteIsPoint, type PenOpts } from './PenPad'
+import { AetemAnalysis } from './AetemAnalysis'
 import type { PendingOob } from './store/overlayEditor'
 import { DEFAULT_LAYER_ID } from './lib/overlay/layers'
 
@@ -108,6 +109,8 @@ export interface GeoEditorProps {
   onHistory?: (canUndo: boolean, canRedo: boolean) => void
   /** Original map buttons (확대 · 축소 · 회전 · N · 맞춤) and the zoom / bearing / scale readout over the map. */
   mapTools?: boolean
+  /** MDMP: 「크게」 (전체 화면) 편집기 — aetem 지형 분석 레이어 단추 (관측 영역 · 가시권 · 접근로). 작은 칸 · 문제지 지도에는 없다 */
+  analysis?: boolean
   /** Name of the working (default) layer instead of AURON's 「기본」 — e.g. 「교관 주석」 on the grading page. Also restores
    *  it when the layer would fall back to 「기본」 (name cleared in the 레이어 panel, a drawing saved without the name). */
   workLayerName?: string
@@ -131,9 +134,18 @@ const arrIds = new WeakMap<object, number>()
 let nextArrId = 1
 const idOf = (o: object) => { let n = arrIds.get(o); if (!n) { n = nextArrId++; arrIds.set(o, n) } return n }
 
+// 가시권 관측 지점 (aetem 지형 분석): 고른 도형의 점 → 없으면 그린 관측소 (OP) · 아군 부대 (참고 층 제외) — 경위도 [lng, lat]
+function observersOf(st: { shapes: OverlayShape[]; selectedIds: string[] }): [number, number][] {
+  const pt = (sh: OverlayShape) => { const p = (sh as { points?: [number, number][] }).points?.[0]; return p && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [p[0], p[1]] as [number, number] : null }
+  const own = st.shapes.filter((sh) => !isRefShape(sh) && !sh.hidden)
+  const sel = own.filter((sh) => st.selectedIds.includes(sh.id)).map(pt).filter(Boolean) as [number, number][]
+  if (sel.length) return sel
+  return own.filter((sh) => (sh.type === 'preset' && sh.preset_id === 'op') || (sh.type === 'unit' && sh.side === 'blue')).map(pt).filter(Boolean) as [number, number][]
+}
+
 export default function GeoEditor({
   value, area, readOnly, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
-  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, noAutoPane, className, style, pen, onPen, onToolChange, onHistory, mapTools, workLayerName,
+  onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, noAutoPane, className, style, pen, onPen, onToolChange, onHistory, mapTools, analysis, workLayerName,
   images, onMap,
 }: GeoEditorProps) {
   const [map, setMap] = useState<maplibregl.Map | null>(null)
@@ -409,6 +421,7 @@ export default function GeoEditor({
           source="draw"
         />
         {map && pen && !readOnly && <PenPad map={map} store={store} opts={pen} onPen={onPen} />}
+        {map && analysis && <AetemAnalysis map={map} top={chromeless ? 112 : 124} right={(chromeless ? 22 : 32) + 56} observers={() => observersOf(store.getState())} />}
         {map && mapTools && <MapTools map={map} simple={simple} top={chromeless ? 112 : 124} right={chromeless ? 22 : 32} fit={() => {
           const c = cameraOf(area)
           if (c?.bounds) map.fitBounds(c.bounds as any, { bearing: c.bearing ?? 0, padding: 20, duration: 300 })

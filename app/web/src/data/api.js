@@ -13,11 +13,25 @@ async function req(method, url, body) {
   }
   return j;
 }
-// a file sent as is (POST, raw body) — e.g. 작전명령 문서 가져오기
+// a file sent as is (POST, raw body) — e.g. 작전명령 문서 가져오기. 1 MB 넘으면 조각으로 (?upload · part · parts — 서버가 모은다):
+// 앞단 프록시 (Codespaces nginx · 학교 프록시) 가 큰 요청을 413 으로 막았다
+const PART = 900 * 1024;
 async function upload(url, file) {
+  if (file && file.size > PART) {
+    const parts = Math.ceil(file.size / PART), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    let last = null;
+    for (let i = 0; i < parts; i++) last = await upload1(`${url}${url.includes('?') ? '&' : '?'}upload=${id}&part=${i}&parts=${parts}`, file.slice(i * PART, (i + 1) * PART));
+    return last;
+  }
+  return upload1(url, file);
+}
+async function upload1(url, file) {
   const r = await fetch('/api' + url, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: file });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, j.error || '요청에 실패했습니다', j);
+  const text = await r.text().catch(() => '');
+  let j = {};
+  try { j = text ? JSON.parse(text) : {}; } catch { /* JSON 이 아닌 응답 (프록시 · 서버 꺼짐) */ }
+  // 서버가 JSON 을 주지 않았으면 상태 코드와 응답 앞부분을 붙인다 — 「요청에 실패했습니다」 만으로는 원인을 알 수 없었다
+  if (!r.ok) throw new ApiError(r.status, j.error || `요청에 실패했습니다 (HTTP ${r.status}${text && !j.error ? ' · ' + text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) : ''})`, j);
   return j;
 }
 export const api = {

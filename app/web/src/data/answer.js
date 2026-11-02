@@ -10,6 +10,8 @@ import { progress, stepOutputs } from '../../../shared/mdmp.js';
 const stores = new Map();
 const PENDING = (sid) => 'mdmp.pending.' + sid;
 const readPending = (sid) => { try { return JSON.parse(localStorage.getItem(PENDING(sid)) || '{}'); } catch { return {}; } };
+// 이 단말에 저장만 되고 아직 서버로 못 간 답안 변경 수 (학생 메인 머리줄 「동기화 대기 n건」 — 로그인 화면에서 옮김)
+export const pendingCount = (sids) => sids.reduce((n, sid) => n + Object.keys(readPending(sid)).length, 0);
 const writePending = (sid, p) => { try { Object.keys(p).length ? localStorage.setItem(PENDING(sid), JSON.stringify(p)) : localStorage.removeItem(PENDING(sid)); } catch { /* storage blocked */ } };
 
 function createStore(taskId, key = false) {

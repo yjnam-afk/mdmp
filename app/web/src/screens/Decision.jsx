@@ -33,8 +33,11 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const cs = sub.steps.coa || {};
     const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
     // 방책 수만큼 (최대 5) — 셋보다 적으면 빈 칸 (—) 으로 셋을 채운다
-    const cols = coas.slice(0, 5); // 실제 방책 수만큼 (빈 「—」 칸 없음)
-    const tpl = `minmax(0, 1fr) 64px repeat(${cols.length}, 72px)`;
+    // 모범답안 (교관): 방책이 하나라 견주지 않는다 — 5 · 6단계를 한 화면으로: 평가요소 · 가중치 (방책별 칸 · 총계 · 우선순위 없음) ·
+    // 승인 방책 장점 · 단점 · 건의 근거 · 지휘관 결심 · 조정 · 보완 (교관 2026-11-01 「방책비교 · 방책승인 해야 해?」 → 1 줄여서 남기기)
+    const keyOne = !!ctx.keyMode;
+    const cols = keyOne ? [] : coas.slice(0, 5); // 실제 방책 수만큼 (빈 「—」 칸 없음)
+    const tpl = cols.length ? `minmax(0, 1fr) 64px repeat(${cols.length}, 72px)` : 'minmax(0, 1fr) 64px';
     const save = (p) => store.saveStep('dec', p);
     const method = (readOnly ? self.state.method : undefined) ?? (d.method === 'score' ? 'score' : 'rank');
     const score = method === 'score';
@@ -137,23 +140,25 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         100: fmt(wsum),
         0: any[0] ? fmt(totals[0]) : '0', '0~2': any[1] ? fmt(totals[1]) : '0', '0~3': any[2] ? fmt(totals[2]) : '0',
         '-': prio[0] ? `${prio[0]}순위` : '-', '-~2': prio[1] ? `${prio[1]}순위` : '-', '-~3': prio[2] ? `${prio[2]}순위` : '-',
-        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : approveMode ? undefined : '비교 결과 (우선순위) 를 보고 6단계 방책승인에서 건의 · 결심합니다',
+        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : approveMode || keyOne ? undefined : '비교 결과 (우선순위) 를 보고 6단계 방책승인에서 건의 · 결심합니다',
         // 두 화면: 비교 (1 · 2) → 승인 (3 → 1)
         '1. 방책별 장점 · 단점': '방책별 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치 비교표', '3. 방책승인': '방책승인', // 카드 제목 번호 없음 (교관 2026-10-30)
-        ...(approveMode ? { '이전 · 방책분석': '이전 · 방책비교' } : { '다음 · 명령 완성': '다음 · 방책승인' })
+        ...(approveMode ? { '이전 · 방책분석': '이전 · 방책비교' } : keyOne ? { '1. 방책별 장점 · 단점': '승인 방책 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치', '3. 방책승인': '승인 근거 · 결심' } : { '다음 · 명령 완성': '다음 · 방책승인' })
       }),
       $el: (key, idx) => {
         const i = idx && idx[0];
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
           case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
+          // 모범답안: 방책별 칸 · 총계 · 우선순위 줄 없음
+          case 'span#25': case 'span#26': case 'span#27': case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': case 'div#29': case 'div#35': case 'span#41': if (keyOne) return { hidden: true }; break;
           // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
           case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
           case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #E2E6DF' } };
           case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center' } };
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
-          case 'a:다음 · 명령 완성': return approveMode ? undefined : { href: 'Approve.dc.html' };
-          case 'section#42': return approveMode ? { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
+          case 'a:다음 · 명령 완성': return approveMode || keyOne ? undefined : { href: 'Approve.dc.html' };
+          case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
@@ -181,7 +186,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
             const top = prio[j] === 1;
             return { style: { textAlign: 'center', fontSize: '14px', color: top ? '#FFFFFF' : '#59625C', fontWeight: top ? 700 : 400, background: top ? C.green : 'transparent', borderRadius: 6, padding: '2px 0' } };
           }
-          case 'textarea:추천 방책과 비교 결과 근거': return field(d.recommend, (x) => save({ recommend: x }), readOnly);
+          case 'textarea:추천 방책과 비교 결과 근거': return { ...field(d.recommend, (x) => save({ recommend: x }), readOnly), ...(keyOne ? { placeholder: '이 방책을 택하는 근거 (평가요소에 비추어)' } : {}) };
           case 'textarea:승인 방책 · 결심 사항': return field(d.decision, (x) => save({ decision: x }), readOnly);
           case 'textarea:지휘관 조정 · 보완 사항': return field(d.adjust, (x) => save({ adjust: x }), readOnly);
           default: return undefined;
@@ -190,7 +195,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       $after: (key, idx) => {
         if (key === 'label#45' && approveMode) return apprChips; // 지휘관 결심 칸 바로 위
         // 순위법 · 점수법: 비교표 카드 머리줄 (교관 2026-10-30 「평가요소 가중치 비교표에 위치해야겠는데」) — 시안의 맨 위 제목 줄 단추는 제목 줄과 함께 숨는다
-        if (key === 'span#19' && !approveMode) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
+        if (key === 'span#19' && !approveMode && !keyOne) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
         const i = idx && idx[0];
         const more = cols.slice(3);
         if (more.length) {
@@ -210,6 +215,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           <button onClick={() => delCrit(i)} aria-label={`평가요소 ${i + 1} 삭제`} title="이 평가요소 삭제"
             style={{ position: 'absolute', right: `calc(64px + ${cols.length} * 72px + ${cols.length + 1} * 6px + 4px)`, top: 4, width: 36, height: 36, border: 'none', borderRadius: 6, background: 'transparent', color: '#8A938C', fontSize: 18, lineHeight: 1 }}>×</button>
         );
+        if (key === 'span#41' && keyOne) return warn.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>{warn.map((x) => <span key={x} role="alert" style={{ color: C.warn }}>· {x}</span>)}</div> : null;
         if (key === 'span#41') return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
             <span style={{ color: '#3E5A27', fontWeight: 600 }}>{score ? '현재 점수법 — 총계 = Σ(가중치 × 점수) · 총계가 높을수록 유리 (점수는 클수록 좋음)' : '현재 순위법 — 총계 = Σ(가중치 × 순위) · 총계가 낮을수록 유리 (순위 1 = 가장 유리, 같은 행에 중복 불가)'}</span>

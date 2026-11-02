@@ -24,9 +24,8 @@ import TacMap from './TacMap.jsx';
 
 const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
-// 네 번째 탭 아군 현황: 현행작전평가의 바탕 자료 (task.currentEval — 아군 전투력 · 보급 · 진행 중인 작전 · 가용 자산). 교관은 여기서 적고
-// 학생은 (있을 때만) 읽고 1단계에서 현행작전평가 · 최초 상황평가를 쓴다 (교관 2026-10-29 「현행작전평가는 1단계에서 입력했어야」)
-const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보', '아군 현황'];
+// 문제지는 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보 셋 — 「아군 현황」 탭은 뺐다 (교관 2026-10-30 「아군현황이 왜 질문지에 들어간거지」 「아군현황 빼고」)
+const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 8, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
 const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
   border: `1.5px solid ${on ? (red ? '#B3261E' : C.green) : C.input}`, background: on ? (red ? '#FBE9E7' : C.greenL) : '#FFFFFF', color: on ? (red ? '#8C1D17' : C.ink) : C.sub });
@@ -44,7 +43,7 @@ const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>�
 //   「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」). 머리 줄은 시나리오명 입력 · 문서 메뉴 대신 과제 요약 (유형 · 시나리오명 ·
 //   작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간 — 1단계 답안지의 요약 카드가 이리로) + 「접기」 (onFold). 편집 단추 · 입력은 글로.
 export default function ProblemSheet({ task, editable, edit, setTask, rerender, student = false, onFold, tab0 = 0, onTab }) {
-  const [tab, setTabState] = useState(tab0);
+  const [tab, setTabState] = useState(Math.min(TABS.length - 1, tab0));
   const setTab = (i) => { setTabState(i); onTab?.(i); };
   if (student) editable = false;
   const [pop, setPop] = useState(null); // 'shelf' | 'sheets'
@@ -191,13 +190,13 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </>}
         </div>}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 6 }}>
-        {TABS.map((n, i) => (i === 3 && student && !filled(task.currentEval) ? null : (
+        {TABS.map((n, i) => (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
             style={{ flex: 1, minWidth: 0, height: 44, whiteSpace: 'nowrap', borderRadius: 10, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: tab === i ? C.dark : '#FFFFFF', color: tab === i ? '#FFFFFF' : C.ink, border: `1.5px solid ${tab === i ? C.dark : C.input}` }}>
             {n}<span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#8DB86B' : '#C2C9BF' }} />
           </button>
-        )))}
+        ))}
       </div>
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
@@ -210,7 +209,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
             {student ? (!bundle ? wait : <Suspense fallback={wait}><OrderDoc inline bundle={bundle} title={hq?.name} taskId={task.id} onClose={null} heading={{ issuing_unit: String(task.hqOrderNo || '').replace(/\s*작전\s*(명령|계획).*$/, ''), order_number: task.hqOrderNo, map_ref: task.area }} /></Suspense>)
             : editorReady ? (
               <Suspense fallback={wait}>
-                <OpordHost key={epoch} embed kind="higher" title="상급부대 작전명령" bundle={hq ? bundle : null} readOnly={!editable} onSave={saveOrder} images={images}
+                <OpordHost key={epoch} embed minBody kind="higher" title="상급부대 작전명령" bundle={hq ? bundle : null} readOnly={!editable} onSave={saveOrder} images={images}
                   headingExtra={<>{student && brief.oursUnit && <span style={{ flex: 'none', fontSize: 12, color: C.sub }}>우리 부대 <b style={{ padding: '2px 8px', borderRadius: 999, background: C.greenL, color: C.ink, fontSize: 12 }}>{brief.oursUnit}</b></span>}
                     {!student && units.length > 0 &&
                     // 우리 부대: one of the order's 예하부대 (3. 실시 다. 예하부대 과업) — students get its 과업 as theirs (작전지역 · 관심지역 = 그 대대 구역)
@@ -227,21 +226,17 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </div>
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
-        {tab === 3 && (
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 12, color: C.sub }}>아군 현황 — 전투력 · 보급 · 진행 중인 작전 · 가용 자산. 학생은 이것을 보고 1단계 「현행작전평가 · 최초 상황평가」 를 씁니다</span>
-            {student
-              ? <div style={{ ...box, flex: 1, minHeight: 0, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>{task.currentEval}</div>
-              : <textarea aria-label="아군 현황" {...field(task.currentEval, (x) => edit({ currentEval: x }), !editable)} placeholder="예: 아 대대 전투력 85% · 탄약 B급 · 1중대 정찰 중 …" style={{ ...box, flex: 1, minHeight: 160, resize: 'none' }} />}
-          </div>
-        )}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
             <div style={{ flex: 1.5, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <b style={{ color: C.ink, fontSize: 13 }}>전술 지도</b>
               {!hq ? map([], '전술 지도') : !bundle ? wait : (
                 <TacMap key={tab} student={student} bundle={bundle} layers={tacLayers} images={tacImages} pick={tab === 2 ? mapPick : null} docKey={'tac' + task.id + ':' + tab + ':' + (hq.savedAt || '')} label="전술 지도"
-                  onBig={() => setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: [] })}
+                  // 크게: 교관 (고칠 수 있을 때) = 그 탭의 투명도를 편집기 (그리기 도구 · 레이어 — HqSheets) 로 · 학생 · 읽기 전용 = 보기 지도
+                  // (교관 2026-10-30 「크게 보는데 왜 편집기 툴이 안 보이는데」 — editSheets 가 정의만 있고 이어진 곳이 없었다)
+                  onBig={() => (editable
+                    ? setPop({ label: tab === 1 ? '작전지역 지도 편집' : '적 상황 편집', only: [...new Set([...tacLayers.map((l) => l.of || l.id), tab === 1 ? 'ipb_ao' : 'ipb_enemy'])] })
+                    : setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: [] }))}
  />
               )}
             </div>
@@ -340,7 +335,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         </div>
       )}
       {pop === 'shelf' && <ScenarioShelf task={task} onTask={(t) => { setTask(t); setEpoch((n) => n + 1); }} onClose={() => setPop(null)} />}
-      {pop?.only && <HqSheets task={task} only={pop.only} title={pop.label} onTask={setTask} onClose={() => setPop(null)} />}
+      {pop?.only && <HqSheets task={task} only={pop.only} title={pop.label} oob={pop.label === '적 상황 편집' ? (brief.enemyOob || []) : null} onTask={setTask} onClose={() => setPop(null)} />}
       {doc && <Suspense fallback={null}><OrderDoc bundle={doc} title={hq?.name} taskId={task.id} onClose={() => setDoc(null)} /></Suspense>}
     </div>
   );

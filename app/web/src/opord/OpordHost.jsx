@@ -62,7 +62,7 @@ const stamp = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())
 
 // images: { sheetId: url } — 별지 그림 from a document: shown as it is when the sheet has nothing drawn (the map never gets the
 // picture laid over it — what was read from it is drawn as shapes)
-export default function OpordHost({ title = '작전명령서 작성', kind = 'own', bundle, onSave, readOnly = false, onClose, inline = false, embed = false, images, headingExtra }) {
+export default function OpordHost({ title = '작전명령서 작성', kind = 'own', bundle, onSave, readOnly = false, onClose, inline = false, embed = false, images, headingExtra, minBody = false }) {
   const [big, setBig] = useState(!inline && !embed);
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } }));
   const [manual, setManual] = useState(() => normalizeManual(bundle?.manual_opord || defaultManual()));
@@ -175,7 +175,7 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
   const hb = { height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${light ? '#C2C9BF' : '#3d3f45'}`, background: light ? '#FFFFFF' : 'transparent', color: light ? '#1A211D' : '#f1f5f9', fontSize: 13, cursor: 'pointer' };
   return (
     <QueryClientProvider client={qc}>
-      <div className="oed-host" role={big ? 'dialog' : 'region'} aria-label={title} style={{ ...(big ? { position: 'fixed', inset: 0, zIndex: 70 } : { position: 'relative', height: embed ? '100%' : 720, borderRadius: 10, overflow: 'hidden' }), background: light ? '#F4F5F2' : 'var(--bg-app, #0f1218)', border: embed && !big ? '1px solid #D3D8D0' : 'none', display: 'flex', flexDirection: 'column', fontFamily: "'Pretendard', 'IBM Plex Sans KR', sans-serif" }}>
+      <div className="oed-host" role={big ? 'dialog' : 'region'} aria-label={title} style={{ ...(big ? { position: 'fixed', inset: 0, zIndex: 70 } : { position: 'relative', height: embed ? '100%' : 720, borderRadius: 10, overflow: 'hidden', ...(embed ? { flex: '1 1 auto', width: '100%', minWidth: 0 } : {}) }), background: light ? '#F4F5F2' : 'var(--bg-app, #0f1218)', border: embed && !big ? '1px solid #D3D8D0' : 'none', display: 'flex', flexDirection: 'column', fontFamily: "'Pretendard', 'IBM Plex Sans KR', sans-serif" }}>
         {(!embed || big) && <header style={{ height: big ? 56 : 48, flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', borderBottom: `1px solid ${light ? '#D3D8D0' : '#2e3036'}`, color: light ? '#1A211D' : '#f1f5f9', background: light ? '#FFFFFF' : 'transparent' }}>
           <span style={{ fontSize: embed ? 15 : 17, fontWeight: 700, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
           <span style={{ fontSize: 12, color: status.t === 'error' ? '#ef4444' : '#9a9aa0' }} aria-live="polite">{msg || st}</span>
@@ -193,9 +193,12 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
             {headingExtra}
             <button type="button" onClick={() => setBig(true)} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, cursor: 'pointer', flex: 'none' }}>크게 보기</button>
           </> : null} />
+          {/* minBody (학생 7단계만): 본문 칸은 최소 높이를 지킨다 — 펼친 표제가 태블릿에서 칸을 다 먹어 본문이 100px 남짓으로 눌렸다; 모자라면 표제가 위로 밀려 지나간다 */}
+          <div style={minBody ? { flex: '1 0 min(560px, 78vh)', minHeight: 'min(560px, 78vh)', display: 'flex', flexDirection: 'column' } : { display: 'contents' }}>
           <OpordManualEditor key={epoch} value={manual} onChange={readOnly ? () => {} : setManual} situationId="mdmp"
             openAnnex={openAnnex} onOpenAnnex={onOpenAnnex} annexCanvas={annexCanvas} opordKind={kind} light={light}
             drawingPersistence={drawingPersistence} sheetImage={(sid) => pics.map[sid] || images?.[sid] || pics.blank || undefined} sheetImageKey={pics.rev + ':' + Object.keys(images || {}).length} />
+          </div>
         </div>
       </div>
     </QueryClientProvider>

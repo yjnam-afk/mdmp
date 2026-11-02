@@ -1,5 +1,7 @@
 /* helmet styles shared by the prototype screens */
-body { margin: 0; background: #DADFD6; }
+/* 교내망 (인터넷 글꼴 없음) 에서도 한글 고딕 — 앱에 든 Pretendard (geo.css 와 같은 선언 · 같은 파일) */
+@font-face { font-family: 'Pretendard'; src: url('/fonts/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; font-style: normal; font-display: swap; }
+body { margin: 0; background: #DADFD6; font-family: 'IBM Plex Sans KR', 'Pretendard Variable', Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; } /* 시안 화면과 같은 글꼴 — 바깥 틀 (문제지 칸 · 단계 칸) 이 브라우저 기본 명조로 떨어졌다 */
 a { color: #3E5A27; }
 a:hover { color: #2A3F1A; }
 input, textarea, button, select { font-family: inherit; }
@@ -421,3 +423,59 @@ input, textarea, button, select { font-family: inherit; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a { flex-direction: row !important; gap: 6px !important; height: 36px; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:first-child { width: 22px !important; height: 22px !important; font-size: 12px !important; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:last-child { font-size: 12px !important; }
+/* 교관 머리줄 (이동 단추 여섯 + 닫기 — 교관 2026-10-30 「학생꺼에 맞춰봐」): 세로 화면은 제목 한 줄 · 단추 다음 줄 (제목이 「답안」 으로 잘렸다) */
+@media (orientation: portrait) {
+  .screen header:has(> a[aria-label="닫기 · 과제 현황"]), .l2f > header:has(> button:nth-of-type(7)) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 8px; justify-content: flex-end; }
+  .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; }
+}
+/* 과제 출제 › 모범답안: 1 ~ 7단계 카드가 화면 높이를 채운다 — 가로 4열 (2줄) · 세로 2열 (4줄) */
+.screen .key-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (orientation: portrait) { .screen .key-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 내용이 적은 화면 (결과 공개 · 질문 · 질문 답변 · 평가 결과 · 학습자료): 본문 마지막 카드가 남는 높이를 채운다 — 아래가 통째로 비었다 (교관 2026-10-30 「공백」 → 카드가 화면 높이를 채움) */
+.l2f > main > :last-child { flex: 1 0 auto; }
+/* 과제 출제 › 모범답안: 세로 태블릿은 산출물 선택 (위, 낮게) · 학생 화면 (아래) */
+@media (orientation: portrait) { .screen .key-main { flex-direction: column !important; } .screen .key-side { width: auto !important; max-height: 34%; } }
+/* 과제 출제 본문: 넘치면 스크롤 (시안은 overflow hidden — 채점 기준 「치명적 오류」 줄이 잘렸다) */
+.screen .ia-scroll { overflow-y: auto !important; }
+/* 켜고 끄는 단추 안의 네모 (블라인드 채점 · 학습자료 후보 · 2차 채점 요청 · 자료집 포함 · 내보내기 옵션 …): 켜지면 초록으로만 칠해져 켜진 건지 몰랐다 → ✓ (교관 2026-10-30 「체크 표시를 진짜 체크로」) */
+button[aria-pressed] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(74, 107, 47)"] { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(74, 107, 47)"]::after { content: '✓'; color: #FFFFFF; font-size: 15px; font-weight: 800; line-height: 1; }
+/* 교관 결과 공개 · 질문 답변 (Frame fill): 가로에서 두 칸 격자 — 줄 높이가 남는 높이를 나눠 카드가 화면을 채운다 (두 단 흐름은 아래가 비었다) */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .l2f > main.l2g { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); column-count: auto; align-content: stretch; gap: 12px; }
+  .l2f > main.l2g > * { margin-bottom: 0; }
+  .l2f > main.l2g > :first-child { grid-column: 1 / -1; }
+  .l2f > main.l2g > :last-child:nth-child(even) { grid-column: 1 / -1; } /* 혼자 남은 마지막 카드는 가로 전체 (오른쪽 아래 한 칸이 비었다) */
+}
+/* 답안 평가 · 답안 목록 (가로): 두 단 흐름 (columns) 대신 두 칸 격자 — 짧은 쪽 칸 아래가 비었다 (교관 2026-10-30 「빈 공간 없애기」) */
+@media (orientation: landscape) and (min-width: 1100px) {
+  .screen.l2 main.g-grade, .screen.l2 main.g-queue { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-count: auto; gap: 12px; align-items: stretch; }
+  .screen.l2 main.g-grade > *, .screen.l2 main.g-queue > * { margin-bottom: 0 !important; min-width: 0; }
+  .screen.l2 main.g-grade { grid-template-rows: auto minmax(0, 1fr); }
+  .screen.l2 main.g-grade > :first-child { grid-column: 1 / -1; }
+  .screen.l2 main.g-queue { grid-template-rows: auto auto minmax(0, 1fr); }
+  .screen.l2 main.g-queue > :nth-child(1) { grid-column: 1 / -1; }
+  .screen.l2 main.g-queue > :nth-child(2), .screen.l2 main.g-queue > :nth-child(3) { grid-column: 1; }
+  .screen.l2 main.g-queue > :nth-child(4) { grid-column: 2; grid-row: 2 / span 2; align-items: stretch; }
+  .screen.l2 main.g-queue > :nth-child(4) > * { height: auto; }
+  /* 학습자료: 왼쪽 = 학습 포인트 · 후보 목록 · 나란히 비교 / 오른쪽 = 태그 · 해설 (세 줄 높이로 늘어남) */
+  .screen.l2 main.g-learn { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto minmax(0, 1fr); column-count: auto; gap: 12px; align-items: stretch; }
+  .screen.l2 main.g-learn > * { margin-bottom: 0 !important; min-width: 0; }
+  .screen.l2 main.g-learn > :nth-child(1) { grid-column: 1 / -1; }
+  .screen.l2 main.g-learn > :nth-child(2), .screen.l2 main.g-learn > :nth-child(3) { grid-column: 1; }
+  .screen.l2 main.g-learn > :nth-child(4) { grid-column: 1; grid-row: 4; }
+  .screen.l2 main.g-learn > :nth-child(5) { grid-column: 2; grid-row: 2 / span 3; }
+}
+
+/* 출제 › 채점 기준 · AI 비교 항목 가중치: 가로 화면은 두 줄씩 */
+.iw-grid { display: grid; grid-template-columns: 1fr; column-gap: 24px; row-gap: 2px; }
+@media (orientation: landscape) and (min-width: 1100px) { .iw-grid { grid-template-columns: 1fr 1fr; } }
+
+/* 루브릭 매트릭스 (pages/inst/Rubric.jsx): 영역 칸 + 등급 수준 네 칸 */
+.rb-grid { grid-template-columns: minmax(200px, 1.2fr) repeat(4, minmax(0, 1fr)); }
+@media (orientation: portrait) { .rb-grid { grid-template-columns: minmax(150px, 1fr) repeat(4, minmax(0, 1fr)); } }
+/* 답안 평가: 그 영역의 루브릭 수준 네 칸 (답안 위) */
+.lv-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 설정 › 학생 명단: 가로는 두 줄씩 */
+.st-grid { grid-template-columns: 1fr; }
+@media (orientation: landscape) and (min-width: 1100px) { .st-grid { grid-template-columns: 1fr 1fr; } }

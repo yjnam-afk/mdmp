@@ -12,11 +12,12 @@ import { useEffect, useState } from 'react';
 import { register } from './registry.jsx';
 import GenInstQueue from './gen/InstQueue.jsx';
 import GenDefInstQueue from './gen/DefInstQueue.jsx';
-import { wire, field } from '../dc/wire.js';
+import { wire } from '../dc/wire.js';
 import { C, HomeLink } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { api, hhmm } from '../data/api.js';
 import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
+import { RubricEditor } from '../pages/inst/Rubric.jsx';
 
 // 모범답안 (답안지 · 학생 답안 양식) — progress from GET /tasks/:id/keysub, opens /k/:id/Main
 function KeyButton({ taskId }) {
@@ -39,8 +40,10 @@ const CHIP = { '완료': ['#DCE7D0', '#2A3F1A'], '채점 중': ['#F6E7C8', '#7A4
 const BINS = [['~59', 0, 59, '#B3261E'], ['60s', 60, 69, '#C98A1A'], ['70s', 70, 79, '#8DA879'], ['80s', 80, 89, '#4A6B2F'], ['90~', 90, 999, '#2A3F1A']];
 // prototype styles copied where an element needs one more property (list scroll · sticky head · rows that must not shrink)
 const LIST_STYLE = { flex: 'none', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '8px 10px 10px', display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '533px', overflowY: 'auto', boxSizing: 'border-box' };
-const HEAD_STYLE = { display: 'grid', gridTemplateColumns: '150px 58px 54px 1fr 96px 70px', gap: '8px', padding: '0 8px', fontSize: '11px', fontWeight: '600', color: '#59625C', position: 'sticky', top: '-8px', zIndex: 1, background: '#FFFFFF', boxShadow: '0 -8px 0 #FFFFFF, 0 4px 0 #FFFFFF', flexShrink: 0 };
-const ROW_STYLE = { height: '58px', flexShrink: 0, display: 'grid', gridTemplateColumns: '150px 58px 54px 1fr 96px 70px', gap: '8px', alignItems: 'center', padding: '0 8px', borderRadius: '8px', textAlign: 'left' };
+// 열: 답안 · 제출 · 소요 · 단계 점 · 상태 · 점수 — 시안 폭 (150 · 58 · 54 · 96 · 70) 은 태블릿 가로 (목록 칸 ~650px) 에서 점수가 잘렸다
+const COLS = '136px 52px 44px minmax(0, 1fr) 84px 44px';
+const HEAD_STYLE = { display: 'grid', gridTemplateColumns: COLS, gap: '8px', padding: '0 8px', fontSize: '11px', fontWeight: '600', color: '#59625C', position: 'sticky', top: '-8px', zIndex: 1, background: '#FFFFFF', boxShadow: '0 -8px 0 #FFFFFF, 0 4px 0 #FFFFFF', flexShrink: 0 };
+const ROW_STYLE = { height: '58px', flexShrink: 0, display: 'grid', gridTemplateColumns: COLS, gap: '8px', alignItems: 'center', padding: '0 8px', borderRadius: '8px', textAlign: 'left' };
 const DOT = (bad) => ({ width: '16px', height: '16px', boxSizing: 'border-box', borderRadius: '50%', background: bad ? '#FFFFFF' : '#4A6B2F', border: `2px solid ${bad ? '#B8860B' : '#4A6B2F'}`, flex: 'none' });
 
 // 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1)
@@ -56,76 +59,18 @@ function weakNote(progress = []) {
 }
 const nav = (ctx, screen, q) => (e) => { if (e) e.preventDefault(); ctx.nav(screen, q); };
 
-// ── 루브릭 편집 팝업
-const inp = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, color: C.ink, background: '#FFFFFF', fontFamily: 'inherit' };
-const btn = (primary) => ({ height: 48, padding: '0 18px', borderRadius: 8, fontSize: 15, fontWeight: primary ? 700 : 500, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink });
+// ── 루브릭 편집: 과제 출제 › 채점 기준과 같은 편집 창 (매트릭스 · 치명적 오류 · AI 항목 가중치 — pages/inst/Rubric)
 function RubricDialog({ self, task }) {
   const d = self.state.rub;
   if (!d) return null;
-  const set = (patch) => self.setState({ rub: { ...self.state.rub, ...patch }, rubErr: '' });
-  const setArea = (i, patch) => { const a = d.areas.map((x, k) => (k === i ? { ...x, ...patch } : x)); set({ areas: a }); };
-  const sum = d.areas.reduce((x, a) => x + (Number.isInteger(a.w) ? a.w : 0), 0);
-  const addTag = () => { const t = (d.newTag || '').trim(); if (!t) return; if (d.fatal.includes(t)) return set({ newTag: '' }); if (d.fatal.length >= 12) return self.setState({ rubErr: '치명적 오류 태그는 12개까지입니다' }); set({ fatal: [...d.fatal, t], newTag: '' }); };
-  const save = async () => {
-    if (d.areas.some((a) => !a.name.trim())) return self.setState({ rubErr: '평가 영역 이름을 모두 입력하세요' });
-    if (d.areas.some((a) => !Number.isInteger(a.w) || a.w < 0)) return self.setState({ rubErr: '가중치는 0 이상의 정수입니다' });
-    if (sum !== 100) return self.setState({ rubErr: `가중치 합계가 ${sum}입니다 — 100으로 맞추세요` });
-    self.setState({ rubBusy: true, rubErr: '' });
-    try {
-      await api.put(`/tasks/${task.id}/rubric`, { areas: d.areas, fatal: d.fatal });
-      self.setState({ rub: null, rubBusy: false, msg: '루브릭을 저장했습니다 · 채점 완료 답안의 총점도 새 가중치로 다시 계산됩니다' });
-      self.flash();
-      self.load();
-    } catch (e) { self.setState({ rubBusy: false, rubErr: e.message }); }
-  };
-  const def = RUBRIC_DEFAULT[task.type] || RUBRIC_DEFAULT.atk;
   return (
-    <div role="dialog" aria-modal="true" aria-label="루브릭 편집" onClick={(e) => { if (e.target === e.currentTarget && !self.state.rubBusy) self.setState({ rub: null }); }}
-      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(31,42,36,0.45)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 70, fontFamily: "'IBM Plex Sans KR', sans-serif", color: C.ink }}>
-      <div style={{ width: 720, maxHeight: 'calc(100dvh / var(--z, 1) - 100px)', overflowY: 'auto', boxSizing: 'border-box', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 12px 32px rgba(0,0,0,0.25)' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 18, flex: 1 }}>루브릭 편집</h2>
-          <span style={{ fontSize: 12, color: C.sub }}>과제 [{task.code}] {task.title} · 평가 영역 6개 · 가중치 합계 100</span>
-        </div>
-        {d.areas.map((a, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 96px', gap: 6, padding: '8px 10px', border: `1px solid ${C.line}`, borderRadius: 8, background: '#FAFBF8' }}>
-            <input aria-label={`평가 영역 ${i + 1} 이름`} {...field(a.name, (x) => setArea(i, { name: x }))} style={{ ...inp, height: 44, padding: '0 10px', fontWeight: 600 }} />
-            <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: C.sub }}>
-              <input aria-label={`평가 영역 ${i + 1} 가중치`} inputMode="numeric" value={Number.isInteger(a.w) ? String(a.w) : ''} onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); setArea(i, { w: t === '' ? null : Math.min(100, Number(t)) }); }}
-                style={{ ...inp, height: 44, width: 64, padding: '0 8px', textAlign: 'right', fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, fontWeight: 700 }} />점
-            </label>
-            <textarea aria-label={`평가 영역 ${i + 1} 설명`} rows={2} {...field(a.desc, (x) => setArea(i, { desc: x }))} placeholder="평가 기준 · 확인할 산출물" style={{ ...inp, gridColumn: '1 / -1', padding: '6px 10px', fontSize: 13, resize: 'none', lineHeight: 1.4 }} />
-          </div>
-        ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <span style={{ flex: 1, color: C.sub }}>가중치는 영역 등급 환산점에 곱해 총점(100)을 냅니다.</span>
-          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontWeight: 700, color: sum === 100 ? C.green : C.red }}>합계 {sum} / 100</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.line}`, paddingTop: 10 }}>
-          <span style={{ fontSize: 14, fontWeight: 700 }}>치명적 오류 태그 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(붙으면 등급 상한 B- · 최대 12개)</span></span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {d.fatal.map((t) => (
-              <span key={t} style={{ display: 'flex', alignItems: 'center', gap: 2, height: 44, padding: '0 4px 0 12px', borderRadius: 999, background: '#FBE9E7', color: C.red, fontSize: 13, fontWeight: 600 }}>
-                {t}
-                <button aria-label={`${t} 삭제`} onClick={() => set({ fatal: d.fatal.filter((x) => x !== t) })} style={{ width: 36, height: 36, borderRadius: 999, border: 'none', background: 'transparent', color: C.red, fontSize: 18 }}>×</button>
-              </span>
-            ))}
-            {!d.fatal.length && <span style={{ fontSize: 13, color: C.sub }}>태그 없음</span>}
-          </div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <input aria-label="새 치명적 오류 태그" placeholder="예: 예비대 운용 계획 부재" {...field(d.newTag, (x) => set({ newTag: x }))} onKeyDown={(e) => { if (e.key === 'Enter') addTag(); }} style={{ ...inp, flex: 1, height: 44, padding: '0 12px' }} />
-            <button onClick={addTag} style={{ ...btn(false), height: 44 }}>태그 추가</button>
-          </div>
-        </div>
-        {self.state.rubErr && <span role="alert" style={{ fontSize: 13, color: C.red }}>{self.state.rubErr}</span>}
-        <div style={{ display: 'flex', gap: 8, borderTop: `1px solid ${C.line}`, paddingTop: 10 }}>
-          <button onClick={() => set({ areas: def.areas.map((a) => ({ ...a })), fatal: def.fatal.slice() })} style={btn(false)}>기본값으로</button>
-          <span style={{ flex: 1 }} />
-          <button onClick={() => self.setState({ rub: null, rubErr: '' })} disabled={self.state.rubBusy} style={btn(false)}>취소</button>
-          <button onClick={save} disabled={self.state.rubBusy} style={{ ...btn(true), opacity: self.state.rubBusy ? 0.6 : 1 }}>{self.state.rubBusy ? '저장 중…' : '루브릭 저장'}</button>
-        </div>
-      </div>
-    </div>
+    <RubricEditor type={task.type} title="루브릭 고치기 · 이 과제만" sub={`답안 목록 · [${task.code}] ${task.title}`} rubric={d} onClose={() => self.setState({ rub: null })}
+      onSave={async (r) => {
+        await api.put(`/tasks/${task.id}/rubric`, { ...r, ...(d.from ? { from: { ...d.from, edited: true } } : {}) });
+        self.setState({ rub: null, msg: '루브릭을 저장했습니다 · 채점 완료 답안의 총점도 새 가중치로 다시 계산됩니다' });
+        self.flash();
+        self.load();
+      }} />
   );
 }
 
@@ -138,6 +83,7 @@ function queueOf(Gen, def) {
     const q = s.q;
     const head = `교관 모드 · 과제 [${task.code}] ${task.title}`;
     const menu = {
+      // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
       'a:답안 목록': { onClick: nav(ctx, 'InstQueue') },
       'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.selId ? { sub: s.selId } : undefined) },
       'a:학습자료': { onClick: nav(ctx, 'InstLearn') }
@@ -181,7 +127,7 @@ function queueOf(Gen, def) {
     };
     const openRubric = () => {
       const rb = q.task.rubric || RUBRIC_DEFAULT[task.type];
-      self.setState({ rub: { areas: rb.areas.map((a) => ({ name: a.name, w: a.w, desc: a.desc || '' })), fatal: (rb.fatal || []).slice(), newTag: '' }, rubErr: '' });
+      self.setState({ rub: JSON.parse(JSON.stringify(rb)) });
     };
 
     return {
@@ -219,6 +165,7 @@ function queueOf(Gen, def) {
         return undefined;
       },
       $el: (k, idx) => {
+        if (k === 'main#6') return { className: 'g-queue' }; // 가로: 목록 | 점수 분포 · 미리보기 두 칸이 화면을 채움 (styles.css)
         if (menu[k]) return menu[k];
         switch (k) {
           case 'section:제출 답안 목록': return { style: LIST_STYLE };
@@ -232,13 +179,15 @@ function queueOf(Gen, def) {
           // 답안이 없으면 누를 수 없게 (모바일 검수 2026-10-30) · 채점 완료가 없으면 점수 분포 칸 없음
           case 'section#32': return done.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true };
           case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel, ...(!sel ? { style: { flex: 'none', height: '48px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', padding: '0 20px', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
-          case 'a:다음 미채점 답안': return { onClick: (e) => { e.preventDefault(); nextUngraded(); }, ...(!rows.length ? { 'aria-disabled': true, style: { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '8px', background: '#1F2A24', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
+          // 주 단추 = 학생 화면 · 다른 교관 화면과 같은 초록 (시안은 검정 — 교관 2026-10-30 「단추 색 · 모양 통일」)
+          case 'a:다음 미채점 답안': { const st = { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center' };
+            return { onClick: (e) => { e.preventDefault(); nextUngraded(); }, style: rows.length ? st : { ...st, opacity: 0.4, pointerEvents: 'none' }, ...(!rows.length ? { 'aria-disabled': true } : {}) }; }
           case 'button:루브릭 편집': return { onClick: openRubric, 'aria-haspopup': 'dialog' };
           default: return undefined;
         }
       },
       $after: (k) => {
-        if (k === 'div#3') return <HomeLink />;
+        if (k === 'div#3') return <HomeLink key="home" />;
         if (k === 'button:루브릭 편집') return <KeyButton key="key" taskId={task.id} />;
         if (k === 'div#1' && s.rub) return <RubricDialog self={self} task={{ ...task, ...(q.task || {}) }} />;
         return null;

@@ -4,9 +4,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { api, HttpError } from './api.js';
-import { flow } from './flow.js';
+import { flow, upgradePlainOrders } from './flow.js';
 import { liveRoute } from './live.js';
 import { geo, tileProxy } from './geo.js';
+import { aetem } from './aetem.js';
 import { syncStatus } from './api.js';
 import { all as allRows } from './db.js';
 import { one } from './db.js';
@@ -23,6 +24,7 @@ app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(
 app.use('/api', api);
 app.use('/api', flow);
 app.use('/api', geo);
+app.use('/api', aetem);
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
 const dist = path.join(here, '..', '..', 'web', 'dist');
 if (fs.existsSync(dist)) {
@@ -33,10 +35,13 @@ if (fs.existsSync(dist)) {
 app.use((err, _req, res, _next) => {
   const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
   if (status >= 500) console.error(err);
-  res.status(status).json({ error: status >= 500 ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
+  // 서버가 일부러 낸 오류 (HttpError — 예: 「Python이 설치되어 있지 않아 문서를 읽을 수 없습니다」) 는 500 이어도 그 문구를 보낸다
+  res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
 });
 
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
+// 예전 글 문제지 → 작전명령서 (교관 출제 · 학생 문제지가 같은 명령서)
+upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
 setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); }, 15000).unref();
 const port = Number(process.env.PORT || 8787);

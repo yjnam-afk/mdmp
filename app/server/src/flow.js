@@ -12,7 +12,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, now, J, P, DATA_DIR } from './db.js';
-import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow } from './api.js';
+import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow, defaultRubric, hashPw } from './api.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../shared/mdmp.js';
 import { emit } from './live.js';
 import { orderGeo, enemyFromDrawing, enemySheetsOf } from './orderGeo.js';
@@ -62,7 +62,7 @@ flow.post('/tasks', need('instructor'), (req, res) => {
   const r = run(`INSERT INTO tasks (code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, status, targets, created_by, created_at)
     VALUES (?, ?, ?, '보병학교', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
   nextCode(type), f.title || (type === 'def' ? '대대 방어 작전명령' : '대대 공격 작전명령'), type, f.unit || '보병대대(증강)', f.minutes || 180,
-  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(RUBRIC_DEFAULT[type]), f.targets || '[]', req.user.id, now());
+  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type)), f.targets || '[]', req.user.id, now());
   changed(r.lastInsertRowid, 'instructor');
   res.json(taskRow(taskOf(r.lastInsertRowid), true));
 });
@@ -104,7 +104,7 @@ flow.put('/tasks/:id', need('instructor'), (req, res) => {
     const was = P(t.config, {});
     f.config = J(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config);
   }
-  if (b.type && !live && b.type !== t.type) f.rubric = J(RUBRIC_DEFAULT[b.type]);
+  if (b.type && !live && b.type !== t.type) f.rubric = J(defaultRubric(b.type === 'def' ? 'def' : 'atk'));
   if (b.closeAt !== undefined) {
     if (b.closeAt !== null && Number.isNaN(Date.parse(b.closeAt))) throw new HttpError(400, '마감 시각이 올바르지 않습니다');
     f.close_at = b.closeAt;
@@ -168,6 +168,23 @@ flow.delete('/tasks/:id', need('instructor'), (req, res) => {
   res.json({ ok: true });
 });
 flow.get('/students', need('instructor'), (_req, res) => res.json(all("SELECT id, serial, name FROM users WHERE role = 'student' ORDER BY serial")));
+// 설정 › 학생 명단 (교관 2026-11-01): 학생장교 계정 추가 (처음 비밀번호 1234) · 이름 고침 · 비밀번호 초기화 (1234) — 지우기는 없음 (답안이 남는다)
+const SERIAL = /^\d{2}-\d{5}$/;
+flow.post('/students', need('instructor'), (req, res) => {
+  const serial = String(req.body?.serial || '').trim(), name = String(req.body?.name || '').trim().slice(0, 30);
+  if (!SERIAL.test(serial)) throw new HttpError(400, '군번은 00-00000 모양입니다');
+  if (!name) throw new HttpError(400, '이름을 입력하세요');
+  if (one('SELECT id FROM users WHERE serial = ?', serial)) throw new HttpError(409, '이미 있는 군번입니다');
+  const r = run("INSERT INTO users (serial, name, role, pw) VALUES (?, ?, 'student', ?)", serial, name, hashPw('1234'));
+  res.json(one('SELECT id, serial, name FROM users WHERE id = ?', r.lastInsertRowid));
+});
+flow.put('/students/:id', need('instructor'), (req, res) => {
+  const u = one("SELECT * FROM users WHERE id = ? AND role = 'student'", req.params.id);
+  if (!u) throw new HttpError(404, '없는 학생입니다');
+  if (req.body?.name !== undefined) { const name = String(req.body.name).trim().slice(0, 30); if (!name) throw new HttpError(400, '이름을 입력하세요'); run('UPDATE users SET name = ? WHERE id = ?', name, u.id); }
+  if (req.body?.resetPassword) { run('UPDATE users SET pw = ? WHERE id = ?', hashPw('1234'), u.id); run('DELETE FROM sessions WHERE user_id = ?', u.id); }
+  res.json(one('SELECT id, serial, name FROM users WHERE id = ?', u.id));
+});
 
 // ── 결과 공개
 const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
@@ -441,6 +458,52 @@ function saveHq(t, raw, name, mergeDrawn = true, keep = null) {
   if (b.manual_opord.nodes.length) syncOrderText(t.id, b);
   changed(t.id, t.status === 'draft' ? 'instructor' : 'all');
 }
+// 예전 문제지 (글 한 덩어리 tasks.hq_order — 「1. 상황 — 가. 적: … 나. 우군: …」 다섯 줄) → 작전명령서 묶음 (교관 2026-10-30 「학생 화면 문제지를
+// 교관에서 수정한 것으로 — 다 과거꺼야」). 글은 그대로 칸만 나눈다: 항 (1 ~ 5) · 소항 (가 · 나 · 다) · 문장 / 「 · 」 · (1) (2) 줄.
+const LEAF = (pre, list) => list.map((x, i) => ({ id: `${pre}-${i + 1}`, title: '', body: x, children: [] }));
+const sentences = (t) => String(t || '').split(/(?<=다\.)\s+/).map((x) => x.trim()).filter(Boolean);
+const dots = (t) => String(t || '').replace(/\.\s*$/, '').split(/\s+·\s+/).map((x) => x.trim()).filter(Boolean);
+export function bundleFromText(text, { orderNo = '', area = '' } = {}) {
+  const sec = {};
+  for (const line of String(text || '').split('\n')) { const m = /^\s*(\d)\.\s*([^—]+?)\s*—\s*(.*)$/.exec(line); if (m) sec[m[1]] = m[3].trim(); }
+  if (!Object.keys(sec).length) return null;
+  const subs = (t) => { const o = []; const re = /(?:^|\s)([가-하])\.\s*([^:：]+?)\s*[:：]\s*/g; let m, last = null; while ((m = re.exec(t))) { if (last) last.text = t.slice(last.end, m.index).trim(); last = { head: m[2].trim(), end: re.lastIndex }; o.push(last); } if (last) last.text = t.slice(last.end).trim(); return o; };
+  const find = (list, re) => list.find((x) => re.test(x.head));
+  const s1 = subs(sec[1] || ''), s3 = subs(sec[3] || '');
+  const enemy = find(s1, /^적/), own = find(s1, /^(우군|아군)/), attach = find(s1, /배속/);
+  const concept = find(s3, /작전개념/), tasks = find(s3, /과업/), coord = find(s3, /협조/);
+  // 예하부대 과업: 「귀 대대」 (작전개념의 「1대대(귀 대대)」 이름) 의 (1) (2) … · 작전개념에서 과업이 적힌 다른 대대 (「2대대는 … 고착한다」)
+  const ours = (/(\S*대대)\s*\(귀 대대\)/.exec(concept?.text || '') || [])[1] || '귀 대대';
+  const items = String(tasks?.text || '').split(/\s*\(\d+\)\s*/).map((x) => x.replace(/\.\s*$/, '').trim()).filter(Boolean);
+  const others = [...String(concept?.text || '').matchAll(/(?:^|[\s,])(\d+대대)는\s+([^.]+?다)\./g)].filter((m) => m[1] !== ours).map((m) => [m[1], m[2]]);
+  const nodes = [
+    { id: 'sit', title: '상황', body: '', children: [
+      { id: 'sit-enemy', title: '', body: '적군', slot: 'enemy_situation', children: LEAF('enemy', sentences(enemy?.text)) },
+      { id: 'sit-friendly', title: '', body: '아군', children: [{ id: 'sit-friendly-info', title: '', body: '아군정보', slot: 'adjacent', children: LEAF('own', sentences(own?.text)) }] },
+      { id: 'sit-attach', title: '', body: '배속 및 파견', slot: 'attachments', children: LEAF('attach', sentences(attach?.text)) }] },
+    { id: 'mission', title: '임무', body: String(sec[2] || '').trim(), slot: 'mission', children: [] },
+    { id: 'exec', title: '실시', body: '', children: [
+      { id: 'exec-concept', title: '', body: '작전개념', slot: 'concept', children: LEAF('concept', sentences(concept?.text)) },
+      { id: 'exec-tasks', title: '', body: '예하부대 과업', slot: 'sub_tasks', children: [
+        ...(items.length ? [{ id: 'task-1', title: '', body: ours, children: LEAF('task-1', items) }] : []),
+        ...others.map(([u, t], i) => ({ id: `task-${i + 2}`, title: '', body: u, children: LEAF(`task-${i + 2}`, [t]) }))] },
+      { id: 'exec-coord', title: '', body: '협조지시', slot: 'coord', children: LEAF('coord', dots(coord?.text)) }] },
+    { id: 'sustain', title: '지속지원', body: '', slot: 'sustainment', children: LEAF('sustain', dots(sec[4])) },
+    { id: 'signal', title: '지휘 및 통신', body: '', children: [{ id: 'sig-cmd', title: '', body: '지휘', slot: 'command_signal', children: LEAF('cmd', dots(sec[5])) }] }
+  ];
+  const no = /^(\[[^\]]+\]|\S+)\s+(.+)$/.exec(String(orderNo || '').trim());
+  const header = { ...(no ? { issuing_unit: no[1], order_number: no[2] } : {}), ...(String(area || '').trim() ? { map_ref: String(area).trim() } : {}) };
+  return { ours: items.length ? ours : '', bundle: { format: 'oplan-bundle/1', kind: 'own', ...(Object.keys(header).length ? { header } : {}), manual_opord: { nodes }, drawing: { shapes: [], layers: [] } } };
+}
+// 서버를 켤 때 한 번: 예전 글 문제지만 있는 과제 → 작전명령서 묶음 (교관 출제 화면 · 학생 문제지가 같은 명령서를 본다). 우리 부대 = 귀 대대
+export function upgradePlainOrders() {
+  for (const t of all("SELECT * FROM tasks WHERE hq_bundle IS NULL AND TRIM(hq_order) <> ''")) {
+    const r = bundleFromText(t.hq_order, { orderNo: t.hq_order_no, area: t.area });
+    if (!r) continue;
+    if (r.ours) { const br = P(t.brief, {}); if (!br.oursUnit) run('UPDATE tasks SET brief = ? WHERE id = ?', J({ ...br, oursUnit: r.ours }), t.id); }
+    saveHq(taskOf(t.id), r.bundle, t.hq_order_no || '상급부대 작전명령', false);
+  }
+}
 flow.put('/tasks/:id/hq', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);
@@ -486,12 +549,31 @@ function saveSheetImages(taskId, images) {
   }
   return out;
 }
+// 조각 올리기 (?upload=<id>&part=<i>&parts=<n>): 앞단 프록시 (Codespaces nginx · 학교 프록시) 가 큰 요청을 413 으로 막는다 — 화면이 1 MB 씩
+// 나눠 보내고 여기서 모아 마지막 조각에서 한 번에 읽는다 (교관 2026-10-30 「요청에 실패했습니다 (HTTP 413 … nginx)」)
+const UPLOADS = new Map(); // upload id → { parts: Buffer[], at }
+function gatherPart(req) {
+  const id = String(req.query.upload || ''), parts = Number(req.query.parts), part = Number(req.query.part);
+  if (!id) return req.body;
+  if (!/^[\w-]{6,40}$/.test(id) || !(parts >= 1 && parts <= 64) || !(part >= 0 && part < parts)) throw new HttpError(400, '파일 조각이 올바르지 않습니다');
+  for (const [k, v] of UPLOADS) if (Date.now() - v.at > 10 * 60000) UPLOADS.delete(k);
+  const u = UPLOADS.get(id) || { parts: [], at: Date.now() };
+  u.parts[part] = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0); u.at = Date.now();
+  UPLOADS.set(id, u);
+  if (part < parts - 1) return null;
+  UPLOADS.delete(id);
+  if (u.parts.length !== parts || u.parts.some((x) => !x)) throw new HttpError(400, '파일 조각이 빠졌습니다 · 다시 올려 주세요');
+  return Buffer.concat(u.parts);
+}
 flow.post('/tasks/:id/hq/import', need('instructor'), express.raw({ type: () => true, limit: '40mb' }), async (req, res, next) => {
   try {
     const t = taskOf(req.params.id);
     hqEditable(t);
     const name = String(req.query.name || '문서').slice(0, 120);
     const ext = path.extname(name).toLowerCase();
+    const body = gatherPart(req);
+    if (body === null) return res.json({ pending: true });
+    req.body = body;
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, '파일이 비어 있습니다');
     if (ext === '.json') {
       let raw;
@@ -912,6 +994,18 @@ flow.get('/tasks/:id/key', need('instructor'), (req, res) => {
 // instructor confirms on the screen; the instructor's own 등급 · 태그 are never written here. 교관 전용: the student result
 // (GET /tasks/:id/result) picks its fields and never includes it.
 const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']); for (const o of overlays) if (o.coa !== 'common') set.add(String(o.coa)); return [...set].sort(); };
+// 문제지 글 (AI 비교 · 치명적 오류 확인이 함께 본다): 상황 · 상급부대 명령 · 적 상황 · 우리 부대 과업
+const problemText = (t) => {
+  const br = P(t.brief, {});
+  const ours = (br.units || []).find((u) => u.unit && u.unit === br.oursUnit);
+  return [
+    t.scenario && `상황: ${t.scenario}`,
+    t.area && `작전 지역: ${t.area}`,
+    (t.hq_order || br.mission) && `상급부대 계획 · 명령 (${t.hq_order_no || ''}):\n${String(t.hq_order || br.mission).slice(0, 3500)}`,
+    (br.enemy || t.enemy_info) && `적 상황:\n${String(br.enemy || t.enemy_info).slice(0, 1500)}`,
+    ours && `우리 부대 (${ours.unit}) 과업:\n${String(ours.text || '').slice(0, 800)}`
+  ].filter(Boolean).join('\n\n');
+};
 flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor'), async (req, res, next) => {
   try {
     const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
@@ -923,12 +1017,15 @@ flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor
     const keyFilled = !!keySteps && Object.values(keySteps).some((st) => st && Object.values(st).some((v) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v)));
     const kb = t.key_bundle ? P(t.key_bundle, null) : null;
     const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
-    if (!keyFilled && !keyText) throw new HttpError(409, '답안지가 없습니다');
+    // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)
+    const keyDrawn = !!key && (overlaysOf(key.id).some((o) => (o.shapes || []).length) || orgsOf(key.id).length > 0);
+    if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
     if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
     const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
     const steps = P(s.steps, {});
-    const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText });
-    const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
+    const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
+      draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
+    const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
     const cur = gradeOf(s.id);
     if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
     else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, req.user.id, now(), J(ai));

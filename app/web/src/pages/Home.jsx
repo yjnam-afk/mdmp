@@ -10,7 +10,21 @@ import { useLive } from '../data/live.js';
 import { C, font, mono, card, btn, chip, TYPE, STATUS, Notice, ConfirmButton } from './ui.jsx';
 import StudentHome from '../screens/StudentHome.jsx';
 
-function Header({ user, onLogout, title, sub }) {
+// 머리줄 = 학생 메인 (screens/StudentHome) 과 같은 모양: 왼쪽 모드 · 이름 / 제목 · 오른쪽 시각 · 「알림」 · 로그아웃 (교관 2026-10-30 「학생꺼에 맞춰봐」)
+// 교관 알림 = 할 일 (과제마다 답변 대기 질문 · 2차 채점 필요 · 미채점 답안) — 누르면 그 화면으로
+function alertsOf(tasks) {
+  const out = [];
+  for (const t of tasks || []) {
+    const c = t.counts || {}, q = t.questions || {};
+    if (q.open) out.push({ text: `[${t.code}] 답변 대기 질문 ${q.open}건`, to: `/i/${t.id}/QnA` });
+    if (c.second) out.push({ text: `[${t.code}] 2차 채점 필요 ${c.second}건`, to: `/i/${t.id}/InstQueue` });
+    if (t.status !== 'released' && c.ungraded) out.push({ text: `[${t.code}] 미채점 답안 ${c.ungraded}건`, to: `/i/${t.id}/Instructor` });
+  }
+  return out;
+}
+function Header({ user, onLogout, title, sub, alerts = [], nav }) {
+  const [open, setOpen] = useState(false);
+  const hb = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer', fontFamily: font };
   return (
     <>
       <header style={{ background: C.dark, color: '#E6EAE2', padding: '0 20px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -18,8 +32,29 @@ function Header({ user, onLogout, title, sub }) {
           <span style={{ fontSize: 12, color: '#A9B3A9' }}>{sub}</span>
           <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
         </div>
-        <span style={{ fontSize: 13 }}>{user.name} · {user.role === 'student' ? '학생장교' : '교관'}</span>
-        <button onClick={onLogout} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer' }}>로그아웃</button>
+        {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 (교관 2026-11-01) */}
+        {user.role === 'instructor' && <button type="button" onClick={() => nav('/i/settings')} style={hb}>설정</button>}
+        {/* 시각 없음 — 교관 메인에 필요 없다 (교관 2026-11-01 「00:25 는 교관 화면에 왜 있지」) */}
+        <div style={{ position: 'relative', flex: 'none' }}>
+          <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`알림${alerts.length ? ` · ${alerts.length}건` : ''}`}
+            style={{ ...hb, background: open ? C.dark2 : 'transparent', display: 'flex', alignItems: 'center', gap: 6 }}>
+            알림{alerts.length > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#C98A1A', color: C.dark, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{alerts.length}</b>}
+          </button>
+          {open && <>
+            <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+            <div role="dialog" aria-label="알림" style={{ position: 'absolute', top: 52, right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: C.ink, border: `1px solid ${C.line}`, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', padding: '10px 14px', display: 'flex', flexDirection: 'column' }}>
+              <b style={{ fontSize: 14, padding: '2px 0 8px' }}>알림</b>
+              {alerts.length ? alerts.map((a, i) => (
+                <button key={i} type="button" onClick={() => { setOpen(false); nav(a.to); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: 0, border: 'none', borderTop: i ? '1px solid #ECEEE9' : 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: C.ink }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: '#C98A1A' }} />
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, wordBreak: 'keep-all' }}>{a.text}</span>
+                  <span aria-hidden="true" style={{ color: C.sub }}>›</span>
+                </button>
+              )) : <span style={{ fontSize: 13, color: C.sub, padding: '8px 0' }}>알림 없음</span>}
+            </div>
+          </>}
+        </div>
+        <button onClick={onLogout} style={hb}>로그아웃</button>
       </header>
     </>
   );
@@ -66,9 +101,8 @@ function InstructorTask({ t, nav, onDeleted }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 12, color: C.sub, width: 64 }}>채점 진행</span>
             <div style={{ flex: 1, height: 12, borderRadius: 6, background: '#E2E6DF', overflow: 'hidden', display: 'flex' }}>
+              {/* 한 색 = 채점 완료 (오른쪽 %) — 채점 중 · 2차 채점을 노랑 · 빨강으로 나눠 칠했더니 뜻을 알 수 없었다 (교관 2026-10-30 「알록달록 뭐냐」) · 세부 수는 위 줄 */}
               <div style={{ width: `${sub ? (graded / sub) * 100 : 0}%`, background: C.green }} />
-              <div style={{ width: `${sub ? ((c.grading || 0) / sub) * 100 : 0}%`, background: C.gold }} />
-              <div style={{ width: `${sub ? ((c.second || 0) / sub) * 100 : 0}%`, background: '#B3261E' }} />
             </div>
             <span style={{ fontFamily: mono, fontSize: 13 }}>{sub ? Math.round((graded / sub) * 100) : 0}%</span>
           </div>
@@ -142,7 +176,7 @@ function InstructorHome({ user, onLogout }) {
   const list = (tasks || []).slice().sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.id - b.id);
   return (
     <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
-      <Header user={user} onLogout={onLogout} title="과제 현황" sub="보병학교 · 교관 모드 · 출제 · 채점 · 결과 공개" />
+      <Header user={user} onLogout={onLogout} title="과제 현황" sub={`교관 모드 · ${user.name} · ${user.serial}`} alerts={alertsOf(tasks)} nav={nav} />
       <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 13, color: C.sub }}>과제 {list.length}건 · 진행 중 {list.filter((t) => t.status === 'open').length} · 마감 {list.filter((t) => t.status === 'closed').length} · 결과 공개 {list.filter((t) => t.status === 'released').length}</span>

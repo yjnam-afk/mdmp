@@ -57,6 +57,7 @@ function learnOf(Gen, def) {
     const s = self.state;
     const head = `교관 모드 · 과제 [${task.code}] ${task.title}`;
     const menu = {
+      // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
       'a:답안 목록': { onClick: nav(ctx, 'InstQueue') },
       'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined) },
       'a:학습자료': { onClick: nav(ctx, 'InstLearn') }
@@ -142,6 +143,7 @@ function learnOf(Gen, def) {
         return undefined;
       },
       $el: (k, idx) => {
+        if (k === 'main#6') return { className: 'g-learn' }; // 가로: 후보 · 비교 | 태그 · 해설 두 칸이 화면을 채움 (styles.css)
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {
@@ -176,7 +178,7 @@ function learnOf(Gen, def) {
         }
       },
       $after: (k, idx) => {
-        if (k === 'div#3') return <HomeLink />;
+        if (k === 'div#3') return <HomeLink key="home" />;
         if (k === 'div#14') {
           const c = shown[idx[0]];
           if (!c || s.cur !== c.id || s.open !== c.id) return null;

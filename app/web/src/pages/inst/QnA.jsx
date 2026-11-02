@@ -78,13 +78,12 @@ export default function Page() {
   if (err && !task) return <Frame title="질문 답변" sub="보병학교 · 교관 모드"><Notice kind="error">{err}</Notice></Frame>;
   if (!task || !qs) return <Loading />;
   const id = task.id;
-  const menu = [['과제 출제', `/i/${id}/Author`], ['답안 목록', `/i/${id}/InstQueue`], ['결과 공개', `/i/${id}/Release`], ['질문 답변', `/i/${id}/QnA`]];
   const waiting = qs.filter((q) => !q.answer).length;
   const list = qs.filter((q) => (filter === 'all' || (filter === 'open' ? !q.answer : !!q.answer)) && (stage === null || q.stage === stage));
   const stageCount = (i) => qs.filter((q) => q.stage === i).length;
 
   return (
-    <Frame title="질문 답변" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="질문 답변"
+    <Frame fill title="질문 답변" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} current="질문 답변"
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>질문 {qs.length}건 · 답변 대기 {waiting}건 · {blind ? '블라인드 (답안 코드 표시)' : '학생 이름 표시'}</span>

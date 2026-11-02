@@ -57,7 +57,6 @@ export default function Page() {
   const id = task.id;
   const st = task.status;
   const [sl, sbg, sfg] = STATUS[st] || STATUS.open;
-  const menu = [['과제 출제', `/i/${id}/Author`], ['답안 목록', `/i/${id}/InstQueue`], ['결과 공개', `/i/${id}/Release`], ['질문 답변', `/i/${id}/QnA`]];
   const rel = task.release || {};
   const savedItems = { ...DEFAULT_ITEMS, ...(rel.items || {}) };
   const changed = st === 'released' && (ITEMS.some(([k]) => savedItems[k] !== items[k]) || (rel.missing === 'wait' ? 'wait' : 'exclude') !== missing);
@@ -84,7 +83,7 @@ export default function Page() {
   const live = st === 'closed' || st === 'released';
 
   return (
-    <Frame title="마감 · 결과 공개" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} menu={menu} current="결과 공개"
+    <Frame fill title="마감 · 결과 공개" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} current="결과 공개"
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
@@ -112,7 +111,7 @@ export default function Page() {
       {st !== 'draft' && st !== 'scheduled' && (
         <section style={card}>
           <h2 style={h2}>현황</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(max-content, 1.3fr) repeat(5, minmax(0, 1fr))', gap: 8 }}>{/* 제출 n / m 칸은 숫자 폭만큼 (잘렸다) */}
             {tiles.map(([k, v, col]) => (
               <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
