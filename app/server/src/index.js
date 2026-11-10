@@ -15,6 +15,18 @@ import { seedDemo } from './seed.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+// 안드로이드 앱: 화면은 단말 안 (http://localhost) 에서 뜨고 이 서버와 통신한다 — 그 출처만 허용 (로그인은 쿠키가 아니라 Bearer 토큰)
+const APP_ORIGINS = new Set(['http://localhost', 'https://localhost', 'capacitor://localhost']);
+app.use((req, res, next) => {
+  const o = req.headers.origin;
+  if (o && APP_ORIGINS.has(o)) { res.set('Access-Control-Allow-Origin', o); res.set('Vary', 'Origin'); res.set('Access-Control-Allow-Headers', 'content-type, authorization'); res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS'); res.set('Access-Control-Max-Age', '86400'); }
+  if (req.method === 'OPTIONS' && o && APP_ORIGINS.has(o)) return res.status(204).end();
+  next();
+});
+// 접속 기록 (다른 PC 에서 안 열릴 때 서버까지 닿는지 보려고): data/access.log 에 시각 · 접속 IP · 요청 · 응답 코드 · 걸린 시간
+const accessLog = path.join(here, '..', 'data', 'access.log');
+app.use((req, res, next) => { const t0 = Date.now(); res.on('finish', () => { if (req.path.startsWith('/tiles') || req.path.startsWith('/fonts') || req.path.startsWith('/assets')) return; fs.appendFile(accessLog, `${new Date().toISOString()} ${req.socket.remoteAddress} ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - t0}ms
+`, () => {}); }); next(); });
 // map tiles / glyphs for the overlay editor (before the JSON parser and the page fallback)
 app.use(['/tiles', '/fonts'], tileProxy);
 app.use(express.json({ limit: '4mb' }));

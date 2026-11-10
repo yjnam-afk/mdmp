@@ -98,6 +98,11 @@ addCol('submissions', 'is_key', 'INTEGER NOT NULL DEFAULT 0');
 // { at, model, items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, reason}}, skipped:[tab…] }. 교관 전용 (never sent to students);
 // the instructor's own scores are never overwritten by it
 addCol('grades', 'ai', 'TEXT');
+// 자동 AI 채점 대기열 (사용자 2026-11-10): 제출되면 한 줄 — queued · running · wait_key (모범답안 없음) · done · failed
+db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs (
+  submission_id INTEGER PRIMARY KEY REFERENCES submissions(id) ON DELETE CASCADE,
+  state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, error TEXT, next_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);`);
 // 문제지 핵심 항목 (학생 1단계): { enemy, friendly, mission, intent, ours, oursUnit, coord, units: [{ unit, text }] }
 addCol('tasks', 'brief', "TEXT NOT NULL DEFAULT '{}'");
 // 루브릭 관리 (교관 메인 › 루브릭 관리): 공격 · 방어 루브릭 템플릿 — 과제 출제 › 채점 기준에서 골라 과제에 복사 (tasks.rubric)

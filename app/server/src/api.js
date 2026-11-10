@@ -4,7 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
-import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, cleanRubric } from '../../shared/mdmp.js';
+import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, cleanRubric, coaAddSteps, coaDeleteSteps } from '../../shared/mdmp.js';
 
 export const api = express.Router();
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -208,18 +208,13 @@ api.post('/submissions/:id/coa/add', need(), (req, res) => {
   const n = String(req.body?.coa || '');
   if (!/^[1-9]$/.test(n)) throw new HttpError(400, '방책 번호가 올바르지 않습니다');
   const steps = P(s.steps, {});
+  const opId = String(req.body?.opId || '').slice(0, 64); // 단말 전송 대기열: 응답을 못 받아 다시 보낸 작업은 두 번 하지 않는다
+  if (opId && P(s.history, []).some((h) => h.op === opId)) return res.json({ ok: true, coas: Array.isArray(steps.coa?.coas) ? steps.coa.coas : [], repeated: true });
   const c = steps.coa || {};
   const coas = Array.isArray(c.coas) && c.coas.length ? c.coas.map(String) : ['1', '2', '3'];
   if (coas.includes(n)) throw new HttpError(409, '이미 있는 방책입니다');
   if (coas.length >= 5) throw new HttpError(409, '방책은 최대 5개입니다');
-  const drop = (o) => { if (o && typeof o === 'object' && !Array.isArray(o)) delete o[n]; };
-  const keyed = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
-  for (const [step, keys] of Object.entries(keyed)) { if (!steps[step]) continue; for (const key of keys) drop(steps[step][key]); }
-  const w = steps.war || null;
-  if (w && w.sync && typeof w.sync === 'object' && !Object.values(w.sync).some((v) => typeof v === 'string')) drop(w.sync);
-  const d = steps.dec || null;
-  if (d && Array.isArray(d.crit)) d.crit.forEach((r) => drop(r && r.vals));
-  steps.coa = { ...c, coas: [...coas, n].sort((a, b) => Number(a) - Number(b)) };
+  coaAddSteps(steps, n);
   tx(() => {
     run('DELETE FROM overlays WHERE submission_id = ? AND coa = ?', s.id, n);
     run('DELETE FROM orgs WHERE submission_id = ? AND coa = ?', s.id, n);
@@ -227,7 +222,7 @@ api.post('/submissions/:id/coa/add', need(), (req, res) => {
     const src = coas.slice().sort((a, b) => Number(a) - Number(b))[0];
     const o = src ? one('SELECT * FROM orgs WHERE submission_id = ? AND coa = ? ORDER BY version DESC, id DESC LIMIT 1', s.id, src) : null;
     if (o) run('INSERT INTO orgs (submission_id, coa, version, units, auto, created_at) VALUES (?, ?, ?, ?, ?, ?)', s.id, n, 1, o.units, 1, now());
-    const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['add:' + n] });
+    const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['add:' + n], ...(opId ? { op: opId } : {}) });
     run('UPDATE submissions SET steps = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(hist.slice(-2000)), now(), s.id);
   });
   res.json({ ok: true, coas: steps.coa.coas });
@@ -238,21 +233,13 @@ api.post('/submissions/:id/coa/delete', need(), (req, res) => {
   const n = String(req.body?.coa || '');
   if (!/^[1-9]$/.test(n)) throw new HttpError(400, '방책 번호가 올바르지 않습니다');
   const steps = P(s.steps, {});
+  const opId = String(req.body?.opId || '').slice(0, 64); // 단말 전송 대기열: 응답을 못 받아 다시 보낸 작업은 두 번 하지 않는다
+  if (opId && P(s.history, []).some((h) => h.op === opId)) return res.json({ ok: true, coas: Array.isArray(steps.coa?.coas) ? steps.coa.coas : [], repeated: true });
   const c = steps.coa || {};
   const coas = Array.isArray(c.coas) && c.coas.length ? c.coas.map(String) : ['1', '2', '3'];
   if (!coas.includes(n)) throw new HttpError(404, '없는 방책입니다');
   if (coas.length <= 2) throw new HttpError(409, '방책은 둘 이상 남겨야 합니다');
-  const ren = (k) => (/^[1-9]$/.test(String(k)) && Number(k) > Number(n) ? String(Number(k) - 1) : String(k));
-  const mapObj = (o) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return o; const out = {}; for (const [k, v] of Object.entries(o)) { if (k === n) continue; out[ren(k)] = v; } return out; };
-  const w = steps.war || null;
-  if (w && w.sync && typeof w.sync === 'object' && Object.values(w.sync).some((v) => typeof v === 'string')) { if (n === '1') w.sync = {}; } // 옛 평평한 통합전투력운용 = 방책 1 것
-  else if (w && w.sync) w.sync = mapObj(w.sync);
-  const keyed = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
-  for (const [step, keys] of Object.entries(keyed)) { if (!steps[step]) continue; for (const key of keys) if (steps[step][key] && typeof steps[step][key] === 'object') steps[step][key] = mapObj(steps[step][key]); }
-  steps.coa = { ...c, coas: coas.filter((k) => k !== n).map(ren) };
-  if (w) { if (String(w.coa) === n) delete w.coa; else if (w.coa) w.coa = ren(w.coa); }
-  const d = steps.dec || null;
-  if (d) { if (String(d.approved) === n) delete d.approved; else if (d.approved) d.approved = ren(d.approved); if (Array.isArray(d.crit)) d.crit = d.crit.map((r) => (r && r.vals && typeof r.vals === 'object' ? { ...r, vals: mapObj(r.vals) } : r)); }
+  coaDeleteSteps(steps, n);
   tx(() => {
     run('DELETE FROM overlays WHERE submission_id = ? AND coa = ?', s.id, n);
     run('DELETE FROM orgs WHERE submission_id = ? AND coa = ?', s.id, n);
@@ -260,7 +247,7 @@ api.post('/submissions/:id/coa/delete', need(), (req, res) => {
       run('UPDATE overlays SET coa = ? WHERE submission_id = ? AND coa = ?', String(x - 1), s.id, String(x));
       run('UPDATE orgs SET coa = ? WHERE submission_id = ? AND coa = ?', String(x - 1), s.id, String(x));
     }
-    const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['delete:' + n] });
+    const hist = P(s.history, []); hist.push({ at: now(), key: 'coa', fields: ['delete:' + n], ...(opId ? { op: opId } : {}) });
     run('UPDATE submissions SET steps = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(hist.slice(-2000)), now(), s.id);
   });
   res.json({ ok: true, coas: steps.coa.coas });
@@ -340,6 +327,7 @@ api.post('/submissions/:id/orgs', need(), (req, res) => {
 api.post('/submissions/:id/submit', need('student'), (req, res) => {
   const s = ownSub(req); editable(s);
   run("UPDATE submissions SET status = 'submitted', submitted_at = ?, updated_at = ? WHERE id = ?", now(), now(), s.id);
+  run("INSERT OR IGNORE INTO ai_jobs (submission_id, state, created_at, updated_at) VALUES (?, 'queued', ?, ?)", s.id, now(), now()); // 자동 AI 채점 (flow.js)
   emit('submitted', { taskId: s.task_id, submissionId: s.id, code: s.code }, 'instructor');
   res.json(subRow(one('SELECT * FROM submissions WHERE id = ?', s.id), { full: true }));
 });
@@ -351,7 +339,8 @@ export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grade
 function statusOf(s) {
   if (s.status !== 'submitted') return '작성 중';
   const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
-  if (!g) return '미채점';
+  // AI 채점 결과만 있는 줄은 아직 교관이 손대지 않은 답안이다
+  if (!g || (!g.done && !g.comment && !Object.keys(P(g.scores, {})).length && !P(g.tags, []).length)) return '미채점';
   if (g.second_req && !(g2 && g2.done)) return '2차 필요';
   return g.done ? '완료' : '채점 중';
 }
@@ -381,7 +370,7 @@ api.get('/submissions/:id', need(), (req, res) => {
   if (req.user.role === 'student') return res.json(subRow(s, { full: true }));
   const t = taskOf(s.task_id);
   const ids = all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((x) => x.id);
-  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: true }), statusLabel: statusOf(s) }, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
+  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: true }), statusLabel: statusOf(s) }, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), aiJob: one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
 });
 api.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   const s = ownSub(req);

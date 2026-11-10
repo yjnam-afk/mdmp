@@ -8,6 +8,7 @@
 //     explanatory lines (역할 자동 판별 문구 · 등록 단말 / 마지막 동기화 · footer note); the ✓ line shows only a login error
 //     (no account name before login)
 import { useEffect, useState } from 'react';
+import { isNative, serverBase, setServerBase } from '../data/offline.js';
 import GenLogin from './gen/Login.jsx';
 import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
@@ -58,6 +59,20 @@ const Wired = wire(GenLogin, (self) => {
   };
 });
 
+// 안드로이드 앱만: 접속할 서버 주소 (단말에 저장 · 바꾸면 다시 연결)
+function ServerBox({ ok }) {
+  const [v, setV] = useState(serverBase());
+  const apply = () => { setServerBase(v); window.location.reload(); };
+  return (
+    <div style={{ position: 'fixed', left: 12, bottom: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 6, padding: 6, borderRadius: 8, background: 'rgba(255,255,255,0.92)', border: '1px solid #D3D8D0', fontSize: 12 }}>
+      <span style={{ width: 8, height: 8, borderRadius: '50%', background: ok ? '#8DB86B' : ok === false ? '#C0392B' : '#BBB' }} />
+      <span>서버</span>
+      <input value={v} onChange={(e) => setV(e.target.value)} inputMode="url" autoCapitalize="none" spellCheck={false} aria-label="서버 주소" style={{ width: 230, height: 36, padding: '0 8px', border: '1px solid #C8D0C4', borderRadius: 6, fontSize: 13 }} />
+      <button type="button" onClick={apply} style={{ height: 36, padding: '0 12px', borderRadius: 6, border: 'none', background: '#1F2A24', color: '#FFFFFF', fontSize: 13 }}>연결</button>
+    </div>
+  );
+}
+
 export default function LoginPage({ onLogin }) {
   const [server, setServer] = useState(null); // null 확인 중 · { ok, accounts }
   const [role, setRole] = useState('student');
@@ -94,5 +109,5 @@ export default function LoginPage({ onLogin }) {
     setPw: (v) => { setPw(v); setErr(''); },
     pickRole: (k) => { setRole(k); setErr(''); const a = accounts.find((x) => x.role === k); if (a) { setSerial(a.serial); setPw(''); } }
   };
-  return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired /></div></ScreenCtx.Provider>;
+  return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired />{isNative ? <ServerBox ok={server?.ok} /> : null}</div></ScreenCtx.Provider>;
 }

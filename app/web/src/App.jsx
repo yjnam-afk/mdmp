@@ -13,12 +13,14 @@ import { Routes, Route, Navigate, useNavigate, useParams, useLocation, Link } fr
 import { SCREENS, GEN } from './screens/registry.jsx';
 import './screens/index.js';
 import { ScreenCtx } from './data/ctx.js';
-import { useAnswer, dropAnswers } from './data/answer.js';
+import { useAnswer, dropAnswers, totalPending, syncAll } from './data/answer.js';
+import { offlineOn, prefetchAll, clearCache } from './data/offline.js';
 import { api, getToken, setToken } from './data/api.js';
 import Home from './pages/Home.jsx';
 import Login from './screens/Login.jsx';
 import LiveNotice from './pages/LiveNotice.jsx';
 import NewBuild from './pages/NewBuild.jsx';
+import OfflineBar from './pages/OfflineBar.jsx';
 import { startLive, stopLive } from './data/live.js';
 import InstAuthor from './screens/InstAuthor.jsx';
 import Release from './pages/inst/Release.jsx';
@@ -44,6 +46,7 @@ const protoName = (screen, type) => (type === 'def' ? 'Def' + screen : screen);
 
 // ── session
 function useSession() {
+  // (아래 useEffect) 앱: 로그인되면 앞으로 열 화면의 자료까지 단말에 내려받는다
   const [user, setUser] = useState(undefined);
   useEffect(() => {
     const out = () => { setUser(null); dropAnswers(); };
@@ -52,6 +55,7 @@ function useSession() {
     else api.get('/me').then(setUser).catch(() => setUser(null));
     return () => window.removeEventListener('mdmp:logout', out);
   }, []);
+  useEffect(() => { if (user && offlineOn()) { prefetchAll(user, getToken()); syncAll(); } }, [user?.id]);
   return [user, setUser];
 }
 
@@ -241,12 +245,16 @@ export default function App() {
   const [fresh, setFresh] = useState(0);
   const refresh = () => { dropAnswers(); setFresh((n) => n + 1); };
   if (user === undefined) return <Loading />;
-  const logout = async () => { try { await api.post('/logout'); } catch { /* ignore */ } setToken(''); dropAnswers(); setUser(null); nav('/login'); };
+  const logout = async () => {
+    if (offlineOn() && totalPending() && !window.confirm(`서버로 보내지 못한 답안 ${totalPending()}건이 이 단말에 있습니다. 지금 로그아웃하면 다음 로그인 때까지 전송되지 않습니다. 로그아웃할까요?`)) return;
+    if (offlineOn()) clearCache();
+    try { await api.post('/logout'); } catch { /* ignore */ } setToken(''); dropAnswers(); setUser(null); nav('/login'); };
   if (!user) return <Routes><Route path="*" element={<Login onLogin={(u) => { setUser(u); nav('/'); }} />} /></Routes>;
   return (
     <>
     <LiveNotice user={user} onRefresh={refresh} />
     <NewBuild />
+    <OfflineBar />
     <Routes key={fresh}>
       <Route path="/" element={<Home key={user.id} user={user} onLogout={logout} />} />
       <Route path="/login" element={<Navigate to="/" replace />} />

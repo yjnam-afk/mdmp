@@ -3,6 +3,7 @@
 // The stream reconnects by itself (EventSource retry); startLive / stopLive follow login / logout.
 import { useEffect, useRef } from 'react';
 import { getToken } from './api.js';
+import { serverBase } from './offline.js';
 
 let es = null;
 let wanted = false;
@@ -15,7 +16,7 @@ export function startLive() {
   wanted = true;
   const t = getToken();
   if (!t || typeof EventSource === 'undefined') return;
-  es = new EventSource('/api/live?token=' + encodeURIComponent(t));
+  es = new EventSource(serverBase() + '/api/live?token=' + encodeURIComponent(t));
   es.addEventListener('change', (e) => {
     let d = null;
     try { d = JSON.parse(e.data); } catch { return; }

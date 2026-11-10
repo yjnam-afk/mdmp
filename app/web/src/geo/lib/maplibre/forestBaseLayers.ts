@@ -7,11 +7,15 @@ import type maplibregl from 'maplibre-gl'
 
 const SRC = 'forest-base'
 const CONTOUR_SRC = 'forest-base-contours'
+import { serverBase, offlinePack } from '../../../data/offline.js'
 const TILES = '/tiles/forest-korea/{z}/{x}/{y}.png'   // 상대 주소 — 공통 osm 배경(로컬 '/tiles/osm/...')과 같다
 
 // 타일셋 반입 여부. z5/27/12 는 남한 전체(경도 123.75~135, 위도 32~41)를 덮는 타일 — 저장은 z6 부터라 서버가 자식 4장을
 // 모아 합성하므로 남한 어디에든 자료가 있으면 200, 파일이 없으면 합성 없이 404(tiles.py _get_db). 없으면 false + 콘솔 warn 1줄.
+let forestLocal = false // 태블릿에 복사한 지도 파일에 숲 바탕이 있다
 export async function hasForestBaseTiles(): Promise<boolean> {
+  const pack = await offlinePack()
+  if (pack?.['forest-korea']) { forestLocal = true; return true }
   try {
     const r = await fetch('/tiles/forest-korea/5/27/12.png')
     if (!r.ok) throw new Error(`${r.status}`)
@@ -27,7 +31,7 @@ export async function hasForestBaseTiles(): Promise<boolean> {
 export function ensureForestBaseLayers(map: maplibregl.Map): boolean {
   if (!map.getSource(SRC)) {
     // maxzoom 15 = 저장 최대. 그 위는 MapLibre 가 z15 타일을 직접 확대(nearest) — 서버 확대 합성은 경계가 번진다.
-    map.addSource(SRC, { type: 'raster', tiles: [TILES], tileSize: 256, minzoom: 6, maxzoom: 15 })
+    map.addSource(SRC, { type: 'raster', tiles: [forestLocal ? location.origin + '/_offline' + TILES : serverBase() + TILES], tileSize: 256, minzoom: 6, maxzoom: 15 })
     map.addLayer({ id: SRC, type: 'raster', source: SRC, layout: { visibility: 'none' },
       paint: { 'raster-opacity': 1, 'raster-resampling': 'nearest' } },
       map.getLayer('hillshade') ? 'hillshade' : undefined)

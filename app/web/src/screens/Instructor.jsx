@@ -347,6 +347,8 @@ function instructorOf(Gen, def) {
 
     const aiOf = (label) => ai && (ai.items || []).find((x) => x.tab === tab && x.item === label);
     const aiCount = (v) => (ai ? (ai.items || []).filter((x) => x.verdict === v).length : 0);
+    // 자동 AI 채점 (제출되면 서버가 알아서): 아직 결과가 없을 때의 상태
+    const aiJobText = !loaded || !d.aiJob ? '' : { queued: d.aiJob.tries ? 'AI 서버 연결 재시도 대기' : 'AI 채점 대기 중', running: 'AI 채점 중…', wait_key: '모범답안을 쓰면 AI 채점이 시작됩니다', failed: 'AI 채점 실패 · 버튼으로 다시' }[d.aiJob.state] || '';
     const runAi = async () => {
       if (!loaded || st.aiBusy) return;
       if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
@@ -477,12 +479,13 @@ function instructorOf(Gen, def) {
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts
             return (
               <Fragment>
+                {!st.aiBusy && !ai && aiJobText && <span role="status" style={{ fontSize: 11, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={d.aiJob?.error || ''}>{aiJobText}</span>}
                 {ai && !st.aiBusy && (
                   <span role="status" style={{ fontSize: 11, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={`AI 비교 ${hhmm(ai.at)} · ${ai.model || ''}`}>
                     AI {hhmm(ai.at)} · {['일치', '부분', '누락', '상이'].map((v) => <span key={v} style={{ color: VERDICT[v][1], fontWeight: 600 }}>{v} {aiCount(v)} </span>)}
                   </span>
                 )}
-                <button onClick={runAi} disabled={!loaded || st.aiBusy} aria-busy={st.aiBusy} title="답안지(모범답안)와 항목별로 비교해 판정 · 등급 제안을 받습니다" style={{ ...aiBtn, opacity: !loaded ? 0.5 : 1 }}>
+                <button onClick={runAi} disabled={!loaded || st.aiBusy || d.aiJob?.state === 'running'} aria-busy={st.aiBusy} title="답안지(모범답안)와 항목별로 비교해 판정 · 등급 제안을 받습니다" style={{ ...aiBtn, opacity: !loaded ? 0.5 : 1 }}>
                   {st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교'}
                 </button>
               </Fragment>
@@ -571,6 +574,14 @@ function instructorOf(Gen, def) {
           .then((r) => { if (r.ok) writeJSON(backupKey(st.d.submission.id, st.kind), null); }).catch(() => {});
       };
       window.addEventListener('beforeunload', this.onUnload);
+      // 자동 AI 채점이 끝나면 쓰던 채점은 그대로 두고 AI 결과만 받아 온다
+      this.onLive = async (e) => {
+        const x = e.detail, sid = this.state.d?.submission?.id;
+        if (x?.type !== 'ai' || !sid || String(x.submissionId) !== String(sid)) return;
+        const r = await api.get(`/submissions/${sid}`).catch(() => null);
+        if (r && !this.dead) this.setState((s) => ({ d: { ...s.d, aiJob: r.aiJob, grade: s.d.grade ? { ...s.d.grade, ai: r.grade?.ai } : r.grade } }));
+      };
+      window.addEventListener('mdmp:change', this.onLive);
       if (this.context && this.context.role === 'instructor') load(this);
       this.measure();
     }
@@ -578,6 +589,7 @@ function instructorOf(Gen, def) {
     componentWillUnmount() {
       this.dead = true;
       window.removeEventListener('beforeunload', this.onUnload);
+      window.removeEventListener('mdmp:change', this.onLive);
       if (this.timer) this.onUnload();
     }
     // the text annotation layer covers the whole answer (scrolls with it)

@@ -2,10 +2,12 @@
 // before a newer build shows a bar to reload (a long-open tablet tab otherwise keeps the old screens).
 import { useEffect, useState } from 'react';
 import { C, font } from './ui.jsx';
+import { isNative } from '../data/offline.js';
 
 export default function NewBuild() {
   const [stale, setStale] = useState(false);
   useEffect(() => {
+    if (isNative) return undefined; // 앱은 화면을 단말에 담고 있어 서버의 새 빌드와 무관하다
     let first = null;
     const check = () => fetch('/api/build').then((r) => r.json()).then(({ build }) => { if (first === null) first = build; else if (build && build !== first) setStale(true); }).catch(() => {});
     check();

@@ -4,6 +4,7 @@
 // tile server is configured) and `contour`. When no tile server is configured and the tile URLs are the default
 // same-origin proxy paths, every raster/DEM request would answer 503 — 「no-tile mode」: the base map is a plain
 // background (+ UTM grid drawn by the caller) and no raster/DEM sources are added at all.
+import { serverBase, offlinePack } from '../../../data/offline.js'
 import { api } from '@geo/api/client'
 import { NO_TILE_BG, type MapConfig } from './baseMapStyle'
 
@@ -48,6 +49,28 @@ export function isNoTileConfig(c: Partial<MdmpMapConfig> | null | undefined): bo
   return c.local === false && sameOrigin(c.osmTileUrl) && sameOrigin(c.satTileUrl) && sameOrigin(c.demTileUrl)
 }
 
+// 안드로이드 앱: 지도 작업자 (worker) 는 감싼 fetch 를 쓰지 않으므로 상대 주소에 서버 주소를 붙여 준다
+const withServer = <T extends Partial<MdmpMapConfig>>(c: T): T => {
+  const base = serverBase()
+  if (!base) return c
+  const out: any = { ...c }
+  for (const k of ['osmTileUrl', 'satTileUrl', 'demTileUrl', 'glyphsUrl']) if (typeof out[k] === 'string' && out[k].startsWith('/')) out[k] = base + out[k]
+  return out
+}
+
+// 태블릿에 지도 파일이 있으면 네트워크와 상관없이 그것을 쓴다
+const withPack = async <T extends Partial<MdmpMapConfig>>(c: T): Promise<T> => {
+  const pack = await offlinePack()
+  if (!pack) return c
+  const out: any = { ...c }, base = location.origin + '/_offline'
+  if (pack.osm) out.osmTileUrl = `${base}/tiles/osm/{z}/{x}/{y}.png`
+  if (pack.sat) out.satTileUrl = `${base}/tiles/sat/{z}/{x}/{y}.jpeg`
+  if (pack.dem) out.demTileUrl = `${base}/tiles/dem/{z}/{x}/{y}.png`
+  if (pack.fonts) out.glyphsUrl = `${base}/fonts/{fontstack}/{range}.pbf`
+  if (pack.osm) { out.noTiles = false; out.local = true }
+  return out
+}
+
 let cached: { at: number; p: Promise<MdmpMapConfig> } | null = null
 const TTL = 5 * 60 * 1000
 
@@ -59,7 +82,8 @@ export function loadMapConfig(): Promise<MdmpMapConfig> {
     // a reply without `local` (older server) keeps its tiles: only an explicit local:false switches them off
     .then((c) => (c && c.osmTileUrl ? ({ ...FALLBACK_MAP_CONFIG, local: undefined, ...c } as MdmpMapConfig) : FALLBACK_MAP_CONFIG))
     .catch(() => { failed = true; return FALLBACK_MAP_CONFIG })
-    .then((c) => ({ ...c, noTiles: isNoTileConfig(c) }))
+    .then((c) => withServer({ ...c, noTiles: isNoTileConfig(c) }))
+    .then(withPack)
   cached = { at: Date.now(), p }
   // MDMP port: an unreachable server (restarting, network) is not remembered as 「no tiles」 — the next map asks again
   p.then(() => { if (failed && cached?.p === p) cached = null })

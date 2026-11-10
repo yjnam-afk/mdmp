@@ -1,6 +1,8 @@
 # 실행 중 생기는 것 · 설치물 — 코드만 올린다
 node_modules/
 dist/
+dist.new/
+dist.old/
 .venv/
 __pycache__/
 *.pyc

@@ -359,3 +359,32 @@ export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.
   if (done > 0 && tags.length > 0 && gi < PASS_INDEX) { gi = PASS_INDEX; capped = true; }
   return { total, done, gradeIndex: done ? gi : -1, grade: done ? CUTS[gi][1] : null, capped, pass: done > 0 && gi <= PASS_INDEX };
 }
+
+// 방책 추가 · 삭제가 답안 steps 에 하는 일 — 서버 (api.js) 와 인터넷 없는 단말 (data/answer.js) 이 같은 규칙을 쓴다. steps 를 직접 고친다.
+const COA_KEYED = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
+export const coaList = (steps) => { const c = steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
+export function coaAddSteps(steps, n) {
+  const c = steps.coa || {}, coas = coaList(steps);
+  const drop = (o) => { if (o && typeof o === 'object' && !Array.isArray(o)) delete o[n]; };
+  for (const [step, keys] of Object.entries(COA_KEYED)) { if (!steps[step]) continue; for (const key of keys) drop(steps[step][key]); }
+  const w = steps.war || null;
+  if (w && w.sync && typeof w.sync === 'object' && !Object.values(w.sync).some((v) => typeof v === 'string')) drop(w.sync);
+  const d = steps.dec || null;
+  if (d && Array.isArray(d.crit)) d.crit.forEach((r) => drop(r && r.vals));
+  steps.coa = { ...c, coas: [...coas, n].sort((a, b) => Number(a) - Number(b)) };
+  return steps;
+}
+export const coaRenumber = (n) => (k) => (/^[1-9]$/.test(String(k)) && Number(k) > Number(n) ? String(Number(k) - 1) : String(k));
+export function coaDeleteSteps(steps, n) {
+  const c = steps.coa || {}, coas = coaList(steps), ren = coaRenumber(n);
+  const mapObj = (o) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return o; const out = {}; for (const [k, v] of Object.entries(o)) { if (k === n) continue; out[ren(k)] = v; } return out; };
+  const w = steps.war || null;
+  if (w && w.sync && typeof w.sync === 'object' && Object.values(w.sync).some((v) => typeof v === 'string')) { if (n === '1') w.sync = {}; } // 옛 평평한 통합전투력운용 = 방책 1 것
+  else if (w && w.sync) w.sync = mapObj(w.sync);
+  for (const [step, keys] of Object.entries(COA_KEYED)) { if (!steps[step]) continue; for (const key of keys) if (steps[step][key] && typeof steps[step][key] === 'object') steps[step][key] = mapObj(steps[step][key]); }
+  steps.coa = { ...c, coas: coas.filter((k) => k !== n).map(ren) };
+  if (w) { if (String(w.coa) === n) delete w.coa; else if (w.coa) w.coa = ren(w.coa); }
+  const d = steps.dec || null;
+  if (d) { if (String(d.approved) === n) delete d.approved; else if (d.approved) d.approved = ren(d.approved); if (Array.isArray(d.crit)) d.crit = d.crit.map((r) => (r && r.vals && typeof r.vals === 'object' ? { ...r, vals: mapObj(r.vals) } : r)); }
+  return steps;
+}

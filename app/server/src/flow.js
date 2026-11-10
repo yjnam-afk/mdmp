@@ -1006,32 +1006,73 @@ const problemText = (t) => {
     ours && `우리 부대 (${ours.unit}) 과업:\n${String(ours.text || '').slice(0, 800)}`
   ].filter(Boolean).join('\n\n');
 };
+async function runCompare(s, graderId) {
+  if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 비교합니다');
+  const t = taskOf(s.task_id);
+  const key = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
+  const keySteps = key ? P(key.steps, {}) : null;
+  const keyFilled = !!keySteps && Object.values(keySteps).some((st) => st && Object.values(st).some((v) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v)));
+  const kb = t.key_bundle ? P(t.key_bundle, null) : null;
+  const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
+  // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)
+  const keyDrawn = !!key && (overlaysOf(key.id).some((o) => (o.shapes || []).length) || orgsOf(key.id).length > 0);
+  if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
+  if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
+  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const steps = P(s.steps, {});
+  const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
+    draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
+  const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
+  const cur = gradeOf(s.id);
+  if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
+  else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, graderId, now(), J(ai));
+  return ai;
+}
 flow.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor'), async (req, res, next) => {
   try {
     const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
     if (!s || s.is_key) throw new HttpError(404, '답안이 없습니다');
-    if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 비교합니다');
-    const t = taskOf(s.task_id);
-    const key = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
-    const keySteps = key ? P(key.steps, {}) : null;
-    const keyFilled = !!keySteps && Object.values(keySteps).some((st) => st && Object.values(st).some((v) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v)));
-    const kb = t.key_bundle ? P(t.key_bundle, null) : null;
-    const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
-    // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)
-    const keyDrawn = !!key && (overlaysOf(key.id).some((o) => (o.shapes || []).length) || orgsOf(key.id).length > 0);
-    if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
-    if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
-    const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
-    const steps = P(s.steps, {});
-    const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
-      draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
-    const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
-    const cur = gradeOf(s.id);
-    if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
-    else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, req.user.id, now(), J(ai));
+    const ai = await runCompare(s, req.user.id);
+    run("UPDATE ai_jobs SET state = 'done', error = NULL, next_at = NULL, updated_at = ? WHERE submission_id = ?", now(), s.id);
     res.json({ ai, grade: gradeRow(gradeOf(s.id)) });
   } catch (e) { next(e.status ? e : new HttpError(424, e.message)); }
 });
+
+// ── 자동 AI 채점 (사용자 2026-11-10 「교관이 모범답안과 루브릭을 가지고 자동 ai 채점」): 제출되면 ai_jobs 에 한 줄 (api.js) → 한 번에 한 답안씩 사내 AI 로 비교.
+//   결과는 교관이 누른 「AI 비교」 와 똑같이 grades.ai — 제안일 뿐 등급은 교관이 확인해야 들어간다. 모범답안이 없으면 기다렸다가 생기면 시작 (wait_key),
+//   AI 서버가 안 되면 간격을 늘려 다시 (AI_RETRY 분, 다 쓰면 failed — 교관의 「AI 비교」 는 그대로 쓸 수 있다)
+const AI_RETRY = [1, 5, 15, 30, 60];
+const aiLater = (min) => new Date(Date.now() + min * 60000).toISOString();
+const setAiJob = (sid, state, f = {}) => run('UPDATE ai_jobs SET state = ?, tries = ?, error = ?, next_at = ?, updated_at = ? WHERE submission_id = ?', state, f.tries || 0, f.error || null, f.nextAt || null, now(), sid);
+run("UPDATE ai_jobs SET state = 'queued' WHERE state = 'running'"); // 서버가 채점 중에 꺼졌으면 다시
+let aiRunning = false;
+async function aiTick() {
+  if (aiRunning || !compareEnabled) return;
+  const j = one("SELECT * FROM ai_jobs WHERE state IN ('queued', 'wait_key') AND (next_at IS NULL OR next_at <= ?) ORDER BY created_at, submission_id LIMIT 1", now());
+  if (!j) return;
+  const s = one('SELECT * FROM submissions WHERE id = ?', j.submission_id);
+  if (!s || s.status !== 'submitted') { run('DELETE FROM ai_jobs WHERE submission_id = ?', j.submission_id); return; }
+  if (gradeOf(s.id)?.ai) { setAiJob(s.id, 'done'); return; } // 교관이 먼저 눌렀다
+  const tell = (state) => emit('ai', { taskId: s.task_id, submissionId: s.id, state }, 'instructor');
+  aiRunning = true;
+  setAiJob(s.id, 'running', { tries: j.tries });
+  try {
+    const grader = one('SELECT grader_id AS id FROM grades WHERE submission_id = ? AND kind = ?', s.id, 'first') || one("SELECT id FROM users WHERE role = 'instructor' ORDER BY id LIMIT 1");
+    await runCompare(s, grader.id);
+    setAiJob(s.id, 'done');
+    tell('done');
+  } catch (e) {
+    if (e.status === 409 && /답안지/.test(e.message)) {
+      setAiJob(s.id, 'wait_key', { nextAt: aiLater(1) });
+      if (j.state !== 'wait_key') tell('wait_key');
+    } else {
+      const tries = j.tries + 1;
+      if (tries > AI_RETRY.length) { setAiJob(s.id, 'failed', { tries, error: String(e.message).slice(0, 300) }); tell('failed'); }
+      else { setAiJob(s.id, 'queued', { tries, error: String(e.message).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
+    }
+  } finally { aiRunning = false; }
+}
+setInterval(() => { aiTick().catch((e) => console.error('자동 AI 채점', e)); }, 5000).unref();
 
 // tasks that got their 상급부대 계획 before the 문제지 핵심 항목 existed: fill them once from the order
 for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle IS NOT NULL AND (brief IS NULL OR brief = '{}')")) {
