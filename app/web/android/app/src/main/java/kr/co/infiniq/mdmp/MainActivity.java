@@ -44,7 +44,7 @@ public class MainActivity extends BridgeActivity {
 
         // Requests for copied map tiles and for screen updates are answered here, before they reach the network.
         File base = getExternalFilesDir(null);
-        OfflineTiles tiles = new OfflineTiles(new File(base != null ? base : getFilesDir(), "tiles"));
+        OfflineTiles tiles = new OfflineTiles(this, new File(base != null ? base : getFilesDir(), "tiles"));
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {

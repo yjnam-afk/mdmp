@@ -8,9 +8,11 @@
 //   MDMP_ONLINE_MAPS=0 (and no server) no tiles: plain background + UTM grid; the editor still works
 import express from 'express';
 import fs from 'node:fs';
+import path from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 import { need } from './api.js';
+import { DATA_DIR } from './db.js';
 
 const TILE_SERVER = (process.env.MDMP_TILE_SERVER || '').trim().replace(/\/+$/, '');
 const ONLINE = !TILE_SERVER && process.env.MDMP_ONLINE_MAPS !== '0';
@@ -62,6 +64,10 @@ geo.get('/symbol-skins/active', need(), (_req, res) => res.json({ set: null, ite
 // /tiles/* and /fonts/*.pbf → the tile mirror (streamed; map images only, no auth)
 const agents = { 'http:': new http.Agent({ keepAlive: true, maxSockets: 32 }), 'https:': new https.Agent({ keepAlive: true, maxSockets: 32, rejectUnauthorized: process.env.MDMP_TILE_INSECURE !== '1' }) };
 const PASS = ['content-type', 'content-length', 'content-encoding', 'cache-control', 'etag', 'last-modified', 'expires'];
+// 받은 타일은 서버 디스크에 남긴다 — 태블릿 여러 대가 같은 작전지역을 받아도 지도 서버에는 한 번만 묻는다
+const TILE_CACHE = path.join(DATA_DIR, 'tile-cache');
+const TILE_TYPE = { '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.pbf': 'application/x-protobuf' };
+const keepTile = (file, buf) => { const tmp = `${file}.${process.pid}.${Date.now()}`; fs.promises.mkdir(path.dirname(file), { recursive: true }).then(() => fs.promises.writeFile(tmp, buf)).then(() => fs.promises.rename(tmp, file)).catch(() => fs.promises.rm(tmp, { force: true }).catch(() => {})); };
 export function tileProxy(req, res, next) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const pathname = req.originalUrl.split('?')[0];
@@ -70,6 +76,8 @@ export function tileProxy(req, res, next) {
   let decoded = '';
   try { decoded = decodeURIComponent(pathname); } catch { decoded = '..'; }
   if (decoded.includes('..') || decoded.includes('\\') || decoded.includes('\0')) return res.status(400).json({ error: '잘못된 타일 경로입니다' });
+  const cacheFile = req.method === 'GET' && TILE_TYPE[path.extname(decoded).toLowerCase()] ? path.join(TILE_CACHE, decoded) : null;
+  if (cacheFile && fs.existsSync(cacheFile)) { res.set('Content-Type', TILE_TYPE[path.extname(decoded).toLowerCase()]); res.set('Cache-Control', 'public, max-age=86400'); return fs.createReadStream(cacheFile).on('error', () => res.destroy()).pipe(res); }
   let target;
   try { target = new URL(TILE_SERVER + pathname); } catch { return res.status(503).json({ error: '타일 서버 주소가 올바르지 않습니다' }); }
   const headers = { 'user-agent': 'mdmp-tile-proxy', accept: req.headers.accept || '*/*' };
@@ -82,6 +90,8 @@ export function tileProxy(req, res, next) {
     for (const h of PASS) if (ur.headers[h] !== undefined) res.setHeader(h, ur.headers[h]);
     if (code === 200 && !ur.headers['cache-control']) res.setHeader('Cache-Control', 'public, max-age=86400');
     ur.on('error', () => res.destroy());
+    const ct = String(ur.headers['content-type'] || '');
+    if (cacheFile && code === 200 && (ct.startsWith('image/') || ct.includes('protobuf'))) { const parts = []; ur.on('data', (d) => parts.push(d)); ur.on('end', () => keepTile(cacheFile, Buffer.concat(parts))); }
     ur.pipe(res);
   });
   up.on('timeout', () => up.destroy(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })));

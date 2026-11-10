@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 
 // Raise this when a web change needs new native code: older APKs then keep their screens until the APK is reinstalled.
 // It is compared with versionCode in android/app/build.gradle.
-const MIN_NATIVE = 1;
+const MIN_NATIVE = 2; // 2: 지도 작전지역 저장 (/_offline/configure · prefetch)
 
 const dir = path.resolve(__dirname, '..', process.argv[2] || 'dist');
 const NAME = 'bundle.json';

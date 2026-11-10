@@ -4,7 +4,7 @@
 // tile server is configured) and `contour`. When no tile server is configured and the tile URLs are the default
 // same-origin proxy paths, every raster/DEM request would answer 503 — 「no-tile mode」: the base map is a plain
 // background (+ UTM grid drawn by the caller) and no raster/DEM sources are added at all.
-import { serverBase, offlinePack } from '../../../data/offline.js'
+import { serverBase, offlinePack, configureMap } from '../../../data/offline.js'
 import { api } from '@geo/api/client'
 import { NO_TILE_BG, type MapConfig } from './baseMapStyle'
 
@@ -58,16 +58,17 @@ const withServer = <T extends Partial<MdmpMapConfig>>(c: T): T => {
   return out
 }
 
-// 태블릿에 지도 파일이 있으면 네트워크와 상관없이 그것을 쓴다
+// 앱은 지도를 항상 단말을 거쳐 받는다: 복사한 파일 · 저장한 작전지역을 먼저 쓰고, 없으면 서버에서 받아 저장한다
 const withPack = async <T extends Partial<MdmpMapConfig>>(c: T): Promise<T> => {
   const pack = await offlinePack()
   if (!pack) return c
+  await configureMap(c)
   const out: any = { ...c }, base = location.origin + '/_offline'
-  if (pack.osm) out.osmTileUrl = `${base}/tiles/osm/{z}/{x}/{y}.png`
-  if (pack.sat) out.satTileUrl = `${base}/tiles/sat/{z}/{x}/{y}.jpeg`
-  if (pack.dem) out.demTileUrl = `${base}/tiles/dem/{z}/{x}/{y}.png`
-  if (pack.fonts) out.glyphsUrl = `${base}/fonts/{fontstack}/{range}.pbf`
-  if (pack.osm) { out.noTiles = false; out.local = true }
+  out.osmTileUrl = `${base}/tiles/osm/{z}/{x}/{y}.png`
+  out.satTileUrl = `${base}/tiles/sat/{z}/{x}/{y}.jpeg`
+  out.demTileUrl = `${base}/tiles/dem/{z}/{x}/{y}.png`
+  out.glyphsUrl = `${base}/fonts/{fontstack}/{range}.pbf`
+  if (pack.osm || pack.cached) { out.noTiles = false; out.local = true }
   return out
 }
 

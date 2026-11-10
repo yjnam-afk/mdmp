@@ -21,6 +21,35 @@ export const offlinePack = async () => {
   try { const r = await window.fetch('/_offline/status'); return r.ok ? await r.json() : null; } catch { return null; }
 };
 
+// 앱에게 지도 서버 주소를 알린다 (android OfflineTiles.java 가 타일을 받아 단말에 저장)
+export const configureMap = (c) => {
+  if (!NATIVE || !c) return Promise.resolve();
+  const abs = (u) => (typeof u === 'string' && u.startsWith('/') ? serverBase() + u : u);
+  const q = [['osm', c.osmTileUrl], ['dem', c.demTileUrl], ['sat', c.satTileUrl], ['glyphs', c.glyphsUrl]].filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(abs(v))}`).join('&');
+  return window.fetch('/_offline/configure?' + q).catch(() => {});
+};
+// 과제 작전지역 (문제지 투명도의 작전 · 관심지역, 없으면 도형 전체) 의 경계 + 여유
+const AREA_MARGIN = 0.03; // 도 (약 3 km)
+function areaOf(hq) {
+  const shapes = hq?.bundle?.drawing?.shapes || hq?.drawing?.shapes || [];
+  const ao = shapes.filter((s) => s.layer === 'ipb_ao');
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const x of ao.length ? ao : shapes) for (const p of x.points || []) {
+    if (!Number.isFinite(p?.[0]) || !Number.isFinite(p?.[1])) continue;
+    w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]);
+  }
+  return w <= e && s <= n ? [w - AREA_MARGIN, s - AREA_MARGIN, e + AREA_MARGIN, n + AREA_MARGIN].map((v) => v.toFixed(5)).join(',') : null;
+}
+let mapJob = null;
+export const mapProgress = () => mapJob;
+function watchMapJob() {
+  const t = setInterval(async () => {
+    const j = (await offlinePack())?.job;
+    if (!j || j.done >= j.total) { clearInterval(t); mapJob = null; notify(); return; }
+    mapJob = j; notify();
+  }, 2000);
+}
+
 // 화면 자동 업데이트 (android WebUpdater.java): 새 화면을 받아 두면 다음에 앱을 켤 때 적용된다
 let updateReady = false;
 export const webUpdateReady = () => updateReady;
@@ -142,6 +171,9 @@ export async function prefetchAll(user, token) {
   const json = async (u) => { const r = await get(u); return r ? r.json().catch(() => null) : null; };
   try {
     await Promise.all(['/me', '/map-config', '/labels/units', '/symbols', '/symbols?include=spec', '/me/overlays'].map(get));
+    const mapCfg = await json('/map-config');
+    await configureMap(mapCfg);
+    const areas = new Set();
     const tasks = await json('/tasks');
     if (Array.isArray(tasks) && user?.role === 'student') {
       for (const t of tasks) {
@@ -150,10 +182,16 @@ export async function prefetchAll(user, token) {
         if (t.mine?.id || t.status === 'open') jobs.push(get(`/tasks/${t.id}/mine`));
         jobs.push((async () => {
           const hq = await json(`/tasks/${t.id}/hq`);
+          const area = NATIVE && !t.mine?.submittedAt ? areaOf(hq) : null;
+          if (area) areas.add(area);
           await Promise.all(Object.keys(hq?.sheetImages || hq?.bundle?.sheetImages || {}).map((sid) => get(`/tasks/${t.id}/hq/img/${encodeURIComponent(sid)}`)));
         })());
         await Promise.all(jobs);
       }
+    }
+    if (areas.size) {
+      await Promise.all([...areas].map((a) => window.fetch('/_offline/prefetch?bbox=' + a).catch(() => {})));
+      watchMapJob();
     }
   } finally { fetching = false; notify(); }
 }
