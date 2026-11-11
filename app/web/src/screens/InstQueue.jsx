@@ -26,7 +26,7 @@ function KeyButton({ taskId }) {
   const prog = sub?.progress || [];
   const have = prog.reduce((n, p) => n + p.have, 0), req = prog.reduce((n, p) => n + p.req, 0);
   return (
-    <a href={`/k/${taskId}/Main`} onClick={() => { try { sessionStorage.setItem('mdmp.keyBack.' + taskId, `/i/${taskId}/InstQueue`); } catch { /* 비공개 창 */ } }} style={{ height: 48, padding: '0 16px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #4A6B2F', background: '#F1F5EC', color: '#2A3F1A', fontSize: 15, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
+    <a href={`/k/${taskId}/Main`} onClick={() => { try { sessionStorage.setItem('mdmp.keyBack.' + taskId, `/i/${taskId}/InstQueue`); } catch { /* 비공개 창 */ } }} style={{ height: 48, padding: '0 16px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #3182F6', background: '#E8F3FF', color: '#027648', fontSize: 15, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
       모범답안{sub && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 500 }}>{have}/{req}</span>}
     </a>
   );
@@ -36,15 +36,15 @@ const BLIND_KEY = 'mdmp.inst.blind';
 const readBlind = () => { try { const v = localStorage.getItem(BLIND_KEY); return v === null ? true : v === '1'; } catch { return true; } };
 const writeBlind = (on) => { try { localStorage.setItem(BLIND_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } };
 
-const CHIP = { '완료': ['#DCE7D0', '#2A3F1A'], '채점 중': ['#F6E7C8', '#7A4700'], '미채점': ['#E2E6DF', '#3D4640'], '2차 필요': ['#FBE9E7', '#8C1D17'] };
-const BINS = [['~59', 0, 59, '#B3261E'], ['60s', 60, 69, '#C98A1A'], ['70s', 70, 79, '#8DA879'], ['80s', 80, 89, '#4A6B2F'], ['90~', 90, 999, '#2A3F1A']];
+const CHIP = { '완료': ['#DFF5EA', '#027648'], '채점 중': ['#FFE0B0', '#C24700'], '미채점': ['#F2F4F6', '#333D4B'], '2차 필요': ['#FFEEEE', '#8A1420'] };
+const BINS = [['~59', 0, 59, '#BC1B2A'], ['60s', 60, 69, '#F57800'], ['70s', 70, 79, '#64A8FF'], ['80s', 80, 89, '#3182F6'], ['90~', 90, 999, '#027648']];
 // prototype styles copied where an element needs one more property (list scroll · sticky head · rows that must not shrink)
-const LIST_STYLE = { flex: 'none', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '8px 10px 10px', display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '533px', overflowY: 'auto', boxSizing: 'border-box' };
+const LIST_STYLE = { flex: 'none', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '8px 10px 10px', display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '533px', overflowY: 'auto', boxSizing: 'border-box' };
 // 열: 답안 · 제출 · 소요 · 단계 점 · 상태 · 점수 — 시안 폭 (150 · 58 · 54 · 96 · 70) 은 태블릿 가로 (목록 칸 ~650px) 에서 점수가 잘렸다
 const COLS = '136px 52px 44px minmax(0, 1fr) 84px 44px';
-const HEAD_STYLE = { display: 'grid', gridTemplateColumns: COLS, gap: '8px', padding: '0 8px', fontSize: '11px', fontWeight: '600', color: '#59625C', position: 'sticky', top: '-8px', zIndex: 1, background: '#FFFFFF', boxShadow: '0 -8px 0 #FFFFFF, 0 4px 0 #FFFFFF', flexShrink: 0 };
-const ROW_STYLE = { height: '58px', flexShrink: 0, display: 'grid', gridTemplateColumns: COLS, gap: '8px', alignItems: 'center', padding: '0 8px', borderRadius: '8px', textAlign: 'left' };
-const DOT = (bad) => ({ width: '16px', height: '16px', boxSizing: 'border-box', borderRadius: '50%', background: bad ? '#FFFFFF' : '#4A6B2F', border: `2px solid ${bad ? '#B8860B' : '#4A6B2F'}`, flex: 'none' });
+const HEAD_STYLE = { display: 'grid', gridTemplateColumns: COLS, gap: '8px', padding: '0 8px', fontSize: '11px', fontWeight: '600', color: '#4E5968', position: 'sticky', top: '-8px', zIndex: 1, background: '#FFFFFF', boxShadow: '0 -8px 0 #FFFFFF, 0 4px 0 #FFFFFF', flexShrink: 0 };
+const ROW_STYLE = { height: '58px', flexShrink: 0, display: 'grid', gridTemplateColumns: COLS, gap: '8px', alignItems: 'center', padding: '0 8px', borderRadius: '10px', textAlign: 'left' };
+const DOT = (bad) => ({ width: '16px', height: '16px', boxSizing: 'border-box', borderRadius: '50%', background: bad ? '#FFFFFF' : '#3182F6', border: `2px solid ${bad ? '#ED6700' : '#3182F6'}`, flex: 'none' });
 
 // 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1)
 export function approvedCoa(steps = {}) {
@@ -132,12 +132,12 @@ function queueOf(Gen, def) {
 
     return {
       tiles: [
-        { label: '제출', value: `${c.submitted} / ${c.total}`, color: '#1A211D' },
-        { label: '채점 완료', value: String(c.done), color: '#2A3F1A' },
-        { label: '채점 중', value: String(c.grading), color: '#9A5B00' },
-        { label: '2차 채점 필요', value: String(c.second), color: '#8C1D17' }
+        { label: '제출', value: `${c.submitted} / ${c.total}`, color: '#191F28' },
+        { label: '채점 완료', value: String(c.done), color: '#027648' },
+        { label: '채점 중', value: String(c.grading), color: '#E45600' },
+        { label: '2차 채점 필요', value: String(c.second), color: '#8A1420' }
       ],
-      blind, blindBox: blind ? '#4A6B2F' : '#FFFFFF',
+      blind, blindBox: blind ? '#3182F6' : '#FFFFFF',
       toggleBlind: () => { writeBlind(!blind); self.setState({ blind: !blind }); },
       rows: shown.map((r) => {
         const on = r.id === s.selId;
@@ -145,13 +145,13 @@ function queueOf(Gen, def) {
         const ch = CHIP[r.status] || CHIP['미채점'];
         return {
           id: r.id, row: r,
-          name: nameOf(r), note: miss || (r.candidate ? '학습자료 후보' : (r.secondReq ? '2차 채점 요청' : '')), noteColor: miss ? '#9A5B00' : '#3E5A27',
+          name: nameOf(r), note: miss || (r.candidate ? '학습자료 후보' : (r.secondReq ? '2차 채점 요청' : '')), noteColor: miss ? '#E45600' : '#2272EB',
           time: hhmm(r.submittedAt), min: r.minutes ?? '—',
-          dots: r.progress.map((p) => (p.have < p.req ? { bg: '#FFFFFF', bd: '#B8860B' } : { bg: '#4A6B2F', bd: '#4A6B2F' })),
+          dots: r.progress.map((p) => (p.have < p.req ? { bg: '#FFFFFF', bd: '#ED6700' } : { bg: '#3182F6', bd: '#3182F6' })),
           status: r.status, chipBg: ch[0], chipFg: ch[1],
           score: r.score === null ? '—' : <>{r.score}{r.grade && <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 3, color: C.sub }}>{r.grade.replace('(상한)', '')}</span>}</>,
           pick: () => self.pick(r.id),
-          bg: on ? '#F1F5EC' : '#FFFFFF', border: on ? '2px solid #4A6B2F' : '1px solid #E2E6DF'
+          bg: on ? '#E8F3FF' : '#FFFFFF', border: on ? '2px solid #3182F6' : '1px solid #F2F4F6'
         };
       }),
       avg,
@@ -170,7 +170,7 @@ function queueOf(Gen, def) {
         switch (k) {
           case 'section:제출 답안 목록': return { style: LIST_STYLE };
           case 'div#14': return { style: HEAD_STYLE };
-          case 'button#21': { const r = shown[idx[0]]; const on = r && r.id === s.selId; return { style: { ...ROW_STYLE, background: on ? '#F1F5EC' : '#FFFFFF', border: on ? '2px solid #4A6B2F' : '1px solid #E2E6DF' }, 'aria-pressed': on, 'aria-label': r ? `${nameOf(r)} · ${r.status}` : undefined }; }
+          case 'button#21': { const r = shown[idx[0]]; const on = r && r.id === s.selId; return { style: { ...ROW_STYLE, background: on ? '#E8F3FF' : '#FFFFFF', border: on ? '2px solid #3182F6' : '1px solid #F2F4F6' }, 'aria-pressed': on, 'aria-label': r ? `${nameOf(r)} · ${r.status}` : undefined }; }
           case 'span#24': { const r = shown[idx[0]]; return r && r.weak.length ? { title: r.weak.join('\n') } : undefined; }
           case 'span#28': { const r = shown[idx[0]]; const p = r && r.progress[idx[1]]; return p ? { style: DOT(p.have < p.req), title: `${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}` } : undefined; }
           case 'span#30': { const r = shown[idx[0]]; return r && r.grade && r.grade.includes('(상한)') ? { title: '치명적 오류 태그 — 등급 상한 B- 적용' } : undefined; }
@@ -178,9 +178,9 @@ function queueOf(Gen, def) {
           case 'dc-import#46': return { data: detail ? layerData(detail.submission.overlays, coa) : {}, lite: true }; // 작은 미리보기 칸: 편집기 도구줄 없이 지도만 (태블릿 점검 — 도구줄이 칸 밖으로 잘렸다)
           // 답안이 없으면 누를 수 없게 (모바일 검수 2026-10-30) · 채점 완료가 없으면 점수 분포 칸 없음
           case 'section#32': return done.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true };
-          case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel, ...(!sel ? { style: { flex: 'none', height: '48px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', padding: '0 20px', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
+          case 'a:평가 시작': return { onClick: nav(ctx, 'Instructor', sel ? { sub: sel.id } : undefined), 'aria-disabled': !sel, ...(!sel ? { style: { flex: 'none', height: '48px', boxSizing: 'border-box', borderRadius: '10px', background: '#3182F6', color: '#FFFFFF', padding: '0 20px', display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700, opacity: 0.4, pointerEvents: 'none' } } : {}) };
           // 주 단추 = 학생 화면 · 다른 교관 화면과 같은 초록 (시안은 검정 — 교관 2026-10-30 「단추 색 · 모양 통일」)
-          case 'a:다음 미채점 답안': { const st = { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '8px', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center' };
+          case 'a:다음 미채점 답안': { const st = { height: '48px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '10px', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center' };
             return { onClick: (e) => { e.preventDefault(); nextUngraded(); }, style: rows.length ? st : { ...st, opacity: 0.4, pointerEvents: 'none' }, ...(!rows.length ? { 'aria-disabled': true } : {}) }; }
           case 'button:루브릭 편집': return { onClick: openRubric, 'aria-haspopup': 'dialog' };
           default: return undefined;

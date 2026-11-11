@@ -24,12 +24,12 @@ function alertsOf(tasks) {
 }
 function Header({ user, onLogout, title, sub, alerts = [], nav }) {
   const [open, setOpen] = useState(false);
-  const hb = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer', fontFamily: font };
+  const hb = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 13, cursor: 'pointer', fontFamily: font };
   return (
     <>
-      <header style={{ background: C.dark, color: '#E6EAE2', padding: '0 20px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 20px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-          <span style={{ fontSize: 12, color: '#A9B3A9' }}>{sub}</span>
+          <span style={{ fontSize: 12, color: '#6B7684' }}>{sub}</span>
           <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
         </div>
         {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 (교관 2026-11-01) */}
@@ -37,16 +37,16 @@ function Header({ user, onLogout, title, sub, alerts = [], nav }) {
         {/* 시각 없음 — 교관 메인에 필요 없다 (교관 2026-11-01 「00:25 는 교관 화면에 왜 있지」) */}
         <div style={{ position: 'relative', flex: 'none' }}>
           <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`알림${alerts.length ? ` · ${alerts.length}건` : ''}`}
-            style={{ ...hb, background: open ? C.dark2 : 'transparent', display: 'flex', alignItems: 'center', gap: 6 }}>
-            알림{alerts.length > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#C98A1A', color: C.dark, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{alerts.length}</b>}
+            style={{ ...hb, background: open ? '#E8F3FF' : 'transparent', display: 'flex', alignItems: 'center', gap: 6 }}>
+            알림{alerts.length > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: C.dark, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{alerts.length}</b>}
           </button>
           {open && <>
             <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-            <div role="dialog" aria-label="알림" style={{ position: 'absolute', top: 52, right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: C.ink, border: `1px solid ${C.line}`, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', padding: '10px 14px', display: 'flex', flexDirection: 'column' }}>
+            <div role="dialog" aria-label="알림" style={{ position: 'absolute', top: 52, right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: C.ink, border: `1px solid ${C.line}`, borderRadius: 16, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', padding: '10px 14px', display: 'flex', flexDirection: 'column' }}>
               <b style={{ fontSize: 14, padding: '2px 0 8px' }}>알림</b>
               {alerts.length ? alerts.map((a, i) => (
-                <button key={i} type="button" onClick={() => { setOpen(false); nav(a.to); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: 0, border: 'none', borderTop: i ? '1px solid #ECEEE9' : 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: C.ink }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: '#C98A1A' }} />
+                <button key={i} type="button" onClick={() => { setOpen(false); nav(a.to); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: 0, border: 'none', borderTop: i ? '1px solid #E5E8EB' : 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: C.ink }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: '#F57800' }} />
                   <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, wordBreak: 'keep-all' }}>{a.text}</span>
                   <span aria-hidden="true" style={{ color: C.sub }}>›</span>
                 </button>
@@ -100,7 +100,7 @@ function InstructorTask({ t, nav, onDeleted }) {
           <div style={{ fontSize: 14, color: C.ink, display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>{[['제출', `${sub} / ${c.total ?? '—'}`], ['채점 완료', graded], ['채점 중', c.grading || 0], ['2차 채점', c.second || 0], ['미채점', c.ungraded || 0]].map(([k, v]) => <span key={k} style={{ whiteSpace: 'nowrap' }}><span style={{ color: C.sub }}>{k}</span> <b style={{ fontFamily: mono }}>{v}</b></span>)}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 12, color: C.sub, width: 64 }}>채점 진행</span>
-            <div style={{ flex: 1, height: 12, borderRadius: 6, background: '#E2E6DF', overflow: 'hidden', display: 'flex' }}>
+            <div style={{ flex: 1, height: 12, borderRadius: 8, background: '#F2F4F6', overflow: 'hidden', display: 'flex' }}>
               {/* 한 색 = 채점 완료 (오른쪽 %) — 채점 중 · 2차 채점을 노랑 · 빨강으로 나눠 칠했더니 뜻을 알 수 없었다 (교관 2026-10-30 「알록달록 뭐냐」) · 세부 수는 위 줄 */}
               <div style={{ width: `${sub ? (graded / sub) * 100 : 0}%`, background: C.green }} />
             </div>

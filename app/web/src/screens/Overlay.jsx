@@ -74,7 +74,7 @@ function longPress(onLong, onTap) {
 const DRAW = [['line', '선'], ['arrow', '화살표'], ['rect', '사각형'], ['ellipse', '원 · 타원'], ['poly', '다각형'], ['text', '문자'], ['symbol', '군대부호 라이브러리']];
 const MODE_TOOL = { pen: 'pen', symbol: 'mark', line: 'line', area: 'poly', erase: 'erase' };
 const MODE_OF = { line: 'line', arrow: 'line', rect: 'area', ellipse: 'area', poly: 'area', text: 'symbol', symbol: 'symbol' };
-const colorFor = (layer) => LAYER_COLOR[layer] || '#1A211D';
+const colorFor = (layer) => LAYER_COLOR[layer] || '#191F28';
 const AUTOSAVE_MS = 1500;
 
 // ── document (layer, coa): latest saved geo version, or this device's unsent changes on top of it
@@ -189,10 +189,10 @@ function OobPanel({ self, org, placed, ro, coa }) {
     unplaced.forEach((u, i) => { const col = i % cols, row = Math.floor(i / cols); if (h.placeUnitAt(pickOf(u, by), cx + (col - (cols - 1) / 2) * 96, cy + (row - Math.floor((unplaced.length - 1) / cols) / 2) * 84)) n++; });
     self.setState({ pick: null, msg: `${n}개 부대를 지도 가운데에 놓았습니다 · 「선택」 으로 끌어 제자리에 옮기세요` });
   };
-  const btn = { height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
+  const btn = { height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
   const src = org.source === 'draft' ? '미저장 편집' : org.source === 'saved' ? `v${org.version}` : '기본 편성';
   return (
-    <div className="ov-oob ov-dark" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+    <div className="ov-oob ov-dark" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
       <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}><b style={{ fontSize: 13, color: C.ink }}>{coaLabel(coa)}</b> · {src} · 배치 {nPlaced}/{units.length}</div>
         {ro ? <div style={{ padding: '6px 12px', fontSize: 12, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>제출한 답안 · 보기 전용</div> : null}
         <div style={{ flex: 'none', display: 'flex', gap: 6, padding: '6px 10px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
@@ -204,14 +204,14 @@ function OobPanel({ self, org, placed, ro, coa }) {
             const u = r.u, n = placed[u.id] || 0, armed = s.pick && s.pick.id === u.id, sy = symOf(u);
             return (
               <div key={u.id} role="listitem" data-oob={u.id} data-on={armed ? 1 : 0} onClick={() => { if (n) locate(u); }} title={n ? '지도의 이 부대로' : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 6, background: armed ? '#F1F5EC' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 8, background: armed ? '#E8F3FF' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
                 <Sym sidc={sidcOf(u)} size={28} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: n ? C.ink : C.sub }}>{u.name || '(부대명)'}</span>
                   <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>{sy.hq ? '지휘소 · ' : ''}{u.role || ''}{n > 1 ? ` · 배치 ${n}` : ''}</span>
                 </span>
                 {!ro && <button type="button" onClick={(e) => { e.stopPropagation(); (n ? rearm : arm)(u); }} aria-pressed={!!armed}
-                  style={{ ...btn, height: 40, padding: '0 10px', fontSize: 13, background: armed ? '#4A6B2F' : n ? '#FFFFFF' : '#EEF4FB', color: armed ? '#FFFFFF' : n ? C.sub : '#1E4A78', border: `1px solid ${armed ? '#4A6B2F' : n ? C.input : '#9DB9DA'}` }}>{armed ? '지도 누르기' : n ? '재배치' : '＋배치'}</button>}
+                  style={{ ...btn, height: 40, padding: '0 10px', fontSize: 13, background: armed ? '#3182F6' : n ? '#FFFFFF' : '#F2F4F6', color: armed ? '#FFFFFF' : n ? C.sub : '#194AA6', border: `1px solid ${armed ? '#3182F6' : n ? C.input : '#90C2FF'}` }}>{armed ? '지도 누르기' : n ? '재배치' : '＋배치'}</button>}
               </div>
             );
           })}
@@ -243,7 +243,7 @@ export function Thumb({ shapes, color }) {
   const pts = [];
   for (const sh of shapes || []) for (const p of sh.points || []) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push(p);
   const W = 84, H = 56, pad = 5;
-  if (!pts.length) return <svg width={W} height={H} aria-hidden="true" style={{ display: 'block', background: '#EEF1EA', borderRadius: 4 }} />;
+  if (!pts.length) return <svg width={W} height={H} aria-hidden="true" style={{ display: 'block', background: '#F2F4F6', borderRadius: 4 }} />;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const kx = Math.cos(((y0 + y1) / 2) * Math.PI / 180);
@@ -251,7 +251,7 @@ export function Thumb({ shapes, color }) {
   const ox = (W - sx * sc) / 2, oy = (H - sy * sc) / 2;
   const X = (x) => ox + (x - x0) * kx * sc, Y = (y) => H - oy - (y - y0) * sc;
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ display: 'block', background: '#EEF1EA', borderRadius: 4, flex: 'none' }}>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ display: 'block', background: '#F2F4F6', borderRadius: 4, flex: 'none' }}>
       {(shapes || []).map((sh, i) => {
         const ps = (sh.points || []).filter((p) => Array.isArray(p)).map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`);
         if (!ps.length) return null;
@@ -286,12 +286,12 @@ function ImportPanel({ self }) {
     self.setState({ value, count: value.shapes.length, nonce: s.nonce + 1, pv: null, msg: `${importLabel(o)}${replace ? '(으)로 바꿨습니다' : '을(를) 겹쳐 넣었습니다'}` });
     clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
   };
-  const btn = { height: 30, padding: '0 8px', borderRadius: 6, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
+  const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   return (
-    <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+    <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
       <div style={{ padding: '8px 10px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>내가 그린 방책도가 모두 모입니다. 줄을 누르면 지도에 미리 보이고, 넣기를 누르면 {coaLabel(s.coa)} {TAB_NAME[s.type] || ''}에 복사됩니다.</div>
       <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-        {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#1F2A24' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
+        {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#191F28' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
       </div>
       <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
         {err && <div style={{ padding: 12, fontSize: 12, color: C.warn }}>{err}</div>}
@@ -300,20 +300,20 @@ function ImportPanel({ self }) {
         {rows.map((o) => {
           const on = s.pv && s.pv.id === o.id;
           return (
-            <div key={o.id} role="listitem" data-on={on ? 1 : 0} onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 6, background: on ? '#F1F5EC' : 'transparent', border: `1px solid ${on ? '#4A6B2F' : 'transparent'}`, cursor: 'pointer' }}>
-              <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#1A211D'} />
+            <div key={o.id} role="listitem" data-on={on ? 1 : 0} onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 8, background: on ? '#E8F3FF' : 'transparent', border: `1px solid ${on ? '#3182F6' : 'transparent'}`, cursor: 'pointer' }}>
+              <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)}{mine(o) ? '' : ''}</span>
                 <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle}</span>
-                <span style={{ fontSize: 10, color: on ? '#2A3F1A' : C.sub }}>{(o.shapes || []).length}개 · {when(o.createdAt)}{on ? ' · 지도에 미리 보는 중' : ''}</span>
+                <span style={{ fontSize: 10, color: on ? '#027648' : C.sub }}>{(o.shapes || []).length}개 · {when(o.createdAt)}{on ? ' · 지도에 미리 보는 중' : ''}</span>
               </span>
             </div>
           );
         })}
       </div>
       {s.pv && (
-        <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: `1px solid ${C.line}`, background: '#F7F8F5' }}>
-          <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 36, fontSize: 12, background: '#4A6B2F', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
+        <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: `1px solid ${C.line}`, background: '#F9FAFB' }}>
+          <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 36, fontSize: 12, background: '#3182F6', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
           {!empty && <button type="button" onClick={() => { if (window.confirm(`${coaLabel(s.coa)} ${TAB_NAME[s.type]}에 지금 그려 둔 ${cur().shapes.length}개 도형을 모두 지우고, 고른 「${importLabel(s.pv)}」 의 도형으로 갈아 끼웁니다. 계속할까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 36, fontSize: 12 }}>바꾸기</button>}
           <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 36, fontSize: 12 }}>취소</button>
         </div>
@@ -322,7 +322,7 @@ function ImportPanel({ self }) {
   );
 }
 
-const pill = { padding: '6px 12px', borderRadius: '999px', background: 'rgba(31,42,36,0.92)', color: '#FFFFFF', fontSize: '12px' };
+const pill = { padding: '6px 12px', borderRadius: '999px', background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: '12px' };
 const HIDE = { style: { display: 'none' } };
 
 function overlayOf(Gen, def) {
@@ -372,7 +372,7 @@ function overlayOf(Gen, def) {
     })();
     const reference = [
       // 가져오기 미리보기: 고른 방책도를 반투명으로 (넣기 전)
-      ...(s.pv ? [{ key: 'pv:' + s.pv.id, label: `미리보기 · ${importLabel(s.pv)}`, color: LAYER_COLOR[s.pv.layer] || '#1A211D', shapes: s.pv.shapes || [], layers: s.pv.layers || [], opacity: 0.6 }] : []),
+      ...(s.pv ? [{ key: 'pv:' + s.pv.id, label: `미리보기 · ${importLabel(s.pv)}`, color: LAYER_COLOR[s.pv.layer] || '#191F28', shapes: s.pv.shapes || [], layers: s.pv.layers || [], opacity: 0.6 }] : []),
       ...orbatRef,
       // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
       // 방책도 밑에는 작전지역 · 관심지역 경계만 (교관 2026-10-30 「작전지역, 관심지역만 확인하면 되는거 아녔나」) — 칸의 「작전지역」 칩으로 켜고 끈다 (처음엔 켬) · 적 방책 탭은 상급부대 적 상황 그대로
@@ -380,9 +380,9 @@ function overlayOf(Gen, def) {
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && k !== 'enemy' && s.vis[k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${TAB_NAME[k]} (${coaLabel(refAll[k].coa)})`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
     ];
-    const chip = given ? ['교관 제공', '#E2E6DF', '#3D4640']
-      : s.saving || s.pending ? ['자동 저장 중', '#F6E7C8', '#7A4700']
-        : latest ? [`저장됨 v${latest.version}${latest.auto ? ' · 자동' : ''}`, '#DCE7D0', '#2A3F1A'] : ['미작성', '#E2E6DF', '#59625C'];
+    const chip = given ? ['교관 제공', '#F2F4F6', '#333D4B']
+      : s.saving || s.pending ? ['자동 저장 중', '#FFE0B0', '#C24700']
+        : latest ? [`저장됨 v${latest.version}${latest.auto ? ' · 자동' : ''}`, '#DFF5EA', '#027648'] : ['미작성', '#F2F4F6', '#4E5968'];
     const foot = s.msg ? s.msg : given ? (bundle ? '적 상황은 교관이 제공한 투명도입니다 · 보기 전용' : '교관이 제공한 적 상황 투명도가 없습니다')
       : ctx.readOnly ? '제출한 답안입니다 · 버전이 고정되어 보기만 할 수 있습니다.'
         : s.saving ? '자동 저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에 저장합니다' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장됩니다.';
@@ -397,7 +397,7 @@ function overlayOf(Gen, def) {
       const on = s.coa === c, ok = !given && (c === 'common' || coas.includes(c));
       return {
         onClick: () => { if (ok) switchDoc(self, s.type, c); }, 'aria-pressed': on, disabled: !ok, title: ok ? undefined : given ? '적 상황은 방책과 관계없습니다' : '방책수립에서 만들지 않은 방책입니다',
-        style: { height: '44px', padding: '0 12px', border: 'none', ...(first ? {} : { borderLeft: '1px solid #C2C9BF' }), fontSize: '14px', background: on && !given ? '#4A6B2F' : '#FFFFFF', color: on && !given ? '#FFFFFF' : '#1A211D', fontWeight: on ? '600' : '400', opacity: ok ? 1 : 0.4 }
+        style: { height: '44px', padding: '0 12px', border: 'none', ...(first ? {} : { borderLeft: '1px solid #D1D6DB' }), fontSize: '14px', background: on && !given ? '#3182F6' : '#FFFFFF', color: on && !given ? '#FFFFFF' : '#191F28', fontWeight: on ? '600' : '400', opacity: ok ? 1 : 0.4 }
       };
     };
     const setMode = (m) => () => { if (ro) return; self.setState({ mode: m, dt: null, sym: m === 'line' ? -1 : s.sym < 0 ? 0 : s.sym }); };
@@ -407,7 +407,7 @@ function overlayOf(Gen, def) {
       if (s.mode === 'line' && s.sym === i) { self.setState({ sym: -1 }); return; }
       self.setState({ sym: i, mode: usePalette ? s.mode : 'symbol', dt: null });
     };
-    const undoBtn = { height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px' };
+    const undoBtn = { height: '44px', padding: '0 12px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px' };
     const sty = (base, on) => ({ ...base, ...(on ? {} : { opacity: 0.45 }) });
     const geoEdit = {
       key: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`,
@@ -480,8 +480,8 @@ function overlayOf(Gen, def) {
       layerName: given ? TITLE.enemy : String(s.name || '').trim() || defaultName(s.type, s.coa),
       nameHint: defaultName(s.type, s.coa),
       cntText: given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' (과다)' : n < lo ? ' (부족)' : ''}`,
-      cntBg: off ? '#F6E7C8' : '#DCE7D0',
-      cntFg: off ? '#7A4700' : '#2A3F1A',
+      cntBg: off ? '#FFE0B0' : '#DFF5EA',
+      cntFg: off ? '#C24700' : '#027648',
       chipText: chip[0], chipBg: chip[1], chipFg: chip[2],
       footNote: foot,
       mapTransform: 'none',
@@ -491,7 +491,7 @@ function overlayOf(Gen, def) {
       paletteLabel: given ? '적 상황은 교관이 제공합니다' : v.paletteLabel,
       tools: pal.map((nm, i) => {
         const on = s.sym === i && usePalette;
-        return { name: nm, on, op: usePalette ? '1' : '0.45', pick: () => pickPal(i), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF' };
+        return { name: nm, on, op: usePalette ? '1' : '0.45', pick: () => pickPal(i), bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB' };
       }),
       visRows: v.visRows.map((r, i) => {
         const k = MAP_LAYERS[i];
@@ -519,14 +519,14 @@ function overlayOf(Gen, def) {
           case 'button:다시': { const ok = !ro && s.canUndo[1]; return { onClick: () => ed.handle.current?.redo(), disabled: !ok, style: sty(undoBtn, ok) }; }
           case 'button#47': {
             const k = DRAW[idx[0]][0], on = s.dt === k;
-            return { onClick: () => pickDraw(k), 'aria-pressed': on, style: { height: '44px', padding: '0 12px', borderRadius: '8px', fontSize: '13px', border: on ? '1.5px solid #4A6B2F' : '1px solid #C2C9BF', background: on ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', fontWeight: on ? 700 : 400 } };
+            return { onClick: () => pickDraw(k), 'aria-pressed': on, style: { height: '44px', padding: '0 12px', borderRadius: '10px', fontSize: '13px', border: on ? '1.5px solid #3182F6' : '1px solid #D1D6DB', background: on ? '#E8F3FF' : '#FFFFFF', color: '#191F28', fontWeight: on ? 700 : 400 } };
           }
           case 'button#51': {
             const i = idx[0], on = s.sym === i && usePalette;
-            return { onPointerDown: (e) => startDrag(self, e, i, pal[i]), style: { height: '44px', padding: '0 12px', borderRadius: '8px', fontSize: '13px', fontWeight: '600', opacity: usePalette ? '1' : '0.45', background: on ? '#F1F5EC' : '#FFFFFF', color: '#1A211D', border: `1.5px solid ${on ? '#4A6B2F' : '#C2C9BF'}`, touchAction: 'none' } };
+            return { onPointerDown: (e) => startDrag(self, e, i, pal[i]), style: { height: '44px', padding: '0 12px', borderRadius: '10px', fontSize: '13px', fontWeight: '600', opacity: usePalette ? '1' : '0.45', background: on ? '#E8F3FF' : '#FFFFFF', color: '#191F28', border: `1.5px solid ${on ? '#3182F6' : '#D1D6DB'}`, touchAction: 'none' } };
           }
           // the map box: the geo editor (its own 확대 · 회전 · 맞춤 tools) — the prototype's map controls are not needed
-          case 'div#52': return { className: 'ov-map', ref: (el) => { self._mapEl = el; }, style: { flex: '1 1 auto', minHeight: 0, position: 'relative', border: '1px solid #D3D8D0', borderRadius: '12px', overflow: 'hidden', background: '#E6EAE0' } };
+          case 'div#52': return { className: 'ov-map', ref: (el) => { self._mapEl = el; }, style: { flex: '1 1 auto', minHeight: 0, position: 'relative', border: '1px solid #E5E8EB', borderRadius: '16px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'dc-import#54': return { geoEdit };
           // the larger map box: the screen body scrolls instead of squeezing the rows above it
           case 'main#3': return { className: 'ov-main' }; // 지도가 나머지 전부 (styles.css .scr-Overlay)
@@ -537,13 +537,13 @@ function overlayOf(Gen, def) {
           case 'div#12': return { className: 'ov-meta' };
           case 'section#72': return { className: 'ov-with' };
           case 'div#55': case 'div#60': case 'div#61': case 'div#69': case 'div#70': return HIDE;
-          case 'section#79': return { className: 'ov-ver', style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '0', overflowX: 'hidden', overflowY: 'auto' } };
+          case 'section#79': return { className: 'ov-ver', style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '0', overflowX: 'hidden', overflowY: 'auto' } };
           case 'button:복원': { const o = versions[idx[0]]; return { onClick: () => o && restore(self, o), disabled: ro || !isGeo(o), title: o && !isGeo(o) ? '이전 형식은 불러올 수 없습니다' : undefined }; }
           case 'button:새 버전으로 저장': {
             // 저장 → 이 방책에 고정하고 3단계로 돌아간다 (교관 「저장 눌렀는데 왜 안 닫혀」); 바뀐 게 없으면 그냥 닫는다
             const ok = !ro && !s.saving;
             const close = () => nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined);
-            return { onClick: async () => { if (s.pending || ed.changed || !!latest?.auto) await saveNow(self, true); close(); }, disabled: !ok, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', ...(ok ? {} : { opacity: 0.45 }) } };
+            return { onClick: async () => { if (s.pending || ed.changed || !!latest?.auto) await saveNow(self, true); close(); }, disabled: !ok, style: { height: '48px', padding: '0 22px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', ...(ok ? {} : { opacity: 0.45 }) } };
           }
           default: return undefined;
         }
@@ -554,7 +554,7 @@ function overlayOf(Gen, def) {
           case 'dc-import#2': return bar; // 머리줄 (단계 바 자리)
           // 꼬리줄 알림 (제목 줄에서 옮김): 도형 수 · 저장 상태
           case 'span#84': return [
-            <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#F6E7C8' : '#DCE7D0', color: off ? '#7A4700' : '#2A3F1A', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' (과다)' : n < lo ? ' (부족)' : ''}`}</span>,
+            <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#FFE0B0' : '#DFF5EA', color: off ? '#C24700' : '#027648', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' (과다)' : n < lo ? ' (부족)' : ''}`}</span>,
             <span key="save" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: chip[1], color: chip[2], whiteSpace: 'nowrap', flex: 'none' }}>{chip[0]}</span>
           ];
           case 'div#52': return hint ? <div style={{ fontSize: 12, color: C.sub, padding: '2px 4px' }}>{hint}{s.penSeen ? ` · 펜 연결됨 · 필압 ${s.pressure ? '켬' : '끔'}` : ''}</div> : null;
@@ -565,10 +565,10 @@ function overlayOf(Gen, def) {
           case 'div#1': return [
             s.ghost ? <div key="ghost" style={{ ...pill, position: 'fixed', left: s.ghost.x, top: s.ghost.y, transform: 'translate(-50%, -130%)', pointerEvents: 'none', zIndex: 50 }}>{s.ghost.name}</div> : null,
             s.lib && !given && !ro ? (
-              <aside key="lib" className="ov-lib ov-dark" role="dialog" aria-label="도/서식 보관함" style={{ position: 'fixed', top: 52, right: 0, bottom: 0, width: 'min(380px, 92vw)', zIndex: 60, display: 'flex', flexDirection: 'column', background: '#F4F6F1', borderLeft: `1px solid ${C.line}`, boxShadow: '-8px 0 24px rgba(0,0,0,.18)' }}>
+              <aside key="lib" className="ov-lib ov-dark" role="dialog" aria-label="도/서식 보관함" style={{ position: 'fixed', top: 52, right: 0, bottom: 0, width: 'min(380px, 92vw)', zIndex: 60, display: 'flex', flexDirection: 'column', background: '#F2F4F6', borderLeft: `1px solid ${C.line}`, boxShadow: '-8px 0 24px rgba(0,0,0,.18)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 8px 14px', borderBottom: `1px solid ${C.line}`, background: '#FFFFFF' }}>
                   <b style={{ fontSize: 15, flex: 1 }}>도/서식 보관함 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>· 내가 그린 방책도 → {coaLabel(s.coa)} {TAB_NAME[s.type]}</span></b>
-                  <button type="button" onClick={() => self.setState({ lib: false, pv: null })} aria-label="보관함 닫기" style={{ height: 36, minWidth: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>
+                  <button type="button" onClick={() => self.setState({ lib: false, pv: null })} aria-label="보관함 닫기" style={{ height: 36, minWidth: 36, padding: '0 10px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>
                 </div>
                 <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 10 }}><ImportPanel self={self} /></div>
               </aside>

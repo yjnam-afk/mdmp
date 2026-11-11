@@ -14,8 +14,8 @@ import { approvedCoa } from '../../screens/InstQueue.jsx';
 import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading } from '../ui.jsx';
 import { studentMenu } from './Result.jsx';
 
-const KIND = { '우수 사례': ['#DCE7D0', C.greenD], '전형적 오류': [C.redBg, C.red] };
-const kindChip = (k) => { const [bg, fg] = KIND[k] || ['#E2E6DF', '#3D4640']; return chip(bg, fg); };
+const KIND = { '우수 사례': ['#DFF5EA', C.greenD], '전형적 오류': [C.redBg, C.red] };
+const kindChip = (k) => { const [bg, fg] = KIND[k] || ['#F2F4F6', '#333D4B']; return chip(bg, fg); };
 // GRADES index → 5단계
 const LEVEL = [5, 5, 4, 4, 3, 2, 1, 1];
 const level = (g) => (g === null || g === undefined || !GRADES[g] ? 0 : LEVEL[g]);
@@ -27,8 +27,8 @@ function MapBox({ task, data, ann, height = 340 }) {
   const g = ann?.geo?.shapes?.length ? ann.geo : null;
   return (
     // 읽기 전용 지도: 편집기 도구 줄 · 레일 없음 (pb-mini — styles.css)
-    <div className="pb-mini" style={{ position: 'relative', height, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
-      <Map task={task} data={data || {}} extra={g ? [{ key: 'ann', label: '교관 주석', color: '#C62828', shapes: g.shapes, layers: g.layers }] : undefined} showIntel showSustain showC2 />
+    <div className="pb-mini" style={{ position: 'relative', height, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+      <Map task={task} data={data || {}} extra={g ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: g.shapes, layers: g.layers }] : undefined} showIntel showSustain showC2 />
     </div>
   );
 }
@@ -61,9 +61,9 @@ function BookCard({ x, task }) {
         </div>
       )}
       {x.reason && <Field k="선정 사유">{x.reason}</Field>}
-      {x.note && <Field k="교관 해설"><div style={{ background: C.greenL, borderRadius: 8, padding: '8px 12px' }}>{x.note}</div></Field>}
+      {x.note && <Field k="교관 해설"><div style={{ background: C.greenL, borderRadius: 10, padding: '8px 12px' }}>{x.note}</div></Field>}
       {x.vars && <Field k="상황 변수">{x.vars}</Field>}
-      {(x.tmt || []).length > 0 && <Field k="전술임무과업"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tmt.map((m) => <span key={m} style={chip('#E2E6DF', '#3D4640')}>{m}</span>)}</div></Field>}
+      {(x.tmt || []).length > 0 && <Field k="전술임무과업"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tmt.map((m) => <span key={m} style={chip('#F2F4F6', '#333D4B')}>{m}</span>)}</div></Field>}
       {(x.tags || []).length > 0 && <Field k="치명적 오류"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tags.map((m) => <span key={m} style={chip(C.redBg, C.red)}>{m}</span>)}</div></Field>}
       {x.comment && <Field k="교관 코멘트">{x.comment}</Field>}
       <MapBox task={task} data={x.map} ann={x.annotations} />
@@ -75,7 +75,7 @@ function Bar({ v, color }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }}>
-        {[1, 2, 3, 4, 5].map((k) => <span key={k} style={{ height: 14, borderRadius: 3, background: k <= v ? color : '#E2E6DF' }} />)}
+        {[1, 2, 3, 4, 5].map((k) => <span key={k} style={{ height: 14, borderRadius: 3, background: k <= v ? color : '#F2F4F6' }} />)}
       </div>
       <span style={{ fontFamily: mono, fontSize: 12, width: 14, textAlign: 'right' }}>{v || '—'}</span>
     </div>

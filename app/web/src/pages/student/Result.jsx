@@ -22,7 +22,7 @@ const ITEM_NAMES = { grade: '최종 등급 · 점수 분포', areas: '영역별 
 const BINS = ['~59', '60~69', '70~79', '80~89', '90~'];
 const binOf = (total) => (total >= 90 ? 4 : total >= 80 ? 3 : total >= 70 ? 2 : total >= 60 ? 1 : 0);
 const gradeIdx = (g) => GRADES.findIndex((x) => x[0] === g);
-const gradeChip = (g) => { const gi = gradeIdx(g); return gi < 0 ? chip('#E2E6DF', '#3D4640') : gi <= PASS_INDEX ? chip('#DCE7D0', C.greenD) : chip(C.redBg, C.red); };
+const gradeChip = (g) => { const gi = gradeIdx(g); return gi < 0 ? chip('#F2F4F6', '#333D4B') : gi <= PASS_INDEX ? chip('#DFF5EA', C.greenD) : chip(C.redBg, C.red); };
 // step screens (5·6 share 비교·승인)
 const STEP_LINKS = STEPS.filter((s, i) => STEPS.findIndex((x) => x.screen === s.screen) === i).map((s) => [s.n === 5 ? '5·6 비교·승인' : `${s.n} ${s.name.replace('·하달', '')}`, s.screen]);
 
@@ -48,7 +48,7 @@ function Distribution({ stats, total }) {
         {stats.bins.map((v, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2, height: '100%' }}>
             <span style={{ fontFamily: mono, fontSize: 12, fontWeight: i === mine ? 700 : 400 }}>{v}</span>
-            <div style={{ width: '100%', height: `${Math.max(3, (v / max) * 70)}px`, borderRadius: '4px 4px 0 0', background: i === mine ? C.gold : '#B9CBA4', border: i === mine ? `2px solid ${C.warn}` : 'none', boxSizing: 'border-box' }} />
+            <div style={{ width: '100%', height: `${Math.max(3, (v / max) * 70)}px`, borderRadius: '4px 4px 0 0', background: i === mine ? C.gold : '#90C2FF', border: i === mine ? `2px solid ${C.warn}` : 'none', boxSizing: 'border-box' }} />
           </div>
         ))}
       </div>
@@ -125,7 +125,7 @@ export default function Page() {
       {r && (
         <section style={card}>
           <div style={{ display: 'flex', gap: 18, alignItems: 'stretch' }}>
-            <div style={{ width: 168, flex: 'none', borderRadius: 10, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#B9CBA4' : '#E6B8B2'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '12px 0' }}>
+            <div style={{ width: 168, flex: 'none', borderRadius: 12, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#90C2FF' : '#FEAFB4'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '12px 0' }}>
               <span style={{ fontSize: 12, color: C.sub }}>최종 등급</span>
               <span style={{ fontFamily: mono, fontSize: 52, fontWeight: 700, lineHeight: 1, color: r.pass ? C.greenD : C.red }}>{r.grade}</span>
               {r.capped && <span style={{ fontSize: 12, color: C.red, fontWeight: 600 }}>(상한)</span>}
@@ -178,7 +178,7 @@ export default function Page() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <h2 style={h2}>치명적 오류</h2>
               {d.tags.length ? (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{d.tags.map((x) => <span key={x} style={{ ...chip(C.redBg, C.red), border: '1px solid #B3261E', fontSize: 13 }}>{x}</span>)}</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{d.tags.map((x) => <span key={x} style={{ ...chip(C.redBg, C.red), border: '1px solid #BC1B2A', fontSize: 13 }}>{x}</span>)}</div>
               ) : <span style={{ fontSize: 13, color: C.greenD }}>치명적 오류 없음</span>}
             </div>
           )}
@@ -188,9 +188,9 @@ export default function Page() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
                 {COMMON.map((n, i) => {
                   const x = Number(d.common[i]) || 0;
-                  const [st, bg, fg, bd] = [['미평가', '#FFFFFF', C.sub, C.line], ['양호', '#E4EDD8', C.greenD, '#B9CBA4'], ['보완', C.warnBg, '#7A4700', '#E4C98A']][x] || ['미평가', '#FFFFFF', C.sub, C.line];
+                  const [st, bg, fg, bd] = [['미평가', '#FFFFFF', C.sub, C.line], ['양호', '#E8F3FF', C.greenD, '#90C2FF'], ['보완', C.warnBg, '#C24700', '#FFBD51']][x] || ['미평가', '#FFFFFF', C.sub, C.line];
                   return (
-                    <div key={n} style={{ height: 44, boxSizing: 'border-box', borderRadius: 8, border: `1px solid ${bd}`, background: bg, color: fg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', fontSize: 13 }}>
+                    <div key={n} style={{ height: 44, boxSizing: 'border-box', borderRadius: 10, border: `1px solid ${bd}`, background: bg, color: fg, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', fontSize: 13 }}>
                       <span style={{ color: C.ink }}>{n}</span><b>{st}</b>
                     </div>
                   );
@@ -205,7 +205,7 @@ export default function Page() {
       {d.comment != null && (
         <section style={card}>
           <h2 style={h2}>교관 종합 코멘트</h2>
-          <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: C.greenL, borderRadius: 8, padding: '10px 14px' }}>{d.comment.trim() || '코멘트 없음'}</div>
+          <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: C.greenL, borderRadius: 10, padding: '10px 14px' }}>{d.comment.trim() || '코멘트 없음'}</div>
         </section>
       )}
 
@@ -217,14 +217,14 @@ export default function Page() {
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
         </div>
         {/* 읽기 전용 지도: 편집기 도구 줄 · 레일 없음 (pb-mini — styles.css) */}
-        <div className="pb-mini" style={{ position: 'relative', height: 420, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
-          <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#C62828', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />
+        <div className="pb-mini" style={{ position: 'relative', height: 420, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+          <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />
         </div>
         {d.annotations && (ann.pins.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {ann.pins.map((p) => (
               <div key={p.n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 14 }}>
-                <span style={{ ...chip('#1E4A78', '#FFFFFF'), fontFamily: mono }}>핀 {p.n}</span>
+                <span style={{ ...chip('#194AA6', '#FFFFFF'), fontFamily: mono }}>핀 {p.n}</span>
                 <span style={{ flex: 1 }}>{p.label || '(내용 없음)'}</span>
                 <span style={{ fontSize: 12, color: C.sub }}>{p.where}</span>
               </div>

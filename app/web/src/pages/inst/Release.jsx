@@ -20,8 +20,8 @@ const DEFAULT_ITEMS = Object.fromEntries(ITEMS.map(([k]) => [k, true]));
 function Toggle({ on, onClick, title, desc }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onClick}
-      style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 10, border: on ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: on ? C.greenL : '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink, boxSizing: 'border-box' }}>
-      <span aria-hidden style={{ width: 40, height: 24, borderRadius: 12, background: on ? C.green : '#C9CFC5', position: 'relative', flex: 'none' }}>
+      style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, border: on ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: on ? C.greenL : '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink, boxSizing: 'border-box' }}>
+      <span aria-hidden style={{ width: 40, height: 24, borderRadius: 16, background: on ? C.green : '#D1D6DB', position: 'relative', flex: 'none' }}>
         <span style={{ position: 'absolute', top: 3, left: on ? 19 : 3, width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF' }} />
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -73,7 +73,7 @@ export default function Page() {
 
   const tiles = [
     ['제출', `${s.submitted} / ${s.total}`, C.ink], ['미제출', s.notSubmitted, s.notSubmitted ? C.red : C.ink], ['채점 완료', s.done, C.greenD],
-    ['채점 중', s.grading, C.warn], ['2차 필요', s.second, C.red], ['미채점', s.ungraded, '#3D4640']
+    ['채점 중', s.grading, C.warn], ['2차 필요', s.second, C.red], ['미채점', s.ungraded, '#333D4B']
   ];
   const checks = [
     [left === 0, left === 0 ? `제출 답안 ${s.submitted}건 채점 완료` : `채점이 끝나지 않은 답안 ${left}건 (채점 중 ${s.grading} · 미채점 ${s.ungraded})`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
@@ -113,7 +113,7 @@ export default function Page() {
           <h2 style={h2}>현황</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(max-content, 1.3fr) repeat(5, minmax(0, 1fr))', gap: 8 }}>{/* 제출 n / m 칸은 숫자 폭만큼 (잘렸다) */}
             {tiles.map(([k, v, col]) => (
-              <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
                 <span style={{ fontFamily: mono, fontSize: 18, fontWeight: 600, color: col, whiteSpace: 'nowrap', letterSpacing: -0.5 }}>{v}</span>
               </div>
@@ -157,7 +157,7 @@ export default function Page() {
               {[['exclude', '공개에서 제외', '미채점 학생: 「평가 결과 없음」'],
                 ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생: 「채점 중」, 채점 완료 시 공개']].map(([k, t, d]) => (
                 <button key={k} type="button" aria-pressed={missing === k} onClick={() => setMissing(k)}
-                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', borderRadius: 10, border: missing === k ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: missing === k ? C.greenL : '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink }}>
+                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', borderRadius: 12, border: missing === k ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: missing === k ? C.greenL : '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink }}>
                   <span style={{ fontSize: 14, fontWeight: 700 }}>{missing === k ? '● ' : '○ '}{t}</span>
                   <span style={{ fontSize: 12, color: C.sub }}>{d}</span>
                 </button>
@@ -170,7 +170,7 @@ export default function Page() {
             {checks.map(([ok, text, links], i) => (
               <div key={i} style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
                 <span aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, boxSizing: 'border-box', background: ok ? C.green : '#FFFFFF', color: ok ? '#FFFFFF' : C.warn, border: `2px solid ${ok ? C.green : C.warn}` }}>{ok ? '✓' : '!'}</span>
-                <span style={{ flex: 1, color: ok ? C.ink : '#7A4700' }}>{text}</span>
+                <span style={{ flex: 1, color: ok ? C.ink : '#C24700' }}>{text}</span>
                 {links.map(([l, to]) => <button key={l} style={btn(false, { height: 44 })} onClick={() => nav(to)}>{l}</button>)}
               </div>
             ))}

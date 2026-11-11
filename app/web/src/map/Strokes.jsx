@@ -174,7 +174,7 @@ export default function Strokes({ layers = [], children, style, svgRef, onPointe
   const flat = layers.flatMap((l) => l.strokes || []);
   return (
     <svg ref={svgRef} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid slice" width="100%" height="100%"
-      style={{ position: 'absolute', left: 0, top: 0, display: 'block', fontFamily: "'IBM Plex Sans KR', sans-serif", ...style }}
+      style={{ position: 'absolute', left: 0, top: 0, display: 'block', fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", ...style }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
       <defs>{markers(flat)}</defs>
       {layers.map((l) => (

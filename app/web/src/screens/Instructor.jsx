@@ -33,15 +33,15 @@ import { api, hhmm, mdhm, getToken } from '../data/api.js';
 import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, answerItems } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 
-const TOOLS = [['펜', '#C62828', 'pen'], ['형광', '#F2D94E', 'hl'], ['메모 핀', '#1E4A78', 'pin'], ['지우개', '#8B948C', 'erase']];
+const TOOLS = [['펜', '#D22030', 'pen'], ['형광', '#FFCD80', 'hl'], ['메모 핀', '#194AA6', 'pin'], ['지우개', '#8B95A1', 'erase']];
 const LAY = [['enemy', '적 방책'], ['friendly', '기동'], ['intel', '정보'], ['fire', '화력'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
 const LAYER_NAME = Object.fromEntries(LAY);
-const CHIP = { '완료': ['#DCE7D0', '#2A3F1A'], '채점 중': ['#F6E7C8', '#7A4700'], '미채점': ['#E2E6DF', '#3D4640'], '2차 필요': ['#FBE9E7', '#8C1D17'], '작성 중': ['#E2E6DF', '#3D4640'] };
+const CHIP = { '완료': ['#DFF5EA', '#027648'], '채점 중': ['#FFE0B0', '#C24700'], '미채점': ['#F2F4F6', '#333D4B'], '2차 필요': ['#FFEEEE', '#8A1420'], '작성 중': ['#F2F4F6', '#333D4B'] };
 // AI 비교 verdict chips
-const VERDICT = { '일치': ['#DCE7D0', '#2A3F1A', '#4A6B2F'], '부분': ['#F6E7C8', '#7A4700', '#B8860B'], '누락': ['#FBE9E7', '#8C1D17', '#B3261E'], '상이': ['#E8E2F3', '#4A2E7A', '#6B4BA3'] };
+const VERDICT = { '일치': ['#DFF5EA', '#027648', '#3182F6'], '부분': ['#FFE0B0', '#C24700', '#ED6700'], '누락': ['#FFEEEE', '#8A1420', '#BC1B2A'], '상이': ['#E8E2F3', '#4A2E7A', '#6B4BA3'] };
 // step-time bar segments (prototype order) ↔ stepTimes keys
 const BARS = [['div#48', '1', 'rcv'], ['div#49', '2 임무분석', 'msn'], ['div#50', '3 방책수립', 'coa'], ['div#51', '4', 'war'], ['div#52', '5·6', 'dec'], ['div#53', '7 명령', 'ord']];
-const BAR_BG = ['#6E8A55', '#4A6B2F', '#3A5525', '#2A3F1A', '#6E8A55', '#4A6B2F'];
+const BAR_BG = ['#3182F6', '#3182F6', '#1B64DA', '#027648', '#3182F6', '#3182F6'];
 const STEP_LABEL = { rcv: '1단계 계획·명령수령', msn: '2단계 임무분석', coa: '3단계 방책수립', war: '4단계 방책분석', dec: '5·6단계 비교·승인', ord: '7단계 명령완성' };
 const FIELD = {
   acts: '주요 활동', guide: '지휘관 최초 계획지침', tRecv: '시간사용계획', tH: '시간사용계획', wnoMission: '준비명령', wnoOrder: '준비명령',
@@ -109,7 +109,7 @@ function buildEvents(sub) {
   return ev.filter((e) => e.at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.kind === 'submit') - (b.kind === 'submit'));
 }
 
-const btn = { height: 44, minWidth: 44, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.ink };
+const btn = { height: 44, minWidth: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.ink };
 function Replay({ sub, def, coa0, onClose }) {
   const events = useMemo(() => buildEvents(sub), [sub]);
   const coas = useMemo(() => coasOf(sub), [sub]);
@@ -135,29 +135,29 @@ function Replay({ sub, def, coa0, onClose }) {
   const Map = def ? DefMap : AtkMap;
   const onLayer = ev.overlay && (ev.overlay.coa === 'common' || ev.overlay.coa === coa) ? ev.overlay.layer : 'all';
   return (
-    <div role="dialog" aria-label="작성 과정 재생" style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(15,20,17,0.62)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '40px 0', boxSizing: 'border-box' }}>
-      <div style={{ width: 760, maxHeight: '100%', boxSizing: 'border-box', background: '#FFFFFF', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: "'IBM Plex Sans KR', sans-serif", color: C.ink }}>
+    <div role="dialog" aria-label="작성 과정 재생" style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(25,31,40,0.62)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '40px 0', boxSizing: 'border-box' }}>
+      <div style={{ width: 760, maxHeight: '100%', boxSizing: 'border-box', background: '#FFFFFF', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: C.ink }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <h2 style={{ margin: 0, fontSize: 18, flex: 1 }}>작성 과정 재생 <span style={{ fontSize: 13, fontWeight: 500, color: C.sub }}>· 답안 {sub.code} · 기록 {events.length}건</span></h2>
           <label style={{ fontSize: 12, color: C.sub, display: 'flex', alignItems: 'center', gap: 6 }}>지도 방책
-            <select value={coa} onChange={(e) => setCoa(e.target.value)} style={{ height: 40, borderRadius: 8, border: `1px solid ${C.input}`, fontSize: 13, padding: '0 6px' }}>
+            <select value={coa} onChange={(e) => setCoa(e.target.value)} style={{ height: 40, borderRadius: 10, border: `1px solid ${C.input}`, fontSize: 13, padding: '0 6px' }}>
               {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
             </select>
           </label>
           <button onClick={onClose} style={btn}>닫기</button>
         </div>
-        <div style={{ height: 380, flex: 'none', position: 'relative', border: `1px solid ${C.line}`, borderRadius: 8, overflow: 'hidden', background: '#D5D9CE' }}>
+        <div style={{ height: 380, flex: 'none', position: 'relative', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#D1D6DB' }}>
           <Map data={data} active={onLayer} showEnemy showFriendly showFire showObstacle showIntel showSustain showC2 />
-          <div style={{ position: 'absolute', left: 8, top: 8, padding: '4px 10px', borderRadius: 999, background: 'rgba(31,42,36,0.92)', color: '#FFFFFF', fontSize: 12 }}>
+          <div style={{ position: 'absolute', left: 8, top: 8, padding: '4px 10px', borderRadius: 999, background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: 12 }}>
             {hhmm(ev.at)} · 시작 +{Math.max(0, Math.round((at - t0) / 60000))}분 · 도/서식 {nLayers}종 표시
           </div>
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].map((k, n) => (
-            <span key={k} style={{ flex: 1, textAlign: 'center', padding: '4px 0', borderRadius: 6, fontSize: 11, fontWeight: 600, background: ev.step === k ? C.green : '#E2E6DF', color: ev.step === k ? '#FFFFFF' : C.sub }}>{BARS[n][1]}</span>
+            <span key={k} style={{ flex: 1, textAlign: 'center', padding: '4px 0', borderRadius: 8, fontSize: 11, fontWeight: 600, background: ev.step === k ? C.green : '#F2F4F6', color: ev.step === k ? '#FFFFFF' : C.sub }}>{BARS[n][1]}</span>
           ))}
         </div>
-        <div style={{ padding: '8px 12px', borderRadius: 8, background: C.greenL, border: `1px solid ${C.green}`, fontSize: 14, fontWeight: 600 }}>
+        <div style={{ padding: '8px 12px', borderRadius: 10, background: C.greenL, border: `1px solid ${C.green}`, fontSize: 14, fontWeight: 600 }}>
           {i + 1} / {events.length} · {ev.label || '기록이 없습니다'}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -168,9 +168,9 @@ function Replay({ sub, def, coa0, onClose }) {
           <input type="range" min={0} max={Math.max(0, events.length - 1)} value={i} onChange={(e) => { setPlay(false); setI(Number(e.target.value)); }} aria-label="재생 위치" style={{ flex: 1, height: 44 }} />
           {[1, 2, 4].map((x) => <button key={x} onClick={() => setSpeed(x)} aria-pressed={speed === x} style={{ ...btn, padding: '0 8px', ...(speed === x ? { background: C.greenL, border: `1.5px solid ${C.green}`, fontWeight: 700 } : {}) }}>{x}×</button>)}
         </div>
-        <div style={{ flex: 1, minHeight: 80, overflowY: 'auto', border: `1px solid ${C.line}`, borderRadius: 8 }}>
+        <div style={{ flex: 1, minHeight: 80, overflowY: 'auto', border: `1px solid ${C.line}`, borderRadius: 10 }}>
           {events.map((e, n) => (
-            <button key={n} id={'replay-ev-' + n} onClick={() => { setPlay(false); setI(n); }} style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', minHeight: 40, padding: '0 12px', border: 'none', borderBottom: `1px solid #EEF0EB`, background: n === i ? C.greenL : n < i ? '#FAFBF9' : '#FFFFFF', textAlign: 'left', fontSize: 13, color: n <= i ? C.ink : C.sub }}>
+            <button key={n} id={'replay-ev-' + n} onClick={() => { setPlay(false); setI(n); }} style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', minHeight: 40, padding: '0 12px', border: 'none', borderBottom: `1px solid #F2F4F6`, background: n === i ? C.greenL : n < i ? '#F9FAFB' : '#FFFFFF', textAlign: 'left', fontSize: 13, color: n <= i ? C.ink : C.sub }}>
               <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, width: 92, flex: 'none' }}>{mdhm(e.at).slice(6)} +{Math.max(0, Math.round((Date.parse(e.at) - t0) / 60000))}분</span>
               <span style={{ fontWeight: n === i ? 700 : 400 }}>{e.label}</span>
             </button>
@@ -272,7 +272,7 @@ function instructorOf(Gen, def) {
     const res = computeGrade(g.scores, g.tags, areas);
     const pass = res.pass;
     const gradeTxt = res.done === 0 ? '미채점' : res.grade + (res.capped ? '(상한)' : '') + (pass ? ' · 합격' : ' · 불합격');
-    const gc = res.done === 0 ? ['#E2E6DF', '#3D4640'] : pass ? ['#DCE7D0', '#2A3F1A'] : ['#FBE9E7', '#8C1D17'];
+    const gc = res.done === 0 ? ['#F2F4F6', '#333D4B'] : pass ? ['#DFF5EA', '#027648'] : ['#FFEEEE', '#8A1420'];
     // AI 비교 (grade.ai): verdict per answer line (tab + label) · suggested 등급 per rubric area (the row's second line, [확인] copies it)
     const ai = loaded && d.grade && d.grade.ai ? d.grade.ai : null;
     const aiArea = (i) => { const a = ai && ai.areas && ai.areas[i]; return a && GRADES[a.gradeIndex] ? a : null; };
@@ -283,37 +283,37 @@ function instructorOf(Gen, def) {
       const descTxt = has ? `${GRADES[sel][0]} (${GRADES[sel][1]}점) · 환산 ${(a.w * GRADES[sel][1] / 100).toFixed(1)} / ${a.w}` : a.desc;
       const s_ = aiArea(i);
       const on = s_ && sel === s_.gradeIndex;
-      const cc = s_ && (s_.gradeIndex <= 4 ? ['#DCE7D0', '#2A3F1A', '#4A6B2F'] : ['#FBE9E7', '#8C1D17', '#B3261E']);
+      const cc = s_ && (s_.gradeIndex <= 4 ? ['#DFF5EA', '#027648', '#3182F6'] : ['#FFEEEE', '#8A1420', '#BC1B2A']);
       const desc = !s_ ? descTxt : (
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} title={`AI 제안 ${s_.grade} — ${s_.reason}\n${descTxt}`}>
           <span style={{ flex: 'none', color: C.sub }}>AI 제안</span>
           <span style={{ flex: 'none', padding: '1px 7px', borderRadius: 4, fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 700, background: cc[0], color: cc[1], border: `1px solid ${cc[2]}` }}>{s_.grade}</span>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: C.sub }}>{s_.reason}{has ? ` · 교관 ${GRADES[sel][0]} (환산 ${(a.w * GRADES[sel][1] / 100).toFixed(1)} / ${a.w})` : ''}</span>
           <button onClick={() => (second ? self.setState({ msg: '2차 채점은 AI 제안을 따로 확인합니다' }) : change(self, { scores: { ...g.scores, [i]: s_.gradeIndex } }))} aria-label={`${a.name} AI 제안 ${s_.grade} 확인`} aria-pressed={!!on}
-            style={{ flex: 'none', height: 30, padding: '0 10px', borderRadius: 6, fontSize: 12, fontWeight: 700, border: `1px solid ${on ? C.green : C.input}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink }}>
+            style={{ flex: 'none', height: 30, padding: '0 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: `1px solid ${on ? C.green : C.input}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink }}>
             {on ? '확인됨' : '확인'}
           </button>
         </span>
       );
       return {
-        name: a.name, w: a.w, desc, descColor: has ? '#1A211D' : '#6B736D', aiIndex: s_ ? s_.gradeIndex : null,
+        name: a.name, w: a.w, desc, descColor: has ? '#191F28' : '#6B7684', aiIndex: s_ ? s_.gradeIndex : null,
         jump: () => self.setState({ tab: i }),
         opts: GRADES.map((G, gi) => ({
           v: G[0], aria: a.name + ' ' + G[0],
           pick: () => change(self, { scores: { ...g.scores, [i]: sel === gi ? null : gi } }),
-          bg: sel === gi ? (gi <= 4 ? '#4A6B2F' : '#8C1D17') : '#FFFFFF', fg: sel === gi ? '#FFFFFF' : '#1A211D', bd: sel === gi ? (gi <= 4 ? '#4A6B2F' : '#8C1D17') : '#C2C9BF'
+          bg: sel === gi ? (gi <= 4 ? '#3182F6' : '#8A1420') : '#FFFFFF', fg: sel === gi ? '#FFFFFF' : '#191F28', bd: sel === gi ? (gi <= 4 ? '#3182F6' : '#8A1420') : '#D1D6DB'
         }))
       };
     });
     const common = COMMON.map((n, i) => {
       const x = Number(g.common[i]) || 0;
-      return { name: n, st: ['', '· 양호', '· 보완'][x], pick: () => change(self, { common: { ...g.common, [i]: (x + 1) % 3 } }), bg: ['#FFFFFF', '#E4EDD8', '#F6E7C8'][x], fg: ['#1A211D', '#2A3F1A', '#7A4700'][x], bd: ['#C2C9BF', '#4A6B2F', '#B8860B'][x] };
+      return { name: n, st: ['', '· 양호', '· 보완'][x], pick: () => change(self, { common: { ...g.common, [i]: (x + 1) % 3 } }), bg: ['#FFFFFF', '#E8F3FF', '#FFE0B0'][x], fg: ['#191F28', '#027648', '#C24700'][x], bd: ['#D1D6DB', '#3182F6', '#ED6700'][x] };
     });
     // AI 가 짚은 치명적 오류 (grade.ai.fatal) — 교관이 눌러야 태그가 된다 (B- 상한)
     const aiFatal = new Map(((ai && ai.fatal) || []).map((f) => [f.name, f.note]));
     const tags = fatal.map((t) => {
       const on = g.tags.includes(t), sug = aiFatal.has(t);
-      return { name: sug && !on ? `${t} · AI 제안` : t, on, pick: () => change(self, { tags: on ? g.tags.filter((x) => x !== t) : [...g.tags, t] }), bg: on ? '#FBE9E7' : sug ? '#FFF6F4' : '#FFFFFF', fg: on || sug ? '#8C1D17' : '#1A211D', bd: on || sug ? '#B3261E' : '#C2C9BF' };
+      return { name: sug && !on ? `${t} · AI 제안` : t, on, pick: () => change(self, { tags: on ? g.tags.filter((x) => x !== t) : [...g.tags, t] }), bg: on ? '#FFEEEE' : sug ? '#F9FAFB' : '#FFFFFF', fg: on || sug ? '#8A1420' : '#191F28', bd: on || sug ? '#BC1B2A' : '#D1D6DB' };
     });
     const first = d && d.grade;
     const cand = second ? !!first?.candidate : g.candidate;
@@ -366,7 +366,7 @@ function instructorOf(Gen, def) {
         self.setState({ aiBusy: false, msg: m, msgWarn: true });
       }
     };
-    const aiBtn = { height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.green}`, background: st.aiBusy ? '#F1F5EC' : '#FFFFFF', color: C.green, fontSize: 12, fontWeight: 700, flex: 'none', whiteSpace: 'nowrap' };
+    const aiBtn = { height: 36, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.green}`, background: st.aiBusy ? '#E8F3FF' : '#FFFFFF', color: C.green, fontSize: 12, fontWeight: 700, flex: 'none', whiteSpace: 'nowrap' };
 
     return {
       cur: {
@@ -374,13 +374,13 @@ function instructorOf(Gen, def) {
         code: sub.code || '—', time: sub.submittedAt ? hhmm(sub.submittedAt) : '—', min: totalMin || 0, status: status || '—', chipBg: cc[0], chipFg: cc[1]
       },
       prev: () => go(pos.prev), next: () => go(pos.next),
-      tabs: areas.map((a, i) => ({ name: a.name, pick: () => self.setState({ tab: i }), bar: tab === i ? '#4A6B2F' : 'transparent', fw: tab === i ? '700' : '500', fg: tab === i ? '#1A211D' : '#59625C' })),
+      tabs: areas.map((a, i) => ({ name: a.name, pick: () => self.setState({ tab: i }), bar: tab === i ? '#3182F6' : 'transparent', fw: tab === i ? '700' : '500', fg: tab === i ? '#191F28' : '#4E5968' })),
       isLayer: tab === 2 && !st.mapText, notLayer: tab !== 2 || st.mapText,
       // 학생 답안 + 그 아래 모범답안 (같은 이름의 항목 · 산출물 줄 빼고)
       lines: lines.map(([label, text]) => { const k = label && label !== '산출물' ? keyLines.get(label) : null;
-        return { label, text: k ? <><span style={{ display: 'block' }}>{text}</span><span style={{ display: 'block', marginTop: 6, padding: '6px 8px', borderRadius: 6, background: '#EEF4FB', color: '#1E4A78', fontSize: 13, lineHeight: 1.5 }}><b style={{ fontSize: 12 }}>모범답안</b> · {k}</span></> : text }; }),
+        return { label, text: k ? <><span style={{ display: 'block' }}>{text}</span><span style={{ display: 'block', marginTop: 6, padding: '6px 8px', borderRadius: 8, background: '#F2F4F6', color: '#194AA6', fontSize: 13, lineHeight: 1.5 }}><b style={{ fontSize: 12 }}>모범답안</b> · {k}</span></> : text }; }),
       rubric, common, tags, total: res.total, done: res.done, grade: gradeTxt, gradeBg: gc[0], gradeFg: gc[1],
-      cand, sec, candBox: cand ? '#4A6B2F' : '#FFFFFF', secBox: sec ? '#4A6B2F' : '#FFFFFF',
+      cand, sec, candBox: cand ? '#3182F6' : '#FFFFFF', secBox: sec ? '#3182F6' : '#FFFFFF',
       toggleCand: () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })),
       toggleSec: () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq })),
       $t: texts({
@@ -420,26 +420,26 @@ function instructorOf(Gen, def) {
             };
           }
           // the map box: the geo editor (its own zoom · rotate · fit tools) — taller than the prototype's 196px sketch
-          case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #D3D8D0', borderRadius: '8px', overflow: 'hidden', background: '#E6EAE0' } };
+          case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
           case 'div#39': return { ref: self.textBoxRef, style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 300, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
-          case 'span#43': { const t = lines[idx[0]]; return t && t[1] === NA ? { style: { flex: '1', fontSize: '14px', lineHeight: '1.5', color: '#6B736D' } } : undefined; }
+          case 'span#43': { const t = lines[idx[0]]; return t && t[1] === NA ? { style: { flex: '1', fontSize: '14px', lineHeight: '1.5', color: '#6B7684' } } : undefined; }
           case 'button:작성 과정 재생': return { onClick: () => loaded && self.setState({ replay: true }), disabled: !loaded };
           // the 소요시간 row holds the 「AI 비교」 button too: label left, buttons right
           case 'div#45': return { style: { display: 'flex', alignItems: 'center', gap: '8px' } };
           // with AI 제안 lines the rubric is taller: the section scrolls inside itself (the page does not)
-          case 'section:루브릭': return ai ? { style: { flex: '1', minHeight: '0', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', padding: '8px 14px 10px', display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' } } : undefined;
+          case 'section:루브릭': return ai ? { style: { flex: '1', minHeight: '0', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '8px 14px 10px', display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' } } : undefined;
           case 'span#46': return { style: { fontSize: '12px', fontWeight: '600', flex: '1', whiteSpace: 'nowrap' } };
           // the AI-suggested 등급 is outlined (dashed) until the instructor picks a grade for the area
-          case 'button#67': { const r = rubric[idx[0]]; return r && r.aiIndex === idx[1] && g.scores[idx[0]] !== idx[1] ? { style: { width: '38px', height: '44px', borderRadius: '6px', fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', fontWeight: '600', background: '#F1F5EC', color: '#1A211D', border: '2px dashed #4A6B2F' }, title: 'AI 제안 등급' } : undefined; }
+          case 'button#67': { const r = rubric[idx[0]]; return r && r.aiIndex === idx[1] && g.scores[idx[0]] !== idx[1] ? { style: { width: '38px', height: '44px', borderRadius: '8px', fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', fontWeight: '600', background: '#E8F3FF', color: '#191F28', border: '2px dashed #3182F6' }, title: 'AI 제안 등급' } : undefined; }
           // the desc line carries the AI 제안 + [확인] (an element, not text) when a suggestion exists
           case 'span#68': return rubric[idx[0]] && rubric[idx[0]].aiIndex !== null ? { style: { fontSize: '11px', lineHeight: '1.35', color: rubric[idx[0]].descColor, display: 'block', minWidth: 0 } } : undefined;
           case 'textarea:잘한 점 · 보완할 점': return field(g.comment, (x) => change(self, { comment: x }), !loaded);
           case 'span#84': return { style: { flex: '1', textAlign: 'right', fontSize: '12px', color: st.save === 'error' || st.msgWarn ? C.warn : C.sub }, role: 'status', children: firstNote + saveTxt };
-          case 'button:답안 보기': return { style: { height: '44px', padding: '0 12px', border: '1px solid #C2C9BF', borderRadius: '8px', background: '#FFFFFF', fontSize: '13px', color: '#1A211D', cursor: 'pointer', flex: 'none' } }; // 밑줄 링크 → 단추 (모바일 검수 2026-10-30)
+          case 'button:답안 보기': return { style: { height: '44px', padding: '0 12px', border: '1px solid #D1D6DB', borderRadius: '10px', background: '#FFFFFF', fontSize: '13px', color: '#191F28', cursor: 'pointer', flex: 'none' } }; // 밑줄 링크 → 단추 (모바일 검수 2026-10-30)
           case 'button:평가 저장 · 다음 답안': return {
-            disabled: !loaded, ...(!loaded ? { style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: 0.4 } } : {}),
+            disabled: !loaded, ...(!loaded ? { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: 0.4 } } : {}),
             onClick: async () => {
               if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
               if (res.done < areas.length) { self.setState({ msg: `${areas.length - res.done}개 영역이 미채점입니다 — 모든 영역을 채점해야 평가를 저장할 수 있습니다`, msgWarn: true }); return; }
@@ -462,18 +462,18 @@ function instructorOf(Gen, def) {
       $after: (key, idx) => {
         switch (key) {
           // AI 가 짚은 치명적 오류의 근거 (칩만으로는 왜인지 모른다 · 태블릿은 마우스 올림이 없다)
-          case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8C1D17', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
+          case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8A1420', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
           case 'div#3': return <HomeLink key="home" />;
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
           // 루브릭 매트릭스의 이 영역 줄 (등급 수준 A · B · C · D·F — 교관이 루브릭에 쓴 것만) 을 답안 위에
           case 'span#40': return [
             LEVELS.some(([k]) => areas[tab]?.levels?.[k]) ? (
               <div key="lv" role="note" aria-label={`${areas[tab].name} 루브릭 수준`} className="lv-row" style={{ display: 'grid', gap: 6 }}>
-                {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 8, border: '1px solid #D3D8D0', background: { A: '#F1F5EC', B: '#F7F9F4', C: '#FBF6EA', D: '#FBEFEE' }[k], color: areas[tab].levels?.[k] ? C.ink : '#A9B1A6' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
+                {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 10, border: '1px solid #E5E8EB', background: { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' }[k], color: areas[tab].levels?.[k] ? C.ink : '#B0B8C1' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
               </div>
             ) : null,
-            tab === 2 && st.mapText ? <button key="maptext" onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button> : null,
-            tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 8, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
+            tab === 2 && st.mapText ? <button key="maptext" onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button> : null,
+            tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
           ];
           case 'button:작성 과정 재생':
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts
@@ -503,10 +503,10 @@ function instructorOf(Gen, def) {
             );
           }
           case 'span#11':
-            return <span style={{ fontSize: '12px', color: '#59625C' }}>{!loaded ? '— / —' : pos.index < 0 ? `— / ${pos.total} · 제출 전 (버전 미고정)` : `${pos.index + 1} / ${pos.total} · 제출 버전 고정 ${hhmm(sub.submittedAt)}`}</span>;
+            return <span style={{ fontSize: '12px', color: '#4E5968' }}>{!loaded ? '— / —' : pos.index < 0 ? `— / ${pos.total} · 제출 전 (버전 미고정)` : `${pos.index + 1} / ${pos.total} · 제출 버전 고정 ${hhmm(sub.submittedAt)}`}</span>;
           case 'div#36':
             return (
-              <div style={{ position: 'absolute', left: '8px', bottom: '8px', zIndex: 3, padding: '4px 10px', borderRadius: '999px', background: 'rgba(31,42,36,0.92)', color: '#FFFFFF', fontSize: '12px', pointerEvents: 'none' }}>
+              <div style={{ position: 'absolute', left: '8px', bottom: '8px', zIndex: 3, padding: '4px 10px', borderRadius: '999px', background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: '12px', pointerEvents: 'none' }}>
                 주석 {annCount(ann)}개 · 교관 레이어 별도 저장{st.savedAt ? ' ' + hhmm(st.savedAt) : ''} · {st.ann ? tool[0] : '숨김'}
               </div>
             );
@@ -514,10 +514,10 @@ function instructorOf(Gen, def) {
             if (idx[0] !== LAY.length - 1) return null;
             return (
               <Fragment>
-                <select aria-label="지도 방책" value={coa} onChange={(e) => self.setState({ coa: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #C2C9BF', background: '#FFFFFF', color: C.ink }}>
+                <select aria-label="지도 방책" value={coa} onChange={(e) => self.setState({ coa: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>
                   {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
                 </select>
-                <button onClick={() => self.setState({ mapText: true })} style={{ height: '40px', padding: '0 9px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #C2C9BF', background: '#FFFFFF', color: C.ink }}>서술 보기</button>
+                <button onClick={() => self.setState({ mapText: true })} style={{ height: '40px', padding: '0 9px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>서술 보기</button>
               </Fragment>
             );
           case 'div#41': {
@@ -534,9 +534,9 @@ function instructorOf(Gen, def) {
           }
           case 'div#1':
             if (st.ordView && d) return (
-              <div role="dialog" aria-modal="true" aria-label="작전명령" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(20,28,24,0.55)', display: 'flex', padding: 12 }}>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 12, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 18px', height: 56, borderBottom: `1px solid ${C.line}` }}><b style={{ flex: 1, fontSize: 17 }}>작전명령 (학생 제출본)</b><button type="button" onClick={() => self.setState({ ordView: false })} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.line}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button></div>
+              <div role="dialog" aria-modal="true" aria-label="작전명령" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(25,31,40,0.55)', display: 'flex', padding: 12 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 18px', height: 56, borderBottom: `1px solid ${C.line}` }}><b style={{ flex: 1, fontSize: 17 }}>작전명령 (학생 제출본)</b><button type="button" onClick={() => self.setState({ ordView: false })} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.line}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button></div>
                   <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px' }}><OrderPreviewBody task={ctx.task} sub={sub} def={def} /></div>
                 </div>
               </div>

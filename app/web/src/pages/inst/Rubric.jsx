@@ -10,7 +10,7 @@ import { api } from '../../data/api.js';
 import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE } from '../ui.jsx';
 
 const cell = { padding: '8px 10px', borderTop: `1px solid ${C.line}`, fontSize: 13, lineHeight: 1.45, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' };
-const LV_BG = { A: '#F1F5EC', B: '#F7F9F4', C: '#FBF6EA', D: '#FBEFEE' };
+const LV_BG = { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' };
 
 // ── 읽기 전용 표
 export function RubricMatrix({ rubric }) {
@@ -18,18 +18,18 @@ export function RubricMatrix({ rubric }) {
   const sum = areas.reduce((x, a) => x + (Number(a.w) || 0), 0);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-      <div className="rb-grid" role="table" aria-label="루브릭" style={{ display: 'grid', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#FFFFFF' }}>
+      <div className="rb-grid" role="table" aria-label="루브릭" style={{ display: 'grid', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
         <div role="row" style={{ display: 'contents' }}>
-          <div role="columnheader" style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E6EAE2', fontWeight: 700 }}>평가 영역 <span style={{ fontWeight: 500, fontFamily: mono }}>· 합계 {sum}%</span></div>
-          {LEVELS.map(([k, g, n]) => <div role="columnheader" key={k} style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E6EAE2', fontWeight: 700 }}>{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#A9B3A9' }}>({g})</span></div>)}
+          <div role="columnheader" style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E5E8EB', fontWeight: 700 }}>평가 영역 <span style={{ fontWeight: 500, fontFamily: mono }}>· 합계 {sum}%</span></div>
+          {LEVELS.map(([k, g, n]) => <div role="columnheader" key={k} style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E5E8EB', fontWeight: 700 }}>{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#B0B8C1' }}>({g})</span></div>)}
         </div>
         {areas.map((a, i) => (
           <div role="row" key={i} style={{ display: 'contents' }}>
-            <div role="rowheader" style={{ ...cell, background: '#FAFBF8' }}>
+            <div role="rowheader" style={{ ...cell, background: '#F9FAFB' }}>
               <b style={{ fontSize: 14 }}>{a.name}</b> <span style={{ fontFamily: mono, fontWeight: 700, color: C.green }}>{a.w}%</span>
               {a.desc && <div style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{a.desc}</div>}
             </div>
-            {LEVELS.map(([k]) => <div role="cell" key={k} style={{ ...cell, background: a.levels?.[k] ? LV_BG[k] : '#FFFFFF', color: a.levels?.[k] ? C.ink : '#A9B1A6', whiteSpace: 'pre-wrap' }}>{a.levels?.[k] || '—'}</div>)}
+            {LEVELS.map(([k]) => <div role="cell" key={k} style={{ ...cell, background: a.levels?.[k] ? LV_BG[k] : '#FFFFFF', color: a.levels?.[k] ? C.ink : '#B0B8C1', whiteSpace: 'pre-wrap' }}>{a.levels?.[k] || '—'}</div>)}
           </div>
         ))}
       </div>
@@ -63,19 +63,19 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
     setBusy(true); setErr('');
     try { await onSave(d, name.trim()); } catch (e) { setErr(e.message); setBusy(false); }
   };
-  const ta = { boxSizing: 'border-box', width: '100%', minHeight: 84, height: '100%', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 13, lineHeight: 1.45, fontFamily: font, color: C.ink, resize: 'vertical', background: '#FFFFFF' };
-  const inp = { boxSizing: 'border-box', height: 44, padding: '0 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: font, color: C.ink, background: '#FFFFFF' };
+  const ta = { boxSizing: 'border-box', width: '100%', minHeight: 84, height: '100%', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 13, lineHeight: 1.45, fontFamily: font, color: C.ink, resize: 'vertical', background: '#FFFFFF' };
+  const inp = { boxSizing: 'border-box', height: 44, padding: '0 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, fontFamily: font, color: C.ink, background: '#FFFFFF' };
   const list = weightItems(type === 'def');
   // body 로 (portal) — 부른 화면의 겹침 순서 · 「.screen main」 규칙에 갇히지 않게
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 90, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ flex: 'none', height: 64, background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontSize: 12, color: '#A9B3A9' }}>{sub}</span>
+          <span style={{ fontSize: 12, color: '#6B7684' }}>{sub}</span>
           <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
         </div>
-        <span style={{ fontFamily: mono, fontWeight: 700, color: sum === 100 ? '#B9D99A' : '#F2A49B' }}>합계 {sum} / 100</span>
-        <button type="button" onClick={() => !busy && onClose()} aria-label="취소 · 닫기" style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, fontFamily: font, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+        <span style={{ fontFamily: mono, fontWeight: 700, color: sum === 100 ? '#C9E2FF' : '#FEAFB4' }}>합계 {sum} / 100</span>
+        <button type="button" onClick={() => !busy && onClose()} aria-label="취소 · 닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>
       {/* main 이 아닌 div — 화면 CSS 의 「.screen main」 (가로 두 단 · 격자) 규칙을 받지 않게 */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -84,11 +84,11 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
             <input aria-label="루브릭 이름" value={name} onChange={(e) => setName(e.target.value)} style={{ ...inp, flex: 1, maxWidth: 480 }} />
           </label>
         )}
-        <div className="rb-grid" style={{ flex: 'none', display: 'grid', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#FFFFFF' }}>
-          <div style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E6EAE2', fontWeight: 700 }}>평가 영역 · 가중치 · 설명</div>
-          {LEVELS.map(([k, g, n]) => <div key={k} style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E6EAE2', fontWeight: 700 }}>{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#A9B3A9' }}>({g})</span></div>)}
+        <div className="rb-grid" style={{ flex: 'none', display: 'grid', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
+          <div style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E5E8EB', fontWeight: 700 }}>평가 영역 · 가중치 · 설명</div>
+          {LEVELS.map(([k, g, n]) => <div key={k} style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E5E8EB', fontWeight: 700 }}>{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#B0B8C1' }}>({g})</span></div>)}
           {d.areas.map((a, i) => [
-            <div key={`a${i}`} style={{ ...cell, background: '#FAFBF8', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div key={`a${i}`} style={{ ...cell, background: '#F9FAFB', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <input aria-label={`영역 ${i + 1} 이름`} value={a.name} onChange={(e) => setArea(i, { name: e.target.value })} style={{ ...inp, flex: '1 1 120px', minWidth: 0, fontWeight: 700 }} />
                 <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: C.sub, flex: 'none' }}>
@@ -105,7 +105,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
             ))
           ])}
         </div>
-        <section style={{ flex: 'none', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section style={{ flex: 'none', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <b style={{ fontSize: 14 }}>치명적 오류 <span style={{ fontWeight: 400, fontSize: 12, color: C.red }}>· 붙으면 최고 B- · 12개까지</span></b>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {d.fatal.map((t) => (
@@ -120,7 +120,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
             <button type="button" onClick={addTag} style={smallBtn(false)}>추가</button>
           </div>
         </section>
-        <section style={{ flex: 'none', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section style={{ flex: 'none', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <b style={{ fontSize: 14 }}>AI 비교 항목 가중치</b>
             <span style={{ flex: 1, minWidth: 200, fontSize: 12, color: C.sub }}>영역 등급 = 항목 판정 (일치 1 · 부분 0.5 · 누락 · 상이 0) × 가중치 · 0 = 등급에 넣지 않음{Object.keys(d.itemW || {}).length ? ` · 기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : ''}</span>
@@ -128,15 +128,15 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
           </div>
           {iwOpen && AREA_NAMES.map((an, tab) => (
             <div key={an} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#3E5A27', padding: '6px 0 2px', borderTop: tab ? `1px solid ${C.line}` : 'none' }}>{an}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#2272EB', padding: '6px 0 2px', borderTop: tab ? `1px solid ${C.line}` : 'none' }}>{an}</div>
               <div className="iw-grid">
                 {list.filter((x) => x.tab === tab).map((x) => {
                   const v = itemWeight(d, x.base);
                   return (
                     <div key={x.base} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: v ? C.ink : '#8B948C', fontWeight: v >= 3 ? 700 : 400 }}>{x.label}</span>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: v ? C.ink : '#8B95A1', fontWeight: v >= 3 ? 700 : 400 }}>{x.label}</span>
                       {[0, 1, 2, 3].map((n) => <button key={n} type="button" aria-label={`${x.label} 가중치 ${n}`} aria-pressed={v === n} onClick={() => setIw(x.base, n)}
-                        style={{ width: 44, height: 40, borderRadius: 8, fontSize: 14, fontWeight: v === n ? 700 : 500, fontFamily: font, cursor: 'pointer', border: `1px solid ${v === n ? C.green : C.input}`, background: v === n ? C.green : '#FFFFFF', color: v === n ? '#FFFFFF' : C.ink }}>{n}</button>)}
+                        style={{ width: 44, height: 40, borderRadius: 10, fontSize: 14, fontWeight: v === n ? 700 : 500, fontFamily: font, cursor: 'pointer', border: `1px solid ${v === n ? C.green : C.input}`, background: v === n ? C.green : '#FFFFFF', color: v === n ? '#FFFFFF' : C.ink }}>{n}</button>)}
                     </div>
                   );
                 })}
@@ -174,7 +174,7 @@ export function RubricsPanel() {
   };
   return (
     <>
-      <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {['atk', 'def'].map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => { setType(t); setSel(null); }} style={smallBtn(type === t)}>{TYPE[t][0]}</button>)}
           <span style={{ width: 1, height: 28, background: C.line, margin: '0 4px' }} />

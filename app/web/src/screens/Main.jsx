@@ -35,8 +35,8 @@ export function BriefView({ brief, skip = [], onDoc }) {
           {units.map((u, i) => {
             const ours = u.unit === brief.oursUnit;
             return (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: ours ? 6 : 0, borderRadius: 8, border: ours ? '1.5px solid #4A6B2F' : 'none', background: ours ? '#F1F5EC' : 'transparent' }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 11, background: '#4A6B2F', color: '#FFFFFF' }}>우리 부대</span>}</span>
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: ours ? 6 : 0, borderRadius: 10, border: ours ? '1.5px solid #3182F6' : 'none', background: ours ? '#E8F3FF' : 'transparent' }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 11, background: '#3182F6', color: '#FFFFFF' }}>우리 부대</span>}</span>
                 <Pre text={u.text} max={ours ? 220 : 120} />
               </div>
             );
@@ -48,7 +48,7 @@ export function BriefView({ brief, skip = [], onDoc }) {
           <Pre text={brief[k]} max={220} />
         </div>
       ))}
-      {onDoc && <button onClick={onDoc} style={{ alignSelf: 'flex-start', height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: 13 }}>작전명령 원문 보기</button>}
+      {onDoc && <button onClick={onDoc} style={{ alignSelf: 'flex-start', height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: 13 }}>작전명령 원문 보기</button>}
     </div>
   );
 }
@@ -78,11 +78,11 @@ export function DTPick({ value, onChange, readOnly, label, days = DAYS, defaultD
   useEffect(() => { if (parsed.time) setDayPick(parsed.day); }, [value]);
   const day = parsed.time ? parsed.day : dayPick, time = parsed.time;
   const emit = (dd, tt) => { setDayPick(dd); onChange(tt ? `${dayText(dd)} ${tt}` : ''); };
-  const box = { height: 46, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', background: readOnly ? '#F4F5F2' : '#FFFFFF', color: '#1A211D' };
+  const box = { height: 46, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', background: readOnly ? '#F2F4F6' : '#FFFFFF', color: '#191F28' };
   return (
     <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
       {days.length === 1
-        ? <span aria-label={`${label} · 날`} style={{ ...box, flex: '0 0 72px', display: 'flex', alignItems: 'center', background: '#F4F5F2', fontWeight: 600 }}>{dayText(days[0])}</span>
+        ? <span aria-label={`${label} · 날`} style={{ ...box, flex: '0 0 72px', display: 'flex', alignItems: 'center', background: '#F2F4F6', fontWeight: 600 }}>{dayText(days[0])}</span>
         : <select aria-label={`${label} · 날`} value={day} disabled={readOnly} onChange={(e) => emit(Number(e.target.value), time)} style={{ ...box, flex: '0 0 88px', minWidth: 0 }}>
             {days.map((n) => <option key={n} value={n}>{dayText(n)}</option>)}
           </select>}
@@ -103,7 +103,7 @@ function mainOf(Gen, def) {
     const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     // 주요 활동 다섯 (시안 캡처대로 — 교관 2026-10-30 「그냥 체크박스 · 아래 항목들도 캡처에 맞추라고」): 앞 셋은 체크만, 뒤 둘은 아래 카드를 채우면 저절로 켜진다
     const acts = [['참모·주요직위자 현상황 고지', false, null], ['현행작전평가', false, null], ['최초 상황평가', false, null], ['지휘관 최초계획 작성', filled(d.guide), 'rcv-1'], ['최초 준비명령 작성·하달', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
-      .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }));
+      .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB', dot: on ? '#3182F6' : '#FFFFFF' }));
     const ticks = d.acts && typeof d.acts === 'object' ? d.acts : {};
     // 체크 값: 손으로 켜고 끈 것이 있으면 그것, 없으면 카드가 채워졌는지 (끌 수 없던 것 — 교관 2026-10-30 「왜 안 눌리는 게 있어」)
     const isOn = (i) => (ticks[i] !== undefined && ticks[i] !== null ? !!ticks[i] : !!acts[i].on);
@@ -147,24 +147,24 @@ function mainOf(Gen, def) {
     // 별지 그림 laid on the map (bundle.sheetGeo): 적 작전예상도 on the 적 상황 map
     const enemyPicAll = hq ? enemyImageSheets(hq) : [];
     const picBox = (sid) => (
-      <button key={sid} type="button" onClick={() => self.setState({ zoom: pics[sid] })} style={{ padding: 0, border: `1px solid ${C.line}`, borderRadius: 8, overflow: 'hidden', background: '#FFFFFF', cursor: 'zoom-in' }}>
+      <button key={sid} type="button" onClick={() => self.setState({ zoom: pics[sid] })} style={{ padding: 0, border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#FFFFFF', cursor: 'zoom-in' }}>
         <img src={pics[sid]} alt="적 작전예상도" style={{ display: 'block', width: '100%', maxHeight: 360, objectFit: 'contain' }} />
       </button>
     );
     const brief = task.brief || {};
     const hasBrief = BRIEF.some(([k]) => k !== 'enemy' && String(brief[k] || '').trim());
     const openDoc = () => self.setState({ doc: true, ref: null });
-    const box = (child) => <div style={{ height: 360, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{child}</div>;
+    const box = (child) => <div style={{ height: 360, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{child}</div>;
     const refBody = open === 0 && hasBrief ? <BriefView brief={brief} skip={['enemy']} onDoc={task.hq ? openDoc : null} />
       : task.hq ? (!hq ? <span style={{ fontSize: 13, color: C.sub }}>불러오는 중…</span>
       : open === 1 ? box(<GeoEditorMap overlays={hqOverlays(hq, aoIds)} height="100%" chip="작전지역 지도" docKey={'hq' + task.id} label="작전지역 지도" />)
       // IPB 3 적 평가 (적 상황 · 적 편제 · 적 부대 배치) · IPB 4 적 방책 (적 작전예상도 그림 · 적 투명도)
       : open === 2 ? <><EnemyEval brief={brief} style={{ height: 240 }} />{enemyPics.map(picBox)}{(enemyIds.length > 0 || !enemyPics.length) && box(<GeoEditorMap overlays={hqOverlays(hq, enemyIds)} height="100%" chip="적 상황 투명도" docKey={'hqe' + task.id} label="적 상황" />)}</> : null)
       : open === 0 ? <Pre text={task.hqOrder} />
-      : open === 1 ? <div style={{ height: 300, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{def ? <DefMap data={{}} /> : <AtkMap data={{}} />}</div>
+      : open === 1 ? <div style={{ height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{def ? <DefMap data={{}} /> : <AtkMap data={{}} />}</div>
       : open === 2 ? <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ height: 240 }} /> : null;
     // with an 상급부대 계획 file, 상급부대 계획 · 명령 opens the 작전명령서 itself
-    const refBtn = (i) => ({ onClick: () => (task.hq && i === 0 && !hasBrief ? openDoc() : self.setState({ ref: open === i ? null : i })), 'aria-pressed': open === i, style: { height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px', ...pressed(open === i) } });
+    const refBtn = (i) => ({ onClick: () => (task.hq && i === 0 && !hasBrief ? openDoc() : self.setState({ ref: open === i ? null : i })), 'aria-pressed': open === i, style: { height: '44px', padding: '0 12px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px', ...pressed(open === i) } });
 
     return {
       // 작성 현황: the step's three outputs (checked when written · tap → that box) — replaces the prototype's 5 self-ticked 주요 활동
@@ -204,7 +204,7 @@ function mainOf(Gen, def) {
           case 'section#7': return ctx.split ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
-          case 'section:주요 활동': return { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', alignItems: 'center', gap: '4px 12px', padding: '8px 16px', background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px' } };
+          case 'section:주요 활동': return { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', alignItems: 'center', gap: '4px 12px', padding: '8px 16px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px' } };
           case 'button#25': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
           case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 우리 글로
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
@@ -217,16 +217,16 @@ function mainOf(Gen, def) {
           case 'span#29': case 'span#34': case 'span#45': return { hidden: true }; // 시안의 동그라미 번호 — 제목에 「n.」 로
           // 시간 줄: 세 칸 (수령 · H시 · 하달) — 좁으면 줄바꿈, 칸마다 최소 200px
           case 'div#37': return { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } };
-          case 'label#38': case 'label#39': return { style: { flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#59625C' } };
+          case 'label#38': case 'label#39': return { style: { flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } };
           // 막대 = 학생이 정한 실제 배분 (폭 · 글 모두) — 하달 시각이 없을 때만 원칙 (1/3 | 2/3) 으로 (교관 2026-10-29 「학생이 맞춘 대로 바가 움직이든지」)
-          case 'div#41': return issue !== null ? { style: { flex: `${left} 1 0`, minWidth: 0, background: over ? '#9A5B00' : '#4A6B2F', color: '#FFFFFF', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
-          case 'div#42': return issue !== null ? { style: { flex: `${right} 1 0`, minWidth: 0, background: '#DCE4D2', color: '#2A3F1A', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
+          case 'div#41': return issue !== null ? { style: { flex: `${left} 1 0`, minWidth: 0, background: over ? '#E45600' : '#3182F6', color: '#FFFFFF', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
+          case 'div#42': return issue !== null ? { style: { flex: `${right} 1 0`, minWidth: 0, background: '#C9E2FF', color: '#027648', display: 'block', lineHeight: '36px', padding: '0 10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } : undefined;
           case 'input:예상 임무 및 작전 유형': return field(d.wnoMission, (x) => save({ wnoMission: x }), readOnly);
           case 'textarea:준비 지시': return field(d.wnoOrder, (x) => save({ wnoOrder: x }), readOnly);
           // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed
           case 'div#59': { const k = LAYERS[idx[0]]?.key; return k !== 'enemy' && !need.some((l) => l.key === k) ? { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '30px', fontSize: '13px', opacity: 0.4 }, title: '이 과제에서 요구하지 않음' } : undefined; }
           // saved 도/서식 → filled dot (the prototype's "done" green)
-          case 'span#60': { const k = LAYERS[idx[0]]?.key; if (k === 'enemy') return { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #8B948C', background: '#C2C9BF' }, title: '교관 제공' }; return kinds.has(k) ? { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #4A6B2F', background: '#4A6B2F' }, title: '저장됨' } : undefined; }
+          case 'span#60': { const k = LAYERS[idx[0]]?.key; if (k === 'enemy') return { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #8B95A1', background: '#D1D6DB' }, title: '교관 제공' }; return kinds.has(k) ? { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #3182F6', background: '#3182F6' }, title: '저장됨' } : undefined; }
           default: return undefined;
         }
       },
@@ -237,10 +237,10 @@ function mainOf(Gen, def) {
         if (key === 'span#24') {
           const nOn = acts.filter((x, i) => isOn(i)).length;
           return [
-            <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#1A211D', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#2A3F1A' : '#9A5B00' }}>{nOn}/{acts.length}</span></span>,
+            <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#191F28', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#027648' : '#E45600' }}>{nOn}/{acts.length}</span></span>,
             ...acts.map((a, i) => { const on = isOn(i); return (
-              <label key={i} style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#1A211D' : '#59625C', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
-                <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#4A6B2F' }} />
+              <label key={i} style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#191F28' : '#4E5968', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+                <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#3182F6' }} />
                 <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>
               </label>
             ); })
@@ -253,13 +253,13 @@ function mainOf(Gen, def) {
         if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={def ? DAYS_H_DEF : DAYS_H_ATK} />;
         if (key === 'div#40' && (ruleLine || note2)) return (
           <div key="tnote" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {ruleLine && <span style={{ fontSize: 13, color: '#1A211D' }}>{ruleLine}</span>}
-            {note2 && <span role={timeWarn ? 'alert' : 'status'} style={{ fontSize: 13, fontWeight: timeWarn ? 600 : 400, color: timeWarn ? C.warn : '#2A3F1A' }}>{note2}</span>}
+            {ruleLine && <span style={{ fontSize: 13, color: '#191F28' }}>{ruleLine}</span>}
+            {note2 && <span role={timeWarn ? 'alert' : 'status'} style={{ fontSize: 13, fontWeight: timeWarn ? 600 : 400, color: timeWarn ? C.warn : '#027648' }}>{note2}</span>}
           </div>
         );
         // 세 번째 칸 (학생의 결정): 작전명령 하달 시각 = 대대 계획 마감 — 수령 · H시를 고른 뒤에
         if (key === 'label#39') return (
-          <label key="tIssue" style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#59625C' }}>
+          <label key="tIssue" style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#4E5968' }}>
             작전명령 하달 (대대 계획 마감 · 학생이 정함)
             <DTPick value={d.tIssue} onChange={(x) => save({ tIssue: x })} readOnly={readOnly || third === null} label="작전명령 하달" days={DAYS_ISSUE} />
           </label>

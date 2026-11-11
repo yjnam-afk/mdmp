@@ -20,7 +20,7 @@ export function HeadingBlock({ h }) {
   const v = (k) => String(h?.[k] || '').trim();
   if (!['issuing_unit', 'location', 'dtg', 'operation_name', 'order_number', 'map_ref', 'classification'].some(v)) return null;
   return (
-    <section aria-label="표제" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 0 12px', borderBottom: '1px solid #D3D8D0', marginBottom: 4 }}>
+    <section aria-label="표제" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 0 12px', borderBottom: '1px solid #E5E8EB', marginBottom: 4 }}>
       {v('classification') && <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{v('classification')}</div>}
       <div style={{ alignSelf: 'flex-end', textAlign: 'right', fontSize: 14, lineHeight: 1.6 }}>
         {v('issuing_unit') && <div>{v('issuing_unit')}</div>}
@@ -138,9 +138,9 @@ function Annexes({ doc, bundle, images }) {
           return (
             <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>{b.attrs.title || '투명도'}</span>
-              {pic ? <button type="button" onClick={() => setZoom({ src: pic, title: b.attrs.title })} style={{ padding: 0, border: `1px solid ${C.line}`, borderRadius: 8, overflow: 'hidden', background: '#FFFFFF', cursor: 'zoom-in' }}><img src={pic} alt={b.attrs.title || '투명도'} style={{ display: 'block', width: '100%', maxHeight: 420, objectFit: 'contain' }} /></button>
+              {pic ? <button type="button" onClick={() => setZoom({ src: pic, title: b.attrs.title })} style={{ padding: 0, border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#FFFFFF', cursor: 'zoom-in' }}><img src={pic} alt={b.attrs.title || '투명도'} style={{ display: 'block', width: '100%', maxHeight: 420, objectFit: 'contain' }} /></button>
                 : bundle.sheetImages?.[b.attrs.sheetId] ? <span style={{ fontSize: 13, color: C.sub }}>그림 불러오는 중…</span>
-                : shown.has(id) && ov.length ? <div style={{ height: 300, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap overlays={ov} height={300} static label={b.attrs.title} /></div>
+                : shown.has(id) && ov.length ? <div style={{ height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap overlays={ov} height={300} static label={b.attrs.title} /></div>
                 : <span style={{ fontSize: 13, color: C.sub }}>{shown.has(id) ? '그린 내용 없음' : '비공개 투명도'}</span>}
             </div>
           );
@@ -170,10 +170,10 @@ function Annexes({ doc, bundle, images }) {
 // a 별지 그림 full screen (pinch / wheel zoom is the browser's own on the image) · 닫기
 export function ImageZoom({ src, title, onClose }) {
   return (
-    <div role="dialog" aria-label={title || '그림'} style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#1A211D', display: 'flex', flexDirection: 'column' }}>
-      <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, color: '#E6EAE2' }}>
+    <div role="dialog" aria-label={title || '그림'} style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#191F28', display: 'flex', flexDirection: 'column' }}>
+      <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, color: '#E5E8EB' }}>
         <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{title || '그림'}</span>
-        <button onClick={onClose} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, cursor: 'pointer' }}>✕ 닫기</button>
+        <button onClick={onClose} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #4E5968', background: 'transparent', color: '#E5E8EB', fontSize: 14, cursor: 'pointer' }}>✕ 닫기</button>
       </header>
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', touchAction: 'pan-x pan-y pinch-zoom' }}>
         <img src={src} alt={title || '그림'} style={{ maxWidth: 'none', width: '100%', height: 'auto', background: '#FFFFFF' }} />
@@ -235,7 +235,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
       const on = !view && active === e.id;
       return (
         <button key={e.id} type="button" onClick={() => go(e.id)} aria-current={on ? 'true' : undefined} title={e.label} aria-label={e.label}
-          style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#4A6B2F' : 'transparent'}`, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', color: on ? '#2A3F1A' : e.annex ? C.sub : C.ink, fontSize: e.annex ? 13 : 14, fontWeight: on ? 700 : 600, fontFamily: e.annex ? 'inherit' : "'IBM Plex Mono', monospace", cursor: 'pointer' }}>
+          style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#3182F6' : 'transparent'}`, borderRadius: 10, background: on ? '#E8F3FF' : 'transparent', color: on ? '#027648' : e.annex ? C.sub : C.ink, fontSize: e.annex ? 13 : 14, fontWeight: on ? 700 : 600, fontFamily: e.annex ? 'inherit' : "'IBM Plex Mono', monospace", cursor: 'pointer' }}>
           {e.num}
         </button>
       );
@@ -245,24 +245,24 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
       const on = view === x.key;
       return (
         <button key={x.key} type="button" onClick={() => setView(on ? null : x.key)} aria-pressed={on} title={x.label} aria-label={x.label}
-          style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#1F2A24' : C.line}`, borderRadius: 8, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', lineHeight: 1.1 }}>
+          style={{ width: 40, height: 40, flex: 'none', padding: 0, border: `1.5px solid ${on ? '#191F28' : C.line}`, borderRadius: 10, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', lineHeight: 1.1 }}>
           {x.num}
         </button>
       );
     };
     const cur = entries.find((e) => e.id === active);
     const xcur = extras.find((x) => x.key === view);
-    const hbtn = { height: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
+    const hbtn = { height: 34, padding: '0 10px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
     return (
       <div role="region" aria-label="상급부대 작전명령" style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink }}>
-        <div style={{ width: '100%', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
-          <header style={{ height: 44, flex: 'none', background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#E9C46A' }}>{xcur ? xcur.label : cur ? cur.label : ''}</b>{xcur || cur ? ' · ' : ''}<span style={{ color: '#A9B3A9' }}>{title || '작전명령'}</span></span>
+        <div style={{ width: '100%', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+          <header style={{ borderBottom: '1px solid #E5E8EB', height: 44, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#1B64DA' }}>{xcur ? xcur.label : cur ? cur.label : ''}</b>{xcur || cur ? ' · ' : ''}<span style={{ color: '#B0B8C1' }}>{title || '작전명령'}</span></span>
             {onClose && <button type="button" onClick={onClose} style={hbtn}>핵심 항목</button>}
             {onFold && <button type="button" className="pp-fold" onClick={onFold} title="문제지 접기 — 답안지를 넓게" style={hbtn}>접기 ▴</button>}
           </header>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-            <nav aria-label="목차" style={{ flex: 'none', width: 44, minHeight: 0, overflowY: 'auto', padding: 2, borderRight: `1px solid ${C.line}`, background: '#F7F8F5', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <nav aria-label="목차" style={{ flex: 'none', width: 44, minHeight: 0, overflowY: 'auto', padding: 2, borderRight: `1px solid ${C.line}`, background: '#F9FAFB', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               {entries.map((e, i) => <Fragment key={e.id}>{e.annex && !entries[i - 1]?.annex && <span aria-hidden style={{ width: 24, borderTop: `1px solid ${C.line}`, margin: '4px 0' }} />}{item(e)}</Fragment>)}
               {extras.length > 0 && <span aria-hidden style={{ width: 24, borderTop: `1px solid ${C.line}`, margin: '4px 0' }} />}
               {extras.map(xitem)}
@@ -281,16 +281,16 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
     );
   }
   return (
-    <div role={inline ? 'region' : 'dialog'} aria-label="상급부대 작전명령" style={inline ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink } : { position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(26,33,29,0.5)', display: 'flex', justifyContent: 'center', fontFamily: font, color: C.ink }}>
-      <div style={{ width: inline ? '100%' : 'min(960px, 100%)', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 8 : 0, overflow: 'hidden' }}>
-        <header style={{ height: inline ? 40 : 64, flex: 'none', background: C.dark, color: '#E6EAE2', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 16px' }}>
+    <div role={inline ? 'region' : 'dialog'} aria-label="상급부대 작전명령" style={inline ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink } : { position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.5)', display: 'flex', justifyContent: 'center', fontFamily: font, color: C.ink }}>
+      <div style={{ width: inline ? '100%' : 'min(960px, 100%)', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 10 : 0, overflow: 'hidden' }}>
+        <header style={{ borderBottom: '1px solid #E5E8EB', height: inline ? 40 : 64, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 16px' }}>
           <div style={{ flex: 1, minWidth: 0, display: inline ? 'none' : 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 12, color: '#A9B3A9' }}>상급부대 계획 · 명령{bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}</span>
+            <span style={{ fontSize: 12, color: '#6B7684' }}>상급부대 계획 · 명령{bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}</span>
             <span style={{ fontSize: 18, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title || '작전명령'}</span>
           </div>
-          {TABS.map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${tab === t ? C.gold : '#5A685F'}`, background: tab === t ? C.gold : 'transparent', color: tab === t ? C.dark : '#E6EAE2', fontSize: 14, fontWeight: tab === t ? 700 : 500, cursor: 'pointer' }}>{t}{t === '투명도' ? ` ${ov.length}` : ''}</button>)}
+          {TABS.map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${tab === t ? '#E8F3FF' : '#D1D6DB'}`, background: tab === t ? '#E8F3FF' : 'transparent', color: tab === t ? '#1B64DA' : '#191F28', fontSize: 14, fontWeight: tab === t ? 700 : 500, cursor: 'pointer' }}>{t}{t === '투명도' ? ` ${ov.length}` : ''}</button>)}
           {inline && <span style={{ flex: 1 }} />}
-          <button onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, cursor: 'pointer' }}>닫기</button>
+          <button onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, cursor: 'pointer' }}>닫기</button>
         </header>
         {tab === '투명도' ? (
           <div style={{ flex: 1, minHeight: 0 }}>

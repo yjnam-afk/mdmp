@@ -13,7 +13,7 @@ const filled = (x) => (typeof x === 'string' ? x.trim() !== '' : typeof x === 'n
 const num = (x) => (x === '' || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x));
 const clean = (x) => { const c = String(x).replace(/[^\d.]/g, ''); return c === '' ? '' : /\.$/.test(c) ? c : Number(c); };
 const fmt = (x) => String(Math.round(x * 100) / 100);
-const NUM = { height: '44px', boxSizing: 'border-box', padding: '0 6px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '14px', textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace" };
+const NUM = { height: '44px', boxSizing: 'border-box', padding: '0 6px', border: '1px solid #D1D6DB', borderRadius: '10px', fontSize: '14px', textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace" };
 const chipBtn = { height: 36, padding: '0 12px', borderRadius: 999, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, color: C.ink };
 
 // 승인 방책 = 6단계 「승인 방책」 칩으로 고른 것 (1순위라도 학생이 직접 고른다 — 교관 2026-10-30 ㅇㅇ) · 안 골랐으면 결심 글의 「방책 n」
@@ -97,7 +97,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           {SRC[open][1].map((x) => {
             const name = `${SRC[open][0]} — ${x}`;
             const on = have.has(name);
-            return <button key={x} disabled={on || readOnly} onClick={() => addCrit(name)} style={{ ...chipBtn, ...(on ? { background: C.greenL, border: `1px solid ${C.green}`, color: '#3E5A27' } : {}) }}>{on ? '✓ ' : '+ '}{x}</button>;
+            return <button key={x} disabled={on || readOnly} onClick={() => addCrit(name)} style={{ ...chipBtn, ...(on ? { background: C.greenL, border: `1px solid ${C.green}`, color: '#2272EB' } : {}) }}>{on ? '✓ ' : '+ '}{x}</button>;
           })}
           <button disabled={readOnly} onClick={() => addCrit(`${SRC[open][0]} — `)} style={{ ...chipBtn, borderStyle: 'dashed' }}>직접 입력</button>
         </div>
@@ -115,14 +115,14 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         {coas.map((k) => {
           const j = cols.indexOf(k), p = j >= 0 ? prio[j] : null, on = appr === k;
           return <button key={k} type="button" aria-pressed={on} disabled={readOnly} onClick={() => approve(k)}
-            style={{ height: 44, padding: '0 14px', borderRadius: 8, border: `1.5px solid ${on ? C.green : '#C2C9BF'}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: readOnly ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            방책 {k}{p ? <span style={{ fontSize: 12, fontWeight: 500, opacity: on ? 0.9 : 1, color: on ? '#FFFFFF' : p === 1 ? '#3E5A27' : C.sub }}>· {p}순위</span> : null}
+            style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1.5px solid ${on ? C.green : '#D1D6DB'}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: readOnly ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            방책 {k}{p ? <span style={{ fontSize: 12, fontWeight: 500, opacity: on ? 0.9 : 1, color: on ? '#FFFFFF' : p === 1 ? '#2272EB' : C.sub }}>· {p}순위</span> : null}
           </button>;
         })}
       </div>
     );
     const recText = bestK ? `방책 ${bestK} — 비교표 1순위 (${score ? '점수법' : '순위법'} 총계 ${fmt(totals[best])})${filled(d.pros?.[bestK]?.pro) ? ` · 장점: ${d.pros[bestK].pro.trim()}` : ''}` : '';
-    const small = { height: 36, padding: '0 10px', borderRadius: 8, fontSize: 12, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink };
+    const small = { height: 36, padding: '0 10px', borderRadius: 10, fontSize: 12, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink };
 
     const pros = d.pros && typeof d.pros === 'object' ? d.pros : {};
     const setPro = (k, p) => save({ pros: { ...pros, [k]: { ...(pros[k] || {}), ...p } } });
@@ -131,7 +131,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     return {
       modes: v.modes.map((m, i) => {
         const on = (i === 1) === score;
-        return { ...m, pick: () => { const x = i ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }, bg: on ? '#4A6B2F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A211D', fw: on ? '600' : '400' };
+        return { ...m, pick: () => { const x = i ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }, bg: on ? '#3182F6' : '#FFFFFF', fg: on ? '#FFFFFF' : '#191F28', fw: on ? '600' : '400' };
       }),
       cois: coas.slice(0, 5).map((n) => ({ n })), chips: (v.chips || []).map((c, j) => (j === 3 ? { ...c, name: '방책 특성(적합성·실현가능성·수용성·차별성·완전성)' } : c)), // 방책 선별 기준 다섯 (교관 2026-10-30 ㅇㅇ)
       rows: crit.map((r, i) => ({ ph: rowPh(i), w: '' })),
@@ -154,28 +154,28 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'span#25': case 'span#26': case 'span#27': case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': case 'div#29': case 'div#35': case 'span#41': if (keyOne) return { hidden: true }; break;
           // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
           case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
-          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #E2E6DF' } };
+          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };
           case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center' } };
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
           case 'a:다음 · 명령 완성': return approveMode || keyOne ? undefined : { href: 'Approve.dc.html' };
-          case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
+          case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
-          case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? C.green : '#C2C9BF'}`, background: open === i ? C.greenL : '#FFFFFF', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
+          case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? C.green : '#D1D6DB'}`, background: open === i ? C.greenL : '#FFFFFF', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
           case 'div#28': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', position: 'relative' } };
-          case 'div#22': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', fontSize: '12px', fontWeight: '600', color: '#59625C' } };
-          case 'div#29': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', borderTop: '2px solid #1F2A24', paddingTop: '8px' } };
+          case 'div#22': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', fontSize: '12px', fontWeight: '600', color: '#4E5968' } };
+          case 'div#29': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', borderTop: '2px solid #191F28', paddingTop: '8px' } };
           case 'div#35': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center' } };
-          case 'input:평가요소': return { ...field(crit[i]?.name, (x) => setRow(i, { name: x }), readOnly), style: { height: '44px', boxSizing: 'border-box', padding: '0 40px 0 10px', border: '1px solid #C2C9BF', borderRadius: '8px', fontSize: '13px', minWidth: 0 } };
-          case 'input:가중치': return { ...field(crit[i]?.w === undefined ? '' : String(crit[i].w), (x) => setRow(i, { w: clean(x) }), readOnly), style: { ...NUM, ...(wsum !== 100 ? { border: '1px solid #E4C98A', background: '#FFFBF2' } : {}) } };
+          case 'input:평가요소': return { ...field(crit[i]?.name, (x) => setRow(i, { name: x }), readOnly), style: { height: '44px', boxSizing: 'border-box', padding: '0 40px 0 10px', border: '1px solid #D1D6DB', borderRadius: '10px', fontSize: '13px', minWidth: 0 } };
+          case 'input:가중치': return { ...field(crit[i]?.w === undefined ? '' : String(crit[i].w), (x) => setRow(i, { w: clean(x) }), readOnly), style: { ...NUM, ...(wsum !== 100 ? { border: '1px solid #FFBD51', background: '#F9FAFB' } : {}) } };
           case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': {
             const j = Number(key.slice(-1)) - 1, k = cols[j];
             if (k === undefined) return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
             const x = crit[i]?.vals?.[k];
-            return { ...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly), 'aria-label': `${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`, style: { ...NUM, ...(bad.has(i) ? { border: `1px solid ${C.red}`, background: '#FFF4F2' } : {}) } };
+            return { ...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly), 'aria-label': `${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`, style: { ...NUM, ...(bad.has(i) ? { border: `1px solid ${C.red}`, background: '#F2F4F6' } : {}) } };
           }
-          case 'button:+ 평가요소 추가': return { onClick: () => addCrit(''), disabled: readOnly, style: { height: '40px', borderRadius: '8px', border: '1px dashed #A9B1A6', background: 'transparent', fontSize: '13px', color: '#59625C', opacity: readOnly ? 0.5 : 1 } };
+          case 'button:+ 평가요소 추가': return { onClick: () => addCrit(''), disabled: readOnly, style: { height: '40px', borderRadius: '10px', border: '1px dashed #B0B8C1', background: 'transparent', fontSize: '13px', color: '#4E5968', opacity: readOnly ? 0.5 : 1 } };
           case 'span#31': return { style: { fontFamily: "'IBM Plex Mono', monospace", textAlign: 'center', fontSize: '14px', color: wsum !== 100 ? C.red : C.ink, fontWeight: wsum !== 100 ? 700 : 400 }, title: '가중치 합계' };
           // 방책이 둘이면 시안의 셋째 칸 (머리 · 총계 · 우선순위) 은 숨긴다
           case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
@@ -184,7 +184,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
             const j = Number(key.slice(-1)) - 8;
             if (cols[j] === undefined) return { style: { display: 'none' }, 'aria-hidden': true };
             const top = prio[j] === 1;
-            return { style: { textAlign: 'center', fontSize: '14px', color: top ? '#FFFFFF' : '#59625C', fontWeight: top ? 700 : 400, background: top ? C.green : 'transparent', borderRadius: 6, padding: '2px 0' } };
+            return { style: { textAlign: 'center', fontSize: '14px', color: top ? '#FFFFFF' : '#4E5968', fontWeight: top ? 700 : 400, background: top ? C.green : 'transparent', borderRadius: 8, padding: '2px 0' } };
           }
           case 'textarea:추천 방책과 비교 결과 근거': return { ...field(d.recommend, (x) => save({ recommend: x }), readOnly), ...(keyOne ? { placeholder: '이 방책을 택하는 근거 (평가요소에 비추어)' } : {}) };
           case 'textarea:승인 방책 · 결심 사항': return field(d.decision, (x) => save({ decision: x }), readOnly);
@@ -195,30 +195,30 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       $after: (key, idx) => {
         if (key === 'label#45' && approveMode) return apprChips; // 지휘관 결심 칸 바로 위
         // 순위법 · 점수법: 비교표 카드 머리줄 (교관 2026-10-30 「평가요소 가중치 비교표에 위치해야겠는데」) — 시안의 맨 위 제목 줄 단추는 제목 줄과 함께 숨는다
-        if (key === 'span#19' && !approveMode && !keyOne) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #C2C9BF', borderRadius: 8, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #C2C9BF' : 'none', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
+        if (key === 'span#19' && !approveMode && !keyOne) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #D1D6DB', borderRadius: 10, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #D1D6DB' : 'none', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
         const i = idx && idx[0];
         const more = cols.slice(3);
         if (more.length) {
           if (key === 'span#27') return more.map((k) => <span key={'h' + k}>방책 {k}</span>);
-          if (key === 'input:방책 3') return more.map((k) => { const x = crit[i]?.vals?.[k]; return <input key={'v' + k} inputMode="numeric" aria-label={`${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`} {...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly)} style={{ ...NUM, minWidth: 0, ...(bad.has(i) ? { border: '1px solid #B42318', background: '#FFF5F5' } : {}) }} />; });
+          if (key === 'input:방책 3') return more.map((k) => { const x = crit[i]?.vals?.[k]; return <input key={'v' + k} inputMode="numeric" aria-label={`${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`} {...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly)} style={{ ...NUM, minWidth: 0, ...(bad.has(i) ? { border: '1px solid #BC1B2A', background: '#F9FAFB' } : {}) }} />; });
           if (key === 'span#34') return more.map((k, m) => <span key={'t' + k} style={{ fontFamily: "'IBM Plex Mono', monospace", textAlign: 'center', fontSize: '15px', fontWeight: '700' }}>{any[3 + m] ? fmt(totals[3 + m]) : '0'}</span>);
-          if (key === 'span#40') return more.map((k, m) => { const p = prio[3 + m]; return <span key={'p' + k} style={{ textAlign: 'center', fontSize: '14px', color: p === 1 ? '#FFFFFF' : '#59625C', fontWeight: p === 1 ? 700 : 400, background: p === 1 ? C.green : 'transparent', borderRadius: 6, padding: '2px 0' }}>{p ? `${p}순위` : '-'}</span>; });
+          if (key === 'span#40') return more.map((k, m) => { const p = prio[3 + m]; return <span key={'p' + k} style={{ textAlign: 'center', fontSize: '14px', color: p === 1 ? '#FFFFFF' : '#4E5968', fontWeight: p === 1 ? 700 : 400, background: p === 1 ? C.green : 'transparent', borderRadius: 8, padding: '2px 0' }}>{p ? `${p}순위` : '-'}</span>; });
         }
         // 승인 화면 위 「5단계 비교 결과」 요약 줄 없음 — 시안에 없던 것 (교관 2026-10-30 「원래 없던 내용인데」)
         if (key === 'div#20') return (
           <>
             {picker}
-            {self.state.note ? <span role="status" style={{ fontSize: 12, color: /이미/.test(self.state.note) ? C.warn : '#3E5A27' }}>{self.state.note}</span> : null}
+            {self.state.note ? <span role="status" style={{ fontSize: 12, color: /이미/.test(self.state.note) ? C.warn : '#2272EB' }}>{self.state.note}</span> : null}
           </>
         );
         if (key === 'input:평가요소' && !readOnly && crit.length > 1) return (
           <button onClick={() => delCrit(i)} aria-label={`평가요소 ${i + 1} 삭제`} title="이 평가요소 삭제"
-            style={{ position: 'absolute', right: `calc(64px + ${cols.length} * 72px + ${cols.length + 1} * 6px + 4px)`, top: 4, width: 36, height: 36, border: 'none', borderRadius: 6, background: 'transparent', color: '#8A938C', fontSize: 18, lineHeight: 1 }}>×</button>
+            style={{ position: 'absolute', right: `calc(64px + ${cols.length} * 72px + ${cols.length + 1} * 6px + 4px)`, top: 4, width: 36, height: 36, border: 'none', borderRadius: 8, background: 'transparent', color: '#8B95A1', fontSize: 18, lineHeight: 1 }}>×</button>
         );
         if (key === 'span#41' && keyOne) return warn.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>{warn.map((x) => <span key={x} role="alert" style={{ color: C.warn }}>· {x}</span>)}</div> : null;
         if (key === 'span#41') return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
-            <span style={{ color: '#3E5A27', fontWeight: 600 }}>{score ? '현재 점수법 — 총계 = Σ(가중치 × 점수) · 총계가 높을수록 유리 (점수는 클수록 좋음)' : '현재 순위법 — 총계 = Σ(가중치 × 순위) · 총계가 낮을수록 유리 (순위 1 = 가장 유리, 같은 행에 중복 불가)'}</span>
+            <span style={{ color: '#2272EB', fontWeight: 600 }}>{score ? '현재 점수법 — 총계 = Σ(가중치 × 점수) · 총계가 높을수록 유리 (점수는 클수록 좋음)' : '현재 순위법 — 총계 = Σ(가중치 × 순위) · 총계가 낮을수록 유리 (순위 1 = 가장 유리, 같은 행에 중복 불가)'}</span>
             {warn.map((x) => <span key={x} role="alert" style={{ color: /가중치|같은 순위/.test(x) ? C.red : C.warn }}>· {x}</span>)}
           </div>
         );

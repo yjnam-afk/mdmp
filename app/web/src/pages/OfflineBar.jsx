@@ -22,7 +22,7 @@ export default function OfflineBar() {
           : webUpdateReady() ? '새 화면을 받았습니다 · 앱을 다시 켜면 적용됩니다' : '';
   if (!text) return null;
   return (
-    <div role="status" style={{ position: 'fixed', left: '50%', top: 6, transform: 'translateX(-50%)', zIndex: 90, padding: '4px 12px', borderRadius: 14, background: bad ? '#9A2B1F' : '#1F2A24', color: '#FFFFFF', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.3)' }}>
+    <div role="status" style={{ position: 'fixed', left: '50%', top: 6, transform: 'translateX(-50%)', zIndex: 90, padding: '4px 12px', borderRadius: 14, background: bad ? '#A51926' : '#191F28', color: '#FFFFFF', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.3)' }}>
       {text}
     </div>
   );

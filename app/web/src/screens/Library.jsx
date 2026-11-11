@@ -16,7 +16,7 @@ import { TAB_NAME, coaLabel, coasOf, defaultName, versionsOf, readDraft, dropDra
 import { api } from '../data/api.js';
 import { LAYER_COLOR } from '../map/layers.js';
 
-const TC = { '적 방책': ['#F6DCD3', '#8A2E14'], '기동': ['#D6E2EF', '#1E4A78'], '전투편성': ['#E2E6DF', '#2A3F1A'], '정보': ['#E6DDF0', '#4B2E73'], '화력': ['#F7E3CF', '#7A3A06'], '방호': ['#EADFCF', '#4A2E15'], '지속지원': ['#DCEBDD', '#1F5A2A'], '지휘통제': ['#E0E4EA', '#2C3A4E'], '합성': ['#E2E6DF', '#1A211D'] };
+const TC = { '적 방책': ['#FFD4D6', '#A51926'], '기동': ['#C9E2FF', '#194AA6'], '전투편성': ['#F2F4F6', '#027648'], '정보': ['#E6DDF0', '#4B2E73'], '화력': ['#F7E3CF', '#7A2E00'], '방호': ['#EADFCF', '#4A2E15'], '지속지원': ['#E5E8EB', '#025A37'], '지휘통제': ['#E5E8EB', '#333D4B'], '합성': ['#F2F4F6', '#191F28'] };
 const KINDS = ['enemy', 'friendly', 'org', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
 const SHOW = { enemy: 'se', friendly: 'sf', fire: 'sfi', obstacle: 'so', intel: 'si', sustain: 'ss', c2: 'sc' };
 const PROP = { enemy: 'showEnemy', friendly: 'showFriendly', fire: 'showFire', obstacle: 'showObstacle', intel: 'showIntel', sustain: 'showSustain', c2: 'showC2' };
@@ -61,12 +61,12 @@ function buildCards(sub) {
 const mapData = (c) => (c.kind === 'comp' ? c.data : c.kind === 'org' || c.given || !c.doc ? {} : { [c.kind]: c.doc });
 const showProps = (c) => Object.fromEntries(MAP_LAYERS.map((k) => [PROP[k], c.kind === 'comp' ? true : c.kind === k]));
 
-const btn = { height: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
+const btn = { height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
 const btnDark = { ...btn, border: 'none', background: C.green, color: '#FFFFFF', fontWeight: 600 };
-const chip = (on) => ({ height: 44, padding: '0 14px', borderRadius: 999, fontSize: 13, border: `1.5px solid ${on ? '#1F2A24' : C.input}`, background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontWeight: on ? 700 : 500 });
+const chip = (on) => ({ height: 44, padding: '0 14px', borderRadius: 999, fontSize: 13, border: `1.5px solid ${on ? '#191F28' : C.input}`, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontWeight: on ? 700 : 500 });
 const Modal = ({ title, onClose, children, width = 640 }) => (
-  <div role="dialog" aria-label={title} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(26,33,29,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-    <div onClick={(e) => e.stopPropagation()} style={{ width, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 12, border: `1px solid ${C.line}`, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: "'IBM Plex Sans KR', sans-serif", color: C.ink }}>
+  <div role="dialog" aria-label={title} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+    <div onClick={(e) => e.stopPropagation()} style={{ width, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 16, border: `1px solid ${C.line}`, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: C.ink }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 17, flex: 1 }}>{title}</h2>
         <button style={btn} onClick={onClose}>닫기</button>
@@ -139,7 +139,7 @@ function libraryOf(Gen, def) {
     const viewModal = vc && (
       <Modal title={vc.name} width={780} onClose={() => self.setState({ view: null })}>
         <div style={{ fontSize: 13, color: C.sub }}>{vc.meta}{vc.o && vc.o.createdAt ? ` · ${when(vc.o.createdAt)} 저장` : ''}</div>
-        <div style={{ position: 'relative', height: 600, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+        <div style={{ position: 'relative', height: 600, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
           {vc.kind === 'org'
             ? <div style={{ padding: 12, fontSize: 14, lineHeight: 1.8 }}>{(vc.o?.units || []).map((u, i) => <div key={i}>{Array.isArray(u) ? u.filter(Boolean).slice(0, 3).join(' · ') : [u.name, u.role, u.rel, u.mission].filter(Boolean).join(' · ')}</div>)}</div>
             : <MapC data={mapData(vc)} {...showProps(vc)} />}
@@ -160,15 +160,15 @@ function libraryOf(Gen, def) {
     const nSaved = all.filter((c) => c.kind !== 'comp' && !c.given && !c.missing).length;
     const enemyCard = all.find((c) => c.given);
     const row = (c) => (
-      <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, background: c.missing ? '#FAFBF8' : '#FFFFFF', border: `1px solid ${c.missing ? '#E9ECE5' : C.line}` }}>
-        <div role="button" aria-label={`${c.name} 크게 보기`} onClick={() => !c.missing && self.setState({ view: c.key })} style={{ flex: 'none', width: 96, height: 64, borderRadius: 6, overflow: 'hidden', border: '1px solid #E2E6DF', position: 'relative', background: '#F4F5F2', cursor: c.missing ? 'default' : 'pointer' }}>
+      <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 10, background: c.missing ? '#F9FAFB' : '#FFFFFF', border: `1px solid ${c.missing ? '#E5E8EB' : C.line}` }}>
+        <div role="button" aria-label={`${c.name} 크게 보기`} onClick={() => !c.missing && self.setState({ view: c.key })} style={{ flex: 'none', width: 96, height: 64, borderRadius: 8, overflow: 'hidden', border: '1px solid #F2F4F6', position: 'relative', background: '#F2F4F6', cursor: c.missing ? 'default' : 'pointer' }}>
           {c.kind === 'org'
             ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: C.sub }}>{c.missing ? '' : `부대 ${(c.o?.units || []).length}`}</div>
             : !c.missing && <MapC data={mapData(c)} still hq={!!c.given} {...showProps(c)} />}
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <b style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: c.missing ? C.sub : C.ink }}>{c.name}</b>
-          <span style={{ fontSize: 12, color: c.missing ? '#9A5B00' : C.sub }}>{c.meta}</span>
+          <span style={{ fontSize: 12, color: c.missing ? '#E45600' : C.sub }}>{c.meta}</span>
         </div>
         <button type="button" onClick={() => openCard(c)} disabled={ro && c.missing} style={{ ...btn, height: 44, padding: '0 14px', opacity: ro && c.missing ? 0.45 : 1 }}>{c.given ? '보기' : c.missing ? '작성' : '열기'}</button>
         {!c.given && !c.missing && !ro && <button type="button" onClick={() => self.setState({ dup: s.dup === c.key ? null : c.key, note: null })} aria-expanded={s.dup === c.key} style={{ ...btn, height: 44 }}>복제 ▾</button>}
@@ -203,9 +203,9 @@ function libraryOf(Gen, def) {
         self.setState({ busy: null, inote: `${importLabel(o)} → ${coaLabel(itarget)} ${TAB_NAME[ikind]}에 ${replace ? '바꿔 넣었습니다' : '넣었습니다'} (v${saved.version})` });
       } catch (e) { self.setState({ busy: null, inote: `넣지 못했습니다 · ${e.message}` }); }
     };
-    const ichip = (on) => ({ ...btn, height: 36, padding: '0 10px', background: on ? '#1F2A24' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, border: `1px solid ${on ? '#1F2A24' : C.input}`, fontWeight: on ? 700 : 500 });
+    const ichip = (on) => ({ ...btn, height: 36, padding: '0 10px', background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, border: `1px solid ${on ? '#191F28' : C.input}`, fontWeight: on ? 700 : 500 });
     const importBlock = !ro && (
-      <div key="lib-import" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 10px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div key="lib-import" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '10px 10px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <b style={{ fontSize: 15 }}>내 방책도 가져오기</b>
 
@@ -218,8 +218,8 @@ function libraryOf(Gen, def) {
         {!s.imports && !s.importsErr && <div style={{ fontSize: 12, color: C.sub }}>불러오는 중…</div>}
         {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도가 없습니다</div>}
         {irows.map((o) => (
-          <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, border: `1px solid ${C.line}` }}>
-            <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#1A211D'} />
+          <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 10, border: `1px solid ${C.line}` }}>
+            <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} />
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)} {TAB_NAME[o.layer]}{o.submissionId === sub.id ? ' (이 과제)' : ''}</b>
               <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle} · 객체 {(o.shapes || []).length} · {when(o.createdAt)}</span>
@@ -234,14 +234,14 @@ function libraryOf(Gen, def) {
     const list = (
       <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {importBlock}
-        {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 8 }}>{row(enemyCard)}</div>}
-        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 12, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 없습니다</div>}
+        {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 8 }}>{row(enemyCard)}</div>}
+        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 16, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 없습니다</div>}
         {groups.map((g) => {
           const rows = rowsOf(g.coa);
           if (!rows.length) return null;
           const comp = all.find((c) => c.kind === 'comp' && String(c.coa) === String(g.coa));
           return (
-            <div key={g.coa} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 8px 6px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div key={g.coa} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '8px 8px 6px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px' }}>
                 <b style={{ fontSize: 15 }}>{g.label}</b>
                 <span style={{ fontSize: 12, color: C.sub }}>저장 {rows.length}종</span>
@@ -272,17 +272,17 @@ function libraryOf(Gen, def) {
           case 'div#12': {
             if (!c) return undefined;
             const open = { onClick: () => self.setState({ view: c.key }), role: 'button', 'aria-label': `${c.name} 크게 보기`, title: '크게 보기' };
-            if (c.kind === 'org') return { ...open, style: { height: '96px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E2E6DF', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
-            return { ...open, style: { height: '96px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E2E6DF', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
+            if (c.kind === 'org') return { ...open, style: { height: '96px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #F2F4F6', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
+            return { ...open, style: { height: '96px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #F2F4F6', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
           }
           case 'dc-import#13': return c ? { data: mapData(c), still: true, hq: !!c.given, ...showProps(c) } : undefined;
           case 'a:편집': return c && c.kind === 'comp' ? { title: '합성은 수정할 수 없습니다 · 방책수립에서 방책별로 확인합니다' } : undefined;
           case 'button:복제': {
             if (!c) return undefined;
             const ok = !ro && !c.missing && !c.given && (c.kind !== 'comp' || targets(c).length > 0);
-            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용이 없습니다' : undefined, style: { flex: '1', height: '44px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
+            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용이 없습니다' : undefined, style: { flex: '1', height: '44px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
           }
-          case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '15px', fontWeight: '600', /* 이 화면의 주 버튼 하나 */ ...(ro ? { opacity: 0.45 } : {}) } };
+          case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '15px', fontWeight: '600', /* 이 화면의 주 버튼 하나 */ ...(ro ? { opacity: 0.45 } : {}) } };
           default: return undefined;
         }
       },

@@ -35,11 +35,11 @@ export default function LiveNotice({ user, onRefresh }) {
   });
   if (!note) return null;
   return (
-    <div role="status" style={{ position: 'fixed', left: '50%', bottom: 92, transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: 12, maxWidth: 680, padding: '10px 10px 10px 18px', borderRadius: 12, background: C.dark, color: '#E6EAE2', boxShadow: '0 8px 24px rgba(0,0,0,0.3)', fontFamily: font, fontSize: 14 }}>
+    <div role="status" style={{ position: 'fixed', left: '50%', bottom: 92, transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: 12, maxWidth: 680, padding: '10px 10px 10px 18px', borderRadius: 16, background: C.dark, color: '#E5E8EB', boxShadow: '0 8px 24px rgba(0,0,0,0.3)', fontFamily: font, fontSize: 14 }}>
       <span style={{ width: 8, height: 8, borderRadius: '50%', background: C.gold, flex: 'none' }} />
       <span style={{ flex: 1 }}>{note.text}</span>
-      {note.action && <button onClick={() => { setNote(null); note.action[1](); }} style={{ height: 40, padding: '0 14px', borderRadius: 8, border: 'none', background: C.gold, color: C.dark, fontWeight: 700, cursor: 'pointer' }}>{note.action[0]}</button>}
-      <button onClick={() => setNote(null)} aria-label="닫기" style={{ height: 40, width: 40, borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', cursor: 'pointer' }}>✕</button>
+      {note.action && <button onClick={() => { setNote(null); note.action[1](); }} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: C.gold, color: C.dark, fontWeight: 700, cursor: 'pointer' }}>{note.action[0]}</button>}
+      <button onClick={() => setNote(null)} aria-label="닫기" style={{ height: 40, width: 40, borderRadius: 10, border: '1px solid #4E5968', background: 'transparent', color: '#E5E8EB', cursor: 'pointer' }}>✕</button>
     </div>
   );
 }

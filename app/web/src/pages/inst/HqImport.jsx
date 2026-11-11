@@ -68,13 +68,13 @@ export default function HqImport({ task, readOnly, onTask, mode = 'hq', editorIn
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {label && <span style={{ fontSize: 13, fontWeight: 600 }}>{M.label}</span>}
       {!meta ? (
-        <div style={{ border: `1.5px dashed ${C.input}`, borderRadius: 10, padding: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ border: `1.5px dashed ${C.input}`, borderRadius: 12, padding: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ flex: 1, minWidth: 200, fontSize: 13, color: C.sub }}>{emptyText || M.empty}</span>
           {!readOnly && canWrite && write}
           {file}
         </div>
       ) : (
-        <div style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span style={{ fontSize: 15, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta.name}</span>

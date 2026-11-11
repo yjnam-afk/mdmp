@@ -28,7 +28,7 @@ function cornersOf(pairs, w, h) {
   const B = sub(Z1, mul(A, P1));
   return [[0, 0], [w, 0], [w, h], [0, h]].map((c) => { const z = add(mul(A, c), B); return [toLng(z[0]), toLat(z[1])]; });
 }
-const DOT = ['#B3261E', '#1F5FA8'];
+const DOT = ['#BC1B2A', '#1957C2'];
 
 // the map starts at the task's 참조 지도 (MGRS in task.area, e.g. 'MGRS 1:100,000 … 52S DG 32404 68498'); overlays = the
 // order's drawn sheets, for orientation
@@ -92,15 +92,15 @@ export default function GeoRef({ task, sheet, url, geo, overlays = [], onTask, o
     try { onTask(await api.put(`/tasks/${task.id}/hq/geo`, clear ? { sheet: sheet.id, corners: null } : { sheet: sheet.id, corners, opacity })); onClose(); }
     catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
-  const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: font, border: primary ? 'none' : '1px solid #5A685F', background: primary ? C.green : 'transparent', color: '#FFFFFF' });
+  const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: font, border: primary ? 'none' : '1px solid #D1D6DB', background: primary ? C.green : 'transparent', color: primary ? '#FFFFFF' : '#191F28' });
   const tip = step === 'img' ? `점 ${n} · 그림에서 누르기 (격자 교차점 · 뚜렷한 지점)` : step === 'map' ? `점 ${n} · 지도에서 같은 곳을 누르거나 MGRS 입력` : corners ? '맞춤 · 진하기 조절 후 저장' : '';
 
   return (
     <div role="dialog" aria-label={`지도에 맞추기 · ${sheet.title}`} style={{ position: 'fixed', inset: 0, zIndex: 70, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ minHeight: 64, flex: 'none', boxSizing: 'border-box', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: C.dark, color: '#E6EAE2' }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', minHeight: 64, flex: 'none', boxSizing: 'border-box', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#FFFFFF', color: '#191F28' }}>
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 220px' }}>
-          <span style={{ fontSize: 12, color: '#A9B3A9' }}>지도에 맞추기 · {sheet.title}</span>
-          <span role="status" style={{ fontSize: 15, fontWeight: 700, color: err ? '#F2B8B5' : '#E9C46A' }}>{err || tip}</span>
+          <span style={{ fontSize: 12, color: '#6B7684' }}>지도에 맞추기 · {sheet.title}</span>
+          <span role="status" style={{ fontSize: 15, fontWeight: 700, color: err ? '#FEAFB4' : '#FFBD51' }}>{err || tip}</span>
         </span>
         {corners && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>진하기
@@ -113,10 +113,10 @@ export default function GeoRef({ task, sheet, url, geo, overlays = [], onTask, o
         <button style={btn(false)} onClick={onClose} aria-label="닫기">✕ 닫기</button>
       </header>
       <div className="georef-split" style={{ flex: 1, minHeight: 0, display: 'flex', gap: 8, padding: 8 }}>
-        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, background: '#FFFFFF', borderRadius: 10, border: `1px solid ${C.line}`, padding: 6 }}>
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, background: '#FFFFFF', borderRadius: 12, border: `1px solid ${C.line}`, padding: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.sub }}>
             <span style={{ flex: 1 }}>그림 · {sheet.title}</span>
-            <button type="button" onClick={() => setBig(!big)} style={{ height: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, cursor: 'pointer' }}>{big ? '그림 맞춤' : '그림 크게'}</button>
+            <button type="button" onClick={() => setBig(!big)} style={{ height: 36, padding: '0 10px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, cursor: 'pointer' }}>{big ? '그림 맞춤' : '그림 크게'}</button>
           </div>
           <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             <div style={{ position: 'relative', width: big ? '250%' : '100%', cursor: done ? 'default' : 'crosshair' }}>
@@ -129,14 +129,14 @@ export default function GeoRef({ task, sheet, url, geo, overlays = [], onTask, o
           </div>
         </div>
         <div style={{ flex: 1.2, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ flex: 1, minHeight: 0, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
+          <div style={{ flex: 1, minHeight: 0, borderRadius: 12, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
             <GeoEditorMap key={'georef' + sheet.id} overlays={overlays} area={corners ? null : areaOf(task.area)} images={images} onMap={onMap} height="100%" chip="지도에 맞추기" docKey={'georef' + task.id + sheet.id} label="지도" />
           </div>
           {step === 'map' && (
             <div style={{ display: 'flex', gap: 6 }}>
               <input value={mgrs} onChange={(e) => setMgrs(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') typeMgrs(); }} placeholder="또는 MGRS · 예: 52S DG 4400 6200" aria-label="MGRS 좌표"
-                style={{ flex: 1, minWidth: 0, height: 44, boxSizing: 'border-box', padding: '0 12px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 15, fontFamily: "'IBM Plex Mono', monospace" }} />
-              <button type="button" onClick={typeMgrs} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: 'none', background: C.dark, color: '#FFFFFF', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>넣기</button>
+                style={{ flex: 1, minWidth: 0, height: 44, boxSizing: 'border-box', padding: '0 12px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 15, fontFamily: "'IBM Plex Mono', monospace" }} />
+              <button type="button" onClick={typeMgrs} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>넣기</button>
             </div>
           )}
         </div>

@@ -31,8 +31,8 @@ export default class AtkMap extends DCLogic {
     const T = v.$t ? (k, d, i) => { const r = v.$t(k, i); return r === undefined ? d : r; } : (k, d) => d;
     return (
       <>
-      <div style={{ width: "100%", height: "100%", minHeight: "80px", position: "relative", overflow: "hidden", background: "#E4E8DA" }} {...E("div#1", [])}>
-        <svg width="100%" height="100%" viewBox="0 0 760 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="공격작전 지역 지도와 겹쳐진 레이어" style={{ position: "absolute", left: "0", top: "0", display: "block", fontFamily: "'IBM Plex Sans KR', sans-serif" }} {...E("svg:공격작전 지역 지도와 겹쳐진 레이어", [])}>
+      <div style={{ width: "100%", height: "100%", minHeight: "80px", position: "relative", overflow: "hidden", background: "#E5E8EB" }} {...E("div#1", [])}>
+        <svg width="100%" height="100%" viewBox="0 0 760 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="공격작전 지역 지도와 겹쳐진 레이어" style={{ position: "absolute", left: "0", top: "0", display: "block", fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif" }} {...E("svg:공격작전 지역 지도와 겹쳐진 레이어", [])}>
           <defs {...E("defs#2", [])}>
             <marker id="mkBlue" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto" {...E("marker#3", [])}>
               <path d="M0 0 L10 5 L0 10 z" fill="#1F5FA8" {...E("path#4", [])} />{A("path#4", [])}

@@ -29,11 +29,11 @@ const Wired = wire(GenLogin, (self) => {
   const goLabel = ROLE[r][2];
   const err = c.err;
   return {
-    roles: ROLE.map(([k, n], i) => ({ name: n, on: r === i, pick: () => c.pickRole(k), bg: r === i ? '#1F2A24' : 'transparent', fg: r === i ? '#FFFFFF' : '#1A211D' })),
+    roles: ROLE.map(([k, n], i) => ({ name: n, on: r === i, pick: () => c.pickRole(k), bg: r === i ? '#191F28' : 'transparent', fg: r === i ? '#FFFFFF' : '#191F28' })),
     serial: c.serial,
     go: '#', goLabel: c.busy ? '로그인 중…' : goLabel,
     roleHint: err,
-    netDot: c.server === null ? '#A9B3A9' : c.server.ok ? '#8DB86B' : '#C98A1A',
+    netDot: c.server === null ? '#B0B8C1' : c.server.ok ? '#15C47E' : '#F57800',
     netLabel: c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인',
     $t: texts({
       '2026-10-15 08:52': stamp(c.now),
@@ -42,8 +42,8 @@ const Wired = wire(GenLogin, (self) => {
     $el: els({
       'input#17': { ...field(c.serial, (x) => c.setSerial(/[^\d-]/.test(x) ? x : fmtSerial(x))), 'aria-label': '군번', autoComplete: 'username', inputMode: 'numeric', onKeyDown: (e) => { if (e.key === 'Enter') c.submit(); } },
       'input:••••••••': { ...field(c.pw, c.setPw), autoComplete: 'current-password', onKeyDown: (e) => { if (e.key === 'Enter') c.submit(); } },
-      'div#19': err ? { role: 'alert', style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, background: '#FBE9E7', fontSize: 13, color: '#B3261E' } } : HIDE,
-      'span#20': err ? { style: { width: 22, height: 22, borderRadius: '50%', background: '#B3261E', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' } } : undefined,
+      'div#19': err ? { role: 'alert', style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#FFEEEE', fontSize: 13, color: '#BC1B2A' } } : HIDE,
+      'span#20': err ? { style: { width: 22, height: 22, borderRadius: '50%', background: '#BC1B2A', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' } } : undefined,
       'a#22': { role: 'button', 'aria-disabled': c.busy, onClick: (e) => { e.preventDefault(); c.submit(); } },
       'span#14': HIDE,
       'div#23': HIDE,
@@ -55,7 +55,7 @@ const Wired = wire(GenLogin, (self) => {
       // 탑바 없음 (교관 2026-11-02 「로그인 화면에 탑바 필요?」) — 학교 · 단말 이름은 아래 제목과 겹치고 시각은 태블릿 상태 표시줄에 있다 · 연결 표시는 아래 버전 줄로
       'header#2': HIDE
     }),
-    $after: (key) => (key === 'section:단말 상태' ? <span key="ver" style={{ fontSize: 12, color: '#7E8A80', display: 'inline-flex', alignItems: 'center', gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: c.server === null ? '#A9B3A9' : c.server.ok ? '#8DB86B' : '#C98A1A' }} />{c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인'} · v{pkg.version}</span> : null)
+    $after: (key) => (key === 'section:단말 상태' ? <span key="ver" style={{ fontSize: 12, color: '#8B95A1', display: 'inline-flex', alignItems: 'center', gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: c.server === null ? '#B0B8C1' : c.server.ok ? '#15C47E' : '#F57800' }} />{c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인'} · v{pkg.version}</span> : null)
   };
 });
 
@@ -64,11 +64,11 @@ function ServerBox({ ok }) {
   const [v, setV] = useState(serverBase());
   const apply = () => { setServerBase(v); window.location.reload(); };
   return (
-    <div style={{ position: 'fixed', left: 12, bottom: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 6, padding: 6, borderRadius: 8, background: 'rgba(255,255,255,0.92)', border: '1px solid #D3D8D0', fontSize: 12 }}>
-      <span style={{ width: 8, height: 8, borderRadius: '50%', background: ok ? '#8DB86B' : ok === false ? '#C0392B' : '#BBB' }} />
+    <div style={{ position: 'fixed', left: 12, bottom: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 6, padding: 6, borderRadius: 10, background: 'rgba(255,255,255,0.92)', border: '1px solid #E5E8EB', fontSize: 12 }}>
+      <span style={{ width: 8, height: 8, borderRadius: '50%', background: ok ? '#15C47E' : ok === false ? '#D22030' : '#BBB' }} />
       <span>서버</span>
-      <input value={v} onChange={(e) => setV(e.target.value)} inputMode="url" autoCapitalize="none" spellCheck={false} aria-label="서버 주소" style={{ width: 230, height: 36, padding: '0 8px', border: '1px solid #C8D0C4', borderRadius: 6, fontSize: 13 }} />
-      <button type="button" onClick={apply} style={{ height: 36, padding: '0 12px', borderRadius: 6, border: 'none', background: '#1F2A24', color: '#FFFFFF', fontSize: 13 }}>연결</button>
+      <input value={v} onChange={(e) => setV(e.target.value)} inputMode="url" autoCapitalize="none" spellCheck={false} aria-label="서버 주소" style={{ width: 230, height: 36, padding: '0 8px', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13 }} />
+      <button type="button" onClick={apply} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 13 }}>연결</button>
     </div>
   );
 }

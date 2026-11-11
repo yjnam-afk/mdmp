@@ -18,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const { Parser } = require('htmlparser2');
+const { recolor, rounder, lightTop } = require('./theme.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const OUT = path.resolve(__dirname, '..', 'src', 'screens', 'gen');
@@ -227,7 +228,7 @@ ${classSrc.replace(/^class Component extends DCLogic/, `export default class ${n
 }
 ${name}.defaultProps = defaultProps;
 `;
-  fs.writeFileSync(path.join(OUT, name + '.jsx'), out);
+  fs.writeFileSync(path.join(OUT, name + '.jsx'), lightTop(rounder(recolor(out)), name)); // 임시 색감 · 선 처리 · 흰 머리줄 (tools/theme.cjs)
   fs.writeFileSync(path.join(OUT, name + '.keys.txt'), keyList.join('\n') + '\n');
   return { name, imports: [...used], bytes: out.length };
 }

@@ -30,7 +30,7 @@ const set = (o, path, v) => {
   cur[ks[ks.length - 1]] = v;
   return out;
 };
-const inp = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 6, border: `1px solid ${C.input}`, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', color: C.ink, lineHeight: 1.5 };
+const inp = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 8, border: `1px solid ${C.input}`, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', color: C.ink, lineHeight: 1.5 };
 
 export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
   const f = FIELDS[stage];
@@ -52,8 +52,8 @@ export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
     <div role="dialog" aria-label={`${stage}단계 답안지`} style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(560px, 100vw)', background: '#FFFFFF', boxShadow: '-8px 0 24px rgba(0,0,0,0.18)', zIndex: 60, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: `1px solid ${C.line}`, flex: 'none' }}>
         <b style={{ fontSize: 16, flex: 1 }}>{stage}단계 {name} · 답안지 (모범답안)</b>
-        <span role="status" style={{ fontSize: 12, color: /실패/.test(state) ? '#8C1D17' : C.sub }}>{state}</span>
-        <button type="button" aria-label="닫기" onClick={() => { clearTimeout(timer.current); save(data).finally(onClose); }} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
+        <span role="status" style={{ fontSize: 12, color: /실패/.test(state) ? '#8A1420' : C.sub }}>{state}</span>
+        <button type="button" aria-label="닫기" onClick={() => { clearTimeout(timer.current); save(data).finally(onClose); }} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <span style={{ fontSize: 12, color: C.sub }}>학생 답안지와 같은 칸입니다 · 학생에게는 보이지 않고 AI 비교의 기준이 됩니다 · 칸을 벗어나면 저장</span>
@@ -62,7 +62,7 @@ export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
           const commit = () => { clearTimeout(timer.current); save(data); };
           if (kind === 'check') return (
             <label key={path} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 14, color: C.ink, cursor: 'pointer' }}>
-              <input type="checkbox" checked={!!val} onChange={(e) => { change(path, e.target.checked); }} onBlur={commit} style={{ width: 22, height: 22, accentColor: '#4A6B2F', flex: 'none' }} />{label}
+              <input type="checkbox" checked={!!val} onChange={(e) => { change(path, e.target.checked); }} onBlur={commit} style={{ width: 22, height: 22, accentColor: '#3182F6', flex: 'none' }} />{label}
             </label>
           );
           if (kind === 'dt') return (
@@ -72,12 +72,12 @@ export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
           );
           if (kind === 'coa') return (
             <div key={path} role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub }}>{label}
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{coas.map((k) => { const on = String(val || '') === k; return <button key={k} type="button" aria-pressed={on} onClick={() => change(path, on ? '' : k)} style={{ height: 40, minWidth: 72, padding: '0 12px', borderRadius: 8, border: `1.5px solid ${on ? '#4A6B2F' : C.input}`, background: on ? '#F1F5EC' : '#FFFFFF', color: C.ink, fontWeight: on ? 700 : 500, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>방책 {k}</button>; })}</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{coas.map((k) => { const on = String(val || '') === k; return <button key={k} type="button" aria-pressed={on} onClick={() => change(path, on ? '' : k)} style={{ height: 40, minWidth: 72, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${on ? '#3182F6' : C.input}`, background: on ? '#E8F3FF' : '#FFFFFF', color: C.ink, fontWeight: on ? 700 : 500, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>방책 {k}</button>; })}</div>
             </div>
           );
           if (kind === 'ro') return (
             <div key={path} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub }}>{label}
-              <div style={{ ...inp, background: '#F4F5F2', whiteSpace: 'pre-wrap', wordBreak: 'keep-all', overflowWrap: 'anywhere', color: String(val || '').trim() ? C.ink : C.sub }}>{String(val || '').trim() || '(미작성)'}</div>
+              <div style={{ ...inp, background: '#F2F4F6', whiteSpace: 'pre-wrap', wordBreak: 'keep-all', overflowWrap: 'anywhere', color: String(val || '').trim() ? C.ink : C.sub }}>{String(val || '').trim() || '(미작성)'}</div>
             </div>
           );
           return (
@@ -89,9 +89,9 @@ export default function KeyDrawer({ task, stage, onClose, onSaved, onScreen }) {
           );
         })}
         {f.only?.length > 0 && (
-          <div style={{ marginTop: 4, padding: '10px 12px', borderRadius: 8, background: '#F4F5F2', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ marginTop: 4, padding: '10px 12px', borderRadius: 10, background: '#F2F4F6', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 13, flex: 1, minWidth: 160 }}>표 · 지도 항목 — {f.only.join(' · ')}</span>
-            <button type="button" onClick={onScreen} style={{ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #4A6B2F', background: '#F1F5EC', color: '#2A3F1A', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학생 화면에서 쓰기</button>
+            <button type="button" onClick={onScreen} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #3182F6', background: '#E8F3FF', color: '#027648', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학생 화면에서 쓰기</button>
           </div>
         )}
       </div>

@@ -77,14 +77,14 @@ export default function Page() {
       {(list || []).map((q) => (
         <section key={q.id} style={card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={chip('#E2E6DF', '#3D4640')}>{STAGE_NAMES[q.stage] || '과제 전반'}</span>
-            <span style={q.answer ? chip('#DCE7D0', C.greenD) : chip(C.warnBg, '#7A4700')}>{q.answer ? '답변 완료' : '답변 대기'}</span>
+            <span style={chip('#F2F4F6', '#333D4B')}>{STAGE_NAMES[q.stage] || '과제 전반'}</span>
+            <span style={q.answer ? chip('#DFF5EA', C.greenD) : chip(C.warnBg, '#C24700')}>{q.answer ? '답변 완료' : '답변 대기'}</span>
             <span style={{ flex: 1 }} />
             <span style={{ fontFamily: mono, fontSize: 12, color: C.sub }}>질문 {mdhm(q.createdAt)}</span>
           </div>
           <div style={{ fontSize: 15, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{q.text}</div>
           {q.answer ? (
-            <div style={{ background: C.greenL, border: '1px solid #B9CBA4', borderRadius: 8, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ background: C.greenL, border: '1px solid #90C2FF', borderRadius: 10, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 12, color: C.greenD, fontWeight: 700 }}>교관 답변 <span style={{ fontFamily: mono, fontWeight: 400, color: C.sub }}>· {mdhm(q.answeredAt)}</span></span>
               <span style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{q.answer}</span>
             </div>

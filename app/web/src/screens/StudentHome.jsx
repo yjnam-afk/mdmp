@@ -17,7 +17,7 @@ import { useLive } from '../data/live.js';
 import { STEPS, STUDENT_LAYERS } from '../../../shared/mdmp.js';
 
 const STEP = ['계획', '임무분석', '방책수립', '방책분석', '비교', '승인', '명령'];
-const CHIP = { '진행 중': ['#F6E7C8', '#7A4700'], '공개 예정': ['#E2E6DF', '#3D4640'], '평가 대기': ['#D6E2EF', '#1E4A78'], '평가 완료': ['#DCE7D0', '#2A3F1A'], '미제출': ['#F6DCD3', '#8A2E14'] };
+const CHIP = { '진행 중': ['#FFE0B0', '#C24700'], '공개 예정': ['#F2F4F6', '#333D4B'], '평가 대기': ['#C9E2FF', '#194AA6'], '평가 완료': ['#DFF5EA', '#027648'], '미제출': ['#FFD4D6', '#A51926'] };
 const FLOW = [['과제 수령', '교관 배포'], ['1~7단계 작성', '학생 · 자동 저장'], ['제출', '버전 고정'], ['교관 평가', '루브릭 · 주석'], ['결과 · 피드백', '학습자료 환류']];
 const FILTERS = ['전체', '진행 중', '공개 예정', '평가 완료'];
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
@@ -78,7 +78,7 @@ function view(t) {
   v.steps = STEP.map((n, i) => {
     const p = prog[i];
     const s = p && p.req > 0 && p.have >= p.req ? 'done' : v.writing && m && i + 1 === step.n ? 'active' : 'todo';
-    return { name: n, bar: s === 'done' ? '#4A6B2F' : s === 'active' ? '#E9C46A' : '#E2E6DF', fg: s === 'todo' ? '#8B948C' : '#1A211D' };
+    return { name: n, bar: s === 'done' ? '#3182F6' : s === 'active' ? '#FFBD51' : '#F2F4F6', fg: s === 'todo' ? '#8B95A1' : '#191F28' };
   });
   // 카드의 회색 상태 줄 없음 — 상태는 칩 하나, 진행은 단계 막대로 (모바일 검수 2026-10-30: 같은 상태를 세 번 말했고, 세로 화면에서 「n단계 … 작성 중 · 산출물 · 도/서식」 이 세 줄로 접혀 잘렸다)
   v.note = '';
@@ -118,36 +118,36 @@ const Wired = wire(GenStudentHome, (self) => {
   const writing = all.find((x) => x.v.status === '진행 중' && x.t.mine);
   const pend = pendingCount(all.filter((x) => x.t.mine?.id).map((x) => x.t.mine.id));
   // header links: the selected task's page, else the first task that has one
-  const linkTo = (ok, screen) => { const x = cur && ok(cur) ? cur : all.find(ok); return x ? { href: `/s/${x.t.id}/${screen}` } : { href: '#', 'aria-disabled': true, onClick: (e) => e.preventDefault(), style: { height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#7C877F', background: 'transparent', border: '1px solid #3E4C43', cursor: 'default' } }; };
+  const linkTo = (ok, screen) => { const x = cur && ok(cur) ? cur : all.find(ok); return x ? { href: `/s/${x.t.id}/${screen}` } : { href: '#', 'aria-disabled': true, onClick: (e) => e.preventDefault(), style: { height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 10, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#6B7684', background: 'transparent', border: '1px solid #E5E8EB', cursor: 'default' } }; };
   const nl = notices(tasks);
   const unread = nl.filter((n) => n.at && !n.future && n.at > c.seen).length;
   return {
     tiles: [
-      { label: '진행 중', value: String(count('진행 중')), color: '#9A5B00' },
-      { label: '공개 예정', value: String(count('공개 예정')), color: '#3D4640' },
-      { label: '평가 완료', value: String(count('평가 완료')), color: '#2A3F1A' },
-      { label: writing ? `남은 시간 (${writing.t.code})` : '남은 시간', value: writing ? remaining(writing.t.mine.startedAt, writing.t.minutes).slice(0, 5) : '—', color: '#1A211D' }
+      { label: '진행 중', value: String(count('진행 중')), color: '#E45600' },
+      { label: '공개 예정', value: String(count('공개 예정')), color: '#333D4B' },
+      { label: '평가 완료', value: String(count('평가 완료')), color: '#027648' },
+      { label: writing ? `남은 시간 (${writing.t.code})` : '남은 시간', value: writing ? remaining(writing.t.mine.startedAt, writing.t.minutes).slice(0, 5) : '—', color: '#191F28' }
     ],
     flowTask: cur ? `[${cur.t.code}] ${cur.t.title}` : '과제 없음',
     flow: FLOW.map((f, i) => {
       const st = !cur ? 'todo' : i < cur.v.flow ? 'done' : i === cur.v.flow ? 'active' : 'todo';
-      return { n: i + 1, name: f[0], who: f[1], bg: st === 'active' ? '#F1F5EC' : 'transparent', dotBg: st === 'done' ? '#4A6B2F' : st === 'active' ? '#E9C46A' : '#FFFFFF', dotFg: st === 'done' ? '#FFFFFF' : '#1A211D', dotBd: st === 'done' ? '#4A6B2F' : st === 'active' ? '#E9C46A' : '#C2C9BF' };
+      return { n: i + 1, name: f[0], who: f[1], bg: st === 'active' ? '#E8F3FF' : 'transparent', dotBg: st === 'done' ? '#3182F6' : st === 'active' ? '#FFBD51' : '#FFFFFF', dotFg: st === 'done' ? '#FFFFFF' : '#191F28', dotBd: st === 'done' ? '#3182F6' : st === 'active' ? '#FFBD51' : '#D1D6DB' };
     }),
-    filters: FILTERS.map((n) => ({ name: n === '전체' ? `전체 ${all.length}` : `${n} ${count(n)}`, pick: () => self.setState({ f: n }), bg: s.f === n ? '#1F2A24' : '#FFFFFF', fg: s.f === n ? '#FFFFFF' : '#1A211D', bd: s.f === n ? '#1F2A24' : '#C2C9BF', fw: s.f === n ? '700' : '500' })),
+    filters: FILTERS.map((n) => ({ name: n === '전체' ? `전체 ${all.length}` : `${n} ${count(n)}`, pick: () => self.setState({ f: n }), bg: s.f === n ? '#191F28' : '#FFFFFF', fg: s.f === n ? '#FFFFFF' : '#191F28', bd: s.f === n ? '#191F28' : '#D1D6DB', fw: s.f === n ? '700' : '500' })),
     tasks: shown.map(({ t, v }) => {
       const on = t.id === selId, ch = CHIP[v.status];
       return {
         code: t.code, type: t.type === 'def' ? '방어' : '공격', name: t.title, status: v.status, chipBg: ch[0], chipFg: ch[1],
-        typeBg: t.type === 'def' ? '#D6E2EF' : '#F6DCD3', typeFg: t.type === 'def' ? '#1E4A78' : '#8A2E14',
-        border: on ? '2px solid #4A6B2F' : '1px solid #D3D8D0',
+        typeBg: t.type === 'def' ? '#C9E2FF' : '#FFD4D6', typeFg: t.type === 'def' ? '#194AA6' : '#A51926',
+        border: on ? '2px solid #3182F6' : '1px solid #E5E8EB',
         pick: () => self.setState({ selId: t.id }),
         meta: v.meta.map(([k, val]) => ({ k, v: val })),
         steps: v.steps,
-        note: v.note, noteColor: v.status === '진행 중' ? '#7A4700' : '#59625C',
-        actions: v.actions.map(([name, href, p]) => ({ name, href, fw: p ? '700' : '500', bg: p ? '#1F2A24' : '#FFFFFF', fg: p ? '#FFFFFF' : '#1A211D', bd: p ? '#1F2A24' : '#C2C9BF' }))
+        note: v.note, noteColor: v.status === '진행 중' ? '#C24700' : '#4E5968',
+        actions: v.actions.map(([name, href, p]) => ({ name, href, fw: p ? '700' : '500', bg: p ? '#3182F6' : '#FFFFFF', fg: p ? '#FFFFFF' : '#191F28', bd: p ? '#3182F6' : '#D1D6DB' }))
       };
     }),
-    notices: nl.slice(0, 5).map((n) => ({ text: n.text, time: n.future ? '예정' : when(n.at, c.now), dot: n.at && !n.future && n.at > c.seen ? '#C98A1A' : n.good ? '#4A6B2F' : '#8B948C' })),
+    notices: nl.slice(0, 5).map((n) => ({ text: n.text, time: n.future ? '예정' : when(n.at, c.now), dot: n.at && !n.future && n.at > c.seen ? '#F57800' : n.good ? '#3182F6' : '#8B95A1' })),
     footNote: c.error ? c.error : cur ? cur.v.foot : c.tasks ? '배정된 과제 없음' : '불러오는 중…',
     primaryLabel: cur?.v.primary?.[0] || '', primaryHref: cur?.v.primary?.[1] || '#',
     $t: texts({
@@ -170,7 +170,7 @@ const Wired = wire(GenStudentHome, (self) => {
       'a:도/서식 보관함': { hidden: true },
       // 꼬리줄 (제출 후 수정 불가 · 작성 시작): 카드마다 작성 시작 · 이어서 작성 단추가 있어 중복 — 목록만 가린다 (교관 2026-10-29 「메인 화면에 이거 필요해」)
       'footer#49': { hidden: true },
-      'span#9': c.online && !pend ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#C98A1A' } },
+      'span#9': c.online && !pend ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#F57800' } },
       // the prototype's how-to lines (선택한 과제 기준 · 과제를 누르면 흐름과 안내가 바뀝니다)
       'span#16': { style: { display: 'none' } },
       'span#24': { style: { display: 'none' } },
@@ -179,24 +179,24 @@ const Wired = wire(GenStudentHome, (self) => {
     $after: (key) => (key === 'div#6' ? [
       <div key="bell" style={{ position: 'relative', flex: 'none' }}>
         <button type="button" aria-haspopup="dialog" aria-expanded={!!s.bell} onClick={() => self.setState({ bell: !s.bell, read: true })} aria-label={`알림${unread && !s.read ? ` · 읽지 않음 ${unread}` : ''}`}
-          style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: s.bell ? '#2E3D34' : 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-          알림{unread > 0 && !s.read && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#C98A1A', color: '#1F2A24', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{unread}</b>}
+          style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: s.bell ? '#E8F3FF' : 'transparent', color: '#191F28', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+          알림{unread > 0 && !s.read && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#191F28', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{unread}</b>}
         </button>
         {s.bell && <>
           <div onClick={() => self.setState({ bell: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-          <div role="dialog" aria-label="교관 공지 · 알림" style={{ position: 'absolute', top: 52, right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: '#1A211D', border: '1px solid #D3D8D0', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', padding: '10px 14px', display: 'flex', flexDirection: 'column' }}>
+          <div role="dialog" aria-label="교관 공지 · 알림" style={{ position: 'absolute', top: 52, right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: '#191F28', border: '1px solid #E5E8EB', borderRadius: 16, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', padding: '10px 14px', display: 'flex', flexDirection: 'column' }}>
             <b style={{ fontSize: 14, padding: '2px 0 8px' }}>교관 공지 · 알림</b>
             {nl.length ? nl.map((n, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, borderTop: i ? '1px solid #ECEEE9' : 'none' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: n.at && !n.future && n.at > c.seen ? '#C98A1A' : n.good ? '#4A6B2F' : '#8B948C' }} />
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, borderTop: i ? '1px solid #E5E8EB' : 'none' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: n.at && !n.future && n.at > c.seen ? '#F57800' : n.good ? '#3182F6' : '#8B95A1' }} />
                 <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, wordBreak: 'keep-all' }}>{n.text}</span>
-                <span style={{ flex: 'none', fontSize: 12, color: '#59625C', fontFamily: "'IBM Plex Mono', monospace" }}>{n.future ? '예정' : when(n.at, c.now)}</span>
+                <span style={{ flex: 'none', fontSize: 12, color: '#4E5968', fontFamily: "'IBM Plex Mono', monospace" }}>{n.future ? '예정' : when(n.at, c.now)}</span>
               </div>
-            )) : <span style={{ fontSize: 13, color: '#59625C', padding: '8px 0' }}>알림 없음</span>}
+            )) : <span style={{ fontSize: 13, color: '#4E5968', padding: '8px 0' }}>알림 없음</span>}
           </div>
         </>}
       </div>,
-      <button key="logout" onClick={c.logout} style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 13, cursor: 'pointer' }}>로그아웃</button>
+      <button key="logout" onClick={c.logout} style={{ height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 13, cursor: 'pointer' }}>로그아웃</button>
     ] : null)
   };
 }, () => ({ f: '전체', selId: null, bell: false, read: false }));

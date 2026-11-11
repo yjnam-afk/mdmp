@@ -1,11 +1,11 @@
 /* helmet styles shared by the prototype screens */
 /* 교내망 (인터넷 글꼴 없음) 에서도 한글 고딕 — 앱에 든 Pretendard (geo.css 와 같은 선언 · 같은 파일) */
 @font-face { font-family: 'Pretendard'; src: url('/fonts/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; font-style: normal; font-display: swap; }
-body { margin: 0; background: #DADFD6; font-family: 'IBM Plex Sans KR', 'Pretendard Variable', Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; } /* 시안 화면과 같은 글꼴 — 바깥 틀 (문제지 칸 · 단계 칸) 이 브라우저 기본 명조로 떨어졌다 */
-a { color: #3E5A27; }
-a:hover { color: #2A3F1A; }
+body { margin: 0; background: #F7F8FA; font-family: Pretendard, 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; } /* 시안 화면과 같은 글꼴 — 바깥 틀 (문제지 칸 · 단계 칸) 이 브라우저 기본 명조로 떨어졌다 */
+a { color: #2272EB; }
+a:hover { color: #1B64DA; }
 input, textarea, button, select { font-family: inherit; }
-::placeholder { color: #6B736D; }
+::placeholder { color: #6B7684; }
 /* 태블릿 세로(800×1280) · 가로(1280×800) 모두: the prototype screens (drawn at a fixed 800×1280) fill the device —
    width follows the screen, height is the viewport (zoomed page: main.jsx fit()); header / footer stay, the body scrolls */
 .screen { width: 100%; margin: 0 auto; }
@@ -51,7 +51,7 @@ input, textarea, button, select { font-family: inherit; }
 .pb-md { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .pb-md-list { flex: 0 0 32%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .pb-md-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.pb-md-it { min-height: 56px; padding: 8px 12px; border-radius: 10px; text-align: left; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 3px; }
+.pb-md-it { min-height: 56px; padding: 8px 12px; border-radius: 12px; text-align: left; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 3px; }
 .pb-md-sub { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-enemy-txt { flex: 1; }
 @media (orientation: portrait) {
@@ -82,8 +82,8 @@ input, textarea, button, select { font-family: inherit; }
 /* 단계 바 (머리 · 7단계) 는 전체 폭 위에 하나 — 그 아래가 문제지 | 답안지 (2026-10-29) */
 .screen.split > nav[aria-label="MDMP 단계"] { flex: none; }
 .screen.split > .split-row { flex: 1 1 auto; min-height: 0; display: flex; position: relative; } /* 문제지 (.pp-over) 가 이 칸 안에서만 덮는다 */
-.screen.split .split-row > .pp-col { flex: 0 0 var(--pp-w, 44%); min-width: 360px; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
-.screen.split .pp-col > .pp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #EEF1EA; }
+.screen.split .split-row > .pp-col { flex: 0 0 var(--pp-w, 44%); min-width: 360px; min-height: 0; display: flex; flex-direction: column; background: #F2F4F6; }
+.screen.split .pp-col > .pp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #F2F4F6; }
 /* 방책도 판 (4단계부터, 문제지 아래 · 별개): 머리줄 + 지도, 접으면 머리줄만 */
 .screen.split .split-row > .split-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .screen.split .split-row > .split-main > div:first-child { width: 100% !important; height: 100% !important; min-height: 0; }
@@ -138,7 +138,7 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
    안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */
-.screen.split .split-row > .pp-col.map-col { background: #E6EAE0; flex-basis: calc(var(--pp-w, 44%) - 46px); min-width: 314px; } /* 띠 (46px) + 편집기 = 1 · 2단계 문제지 폭 — 경계선이 모든 단계에서 같은 자리 */
+.screen.split .split-row > .pp-col.map-col { background: #E5E8EB; flex-basis: calc(var(--pp-w, 44%) - 46px); min-width: 314px; } /* 띠 (46px) + 편집기 = 1 · 2단계 문제지 폭 — 경계선이 모든 단계에서 같은 자리 */
 @media (orientation: portrait) { .screen.split .split-row > .pp-col.map-col { flex-basis: calc(var(--pp-h, 42%) - 46px); min-height: 354px; } } /* 폭 · 높이 = 문제지와 같은 값 (MapPane 이 --pp-w · --pp-h 를 같은 기억에서) */
 .screen.split .map-col > .screen.ov-embed { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; margin: 0; position: relative; overflow: hidden; }
 .screen.split .map-col > .screen.ov-embed > div:first-child { height: 100% !important; width: 100% !important; min-height: 0; }
@@ -159,17 +159,24 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split.split-Wargame .split-main main { column-count: 1 !important; }
 /* 편집기 창 (도/서식 편집기 · 전투편성표): 과제 상단 바와 같은 규칙 — 제목 왼쪽 · ✕ 닫기 오른쪽 · 꼬리줄 없음 · 저장은 자동
    (교관 2026-10-29 「닫기 버튼 위치 통일성이 깨진 것 같다」). 머리줄 52px 하나, 나머지는 전부 내용 */
-.screen .ed-bar { display: flex; align-items: center; gap: 10px; height: 52px; flex: none; box-sizing: border-box; padding: 0 12px 0 16px; background: #1F2A24; color: #FFFFFF; }
+.screen .ed-bar { display: flex; align-items: center; gap: 10px; height: 52px; flex: none; box-sizing: border-box; padding: 0 12px 0 16px; background: #FFFFFF; color: #191F28; border-bottom: 1px solid #E5E8EB; }
 .screen .ed-bar-ti { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.screen .ed-bar-ti span { font-weight: 400; color: #C8D0C4; font-size: 13px; }
-.screen .ed-bar-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.08); overflow-x: auto; scrollbar-width: none; flex: none; }
+.screen .ed-bar-ti span { font-weight: 400; color: #6B7684; font-size: 13px; }
+.screen .ed-bar-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: #F2F4F6; overflow-x: auto; scrollbar-width: none; flex: none; }
 .screen .ed-bar-tabs::-webkit-scrollbar { height: 0; }
-.screen .ed-bar-tabs button { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #DDE3DA; font-size: 13px; font-weight: 500; font-family: inherit; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.screen .ed-bar-tabs button.is-on { background: #FFFFFF; color: #1A211D; font-weight: 700; }
-.screen .ed-bar-tabs button i { width: 6px; height: 6px; border-radius: 50%; background: #8DB86B; }
+.screen .ed-bar-tabs button { height: 36px; padding: 0 12px; border: none; border-radius: 10px; background: transparent; color: #4E5968; font-size: 13px; font-weight: 500; font-family: inherit; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.screen .ed-bar-tabs button.is-on { background: #FFFFFF; color: #1B64DA; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.screen .ed-bar-tabs button i { width: 6px; height: 6px; border-radius: 50%; background: #15C47E; }
 .screen .ed-bar-sp { flex: 1 1 auto; }
-.screen .ed-bar-st { font-size: 12px; color: #C8D0C4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.screen .ed-bar-x { height: 44px; min-width: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid #5A685F; background: transparent; color: #E6EAE2; font-size: 14px; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; flex: none; cursor: pointer; }
+.screen .ed-bar-st { font-size: 12px; color: #6B7684; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.screen .ed-bar-x { height: 44px; min-width: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid #D1D6DB; background: transparent; color: #191F28; font-size: 14px; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; flex: none; cursor: pointer; }
+/* 지도 칸 안의 편집기 머리줄 (ed-bar-embed) 은 지도 위에 얹혀 어두운 그대로 */
+.screen.split .map-col .ov-embed .ed-bar.ed-bar-embed { background: #191F28; color: #FFFFFF; border-bottom: 0; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-ti span, .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-st { color: #D1D6DB; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs { background: rgba(255,255,255,0.08); }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs button { color: #E5E8EB; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs button.is-on { background: #FFFFFF; color: #191F28; box-shadow: none; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-x { border-color: #4E5968; color: #E5E8EB; }
 @media (max-width: 900px) { .screen .ed-bar-st { display: none; } .screen .ed-bar-tabs button { padding: 0 9px; font-size: 12px; } }
 /* 도/서식 편집기 (Overlay) 풀화면: 단계 바 없음 · 머리줄 (bar) · 지도가 나머지 전부 (시안의 유형 탭 · 이름 칸 · 함께 보이기 · 버전 기록 · 꼬리줄은 없다) */
 .screen.scr-Overlay nav[aria-label="MDMP 단계"] { display: none !important; }
@@ -187,12 +194,12 @@ input, textarea, button, select { font-family: inherit; }
 /* 3단계 방책별 카드 묶음 (2. 작전의 틀 · 3. 작전개념 · 4. 방책도): 같은 초록 왼쪽 띠 · 연한 배경 · 좁은 간격으로 한 덩어리 — 탭의 방책 하나에 속한다
    (교관 2026-10-29 「2 · 3 · 4 가 한 방책 안에 묶여 보이지 않는다」) */
 /* 탭 패널: 방책 탭 줄이 판의 윗변 (흰 바탕 · 위 · 좌우 테두리), 그 아래 2 · 3 · 4 카드는 테두리 없이 이어지는 한 판 — 카드 사이는 점선 */
-.screen .coa-tabs { background: #FFFFFF; border: 1px solid #D3D8D0; border-bottom: none; border-radius: 12px 12px 0 0; padding: 10px 14px 6px; }
+.screen .coa-tabs { background: #FFFFFF; border: 1px solid #E5E8EB; border-bottom: none; border-radius: 16px 16px 0 0; padding: 10px 14px 6px; }
 .screen .coa-tabs > span { flex: 1 1 100%; font-size: 12px !important; }
-.screen .coa-of { border: 1px solid #D3D8D0 !important; border-top: 1px dashed #D3D8D0 !important; border-radius: 0 !important; background: #FFFFFF !important; margin-top: -12px !important; }
+.screen .coa-of { border: 1px solid #E5E8EB !important; border-top: 1px dashed #E5E8EB !important; border-radius: 0 !important; background: #FFFFFF !important; margin-top: -12px !important; }
 .screen.split .coa-of { margin-top: -8px !important; }
 .screen .coa-tabs + .coa-of, .screen .coa-tabs + * .coa-of:first-child { border-top: none !important; }
-.screen .coa-of.coa-of-last { border-radius: 0 0 12px 12px !important; }
+.screen .coa-of.coa-of-last { border-radius: 0 0 16px 16px !important; }
 /* 답안지 반쪽: 여백 · 제목 · 꼬리 */
 .screen.split .split-main main { padding: 8px 12px !important; gap: 8px !important; }
 .screen.split .split-main main > div:first-child h1 { font-size: 17px !important; }
@@ -213,12 +220,12 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .pp .pb-head > .pb-tabs { flex: 1 0 100%; order: 1; }
 .screen.split .pp .pb-head > .pb-tabs button { height: 36px !important; font-size: 13px !important; }
 /* 경계 (pp-line — 모든 단계 같은 모양): 얇은 선 하나 · 끌면 왼쪽 칸 폭 (세로: 높이). 누를 자리는 선 양옆 9px (교관 2026-10-30 「가운데 문제지 버튼 이상 · 한 화면이어야」) */
-.screen.split .split-row > .pp-line { flex: none; width: 1px; background: #C8CEC4; position: relative; z-index: 70; cursor: col-resize; touch-action: none; }
+.screen.split .split-row > .pp-line { flex: none; width: 1px; background: #D1D6DB; position: relative; z-index: 70; cursor: col-resize; touch-action: none; }
 .screen.split .split-row > .pp-line::after { content: ''; position: absolute; top: 0; bottom: 0; left: -9px; right: -9px; }
 .screen.split .split-row > .pp-line { order: 1; } .screen.split .split-row > .split-main { order: 2; }
 /* 1 · 2단계 문제지 접힘: 왼쪽 끝 짙은 띠 「문제지 ▸」 (세로 화면: 위쪽 짙은 줄) — 머리줄과 같은 색 (교관 2026-10-30 「문제지 접기펼치기 어디갔어」) */
-.screen.split .split-row > .pp-col.folded { flex: 0 0 auto; min-width: 0; min-height: 0; background: #1F2A24; }
-.screen.split .pp-col.folded > .pp-unfold { flex: 1 1 auto; width: 46px; margin: 0; padding: 0; border: 0; background: #1F2A24; color: #E6EAE2; font: 700 14px/1 inherit; font-family: inherit; letter-spacing: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.screen.split .split-row > .pp-col.folded { flex: 0 0 auto; min-width: 0; min-height: 0; background: #191F28; }
+.screen.split .pp-col.folded > .pp-unfold { flex: 1 1 auto; width: 46px; margin: 0; padding: 0; border: 0; background: #191F28; color: #E5E8EB; font: 700 14px/1 inherit; font-family: inherit; letter-spacing: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .screen.split .pp-col.folded > .pp-unfold > .pp-unfold-h { writing-mode: vertical-rl; }
 .screen.split .pp-unfold-v { display: none; }
 @media (orientation: portrait) {
@@ -315,22 +322,22 @@ input, textarea, button, select { font-family: inherit; }
 .cp-num { -moz-appearance: textfield; appearance: textfield; }
 /* 편집기 머리줄 「보관함」 단추 (닫기 왼쪽) */
 .screen .ed-bar-lib { margin-right: 2px; }
-.screen .ed-bar-lib[aria-pressed="true"] { background: #4A6B2F; border-color: #4A6B2F; }
+.screen .ed-bar-lib[aria-pressed="true"] { background: #3182F6; border-color: #3182F6; }
 /* 편집기 안의 우리 판 (편제 옆칸 · 보관함 서랍): 편집기의 어두운 판 색으로 (교관 2026-10-30 「컬러가 죄다 흰색인데」) — 인라인 밝은 색을 덮는다.
-   편집기 변수: 바탕 #0b0f17 · 카드 #171a21 · 글 #E6EAE2 · 선 rgba(255,255,255,.14) · 강조 #248aff (aetem 도크) */
-.ov-dark, .ov-dark div[style*="rgb(255, 255, 255)"], .ov-dark div[style*="#FFFFFF"] { background: #171a21 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.14) !important; box-shadow: none !important; }
+   편집기 변수: 바탕 #191f28 · 카드 #191f28 · 글 #E5E8EB · 선 rgba(255,255,255,.14) · 강조 #3182f6 (aetem 도크) */
+.ov-dark, .ov-dark div[style*="rgb(255, 255, 255)"], .ov-dark div[style*="#FFFFFF"] { background: #191f28 !important; color: #E5E8EB !important; border-color: rgba(255,255,255,.14) !important; box-shadow: none !important; }
 .ov-dark div, .ov-dark span, .ov-dark b, .ov-dark label { border-color: rgba(255,255,255,.14) !important; }
-.ov-dark span, .ov-dark b, .ov-dark label { color: #E6EAE2 !important; }
-.ov-dark span[style*="color: rgb(89, 98, 92)"], .ov-dark span[style*="color: rgb(138, 147, 140)"], .ov-dark div[style*="color: rgb(89, 98, 92)"] { color: #A9B3B8 !important; }
+.ov-dark span, .ov-dark b, .ov-dark label { color: #E5E8EB !important; }
+.ov-dark span[style*="color: rgb(78,89,104)"], .ov-dark span[style*="color: rgb(139,149,161)"], .ov-dark div[style*="color: rgb(78,89,104)"] { color: #B0B8C1 !important; }
 .ov-dark [role="listitem"], .ov-dark [role="list"] > div { background: transparent !important; }
 .ov-dark [role="listitem"]:hover { background: rgba(255,255,255,.05) !important; }
-.ov-dark [role="listitem"][data-on="1"] { background: rgba(36,138,255,.16) !important; border-color: rgba(36,138,255,.5) !important; }
-.ov-dark button { background: #242a36 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.18) !important; }
-.ov-dark button[aria-pressed="true"] { background: #248aff !important; border-color: #248aff !important; color: #FFFFFF !important; }
+.ov-dark [role="listitem"][data-on="1"] { background: rgba(49,130,246,.16) !important; border-color: rgba(49,130,246,.5) !important; }
+.ov-dark button { background: #191f28 !important; color: #E5E8EB !important; border-color: rgba(255,255,255,.18) !important; }
+.ov-dark button[aria-pressed="true"] { background: #3182f6 !important; border-color: #3182f6 !important; color: #FFFFFF !important; }
 .ov-dark button:disabled { opacity: .4; }
-.ov-dark input, .ov-dark select, .ov-dark textarea { background: #242a36 !important; color: #E6EAE2 !important; border-color: rgba(255,255,255,.18) !important; }
-.ov-dark svg { background: #242a36 !important; }
-.ov-dark .ov-lib-hd { background: #0b0f17 !important; }
+.ov-dark input, .ov-dark select, .ov-dark textarea { background: #191f28 !important; color: #E5E8EB !important; border-color: rgba(255,255,255,.18) !important; }
+.ov-dark svg { background: #191f28 !important; }
+.ov-dark .ov-lib-hd { background: #191f28 !important; }
 
 /* 작은 글씨 올리기 (교관 2026-10-30 「태블릿에서 글씨가 작다」): 화면 곳곳의 10 · 11px 안내 · 칩 → 12px, 12px → 13px (시안 · 화면의 인라인 글씨 크기) */
 .screen [style*="font-size: 10px"], .screen [style*="font-size: 11px"] { font-size: 12px !important; }
@@ -343,7 +350,7 @@ input, textarea, button, select { font-family: inherit; }
   .screen .au-hd > :first-child { flex: 1 1 100% !important; }
 }
 /* 편집기 단계의 문제지 (App.jsx .pp-over): 왼쪽 편집기 자리 위로 같은 폭 (세로: 같은 높이) 으로 덮는다 — 편집기 머리줄 「문제지」 로 열고 제 머리줄 「닫기」 로 닫는다 */
-.screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #EEF1EA; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
+.screen.split .split-row > .pp-over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pp-w, 44%); min-width: 360px; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #F2F4F6; box-shadow: 10px 0 24px rgba(0,0,0,.18); }
 .screen.split .split-row > .pp-over > .pp-col { flex: 1 1 0 !important; width: 100%; height: auto; min-width: 0 !important; min-height: 0 !important; }
 @media (orientation: portrait) { .screen.split .split-row > .pp-over { right: 0; bottom: auto; width: auto; height: var(--pp-h, 42%); min-height: 400px; box-shadow: 0 10px 24px rgba(0,0,0,.18); } }
 /* 왼쪽 칸 편집기 = 보기만: 아래 도구줄 (선택 · 편제 · 레이어) 없음 — 그리기 · 고치기는 「크게 · 그리기」 (교관 2026-10-30 「이것도 필요없을거 같은데」) */
@@ -351,17 +358,17 @@ input, textarea, button, select { font-family: inherit; }
 
 /* 한 화면 (교관 2026-10-30 「한 화면 같지 않은 ui」 「간격이 너무 좁다」): 왼쪽 · 오른쪽이 같은 바탕 위의 카드 — 왼쪽 칸 (문제지 · 편집기) 도 둥근 카드,
    가운데는 선 대신 바탕 틈 (끌기 손잡이는 틈 가운데 작은 막대), 접힌 문제지 띠도 둥근 카드 */
-.screen.split > .split-row { background: #EEF1EA; }
+.screen.split > .split-row { background: #F2F4F6; }
 .screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 10px 8px 10px 12px; box-sizing: border-box; background: transparent; }
-.screen.split .pp-col > .ed-bar.pp-hd { border-radius: 12px 12px 0 0; }
-.screen.split .pp-col > .pp { border: 1px solid #D7DCD3; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; background: #F7F8F5; }
+.screen.split .pp-col > .ed-bar.pp-hd { border-radius: 16px 16px 0 0; }
+.screen.split .pp-col > .pp { border: 1px solid #D1D6DB; border-top: 0; border-radius: 0 0 16px 16px; overflow: hidden; background: #F9FAFB; }
 .screen.split .split-row > .pp-col.map-col { padding: 10px 8px 10px 6px; }
-.screen.split .map-col > .screen.ov-embed { border-radius: 12px; }
-.screen.split .split-row > .pp-over { background: #EEF1EA; box-shadow: none; }
+.screen.split .map-col > .screen.ov-embed { border-radius: 16px; }
+.screen.split .split-row > .pp-over { background: #F2F4F6; box-shadow: none; }
 .screen.split .split-row > .pp-line { width: 6px; margin: 0 -3px; background: transparent; }
-.screen.split .split-row > .pp-line::before { content: ''; position: absolute; left: 1px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: #B9C0B5; }
+.screen.split .split-row > .pp-line::before { content: ''; position: absolute; left: 1px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: #B0B8C1; }
 .screen.split .split-row > .pp-col.folded { background: transparent; padding: 10px 0 10px 12px; box-sizing: border-box; }
-.screen.split .pp-col.folded > .pp-unfold { width: 34px; border-radius: 12px; }
+.screen.split .pp-col.folded > .pp-unfold { width: 34px; border-radius: 16px; }
 @media (orientation: portrait) {
   .screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 10px 12px 8px; }
   .screen.split .split-row > .pp-col.map-col { padding: 6px 12px 8px; }
@@ -377,29 +384,29 @@ input, textarea, button, select { font-family: inherit; }
 /* 편집기 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 하나) · 「+」 방책 추가 */
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs button { height: 34px; padding: 0 12px; font-size: 13px; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-add { min-width: 34px; padding: 0; font-size: 18px; font-weight: 700; color: #E6EAE2; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { padding: 0 10px; font-size: 12px; color: #F2B8B3; } /* 고른 방책 삭제 — 「+」 옆 */
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-add { min-width: 34px; padding: 0; font-size: 18px; font-weight: 700; color: #E5E8EB; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { padding: 0 10px; font-size: 12px; color: #FEAFB4; } /* 고른 방책 삭제 — 「+」 옆 */
 
 /* 3단계: 「1. 상대적 전투력 비교」 (방책 공통) 는 따뜻한 바탕으로 방책별 카드와 구분 (교관 2026-10-30) */
-.screen .coa-common { background: #FBF8EE !important; border-color: #E4D9B5 !important; }
-.screen .coa-of.coa-of-first { margin-top: 0 !important; border-top: 1px solid #D3D8D0 !important; border-radius: 12px 12px 0 0 !important; } /* 탭 줄이 편집기로 가서 2 ~ 4 카드 묶음의 윗변이 된다 */
+.screen .coa-common { background: #F9FAFB !important; border-color: #E4D9B5 !important; }
+.screen .coa-of.coa-of-first { margin-top: 0 !important; border-top: 1px solid #E5E8EB !important; border-radius: 16px 16px 0 0 !important; } /* 탭 줄이 편집기로 가서 2 ~ 4 카드 묶음의 윗변이 된다 */
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { flex: none; }
 
 /* 왼쪽 칸 투명도 칩 (누르면 켜지고 다시 누르면 꺼진다) */
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: flex; width: 100%; box-sizing: border-box; gap: 4px; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { flex: 1 1 0; min-width: 0; justify-content: center; height: 34px; padding: 0 4px; border-radius: 8px; border: 1px solid #5A685F; background: transparent; color: #DDE3DA; font-size: 13px; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #FFFFFF; border-color: #FFFFFF; color: #1A211D; font-weight: 700; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { flex: 1 1 0; min-width: 0; justify-content: center; height: 34px; padding: 0 4px; border-radius: 10px; border: 1px solid #4E5968; background: transparent; color: #E5E8EB; font-size: 13px; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #FFFFFF; border-color: #FFFFFF; color: #191F28; font-weight: 700; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button:disabled { opacity: 0.35; cursor: default; }
 /* 모바일 작업 시트 · 되돌리기 띠 */
 .m-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
 .m-sheet { width: min(100%, 440px); box-sizing: border-box; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 -8px 24px rgba(0,0,0,.2); }
-.m-sheet::before { content: ""; align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #C2C9BF; margin: 2px 0 6px; }
-.m-sheet-ti { font-size: 13px; color: #59625C; text-align: center; padding: 2px 0 6px; }
-.m-sheet-it { height: 52px; border: none; border-radius: 12px; background: #F1F3EE; color: #1A211D; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; }
-.m-sheet-it.m-danger { color: #B42318; }
-.m-snack { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 16px; padding: 0 8px 0 18px; height: 48px; border-radius: 12px; background: #1F2A24; color: #FFFFFF; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
-.m-snack button { height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: transparent; color: #E9C46A; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-more { min-width: 34px; padding: 0; margin-left: 6px; font-size: 18px; font-weight: 700; color: #E6EAE2; border-left: 1px solid #5A685F; border-radius: 0 8px 8px 0; } /* 방책 메뉴 (삭제) — 탭과 떨어진 따로 단추 */
+.m-sheet::before { content: ""; align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #D1D6DB; margin: 2px 0 6px; }
+.m-sheet-ti { font-size: 13px; color: #4E5968; text-align: center; padding: 2px 0 6px; }
+.m-sheet-it { height: 52px; border: none; border-radius: 16px; background: #F2F4F6; color: #191F28; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; }
+.m-sheet-it.m-danger { color: #BC1B2A; }
+.m-snack { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 16px; padding: 0 8px 0 18px; height: 48px; border-radius: 16px; background: #191F28; color: #FFFFFF; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
+.m-snack button { height: 36px; padding: 0 12px; border: none; border-radius: 10px; background: transparent; color: #FFBD51; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-more { min-width: 34px; padding: 0; margin-left: 6px; font-size: 18px; font-weight: 700; color: #E5E8EB; border-left: 1px solid #4E5968; border-radius: 0 10px 10px 0; } /* 방책 메뉴 (삭제) — 탭과 떨어진 따로 단추 */
 
 /* 7단계 문단 다섯 = 한 줄 탭 (반 가르기의 repeat(5) → 2열 규칙보다 앞선다) */
 .screen.split .split-main main nav.ord-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; }
@@ -408,7 +415,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split.split-Order .split-main main, .screen.split.split-DefOrder .split-main main { display: none !important; }
 
 /* 과제 출제: 진행 중 (읽기 전용) 이면 입력칸이 고칠 수 있는 칸처럼 보이지 않게 (모바일 검수 2026-10-30) */
-.screen.scr-Author input[readonly], .screen.scr-Author textarea[readonly], .screen.scr-InstAuthor input[readonly], .screen.scr-InstAuthor textarea[readonly] { background: #F4F5F2 !important; border-color: #E2E6DF !important; color: #3D4640 !important; }
+.screen.scr-Author input[readonly], .screen.scr-Author textarea[readonly], .screen.scr-InstAuthor input[readonly], .screen.scr-InstAuthor textarea[readonly] { background: #F2F4F6 !important; border-color: #F2F4F6 !important; color: #333D4B !important; }
 
 /* 보관함 머리줄 = 단계 화면과 같은 한 줄 머리 · 작은 단계 바 (모바일 검수 2026-10-30 — 두 줄 제목 · 큰 원형 단계였다) */
 .screen.scr-Library nav[aria-label="MDMP 단계"] { height: auto !important; }
@@ -438,8 +445,8 @@ input, textarea, button, select { font-family: inherit; }
 /* 과제 출제 본문: 넘치면 스크롤 (시안은 overflow hidden — 채점 기준 「치명적 오류」 줄이 잘렸다) */
 .screen .ia-scroll { overflow-y: auto !important; }
 /* 켜고 끄는 단추 안의 네모 (블라인드 채점 · 학습자료 후보 · 2차 채점 요청 · 자료집 포함 · 내보내기 옵션 …): 켜지면 초록으로만 칠해져 켜진 건지 몰랐다 → ✓ (교관 2026-10-30 「체크 표시를 진짜 체크로」) */
-button[aria-pressed] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(74, 107, 47)"] { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
-button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(74, 107, 47)"]::after { content: '✓'; color: #FFFFFF; font-size: 15px; font-weight: 800; line-height: 1; }
+button[aria-pressed] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(49,130,246)"] { display: inline-flex !important; align-items: center; justify-content: center; flex: none; }
+button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="border: 2px solid rgb(49,130,246)"]::after { content: '✓'; color: #FFFFFF; font-size: 15px; font-weight: 800; line-height: 1; }
 /* 교관 결과 공개 · 질문 답변 (Frame fill): 가로에서 두 칸 격자 — 줄 높이가 남는 높이를 나눠 카드가 화면을 채운다 (두 단 흐름은 아래가 비었다) */
 @media (orientation: landscape) and (min-width: 1100px) {
   .l2f > main.l2g { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); column-count: auto; align-content: stretch; gap: 12px; }

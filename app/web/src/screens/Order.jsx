@@ -34,11 +34,11 @@ const FW = {
   def: [['시/공간적 구분', ['경계지역 작전', '주방어지역 작전', '예비진지 · 역습']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]]
 };
 const DEF_CELLS = ['textarea:경계부대 운용 · 적 전투력 약화', 'textarea:주방어지역 부대 운용 · 화력 · 장애물', 'textarea:예비진지 점령 · 역습 조건 · 방향'];
-const DOT = { done: ['#4A6B2F', '#4A6B2F'], doing: ['#E9C46A', '#B8860B'], todo: ['transparent', '#A9B1A6'] };
+const DOT = { done: ['#3182F6', '#3182F6'], doing: ['#FFBD51', '#ED6700'], todo: ['transparent', '#B0B8C1'] };
 const STATE_NAME = { done: '작성됨', doing: '일부 작성', todo: '미작성' };
 const filled = (x) => typeof x === 'string' && x.trim() !== '';
-const TA = { boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, color: C.ink, resize: 'none', fontFamily: 'inherit', width: '100%' };
-const BTN = { height: 40, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
+const TA = { boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, color: C.ink, resize: 'none', fontFamily: 'inherit', width: '100%' };
+const BTN = { height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
 
 // 「목적: … · 핵심과업: … · 최종상태: …」 → parts (2단계 최초 지휘관 의도)
 function intentParts(text) {
@@ -78,7 +78,7 @@ function OrgTable({ units }) {
   // 기동부대의 제 편성 예하 (소대 등) 는 그 부대 안 — 표에 따로 안 낸다
   cols.forEach((c) => kids(c.id).filter((u) => relOf(u) === '편성').forEach((u) => used.add(u.id)));
   const etc = list.filter((u) => !used.has(u.id));
-  const td = { border: '1.5px solid #1A211D', padding: '8px 6px', fontSize: 13, verticalAlign: 'middle', textAlign: 'center' };
+  const td = { border: '1.5px solid #191F28', padding: '8px 6px', fontSize: 13, verticalAlign: 'middle', textAlign: 'center' };
   const cell = (xs) => <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', gap: 8 }}>{xs.map((u) => <div key={u.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 48 }}><Sym sidc={sidcOf(u)} size={42} /><span style={{ fontSize: 12, lineHeight: 1.2 }}>{u === root ? '본부' : u.name}</span></div>)}</div>;
   return (
     <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 980, tableLayout: 'fixed' }}>
@@ -93,8 +93,8 @@ function OrgTable({ units }) {
 
 function Sheet({ title, children, actions, full }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(20,28,24,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: full ? 12 : 24, boxSizing: 'border-box', fontFamily: sansKR, color: C.ink }}>
-      <div style={{ width: full ? '100%' : 600, maxWidth: '100%', height: full ? '100%' : 'auto', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 12, overflow: 'hidden', boxShadow: '0 12px 40px rgba(0,0,0,0.25)' }}>
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: full ? 12 : 24, boxSizing: 'border-box', fontFamily: sansKR, color: C.ink }}>
+      <div style={{ width: full ? '100%' : 600, maxWidth: '100%', height: full ? '100%' : 'auto', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, overflow: 'hidden', boxShadow: '0 12px 40px rgba(0,0,0,0.25)' }}>
         <div style={{ padding: '14px 18px', borderBottom: `1px solid ${C.line}`, fontSize: 17, fontWeight: 700 }}>{title}</div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px' }}>{children}</div>
         <div style={{ padding: '12px 18px', borderTop: `1px solid ${C.line}`, display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' }}>{actions}</div>
@@ -103,13 +103,13 @@ function Sheet({ title, children, actions, full }) {
   );
 }
 const Linked = ({ title, children }) => (
-  <div style={{ border: '1px solid #C9D6BC', background: '#F4F7F0', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-    <span style={{ fontSize: 12, color: '#3E5A27', fontWeight: 600 }}>{title}</span>
+  <div style={{ border: '1px solid #C9E2FF', background: '#F2F4F6', borderRadius: 10, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <span style={{ fontSize: 12, color: '#2272EB', fontWeight: 600 }}>{title}</span>
     {children}
   </div>
 );
 const Card = ({ title, children }) => (
-  <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, display: 'flex', flexDirection: 'column', padding: '12px 18px', gap: 8 }}>
+  <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, display: 'flex', flexDirection: 'column', padding: '12px 18px', gap: 8 }}>
     <h2 style={{ margin: 0, fontSize: 16 }}>{title}</h2>
     {children}
   </section>
@@ -158,10 +158,10 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
           {ANNEXES.map(([n, kind], i) => {
             const d = annexDoc[i];
             const head = <div style={{ display: 'flex', gap: 8, fontSize: 13, fontWeight: 600 }}><span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>{!d && <span style={{ color: C.warn, fontWeight: 400 }}>미작성</span>}{d && !annexOn[i] && <span style={{ color: C.sub, fontWeight: 400 }}>미첨부</span>}</div>;
-            if (!d || !annexOn[i] || kind === 'sync') return <div key={n} style={{ padding: '6px 0 6px 14px', borderBottom: '1px solid #EEF0EC' }}>{head}</div>;
-            if (kind === 'org') return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<OrgTable units={d.units || []} /></div>; // 전투편성표 = 표 (교관 2026-10-30)
+            if (!d || !annexOn[i] || kind === 'sync') return <div key={n} style={{ padding: '6px 0 6px 14px', borderBottom: '1px solid #F2F4F6' }}>{head}</div>;
+            if (kind === 'org') return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #F2F4F6', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<OrgTable units={d.units || []} /></div>; // 전투편성표 = 표 (교관 2026-10-30)
             // 도/서식 = 그 층을 지도 위에 그린 그림 (투명도 캡처)
-            return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #EEF0EC', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<div style={{ height: 320, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap static overlays={[{ key: kind, shapes: d.shapes || [], layers: d.layers || [] }]} height={320} label={`부록 ${i + 1} ${n}`} /></div></div>;
+            return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #F2F4F6', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<div style={{ height: 320, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap static overlays={[{ key: kind, shapes: d.shapes || [], layers: d.layers || [] }]} height={320} label={`부록 ${i + 1} ${n}`} /></div></div>;
           })}
         </P>
     </>
@@ -418,7 +418,7 @@ function orderOf(Gen, def) {
               </div>
             ))}
           </div>
-        ) : <span style={{ fontSize: 13, fontWeight: 700, color: '#3E5A27' }}>모든 단계의 산출물이 작성되었습니다.</span>}
+        ) : <span style={{ fontSize: 13, fontWeight: 700, color: '#2272EB' }}>모든 단계의 산출물이 작성되었습니다.</span>}
         {unattached.length > 0 && <div style={{ marginTop: 8, fontSize: 13 }}><b>첨부되지 않은 부록</b> — {unattached.join(' · ')}</div>}
       </Sheet>
     );
@@ -430,7 +430,7 @@ function orderOf(Gen, def) {
       </>}><p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{q.text}</p></Sheet>
     ) : null;
 
-    const pill = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '22px', border: on ? '1.5px solid #4A6B2F' : '1px solid #C2C9BF', background: on ? '#F1F5EC' : '#FFFFFF', fontSize: '14px', fontWeight: on ? '700' : '400' });
+    const pill = (on) => ({ height: '44px', padding: '0 16px', borderRadius: '22px', border: on ? '1.5px solid #3182F6' : '1px solid #D1D6DB', background: on ? '#E8F3FF' : '#FFFFFF', fontSize: '14px', fontWeight: on ? '700' : '400' });
     const subBtn = (i) => ({ onClick: () => self.setState({ item: 2, part: i, note: '' }), 'aria-pressed': item === 2 && part === i, style: pill(item === 2 && part === i) });
     const linkedText = (
       <>
@@ -447,12 +447,12 @@ function orderOf(Gen, def) {
     return {
       count: annexOn.filter(Boolean).length,
       items: v.items.map((x, i) => ({ ...x, pick: () => self.setState({ item: i, note: '' }), dot: DOT[status[i]][0], dotB: DOT[status[i]][1] })),
-      fw: v.fw.map((f, i) => ({ ...f, pick: () => save({ fw: i }), bg: fwi === i ? '#F1F5EC' : '#FFFFFF', bd: fwi === i ? '#4A6B2F' : '#C2C9BF', fw: fwi === i ? '700' : '400' })),
+      fw: v.fw.map((f, i) => ({ ...f, pick: () => save({ fw: i }), bg: fwi === i ? '#E8F3FF' : '#FFFFFF', bd: fwi === i ? '#3182F6' : '#D1D6DB', fw: fwi === i ? '700' : '400' })),
       cells: FWS[fwi][1],
       // 시안의 7종 + 부록 8 (동시통합도 · 결심지원형판 — 4단계에서)
       attach: ANNEXES.map(([name], i) => {
         const d = annexDoc[i], a = v.attach[i] || { n: i + 1, name };
-        return { ...a, n: i + 1, name, on: annexOn[i], box: annexOn[i] ? '#4A6B2F' : '#FFFFFF', note: d ? (d.sync ? d.version : `v${d.version} · 작성됨`) : '미작성', noteColor: d ? '#59625C' : '#9A5B00', pick: () => toggleAnnex(i) };
+        return { ...a, n: i + 1, name, on: annexOn[i], box: annexOn[i] ? '#3182F6' : '#FFFFFF', note: d ? (d.sync ? d.version : `v${d.version} · 작성됨`) : '미작성', noteColor: d ? '#4E5968' : '#E45600', pick: () => toggleAnnex(i) };
       }),
       $t: texts({
         '2단계 임무진술 · 3~6단계 조정 · 보완된 방책에서 연결됨': '', // 설명 줄 없음 (모바일 검수 2026-10-30)
@@ -477,7 +477,7 @@ function orderOf(Gen, def) {
           case 'section#11': return item === 2 && part === 0 ? undefined : { style: { display: 'none' } };
           // 시안의 「n / 7 첨부」 는 글자에 7 이 박혀 있다 — 숨기고 $after 가 부록 수 (8) 로 다시 쓴다
           case (def ? 'span#33' : 'span#32'): return { hidden: true };
-          case (def ? 'section#30' : 'section#29'): return { style: { background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: '12px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '2px', flex: '1 0 auto' } };
+          case (def ? 'section#30' : 'section#29'): return { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '2px', flex: '1 0 auto' } };
           case 'textarea#17': return { ...field(o.intent, (x) => save({ intent: x }), readOnly), 'aria-label': '지휘관 의도 · 목적' };
           case 'textarea#19': return { ...field(o.keytasks, (x) => save({ keytasks: x }), readOnly), 'aria-label': '주요과업' };
           case 'textarea#21': return { ...field(o.endstate, (x) => save({ endstate: x }), readOnly), 'aria-label': '최종상태' };
@@ -488,7 +488,7 @@ function orderOf(Gen, def) {
             // 과제 출제 안 (embed): 출제의 다음 단계 (채점 기준) 로 — 출제 화면에 알림
             ? { onClick: async () => { await store.flush(); if (ctx.embed) window.parent.postMessage({ type: 'mdmp-key-next' }, window.location.origin); else ctx.home(); } }
             : readOnly
-            ? { disabled: true, style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#A9B3A9', color: '#FFFFFF', fontSize: '16px', fontWeight: '700' } }
+            ? { disabled: true, style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#B0B8C1', color: '#FFFFFF', fontSize: '16px', fontWeight: '700' } }
             : { onClick: () => self.setState({ confirm: true, err: '' }) };
           default: {
             const c = def ? DEF_CELLS.indexOf(key) : -1;
@@ -499,7 +499,7 @@ function orderOf(Gen, def) {
       },
       $after: (key) => {
         if (key === 'section#11') return panel;
-        if (key === (def ? 'span#33' : 'span#32')) return <span key="annex-count" style={{ fontSize: 12, color: '#59625C' }}>{annexOn.filter(Boolean).length} / {ANNEXES.length} 첨부 · 제출 시 버전 고정</span>;
+        if (key === (def ? 'span#33' : 'span#32')) return <span key="annex-count" style={{ fontSize: 12, color: '#4E5968' }}>{annexOn.filter(Boolean).length} / {ANNEXES.length} 첨부 · 제출 시 버전 고정</span>;
         if (key === 'span#14' && !readOnly && appr) return <div><button onClick={reimport} style={{ ...BTN, height: 36, fontSize: 12, marginTop: 4 }}>승인 방책 · 2단계 내용 다시 불러오기</button></div>;
         if (key === 'main#3') return editor;
         if (key === 'div#1') return <>{self.state.preview && preview}{self.state.confirm && !readOnly && confirm}{askSheet}</>;

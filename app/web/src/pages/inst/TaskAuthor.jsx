@@ -20,10 +20,10 @@ const fmtMin = (m) => (m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${
 // 작전 부대 (제대) — the choices of the InstAuthor prototype
 const UNITS = ['중대', '보병대대(증강)', '연대'];
 const FIELDS = ['type', 'title', 'unit', 'minutes', 'scenario', 'hqOrderNo', 'area', 'hqOrder', 'enemyInfo', 'currentEval', 'targets'];
-const ro = (on) => (on ? { background: '#F4F5F2', color: C.sub } : {});
+const ro = (on) => (on ? { background: '#F2F4F6', color: C.sub } : {});
 const Num = ({ n, children }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-    <span style={{ width: 26, height: 26, borderRadius: '50%', background: C.dark, color: '#E6EAE2', fontFamily: mono, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{n}</span>
+    <span style={{ width: 26, height: 26, borderRadius: '50%', background: C.dark, color: '#E5E8EB', fontFamily: mono, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{n}</span>
     <h2 style={{ ...h2, flex: 1 }}>{children}</h2>
   </div>
 );
@@ -50,7 +50,7 @@ function NewTask() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           {Object.entries(TYPE).map(([k, [l, bg, fg]]) => (
             <button key={k} type="button" onClick={() => setType(k)} aria-pressed={type === k}
-              style={{ minHeight: 88, borderRadius: 10, border: type === k ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: type === k ? C.greenL : '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: '12px 16px', cursor: 'pointer', fontFamily: 'inherit' }}>
+              style={{ minHeight: 88, borderRadius: 12, border: type === k ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: type === k ? C.greenL : '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: '12px 16px', cursor: 'pointer', fontFamily: 'inherit' }}>
               <span style={chip(bg, fg)}>{l}</span>
               <span style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>대대 {l} 작전명령</span>
               <span style={{ fontSize: 12, color: C.sub }}>{k === 'atk' ? '공격 준비 · 공격개시선 · 목표 확보' : '경계지대 · 주방어지대 · 예비/역습'}</span>
@@ -99,7 +99,7 @@ function Rubric({ task, onSaved, locked }) {
       <Num n={6}>루브릭 · 평가 영역 6개</Num>
       {!ed ? (
         <>
-          <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
             {r.areas.map((a, i) => (
               <div key={i} style={{ display: 'grid', gridTemplateColumns: '140px 56px 1fr', gap: 10, alignItems: 'center', padding: '8px 12px', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 13 }}>
                 <span style={{ fontWeight: 600 }}>{a.name}</span>
@@ -175,7 +175,7 @@ function Targets({ students, value, onChange, disabled }) {
           {!students ? <span style={{ fontSize: 13, color: C.sub }}>학생 명단을 불러오는 중…</span> : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
               {students.map((s) => (
-                <label key={s.id} style={{ height: 44, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px', borderRadius: 8, border: set.has(s.id) ? `2px solid ${C.green}` : `1px solid ${C.line}`, background: set.has(s.id) ? C.greenL : '#FFFFFF', fontSize: 13, cursor: disabled ? 'default' : 'pointer', boxSizing: 'border-box' }}>
+                <label key={s.id} style={{ height: 44, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px', borderRadius: 10, border: set.has(s.id) ? `2px solid ${C.green}` : `1px solid ${C.line}`, background: set.has(s.id) ? C.greenL : '#FFFFFF', fontSize: 13, cursor: disabled ? 'default' : 'pointer', boxSizing: 'border-box' }}>
                   <input type="checkbox" checked={set.has(s.id)} disabled={disabled} onChange={() => toggle(s.id)} style={{ width: 20, height: 20, accentColor: C.green }} />
                   <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}>
                     <span>{s.name}</span><span style={{ fontFamily: mono, fontSize: 11, color: C.sub }}>{s.serial}</span>

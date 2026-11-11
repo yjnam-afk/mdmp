@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../data/api.js';
 import { C, font, mono, btn, smallBtn, Notice } from '../ui.jsx';
 
-const TYPE = { atk: ['공격', '#F6DCD3', '#8A2E14'], def: ['방어', '#D6E2EF', '#1E4A78'] };
+const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
 
 export default function ScenarioShelf({ task, onTask, onClose }) {
   const [list, setList] = useState(null);
@@ -19,12 +19,12 @@ export default function ScenarioShelf({ task, onTask, onClose }) {
   const shown = (list || []).filter((s) => f === '전체' || TYPE[s.type][0] === f);
   return (
     <div role="dialog" aria-label="시나리오 보관함" style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: C.dark, color: '#E6EAE2' }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
         <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>시나리오 보관함</span>
         {['전체', '공격', '방어'].map((x) => (
-          <button key={x} onClick={() => setF(x)} aria-pressed={f === x} style={{ height: 44, padding: '0 14px', borderRadius: 8, fontSize: 14, border: '1px solid #5A685F', background: f === x ? '#E9C46A' : 'transparent', color: f === x ? C.ink : '#E6EAE2', fontWeight: f === x ? 700 : 500 }}>{x}</button>
+          <button key={x} onClick={() => setF(x)} aria-pressed={f === x} style={{ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, border: '1px solid #D1D6DB', background: f === x ? '#E8F3FF' : 'transparent', color: f === x ? '#1B64DA' : '#191F28', fontWeight: f === x ? 700 : 500 }}>{x}</button>
         ))}
-        <button onClick={onClose} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button onClick={onClose} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
         </button>
       </header>
@@ -36,7 +36,7 @@ export default function ScenarioShelf({ task, onTask, onClose }) {
           const mine = s.usedBy.some((u) => u.id === task.id);
           const [tn, tb, tf] = TYPE[s.type];
           return (
-            <section key={s.from} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <section key={s.from} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: tb, color: tf }}>{tn}</span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.hqOrderNo || s.name}</span>

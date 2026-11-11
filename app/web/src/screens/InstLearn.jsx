@@ -33,17 +33,17 @@ const LEVEL = [5, 5, 4, 4, 3, 2, 1, 1];
 const level = (g) => (g === null || g === undefined || !GRADES[g] ? 0 : LEVEL[g]);
 const gradeIndex = (score) => [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
 
-const KIND = { good: ['우수 사례', '#DCE7D0', '#2A3F1A'], bad: ['전형적 오류', '#FBE9E7', '#8C1D17'], ref: ['참고 사례', '#E2E6DF', '#3D4640'] };
+const KIND = { good: ['우수 사례', '#DFF5EA', '#027648'], bad: ['전형적 오류', '#FFEEEE', '#8A1420'], ref: ['참고 사례', '#F2F4F6', '#333D4B'] };
 export function kindOf(c) {
   if ((c.tags || []).length || gradeIndex(c.score) > PASS_INDEX) return 'bad';
   if (c.candidate || gradeIndex(c.score) <= 1) return 'good';
   return 'ref';
 }
 
-const CARD = { flexShrink: 0, borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' };
+const CARD = { flexShrink: 0, borderRadius: '16px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' };
 const LIST = { flex: 'none', display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '270px', overflowY: 'auto' };
 const ONE_LINE = { fontSize: '13px', lineHeight: '1.4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-const CHIP = { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', border: '1px solid #C2C9BF', background: '#FFFFFF' };
+const CHIP = { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', border: '1px solid #D1D6DB', background: '#FFFFFF' };
 const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const nav = (ctx, screen, q) => (e) => { if (e) e.preventDefault(); ctx.nav(screen, q); };
 
@@ -89,7 +89,7 @@ function learnOf(Gen, def) {
     const detA = det(A), detB = det(B);
     const mapOf = (c, det, extraProps) => {
       const ag = c && opt[2] && c.annotations?.geo?.shapes?.length ? c.annotations.geo : null;
-      return { data: det ? layerData(det.submission.overlays, approvedCoa(det.submission.steps)) : {}, extra: ag ? [{ key: 'ann', label: '교관 주석', color: '#C62828', shapes: ag.shapes, layers: ag.layers }] : undefined, lite: true, ...extraProps };
+      return { data: det ? layerData(det.submission.overlays, approvedCoa(det.submission.steps)) : {}, extra: ag ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: ag.shapes, layers: ag.layers }] : undefined, lite: true, ...extraProps };
     };
     const book = self.book();
     const included = cands.filter((c) => item(c).on);
@@ -117,11 +117,11 @@ function learnOf(Gen, def) {
           kind: k[0], kindBg: k[1], kindFg: k[2],
           points: it.points.length ? it.points.join(' · ') : '학습 포인트 미지정',
           reason: it.reason || (c.comment ? '채점 코멘트: ' + c.comment : '선정 사유를 입력하세요'),
-          on: it.on, box: it.on ? '#4A6B2F' : '#FFFFFF', border: it.on ? '2px solid #4A6B2F' : '1px solid #D3D8D0',
+          on: it.on, box: it.on ? '#3182F6' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : '1px solid #E5E8EB',
           toggle: () => self.setItem(c, { on: !it.on }),
           setA: () => self.setAB('a', c.id), setB: () => self.setAB('b', c.id),
-          aBg: A && A.id === c.id ? '#1F5FA8' : '#FFFFFF', aFg: A && A.id === c.id ? '#FFFFFF' : '#1F5FA8',
-          bBg: B && B.id === c.id ? '#9A5B00' : '#FFFFFF', bFg: B && B.id === c.id ? '#FFFFFF' : '#9A5B00'
+          aBg: A && A.id === c.id ? '#1957C2' : '#FFFFFF', aFg: A && A.id === c.id ? '#FFFFFF' : '#1957C2',
+          bBg: B && B.id === c.id ? '#E45600' : '#FFFFFF', bFg: B && B.id === c.id ? '#FFFFFF' : '#E45600'
         };
       }),
       a: A ? { code: A.code, score: `${A.score} ${A.grade}` } : { code: '—', score: '—' },
@@ -131,8 +131,8 @@ function learnOf(Gen, def) {
         return { name: `${r.name} (${r.w})`, a: A ? (la || '—') : '', b: B ? (lb || '—') : '', aw: Math.round(la / 5 * 100) + '%', bw: Math.round(lb / 5 * 100) + '%' };
       }),
       tmt: TM.map((n) => ({ name: n })),
-      opts: OPTS.map((n, i) => ({ name: n, on: opt[i], box: opt[i] ? '#4A6B2F' : '#FFFFFF', pick: () => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); } })),
-      scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#1F2A24' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#1A211D', fw: scope === i ? '700' : '500' })),
+      opts: OPTS.map((n, i) => ({ name: n, on: opt[i], box: opt[i] ? '#3182F6' : '#FFFFFF', pick: () => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); } })),
+      scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#191F28' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#191F28', fw: scope === i ? '700' : '500' })),
       $t: (k) => {
         if (titleText[k]) return titleText[k];
         // 아래 두 줄 안내 없음 — 등록 상태만 한 줄 (모바일 검수 2026-10-30)
@@ -150,15 +150,15 @@ function learnOf(Gen, def) {
           case 'section:비교': return cands.length ? undefined : { style: { display: 'none' }, 'aria-hidden': true }; // 후보가 없으면 나란히 비교 없음
           case 'section:후보 답안': return { style: LIST };
           // 교관 해설 칸: 시안은 flex 1 · 최소 높이 0 이라 세로 태블릿에서 0 으로 줄어 아래 선택 칩에 덮였다 (2026-10-30 태블릿 점검)
-          case 'label#48': return { style: { display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '12px', color: '#59625C', flex: '1 0 auto', minHeight: '120px' } };
+          case 'label#48': return { style: { display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '12px', color: '#4E5968', flex: '1 0 auto', minHeight: '120px' } };
           case 'div#14': {
             const it = item(c), on = s.cur === c.id;
             // 카드를 누르면 이 답안을 편집 대상(자료 편집)으로 고르고 학습 포인트 · 선정 사유 칸을 펼친다 — 다시 누르면 접기
             // (자료집 포함 · A · B 버튼은 그 동작만)
             const tap = (e) => { if (e.target.closest && e.target.closest('button')) return; self.setState({ cur: c.id, open: s.open === c.id ? null : c.id }); if (s.cur !== c.id) self.patch({ cur: c.id }); };
-            return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: on ? '#F1F5EC' : '#FFFFFF', border: it.on ? '2px solid #4A6B2F' : on ? '1.5px solid #8DA879' : '1px solid #D3D8D0' } }; }
+            return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: on ? '#E8F3FF' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : on ? '1.5px solid #64A8FF' : '1px solid #E5E8EB' } }; }
           case 'span#22': return { style: { ...ONE_LINE, color: item(c).reason ? C.ink : C.sub }, title: item(c).reason || c.comment || '' };
-          case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#59625C' : C.warn } };
+          case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : C.warn } };
           case 'button:A': return { 'aria-pressed': !!(A && A.id === c.id), 'aria-label': `답안 ${c.code}를 A로 비교` };
           case 'button:B': return { 'aria-pressed': !!(B && B.id === c.id), 'aria-label': `답안 ${c.code}를 B로 비교` };
           case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
@@ -173,7 +173,7 @@ function learnOf(Gen, def) {
           }
           case 'input:예: 예비대 1개 중대 감소 · 목표 위치 변경 시 대안 방책': return field(ci?.vars, (x) => cur && self.setItem(cur, { vars: x }), !cur);
           case 'textarea:이 답안이 좋은/부족한 이유를 루브릭 항목에 연결하여 서술': return field(ci?.note, (x) => cur && self.setItem(cur, { note: x }), !cur);
-          case 'button:학습 자료집에 추가': return { onClick: () => self.registerBook(), disabled: s.regBusy, style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: s.regBusy ? 0.6 : 1 } };
+          case 'button:학습 자료집에 추가': return { onClick: () => self.registerBook(), disabled: s.regBusy, style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: s.regBusy ? 0.6 : 1 } };
           default: return undefined;
         }
       },
@@ -184,7 +184,7 @@ function learnOf(Gen, def) {
           if (!c || s.cur !== c.id || s.open !== c.id) return null;
           const it = item(c);
           return (
-            <div style={{ flexShrink: 0, margin: '-2px 0 2px 54px', padding: '8px 12px', background: '#F7F8F5', border: `1px solid ${C.line}`, borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ flexShrink: 0, margin: '-2px 0 2px 54px', padding: '8px 12px', background: '#F9FAFB', border: `1px solid ${C.line}`, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>학습 포인트</span>
                 {P.map((n) => { const on = it.points.includes(n); return <button key={n} aria-pressed={on} onClick={() => self.setItem(c, { points: on ? it.points.filter((x) => x !== n) : [...it.points, n] })} style={{ ...CHIP, height: 40, ...pressed(on) }}>{n}</button>; })}
@@ -192,13 +192,13 @@ function learnOf(Gen, def) {
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.sub }}>
                 선정 사유
                 <input aria-label={`답안 ${c.code} 선정 사유`} placeholder={c.comment ? '채점 코멘트: ' + c.comment : '이 답안을 자료집에 넣는 이유'} {...field(it.reason, (x) => self.setItem(c, { reason: x }))}
-                  style={{ flex: 1, height: 44, boxSizing: 'border-box', padding: '0 12px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, color: C.ink }} />
+                  style={{ flex: 1, height: 44, boxSizing: 'border-box', padding: '0 12px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, color: C.ink }} />
               </label>
             </div>
           );
         }
         if (k === 'section:후보 답안' && !shown.length) {
-          return <div style={{ flex: 'none', padding: '14px', textAlign: 'center', fontSize: 13, color: C.sub, background: '#FFFFFF', border: `1px dashed ${C.input}`, borderRadius: 12 }}>{cands.length ? '이 조건에 맞는 후보 답안이 없습니다' : '채점 완료된 답안이 없습니다 — 답안 평가에서 채점을 마치면 후보로 올라옵니다'}</div>;
+          return <div style={{ flex: 'none', padding: '14px', textAlign: 'center', fontSize: 13, color: C.sub, background: '#FFFFFF', border: `1px dashed ${C.input}`, borderRadius: 16 }}>{cands.length ? '이 조건에 맞는 후보 답안이 없습니다' : '채점 완료된 답안이 없습니다 — 답안 평가에서 채점을 마치면 후보로 올라옵니다'}</div>;
         }
         if (k === 'div#35' && idx[0] === rubric.areas.length - 1) {
           return <span style={{ fontSize: 11, color: C.sub }}>막대 = 영역 등급 5단계 환산 (A+/A→5 · B+/B→4 · B-→3 · C→2 · D/F→1 · 미채점 —){opt[2] ? ' · 지도에 교관 주석 레이어 표시' : ''}</span>;

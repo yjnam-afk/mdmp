@@ -87,9 +87,9 @@ function useDcLinks() {
   }, [nav, loc.pathname, loc.search]);
 }
 
-const page = { fontFamily: "'IBM Plex Sans KR', system-ui, 'Malgun Gothic', sans-serif", color: '#1A211D' };
+const page = { fontFamily: "Pretendard, 'Pretendard Variable', system-ui, 'Malgun Gothic', sans-serif", color: '#191F28' };
 
-const Loading = ({ text = '불러오는 중…' }) => <div style={{ ...page, padding: 40, textAlign: 'center', color: '#59625C' }}>{text}</div>;
+const Loading = ({ text = '불러오는 중…' }) => <div style={{ ...page, padding: 40, textAlign: 'center', color: '#4E5968' }}>{text}</div>;
 const Problem = ({ text }) => <div style={{ ...page, padding: 40, textAlign: 'center' }}><p>{text}</p><Link to="/">과제 선택으로</Link></div>;
 
 function useQuery() { const loc = useLocation(); return useMemo(() => Object.fromEntries(new URLSearchParams(loc.search)), [loc.search]); }

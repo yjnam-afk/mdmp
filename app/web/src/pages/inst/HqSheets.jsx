@@ -20,7 +20,7 @@ const IPB_SHEETS = [
 // 적 편제 판 (적 상황 편집 — 학생 방책도의 편제 판처럼, 교관 2026-10-30 ㅇㅇ): brief.enemyOob 나무 (depth) · 「배치」 → 지도를 누르면 그 자리에 적 부호
 //   (편제 줄 id = 'eoob-<순번>' 을 도형 oobId 로 · 놓인 부대는 「재배치」 · 줄을 누르면 지도가 그 부대로)
 function EnemyOobPanel({ oob, placed, pick, onArm, onLocate, ro }) {
-  const btn = { height: 40, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
+  const btn = { height: 40, padding: '0 10px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   const n = oob.filter((_, i) => placed['eoob-' + i]).length;
   return (
     <div role="region" aria-label="적 편제 배치" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', background: '#FFFFFF', color: C.ink, fontFamily: font }}>
@@ -29,14 +29,14 @@ function EnemyOobPanel({ oob, placed, pick, onArm, onLocate, ro }) {
         {oob.map((u, i) => {
           const id = 'eoob-' + i, k = placed[id] || 0, armed = pick && pick.id === id;
           return (
-            <div key={id} role="listitem" onClick={() => { if (k) onLocate(id); }} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: `2px 6px 2px ${6 + (u.depth || 0) * 14}px`, borderRadius: 6, background: armed ? '#FBE9E7' : 'transparent', cursor: k ? 'pointer' : 'default' }}>
+            <div key={id} role="listitem" onClick={() => { if (k) onLocate(id); }} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: `2px 6px 2px ${6 + (u.depth || 0) * 14}px`, borderRadius: 8, background: armed ? '#FFEEEE' : 'transparent', cursor: k ? 'pointer' : 'default' }}>
               <Sym sidc={sidcOf(u)} size={28} dashed={u.source === 'doctrine'} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: k ? C.ink : C.sub }}>{u.unit || '(부대명)'}</span>
                 <span style={{ fontSize: 12, color: C.sub }}>{u.echelon || ''}{u.n ? ` · ${u.n}` : ''}{k > 1 ? ` · 배치 ${k}` : ''}</span>
               </span>
               {!ro && <button type="button" aria-pressed={!!armed} onClick={(e) => { e.stopPropagation(); onArm(armed ? null : { id, sidc: sidcOf(u), name: u.unit || '' }, k > 0); }}
-                style={{ ...btn, background: armed ? '#B3261E' : k ? '#FFFFFF' : '#FBE9E7', color: armed ? '#FFFFFF' : k ? C.sub : '#8C1D17', border: `1px solid ${armed ? '#B3261E' : k ? C.input : '#E6B8B2'}` }}>{armed ? '취소' : k ? '재배치' : '+ 배치'}</button>}
+                style={{ ...btn, background: armed ? '#BC1B2A' : k ? '#FFFFFF' : '#FFEEEE', color: armed ? '#FFFFFF' : k ? C.sub : '#8A1420', border: `1px solid ${armed ? '#BC1B2A' : k ? C.input : '#FEAFB4'}` }}>{armed ? '취소' : k ? '재배치' : '+ 배치'}</button>}
             </div>
           );
         })}
@@ -90,13 +90,13 @@ export default function HqSheets({ task, onTask, onClose, only, title = '투명�
   const area = d?.shapes?.length ? boundsArea([d.shapes]) || DEFAULT_AREA : DEFAULT_AREA;
   return (
     <div role="dialog" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: C.dark, color: '#E6EAE2' }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 12, color: '#A9B3A9' }}>문제지 · 학생 1단계 「작전지역 지도」「적 상황 · 정보」</span>
+          <span style={{ fontSize: 12, color: '#6B7684' }}>문제지 · 학생 1단계 「작전지역 지도」「적 상황 · 정보」</span>
           <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
         </span>
-        <span role="status" style={{ fontSize: 12, color: err ? '#F2B8B5' : '#A9B3A9' }}>{err || (state === 'saving' ? '저장 중…' : state === 'saved' ? '자동 저장됨' : '')}</span>
-        <button onClick={close} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span role="status" style={{ fontSize: 12, color: err ? '#D22030' : '#6B7684' }}>{err || (state === 'saving' ? '저장 중…' : state === 'saved' ? '자동 저장됨' : '')}</span>
+        <button onClick={close} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
         </button>
       </header>

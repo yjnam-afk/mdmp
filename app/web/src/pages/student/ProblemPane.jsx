@@ -66,8 +66,8 @@ export default function ProblemPane({ task, size, onFold = null }) {
   const rerender = () => tick((n) => n + 1);
   const brief = task.brief || {};
   const hasBrief = ['friendly', 'mission', 'intent', 'ours'].some((k) => String(brief[k] || '').trim()) || (brief.units || []).length > 0;
-  const small = { height: 34, padding: '0 10px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
-  const tabBtn = (i) => ({ ...small, border: `1.5px solid ${tab === i ? '#1F2A24' : '#C2C9BF'}`, background: tab === i ? '#1F2A24' : '#FFFFFF', color: tab === i ? '#FFFFFF' : '#1A211D', fontWeight: tab === i ? 700 : 500 });
+  const small = { height: 34, padding: '0 10px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
+  const tabBtn = (i) => ({ ...small, border: `1.5px solid ${tab === i ? '#191F28' : '#D1D6DB'}`, background: tab === i ? '#191F28' : '#FFFFFF', color: tab === i ? '#FFFFFF' : '#191F28', fontWeight: tab === i ? 700 : 500 });
   const plain = !task.hq; // 명령서 묶음이 없는 과제: 글 탭 (옛 모양)
   const noop = () => {};
   const body = plain

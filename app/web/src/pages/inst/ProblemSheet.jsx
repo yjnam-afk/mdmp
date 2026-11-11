@@ -26,14 +26,14 @@ const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
 // 문제지는 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보 셋 — 「아군 현황」 탭은 뺐다 (교관 2026-10-30 「아군현황이 왜 질문지에 들어간거지」 「아군현황 빼고」)
 const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
-const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 8, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
-const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
-  border: `1.5px solid ${on ? (red ? '#B3261E' : C.green) : C.input}`, background: on ? (red ? '#FBE9E7' : C.greenL) : '#FFFFFF', color: on ? (red ? '#8C1D17' : C.ink) : C.sub });
-const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, display: 'inline-flex', alignItems: 'center' });
+const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 10, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
+const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 10, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
+  border: `1.5px solid ${on ? (red ? '#BC1B2A' : C.green) : C.input}`, background: on ? (red ? '#FFEEEE' : C.greenL) : '#FFFFFF', color: on ? (red ? '#8A1420' : C.ink) : C.sub });
+const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, display: 'inline-flex', alignItems: 'center' });
 const filled = (x) => !!String(x || '').trim();
 // 「문서 ▾」 menu row
 const MenuItem = ({ onClick, sub, children }) => (
-  <button type="button" role="menuitem" onClick={onClick} style={{ minHeight: 48, padding: '6px 12px', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 2 }}>
+  <button type="button" role="menuitem" onClick={onClick} style={{ minHeight: 48, padding: '6px 12px', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
     <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{children}</span>{sub && <span style={{ fontSize: 12, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 300 }}>{sub}</span>}
   </button>
 );
@@ -100,9 +100,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const saveOrder = async (b) => setTask(await api.put(`/tasks/${task.id}/hq`, { bundle: b, name: hq?.name || '직접 작성 · 상급부대 작전명령', keep: 'drawing' }));
   const viewDoc = async () => { try { setDoc((await api.get(`/tasks/${task.id}/hq`)).bundle); } catch (e) { setErr(e.message); } };
   const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(brief.enemy) || enemyIds.length > 0, filled(task.currentEval)];
-  const map = (ids, label, imgs = []) => !hq ? <div style={{ flex: 1, minHeight: 200, borderRadius: 8, border: `1.5px dashed ${C.input}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 13 }}>투명도 없음</div>
+  const map = (ids, label, imgs = []) => !hq ? <div style={{ flex: 1, minHeight: 200, borderRadius: 10, border: `1.5px dashed ${C.input}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 13 }}>투명도 없음</div>
     : !bundle ? wait
-    : <div style={{ flex: 1, minHeight: 200, borderRadius: 8, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
+    : <div style={{ flex: 1, minHeight: 200, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
         <GeoEditorMap key={label + (hq.savedAt || '') + ids.join()} className="pb-mini" overlays={hqOverlays(bundle, ids)} images={imgs} height="100%" chip={label} docKey={'pb' + task.id + label} label={label} />
       </div>;
   // 투명도 편집 (명령서의 별지 투명도 · IPB 시트): 「상급부대 계획 · 명령」 머리 줄 · 작전지역 / 적 상황 탭에서는 그 탭 이름으로
@@ -143,7 +143,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     clearTimeout(dzTimer.current);
     dzTimer.current = setTimeout(() => { edit({ brief: { ...brief, zoneDepths: n } }); setDz(null); }, 600);
   };
-  const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 };
+  const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 };
   // 작전지역 편집 (ipb_ao) · 적 상황 편집 (the 적 sheets) — the order's 투명도 are edited in its 부록 도면 (열기)
   const editSheets = (label, only) => editable && <button style={{ ...btn(false), flex: 'none' }} onClick={() => setPop({ label, only })}>{label}</button>;
   // 지도 크게 보기: the same map full screen (닫기)
@@ -161,7 +161,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           // 과제 요약 (학생): 유형 · 시나리오명 / 작전 부대 · 상급부대 계획 · 명령 · 작전 지역 · 제한시간 — 작전명령서 위
           <div className="pb-scn pb-sum" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: task.type === 'def' ? '#DCE8F3' : '#F6DCD3', color: task.type === 'def' ? '#1F4E79' : '#8A2E14' }}>{task.type === 'def' ? '방어' : '공격'}</span>
+              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: task.type === 'def' ? '#C9E2FF' : '#FFD4D6', color: task.type === 'def' ? '#194AA6' : '#A51926' }}>{task.type === 'def' ? '방어' : '공격'}</span>
               <b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.scenario || task.title}</b>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', fontSize: 12, color: C.sub }}>
@@ -180,21 +180,21 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ ...btn(!hq && editable), minWidth: 120, justifyContent: 'center' }}>{busy ? '문서 읽는 중…' : hq ? '문서 ▾' : '문서 가져오기 ▾'}</button>
           {menu && <>
             <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-            <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 260, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6, display: 'flex', flexDirection: 'column' }}>
+            <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 260, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6, display: 'flex', flexDirection: 'column' }}>
               {editable && <MenuItem onClick={() => { setMenu(false); fileRef.current?.click(); }} sub="HWPX · PDF · DOCX · 작전계획 도구 JSON">작전명령 문서 가져오기</MenuItem>}
               {editable && bundle?.sheetImages && <MenuItem onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림을 지도에 맞추고 부대 부호를 찾습니다 (사내 AI)">투명도 그림 판독</MenuItem>}
               {editable && <MenuItem onClick={() => { setMenu(false); setPop('shelf'); }} sub="다른 과제에서 쓴 명령 · 투명도">시나리오 보관함</MenuItem>}
               {hq && hq.hasOrder !== false && <MenuItem onClick={() => { setMenu(false); viewDoc(); }} sub={hq.name}>원문 보기</MenuItem>}
-              {editable && hq && <ConfirmButton style={{ height: 48, padding: '0 12px', border: 'none', background: 'transparent', color: C.red, fontSize: 15, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 8 }} disabled={busy} ask="작전명령과 투명도를 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>빼기</ConfirmButton>}
+              {editable && hq && <ConfirmButton style={{ height: 48, padding: '0 12px', border: 'none', background: 'transparent', color: C.red, fontSize: 15, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 10 }} disabled={busy} ask="작전명령과 투명도를 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>빼기</ConfirmButton>}
             </div>
           </>}
         </div>}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 6 }}>
         {TABS.map((n, i) => (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
-            style={{ flex: 1, minWidth: 0, height: 44, whiteSpace: 'nowrap', borderRadius: 10, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            style={{ flex: 1, minWidth: 0, height: 44, whiteSpace: 'nowrap', borderRadius: 12, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: tab === i ? C.dark : '#FFFFFF', color: tab === i ? '#FFFFFF' : C.ink, border: `1.5px solid ${tab === i ? C.dark : C.input}` }}>
-            {n}<span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#8DB86B' : '#C2C9BF' }} />
+            {n}<span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#15C47E' : '#D1D6DB' }} />
           </button>
         ))}
       </div>
@@ -215,7 +215,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                     // 우리 부대: one of the order's 예하부대 (3. 실시 다. 예하부대 과업) — students get its 과업 as theirs (작전지역 · 관심지역 = 그 대대 구역)
                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.sub, flex: 'none' }}>우리 부대
                       <select value={brief.oursUnit || ''} disabled={!editable || !units.length} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대"
-                        style={{ height: 36, maxWidth: 200, padding: '0 8px', borderRadius: 8, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
+                        style={{ height: 36, maxWidth: 200, padding: '0 8px', borderRadius: 10, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
                         <option value="">고르기</option>
                         {unitOpts}
                       </select>
@@ -250,13 +250,13 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   {/* aetem: 작전지역 (AO) 고리 n지점 · 책임지역 = 지경선으로 자른 면 (구역은 이 면에서) */}
                   <span style={{ fontSize: 13, color: aoShape ? C.ink : C.sub }}>{aoShape ? `${aoShape.label?.text || '작전지역'} · ${aoShape.points.length}지점${brief.aoManual ? ' · 직접 고침' : ' · 자동 시드'}` : '작전지역 없음'}</span>
                   {az?.sectorKm2 != null && <span style={{ fontSize: 12, color: C.sub }}>책임지역 (작전투명도의 지경선으로 자른 제{az.battalion}대대 면) · {az.sectorKm2} km² — 구역 넷은 이 면에서 자릅니다{az.battalions?.length > 1 ? ` · 면이 닫히는 대대: ${az.battalions.map((x) => '제' + x + '대대').join(' · ')}` : ''}</span>}
-                  {az && !aoShape && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#7A4700' }}>※ {w}</span>)}
+                  {az && !aoShape && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#C24700' }}>※ {w}</span>)}
                   {az && !aoShape && az.battalions?.length > 0 && <span style={{ fontSize: 12, color: C.sub }}>이 작전투명도의 지경선 표기로 면이 닫히는 대대: {az.battalions.map((x) => '제' + x + '대대').join(' · ')} — 우리 부대를 그중에서 고르거나, 상급부대 계획 · 명령의 작전투명도 도면에서 지경선의 좌 · 우 부대 표기를 채우세요</span>}
                   {!az && !aoShape && <span style={{ fontSize: 12, color: C.sub }}>작전투명도에 지경선 (좌 · 우 대대 표기) · 전단 · 전투초가 그려지면 그 선으로 대대 면을 자릅니다</span>}
                   {student && brief.oursUnit && <span style={{ fontSize: 13, color: C.sub }}>우리 부대 <b style={{ color: C.ink }}>{brief.oursUnit}</b></span>}
                   {!student && units.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>우리 부대
                     <select value={brief.oursUnit || ''} disabled={!editable} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대 (작전지역)"
-                      style={{ height: 40, flex: 1, padding: '0 8px', borderRadius: 8, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
+                      style={{ height: 40, flex: 1, padding: '0 8px', borderRadius: 10, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
                       <option value="">고르기</option>
                       {unitOpts}
                     </select></label>}
@@ -264,7 +264,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                 <div style={panel}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>관심지역 식별</b>
                     {editable && aoiShape && <button type="button" aria-pressed={aoEdit === 'aoi'} onClick={() => setAoEdit(aoEdit === 'aoi' ? null : 'aoi')} style={{ ...btn(aoEdit === 'aoi'), flex: 'none' }}>{aoEdit === 'aoi' ? '관심지역 편집 종료' : '관심지역 편집'}</button>}</div>
-                  {editable && brief.aoiManual && <span style={{ fontSize: 12, color: C.sub }}>직접 고친 관심지역이라 여유 km를 바꿔도 다시 그리지 않습니다 · <button type="button" onClick={() => { setAoEdit(null); edit({ brief: { ...brief, aoiManual: null } }); }} style={{ border: 'none', background: 'none', color: '#1d4ed8', fontSize: 12, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>새 값으로 다시 그리기</button></span>}
+                  {editable && brief.aoiManual && <span style={{ fontSize: 12, color: C.sub }}>직접 고친 관심지역이라 여유 km를 바꿔도 다시 그리지 않습니다 · <button type="button" onClick={() => { setAoEdit(null); edit({ brief: { ...brief, aoiManual: null } }); }} style={{ border: 'none', background: 'none', color: '#1957c2', fontSize: 12, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>새 값으로 다시 그리기</button></span>}
                   <span style={{ fontSize: 13, color: aoiShape ? C.ink : C.sub }}>{aoiShape ? `${aoiShape.label?.text || '관심지역'} · ${aoiShape.points.length}지점` : '없음 · 우리 부대를 고르면 그 작전지역에서 넓힙니다'}</span>
                   {student ? <span style={{ fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) <b style={{ color: C.ink }}>{brief.aoiKm ?? '2'} km</b></span>
                   : <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) km
@@ -286,7 +286,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {az.zones.map((q) => <span key={q.kind} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: q.color }} />{q.label}<span style={{ color: C.sub }}>{q.area_km2} km²</span></span>)}
                   </div>
-                  {az.warnings?.length > 0 && <span style={{ fontSize: 12, color: '#7A4700' }}>※ {az.warnings.join(' · ')}</span>}
+                  {az.warnings?.length > 0 && <span style={{ fontSize: 12, color: '#C24700' }}>※ {az.warnings.join(' · ')}</span>}
                 </div>}
               </> : <>
                 <div style={{ ...panel, flex: 1, minHeight: 280 }}>
@@ -306,15 +306,15 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       {/* 작전지역 편집 · 관심지역 편집: 전체 화면 전술 지도에서 (aetem 작전지역 편집) */}
       {aoEdit && bundle && (aoEdit === 'ao' ? aoShape : aoiShape) && (
         <div role="dialog" aria-label={aoEdit === 'ao' ? '작전지역 편집' : '관심지역 편집'} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column' }}>
-          <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: C.dark, color: '#E6EAE2' }}>
+          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
             <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{aoEdit === 'ao' ? '작전지역 편집' : '관심지역 편집'}</span>
-            <button onClick={() => setAoEdit(null)} style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <button onClick={() => setAoEdit(null)} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
               <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>편집 종료
             </button>
           </header>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
             <TacMap full bundle={bundle} layers={tacLayers} docKey={'tacedit' + task.id + aoEdit} label="전술 지도"
-              editing={{ label: aoEdit === 'ao' ? '작전지역' : '관심지역', color: aoEdit === 'ao' ? '#22d3ee' : '#eab308',
+              editing={{ label: aoEdit === 'ao' ? '작전지역' : '관심지역', color: aoEdit === 'ao' ? '#22d3ee' : '#ffa927',
                 points: (aoEdit === 'ao' ? aoShape : aoiShape).points,
                 onChange: (pts) => saveRing(aoEdit === 'ao' ? 'aoManual' : 'aoiManual', pts), onDone: () => setAoEdit(null) }} />
           </div>
@@ -322,9 +322,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       )}
       {big && (
         <div role="dialog" aria-label={big.label} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column' }}>
-          <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: C.dark, color: '#E6EAE2' }}>
+          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
             <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{big.label}</span>
-            <button onClick={() => setBig(null)} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <button onClick={() => setBig(null)} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
               <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
             </button>
           </header>

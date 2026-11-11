@@ -16,7 +16,7 @@ import { DOCTRINE, branchOf, weaponsText } from '../../../shared/orbatDoctrine.j
 import { C } from './ui.jsx';
 
 const cell = { padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 13, verticalAlign: 'top', textAlign: 'left' };
-const head = { ...cell, fontSize: 12, fontWeight: 600, color: C.sub, background: '#F4F5F2', position: 'sticky', top: 0, zIndex: 1 };
+const head = { ...cell, fontSize: 12, fontWeight: 600, color: C.sub, background: '#F2F4F6', position: 'sticky', top: 0, zIndex: 1 };
 const ECH = ['군단', '사단', '여단', '연대', '대대', '중대', '소대'];
 // 부호 번호 (2525D 20자리): 적 '6' · 지상부대 '10' · 제대 (8-9) · 병과 entity (10-15) — 이름에서 병과 (geo api/labels 코드)
 const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대대: '16', 중대: '15', 소대: '14' };
@@ -42,11 +42,11 @@ export function Sym({ sidc, dashed, size = 36 }) {
   }, [sidc, dashed, size]);
   return <canvas ref={ref} aria-hidden="true" style={{ width: size, height: size, flex: 'none' }} />;
 }
-const inp = { height: 40, boxSizing: 'border-box', padding: '0 8px', borderRadius: 6, border: `1px solid ${C.input}`, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', color: C.ink, minWidth: 0 };
-const xBtn = { width: 36, height: 36, borderRadius: 6, border: 'none', background: 'transparent', color: '#8C1D17', fontSize: 15, cursor: 'pointer', flex: 'none' };
-const lineBtn = { height: 40, padding: '0 14px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' };
+const inp = { height: 40, boxSizing: 'border-box', padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', color: C.ink, minWidth: 0 };
+const xBtn = { width: 36, height: 36, borderRadius: 8, border: 'none', background: 'transparent', color: '#8A1420', fontSize: 15, cursor: 'pointer', flex: 'none' };
+const lineBtn = { height: 40, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' };
 const IND = 20;
-const GUIDE = '#B8BFB5';
+const GUIDE = '#B0B8C1';
 const mgrsOf = (ll) => (ll && latLonToMgrs(ll[1], ll[0])) || '';
 // 앞에서부터 읽은 나무: i 의 예하 = 뒤따르는 depth 가 더 큰 줄들
 const subEnd = (l, i) => { let j = i + 1; while (j < l.length && (l[j].depth || 0) > (l[i].depth || 0)) j++; return j; };
@@ -138,7 +138,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
     </select>
   );
   const none = (t) => <div style={{ padding: '10px 12px', fontSize: 13, color: C.sub }}>{t}</div>;
-  const box = { border: '1.5px solid #B3261E', borderRadius: 10, background: '#FFFFFF', padding: 12, display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' };
+  const box = { border: '1.5px solid #BC1B2A', borderRadius: 12, background: '#FFFFFF', padding: 12, display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' };
   const su = sel != null && at === 'oob' ? eo[sel] : null;
   const sv = sel != null && at === 'units' ? eu[sel] : null;
 
@@ -147,18 +147,18 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
       <div role="tablist" aria-label="적 평가" style={{ display: 'flex', gap: 4, flex: 'none' }}>
         {tabs.map(([k, n, c]) => (
           <button key={k} role="tab" type="button" aria-selected={at === k} onClick={() => setAt(k)}
-            style={{ height: 40, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: at === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-              border: `1.5px solid ${at === k ? '#B3261E' : C.input}`, background: at === k ? '#FBE9E7' : '#FFFFFF', color: at === k ? '#8C1D17' : C.ink }}>
-            {n}<span style={{ fontSize: 12, fontWeight: 500, color: at === k ? '#8C1D17' : C.sub }}>· {c}</span>
+            style={{ height: 40, padding: '0 12px', borderRadius: 10, fontSize: 13, fontWeight: at === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+              border: `1.5px solid ${at === k ? '#BC1B2A' : C.input}`, background: at === k ? '#FFEEEE' : '#FFFFFF', color: at === k ? '#8A1420' : C.ink }}>
+            {n}<span style={{ fontSize: 12, fontWeight: 500, color: at === k ? '#8A1420' : C.sub }}>· {c}</span>
           </button>
         ))}
       </div>
-      <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', border: `1px solid ${C.input}`, borderRadius: 8, background: '#FFFFFF' }}>
+      <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
         {/* 적 편제 — 세로 들여쓰기 나무 (연대 ▸ 대대 ▸ 중대 …) */}
         {at === 'oob' && !eo.length && none(editable ? '없음 · 아래 「부대 추가」로 넣으세요' : '없음 · 명령서 1. 상황 가. 적군에서 읽은 적 부대가 없습니다')}
         {at === 'oob' && rows.map(({ u, i, d, guides, last, kids, c }) => (
           <div key={i} role={editable ? 'button' : undefined} aria-pressed={editable ? sel === i : undefined} onClick={editable ? () => setSel(sel === i ? null : i) : undefined}
-            style={{ display: 'flex', alignItems: 'center', minHeight: 44, paddingLeft: 6, paddingRight: 4, borderBottom: `1px solid ${C.line}`, cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FBE9E7' : d === 0 ? '#FAFAF8' : '#FFFFFF' }}>
+            style={{ display: 'flex', alignItems: 'center', minHeight: 44, paddingLeft: 6, paddingRight: 4, borderBottom: `1px solid ${C.line}`, cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : d === 0 ? '#F9FAFB' : '#FFFFFF' }}>
             {guides.map((g, k) => <Guide key={k} on={g} />)}
             {d > 0 && <Elbow cont={!last} />}
             {kids
@@ -169,9 +169,9 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
             <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, flex: 1, minWidth: 0, flexWrap: 'wrap', padding: '6px 0' }}>
               <span style={{ fontSize: 14, fontWeight: d < 2 ? 700 : 500, color: C.ink }}>{u.unit}</span>
               {u.count > 1 && <span style={{ fontSize: 12, color: C.sub }}>×{u.count}</span>}
-              {u.source === 'doctrine' && <span title="교리 표준편제로 채운 부대 (ATP 7-100.2) — 명령서 원문이 아님" style={{ alignSelf: 'center', fontSize: 11, padding: '1px 6px', borderRadius: 6, background: '#FFF4D6', color: '#7A4700', fontWeight: 700 }}>교리</span>}
+              {u.source === 'doctrine' && <span title="교리 표준편제로 채운 부대 (ATP 7-100.2) — 명령서 원문이 아님" style={{ alignSelf: 'center', fontSize: 11, padding: '1px 6px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontWeight: 700 }}>교리</span>}
               {(u.note || u.weapons) && <span style={{ fontSize: 12, color: C.sub }}>{u.note || u.weapons}</span>}
-              {listedOf(u) > 0 && <span title="적 부대 배치 목록에 있는 수" style={{ alignSelf: 'center', fontSize: 11, padding: '1px 6px', borderRadius: 6, background: '#E3EEDA', color: '#2A3F1A', fontWeight: 700 }}>목록 {listedOf(u)}</span>}
+              {listedOf(u) > 0 && <span title="적 부대 배치 목록에 있는 수" style={{ alignSelf: 'center', fontSize: 11, padding: '1px 6px', borderRadius: 8, background: '#E8F3FF', color: '#027648', fontWeight: 700 }}>목록 {listedOf(u)}</span>}
             </span>
             {editable && <button type="button" aria-label={`${u.unit} 지우기 (예하는 한 단계 위로)`} onClick={(e) => { e.stopPropagation(); removeAt(i); }} style={xBtn}>✕</button>}
           </div>
@@ -182,13 +182,13 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
             <tbody>{eu.map((u, i) => (
-              <tr key={u.id || 'n' + i} onClick={editable ? () => setSel(sel === i ? null : i) : undefined} style={{ cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FBE9E7' : undefined }}>
+              <tr key={u.id || 'n' + i} onClick={editable ? () => setSel(sel === i ? null : i) : undefined} style={{ cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : undefined }}>
                 <td style={{ ...cell, padding: '2px 4px', verticalAlign: 'middle' }}><Sym sidc={sidcOf(u)} dashed={!!u.estimated} size={32} /></td>
                 <td style={{ ...cell, fontWeight: 600, verticalAlign: 'middle' }}>{u.unit}</td><td style={{ ...cell, verticalAlign: 'middle' }}>{u.echelon || '—'}</td>
                 <td style={{ ...cell, fontFamily: 'ui-monospace, monospace', fontSize: 12, verticalAlign: 'middle' }}>
                   {/* aetem 상황판 위치 칸: MGRS · 미배치 · 📍 (누른 뒤 지도를 누르면 그 자리) */}
-                  {editable && onPick && <button type="button" aria-label={`${u.unit} 위치를 지도에서 찍기`} title="누른 뒤 옆 지도에서 자리를 누르세요" onClick={(e) => { e.stopPropagation(); setSel(i); moveTo(i); }} style={{ ...xBtn, width: 32, height: 32, color: '#1d4ed8', fontSize: 16, marginRight: 4 }}>📍</button>}
-                  {u.mgrs || <span style={{ color: '#7A4700', fontFamily: 'inherit' }}>미배치</span>}{u.estimated ? <span style={{ color: C.sub, fontFamily: 'inherit' }}> · 추정</span> : ''}</td>
+                  {editable && onPick && <button type="button" aria-label={`${u.unit} 위치를 지도에서 찍기`} title="누른 뒤 옆 지도에서 자리를 누르세요" onClick={(e) => { e.stopPropagation(); setSel(i); moveTo(i); }} style={{ ...xBtn, width: 32, height: 32, color: '#1957c2', fontSize: 16, marginRight: 4 }}>📍</button>}
+                  {u.mgrs || <span style={{ color: '#C24700', fontFamily: 'inherit' }}>미배치</span>}{u.estimated ? <span style={{ color: C.sub, fontFamily: 'inherit' }}> · 추정</span> : ''}</td>
                 {editable && <td style={{ ...cell, padding: 2 }}><button type="button" aria-label={`${u.unit} 지우기`} onClick={(e) => { e.stopPropagation(); setSel(null); saveUnits(eu.filter((_, k) => k !== i)); }} style={xBtn}>✕</button></td>}
               </tr>
             ))}</tbody>
@@ -201,8 +201,8 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
         <div style={box}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <b style={{ flex: 1, fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{su.unit}</b>
-            {onUnits && <button type="button" onClick={() => toList(su)} title="이 편제 부대를 적 부대 배치 목록에 미배치로 넣습니다 — 위치는 적 부대 배치에서 찍습니다" style={{ ...lineBtn, background: '#1d4ed8', borderColor: '#1d4ed8', color: '#FFFFFF' }}>＋ 적 부대 목록에 추가</button>}
-            {DOCTRINE[dkey(su)] && !hasDocKids(sel) && <button type="button" onClick={() => doctrine(sel)} title="ATP 7-100.2 교리 표준편제로 예하 부대를 채웁니다 (추정 — 원문 아님)" style={{ ...lineBtn, borderColor: '#B3261E', color: '#8C1D17' }}>교리 예하부대</button>}
+            {onUnits && <button type="button" onClick={() => toList(su)} title="이 편제 부대를 적 부대 배치 목록에 미배치로 넣습니다 — 위치는 적 부대 배치에서 찍습니다" style={{ ...lineBtn, background: '#1957c2', borderColor: '#1957c2', color: '#FFFFFF' }}>＋ 적 부대 목록에 추가</button>}
+            {DOCTRINE[dkey(su)] && !hasDocKids(sel) && <button type="button" onClick={() => doctrine(sel)} title="ATP 7-100.2 교리 표준편제로 예하 부대를 채웁니다 (추정 — 원문 아님)" style={{ ...lineBtn, borderColor: '#BC1B2A', color: '#8A1420' }}>교리 예하부대</button>}
             <button type="button" aria-label="닫기" onClick={() => setSel(null)} style={{ ...xBtn, color: C.sub }}>✕</button>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -218,7 +218,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sym sidc={sidcOf(sv)} dashed={!!sv.estimated} size={32} />
             <b style={{ flex: 1, fontSize: 14, minWidth: 0 }}>{sv.unit}</b>
-            {onPick && <button type="button" onClick={() => moveTo(sel)} style={{ ...lineBtn, background: '#1d4ed8', borderColor: '#1d4ed8', color: '#FFFFFF' }}>지도에서 위치 찍기</button>}
+            {onPick && <button type="button" onClick={() => moveTo(sel)} style={{ ...lineBtn, background: '#1957c2', borderColor: '#1957c2', color: '#FFFFFF' }}>지도에서 위치 찍기</button>}
             <button type="button" aria-label="닫기" onClick={() => setSel(null)} style={{ ...xBtn, color: C.sub }}>✕</button>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -226,14 +226,14 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
             <Field label="제대">{echSel(sv.echelon, (v) => saveUnits(eu.map((x, k) => (k === sel ? { ...x, echelon: v } : x))))}</Field>
             <Field label="확인 · 추정">
               <button type="button" aria-pressed={!!sv.estimated} onClick={() => saveUnits(eu.map((x, k) => (k === sel ? { ...x, estimated: !x.estimated } : x)))}
-                style={{ ...inp, width: 72, cursor: 'pointer', fontWeight: 600, background: sv.estimated ? '#F4F5F2' : '#FFFFFF' }}>{sv.estimated ? '추정' : '확인'}</button>
+                style={{ ...inp, width: 72, cursor: 'pointer', fontWeight: 600, background: sv.estimated ? '#F2F4F6' : '#FFFFFF' }}>{sv.estimated ? '추정' : '확인'}</button>
             </Field>
           </div>
           <div style={{ display: 'flex' }}><Field label="위치 (MGRS)" grow>
             <input value={sv.mgrs} placeholder="미배치 — 52S DG 41547 60674 처럼 적거나 지도에서 찍기" onChange={(e) => setEu(eu.map((x, k) => (k === sel ? { ...x, mgrs: e.target.value } : x)))} onBlur={() => saveUnits(eu)}
-              style={{ ...inp, fontFamily: 'ui-monospace, monospace', borderColor: bad ? '#B3261E' : C.input }} />
+              style={{ ...inp, fontFamily: 'ui-monospace, monospace', borderColor: bad ? '#BC1B2A' : C.input }} />
           </Field></div>
-          {bad && <span role="alert" style={{ fontSize: 12, color: '#8C1D17' }}>위치를 MGRS로 적어 주세요 (예: 52S DG 41547 60674)</span>}
+          {bad && <span role="alert" style={{ fontSize: 12, color: '#8A1420' }}>위치를 MGRS로 적어 주세요 (예: 52S DG 41547 60674)</span>}
         </div>
       )}
       {editable && (

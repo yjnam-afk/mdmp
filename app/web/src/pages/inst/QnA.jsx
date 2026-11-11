@@ -28,15 +28,15 @@ function Question({ q, blind, subId, onSaved, nav, taskId }) {
     <section style={{ ...card, gap: 10, borderLeft: q.answer ? `1px solid ${C.line}` : `4px solid ${C.gold}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontFamily: blind ? mono : 'inherit', fontSize: 14, fontWeight: 700 }}>{who}</span>
-        <span style={chip('#E2E6DF', '#3D4640')}>{STAGE_NAMES[q.stage] || '과제 전반'}</span>
+        <span style={chip('#F2F4F6', '#333D4B')}>{STAGE_NAMES[q.stage] || '과제 전반'}</span>
         <span style={{ fontFamily: mono, fontSize: 12, color: C.sub }}>{mdhm(q.createdAt)}</span>
         <span style={{ flex: 1 }} />
-        {q.answer ? <span style={chip('#DCE7D0', C.greenD)}>답변 완료</span> : <span style={chip(C.warnBg, '#7A4700')}>답변 대기</span>}
+        {q.answer ? <span style={chip('#DFF5EA', C.greenD)}>답변 완료</span> : <span style={chip(C.warnBg, '#C24700')}>답변 대기</span>}
         {subId && <button style={btn(false, { height: 44 })} onClick={() => nav(`/i/${taskId}/Instructor?sub=${subId}`)}>답안 보기</button>}
       </div>
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{q.text}</p>
       {!edit ? (
-        <div style={{ background: C.greenL, border: '1px solid #B9CBA4', borderRadius: 10, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ background: C.greenL, border: '1px solid #90C2FF', borderRadius: 12, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: C.greenD }}>교관 답변</span>
             <span style={{ fontFamily: mono, fontSize: 12, color: C.sub, flex: 1 }}>{mdhm(q.answeredAt)}</span>
@@ -93,7 +93,7 @@ export default function Page() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={chip(TYPE[task.type][1], TYPE[task.type][2])}>{TYPE[task.type][0]}</span>
         <h2 style={{ margin: 0, fontSize: 18, flex: 1 }}>[{task.code}] {task.title}</h2>
-        {waiting > 0 ? <span style={chip(C.warnBg, '#7A4700')}>답변 대기 {waiting}</span> : <span style={chip('#DCE7D0', C.greenD)}>모두 답변함</span>}
+        {waiting > 0 ? <span style={chip(C.warnBg, '#C24700')}>답변 대기 {waiting}</span> : <span style={chip('#DFF5EA', C.greenD)}>모두 답변함</span>}
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       <section style={{ ...card, gap: 8 }}>

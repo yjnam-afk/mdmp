@@ -78,9 +78,9 @@ const ROLES = {
   atk: ['지휘', '주공', '조공', '예비', '화력지원', '직접지원'],
   def: ['지휘', '경계', '주전투', '예비', '화력지원', '역습 지원']
 };
-const ROLE_COLOR = { '주공': ['#1F2A24', '#FFFFFF'], '주전투': ['#1F2A24', '#FFFFFF'], '조공': ['#D6E2EF', '#1E4A78'], '경계': ['#D6E2EF', '#1E4A78'], '예비': ['#E2E6DF', '#2A3F1A'], '화력지원': ['#F7E3CF', '#7A3A06'], '지휘': ['#E2E6DF', '#2A3F1A'] };
+const ROLE_COLOR = { '주공': ['#191F28', '#FFFFFF'], '주전투': ['#191F28', '#FFFFFF'], '조공': ['#C9E2FF', '#194AA6'], '경계': ['#C9E2FF', '#194AA6'], '예비': ['#F2F4F6', '#027648'], '화력지원': ['#F7E3CF', '#7A2E00'], '지휘': ['#F2F4F6', '#027648'] };
 const chip = (role) => ROLE_COLOR[role] || ['#EADFCF', '#4A2E15'];
-const BLUE = '#1F5FA8';
+const BLUE = '#1957C2';
 
 // the prototype's organization (공격 / 방어)
 const U = (id, name, role, rel, parent, support = '', echelon = '15', branch = '121100', hq = false) => ({ id, name, role, rel, cmd: '', strength: '', mission: '', parent, support, echelon, branch, hq });
@@ -606,7 +606,7 @@ function engine(self) {
 }
 
 // ── 편제 트리 (aetem OrbatTree: 연결선 ├ └ · 접기 · 부호) — 줄을 누르면 고른다
-const IND = 20, GUIDE = '#B8BFB5';
+const IND = 20, GUIDE = '#B0B8C1';
 const Guide = ({ on }) => <span style={{ width: IND, flex: 'none', alignSelf: 'stretch', position: 'relative' }}>{on && <span style={{ position: 'absolute', left: IND / 2, top: 0, bottom: 0, borderLeft: `1px solid ${GUIDE}` }} />}</span>;
 const Elbow = ({ cont }) => (
   <span style={{ width: IND, flex: 'none', alignSelf: 'stretch', position: 'relative' }}>
@@ -614,29 +614,29 @@ const Elbow = ({ cont }) => (
     <span style={{ position: 'absolute', left: IND / 2, top: '50%', width: IND / 2, borderTop: `1px solid ${GUIDE}` }} />
   </span>
 );
-const TBTN = (dis) => ({ height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', opacity: dis ? 0.45 : 1, flex: 'none' });
+const TBTN = (dis) => ({ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', opacity: dis ? 0.45 : 1, flex: 'none' });
 function Tree({ self, units, selId, collapsed }) {
   const E = self._eng, by = new Map(units.map((u) => [u.id, u]));
   const rows = treeRows(units, collapsed);
   const flip = (id) => self.setState({ collapsed: collapsed.includes(id) ? collapsed.filter((c) => c !== id) : [...collapsed, id] });
   return (
-    <div role="tree" aria-label="편제 트리" style={{ border: '1px solid #D3D8D0', borderRadius: 8, padding: 4, background: '#FBFCF8' }}>
+    <div role="tree" aria-label="편제 트리" style={{ border: '1px solid #E5E8EB', borderRadius: 10, padding: 4, background: '#F9FAFB' }}>
       {rows.map((r) => {
         const u = r.u, on = u.id === selId, c = chip(u.role), att = isAtt(u), sup = u.support && by.get(u.support), pt = persTotal(u);
         return (
           <div key={u.id} role="treeitem" aria-selected={on} aria-level={r.depth + 1} data-unit={u.id} onClick={() => E.select(u.id, { editing: null })}
-            style={{ display: 'flex', alignItems: 'stretch', minHeight: 46, borderRadius: 8, background: on ? '#F1F5EC' : 'transparent', boxShadow: on ? 'inset 0 0 0 2px #4A6B2F' : 'none', cursor: 'pointer' }}>
+            style={{ display: 'flex', alignItems: 'stretch', minHeight: 46, borderRadius: 10, background: on ? '#E8F3FF' : 'transparent', boxShadow: on ? 'inset 0 0 0 2px #3182F6' : 'none', cursor: 'pointer' }}>
             {r.guides.map((g, i) => <Guide key={i} on={g} />)}
             {r.depth > 0 && <Elbow cont={!r.last} />}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, padding: '2px 10px 2px 2px' }}>
               {r.hasKids
-                ? <button type="button" aria-label={r.collapsed ? '펼치기' : '접기'} onClick={(e) => { e.stopPropagation(); flip(u.id); }} style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'transparent', color: '#59625C', fontSize: 10, flex: 'none' }}>{r.collapsed ? '▶' : '▼'}</button>
+                ? <button type="button" aria-label={r.collapsed ? '펼치기' : '접기'} onClick={(e) => { e.stopPropagation(); flip(u.id); }} style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'transparent', color: '#4E5968', fontSize: 10, flex: 'none' }}>{r.collapsed ? '▶' : '▼'}</button>
                 : <span style={{ width: 28, flex: 'none' }} />}
               <Sym sidc={sidcOf(u)} size={36} />
-              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8A938C', flex: '1 1 80px', minWidth: 0 }}>{u.name || '(부대명)'}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8B95A1', flex: '1 1 80px', minWidth: 0 }}>{u.name || '(부대명)'}</span>
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexWrap: 'wrap', flex: '0 1 auto', minWidth: 0 }}>
                 {u.role && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: c[0], color: c[1], whiteSpace: 'nowrap' }}>{u.role}</span>}
-                {att && !(u.rel === u.role && !sup) && <span style={{ fontSize: 12, color: '#7A4700', background: '#F6E7C8', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
+                {att && !(u.rel === u.role && !sup) && <span style={{ fontSize: 12, color: '#C24700', background: '#FFE0B0', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
                 {(pt != null || u.strength) && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', minWidth: 48, textAlign: 'right' }}>{pt != null ? `${pt}명` : u.strength}</span>}
               </span>
             </div>
@@ -649,18 +649,18 @@ function Tree({ self, units, selId, collapsed }) {
 }
 // SIDC 읽기 (aetem SidcReadout): 1003 10 0 0 · 제대 · 병과 · 0000 — 제대 · 병과 자리를 짙게
 const SidcReadout = ({ sidc }) => (
-  <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#8A938C', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
-    {sidc.slice(0, 4)} {sidc.slice(4, 6)} {sidc.slice(6, 7)} {sidc.slice(7, 8)} <b style={{ color: '#1F5FA8' }}>{sidc.slice(8, 10)}</b> <b style={{ color: '#1F5FA8' }}>{sidc.slice(10, 16)}</b> {sidc.slice(16)}
+  <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#8B95A1', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
+    {sidc.slice(0, 4)} {sidc.slice(4, 6)} {sidc.slice(6, 7)} {sidc.slice(7, 8)} <b style={{ color: '#1957C2' }}>{sidc.slice(8, 10)}</b> <b style={{ color: '#1957C2' }}>{sidc.slice(10, 16)}</b> {sidc.slice(16)}
   </span>
 );
-const CARD = { border: '1px solid #D3D8D0', borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, background: '#FFFFFF' };
+const CARD = { border: '1px solid #E5E8EB', borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, background: '#FFFFFF' };
 const CARD_H = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, color: C.ink };
 const LBL = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub, minWidth: 0 };
 const RL = { ...LBL, flex: '1 1 120px' }; // a label in a row (flex-basis is width there, not height)
-const INP = { height: 42, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', fontFamily: 'inherit', minWidth: 0, width: '100%' };
+const INP = { height: 42, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 14, color: '#191F28', background: '#FFFFFF', fontFamily: 'inherit', minWidth: 0, width: '100%' };
 
-const SEG_BTN = (on) => ({ height: '44px', padding: '0 14px', border: 'none', borderLeft: '1px solid #C2C9BF', fontSize: '14px', fontWeight: on ? '700' : '400', background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D' });
-const BTN = { height: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #C2C9BF', background: '#FFFFFF', fontSize: '13px' };
+const SEG_BTN = (on) => ({ height: '44px', padding: '0 14px', border: 'none', borderLeft: '1px solid #D1D6DB', fontSize: '14px', fontWeight: on ? '700' : '400', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28' });
+const BTN = { height: '44px', padding: '0 12px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px' };
 
 function orgOf(Gen, def) {
   const W = wire(Gen, (self, v) => {
@@ -685,7 +685,7 @@ function orgOf(Gen, def) {
     const auto = !L.free;
     const sw = { snap: auto, palm: s.palm };
     const sBg = {}, sBd = {}, sText = {};
-    Object.keys(sw).forEach((k) => { sBg[k] = sw[k] ? '#F1F5EC' : '#FFFFFF'; sBd[k] = sw[k] ? '#4A6B2F' : '#C2C9BF'; sText[k] = sw[k] ? '켬' : '끔'; });
+    Object.keys(sw).forEach((k) => { sBg[k] = sw[k] ? '#E8F3FF' : '#FFFFFF'; sBd[k] = sw[k] ? '#3182F6' : '#D1D6DB'; sText[k] = sw[k] ? '켬' : '끔'; });
     const roles = ROLES[def ? 'def' : 'atk'];
     const roleList = cur && cur.role && !roles.includes(cur.role) ? [...roles, cur.role] : roles;
     const coas = (() => { const c = sub.steps?.coa?.coas; const l = Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; return l.includes(coa) ? l : [...l, coa]; })();
@@ -695,7 +695,7 @@ function orgOf(Gen, def) {
     const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
     const parentOpts = cur ? units.filter((u) => u.id !== cur.id && !isBelow(units, u.id, cur.id)) : [];
     const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [], si = cur ? sibs.indexOf(cur) : -1;
-    const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #C2C9BF', borderRadius: 8, fontSize: 14, color: '#1A211D', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
+    const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 14, color: '#191F28', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
     const canSave = !readOnly && !s.saving;
     const close = () => (ctx.params?.back === 'Overlay' ? ctx.nav('Overlay', { coa, layer: ctx.params.layer || 'friendly', back: ['COA', 'Wargame'].includes(ctx.params.oback) ? ctx.params.oback : 'COA' }) : ctx.nav(['COA', 'Wargame', 'Decision', 'Approve'].includes(ctx.params?.back) ? ctx.params.back : 'COA', { coa })); // 연 단계로 (지도 칸 머리줄의 「전투편성표」)
     // ✕ 닫기 → 자동 저장 버전을 이 방책의 전투편성으로 고정하고 3단계로 (저장 단추 없음 — 도/서식 편집기와 같은 규칙, 교관 2026-10-29 「닫기 버튼 위치 통일성」)
@@ -715,8 +715,8 @@ function orgOf(Gen, def) {
 
     return {
       chipText: s.saving ? '저장 중…' : !dirty ? `저장됨 v${saved.version}` : isDefault ? '기본 편성 · 저장 안 됨' : '수정됨 · 저장 안 됨',
-      chipBg: dirty ? '#F6E7C8' : '#DCE7D0',
-      chipFg: dirty ? '#7A4700' : '#2A3F1A',
+      chipBg: dirty ? '#FFE0B0' : '#DFF5EA',
+      chipFg: dirty ? '#C24700' : '#027648',
       modeHint: s.msg || hint || v.modeHint,
       snap: auto, sBg, sBd, sText,
       toggleSnap: readOnly ? noop : E.toggleAuto,
@@ -746,7 +746,7 @@ function orgOf(Gen, def) {
           case 'div#4': return { className: 'to-head', style: { display: 'none' }, 'aria-hidden': true }; // 시안의 제목 줄 — 머리줄 (bar) 로
           case 'h2#55': case 'div#56': case 'div#62': case 'label#66': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true };
-          case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용이 없습니다 · 닫습니다' : undefined };
+          case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용이 없습니다 · 닫습니다' : undefined };
           default: return undefined;
         }
       },
@@ -764,9 +764,9 @@ function orgOf(Gen, def) {
             <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <style>{'@media (orientation: landscape) and (min-width: 1100px) { .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: minmax(0, 1fr) minmax(420px, 48%) !important; } }'}</style>
               <span style={{ fontSize: 15, fontWeight: 700, marginRight: 4 }}>편제 트리 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>부대 {units.length}{(() => { const t = units.map(persTotal).filter((x) => x != null); return t.length ? ` · 인원 ${t.reduce((a, x) => a + x, 0)}` : ''; })()}</span></span>
-              {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#1A211D', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
-              {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#1A211D', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
-              <span role="status" style={{ flex: '1 1 240px', fontSize: 12, color: s.msg ? '#7A4700' : '#59625C', lineHeight: 1.4 }}>{s.msg || hint}</span>
+              {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#191F28', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
+              {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#191F28', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
+              <span role="status" style={{ flex: '1 1 240px', fontSize: 12, color: s.msg ? '#C24700' : '#4E5968', lineHeight: 1.4 }}>{s.msg || hint}</span>
             </div>
           );
           case 'div#33': return <Tree key="tree" self={self} units={units} selId={selId} collapsed={s.collapsed || []} />;
@@ -775,7 +775,7 @@ function orgOf(Gen, def) {
             const setP = (k, val) => cur && E.setField(cur.id, 'pers', { ...(cur.pers || {}), [k]: val });
             const tot = cur ? persTotal(cur) : null;
             const kidsTot = cur ? units.filter((u) => u.parent === cur.id).map(persTotal).filter((x) => x != null) : [];
-            const pbtn = (label, on, fn, dis) => <button key={label} type="button" disabled={dis} aria-pressed={on} onClick={fn} style={{ ...TBTN(dis), height: 38, background: on ? '#4A6B2F' : '#FFFFFF', color: on ? '#FFFFFF' : '#1A211D', border: `1px solid ${on ? '#4A6B2F' : '#C2C9BF'}` }}>{label}</button>;
+            const pbtn = (label, on, fn, dis) => <button key={label} type="button" disabled={dis} aria-pressed={on} onClick={fn} style={{ ...TBTN(dis), height: 38, background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', border: `1px solid ${on ? '#3182F6' : '#D1D6DB'}` }}>{label}</button>;
             return [<h2 key="hd" style={{ margin: 0, fontSize: 16 }}>부대 편집</h2>, ...(!cur ? [<div key="empty" style={{ padding: 20, textAlign: 'center', fontSize: 13, color: C.sub }}>부대를 고르면<br />여기서 고칩니다.</div>] : [
               !readOnly && <div key="act" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {pbtn('＋ 예하 부대', false, () => E.addUnit(cur.id, true), false)}
@@ -852,7 +852,7 @@ function orgOf(Gen, def) {
                 <label style={LBL}>병력 · 주요 장비<input value={cur.strength || ''} readOnly={readOnly} placeholder="[인원 / 장비]" onChange={(e) => E.setField(cur.id, 'strength', e.target.value)} style={INP} /></label>
               </div>,
               // 부대 삭제는 편집 칸 맨 아래 (위쪽 편집 단추 옆이면 잘못 누른다 — 모바일 검수 2026-10-30) · 지운 뒤 머리줄 「되돌리기」
-              !readOnly && units.length > 1 && <button key="del" type="button" onClick={() => { E.erase(new Set([cur.id]), new Set()); self.setState({ msg: `「${cur.name || '부대'}」 를 지웠습니다 · 되돌리기로 되살립니다` }); }} style={{ ...TBTN(false), height: 44, marginTop: 8, color: '#8C1D17', border: '1px solid #E3C9C5', background: '#FFFFFF' }}>부대 삭제</button>
+              !readOnly && units.length > 1 && <button key="del" type="button" onClick={() => { E.erase(new Set([cur.id]), new Set()); self.setState({ msg: `「${cur.name || '부대'}」 를 지웠습니다 · 되돌리기로 되살립니다` }); }} style={{ ...TBTN(false), height: 44, marginTop: 8, color: '#8A1420', border: '1px solid #FEAFB4', background: '#FFFFFF' }}>부대 삭제</button>
             ])];
           }
           default: return null;

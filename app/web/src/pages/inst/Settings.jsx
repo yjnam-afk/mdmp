@@ -9,8 +9,8 @@ import { C, font, mono, btn, smallBtn, chip, Frame, Notice, Loading, TYPE, STATU
 import { RubricsPanel } from './Rubric.jsx';
 
 const TABS = [['rubrics', '루브릭'], ['scenarios', '시나리오 · 문서 보관함'], ['students', '학생 명단']];
-const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 };
-const inp = { boxSizing: 'border-box', height: 44, padding: '0 10px', border: `1px solid ${C.input}`, borderRadius: 8, fontSize: 14, fontFamily: font, color: C.ink, background: '#FFFFFF' };
+const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 };
+const inp = { boxSizing: 'border-box', height: 44, padding: '0 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, fontFamily: font, color: C.ink, background: '#FFFFFF' };
 
 function ScenariosPanel() {
   const nav = useNavigate();
@@ -29,14 +29,14 @@ function ScenariosPanel() {
       {list === null ? <Loading /> : !shown.length ? <span style={{ color: C.sub }}>없음</span> : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 10 }}>
           {shown.map((s) => (
-            <article key={s.from} style={{ border: `1px solid ${C.line}`, borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <article key={s.from} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={chip(TYPE[s.type][1], TYPE[s.type][2])}>{TYPE[s.type][0]}</span>
                 <b style={{ flex: 1, minWidth: 0, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.hqOrderNo || s.name}</b>
               </div>
               <span style={{ fontSize: 13 }}>{s.scenario || '—'}</span>
               <span style={{ fontSize: 12, color: C.sub }}>{[s.unit, s.area].filter(Boolean).join(' · ')}</span>
-              {s.sheets.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{s.sheets.map((n) => <span key={n} style={{ ...chip('#F4F5F2', C.sub), fontWeight: 500 }}>{n}</span>)}</div>}
+              {s.sheets.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{s.sheets.map((n) => <span key={n} style={{ ...chip('#F2F4F6', C.sub), fontWeight: 500 }}>{n}</span>)}</div>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 2 }}>
                 <span style={{ fontSize: 12, color: C.sub }}>쓴 과제</span>
                 {s.usedBy.map((u) => <button key={u.id} type="button" onClick={() => nav(`/i/${u.id}/Author`)} style={{ ...smallBtn(false), height: 40, fontFamily: mono }}>{u.code} <span style={{ fontFamily: font, fontSize: 11, color: C.sub }}>{(STATUS[u.status] || [''])[0]}</span></button>)}
@@ -76,7 +76,7 @@ function StudentsPanel() {
       {list === null ? <Loading /> : (
         <div className="st-grid" style={{ display: 'grid', gap: 6 }}>
           {shown.map((u) => (
-            <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '4px 10px', border: `1px solid ${C.line}`, borderRadius: 8 }}>
+            <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '4px 10px', border: `1px solid ${C.line}`, borderRadius: 10 }}>
               <span style={{ fontFamily: mono, fontSize: 14, width: 86, flex: 'none' }}>{u.serial}</span>
               {edit?.id === u.id ? (
                 <>

@@ -55,7 +55,7 @@ function Seeded({ Host, defaultManual, doc, sources, onSave, readOnly }) {
 
 export default function OrderEditor(props) {
   return (
-    <Suspense fallback={<div style={{ padding: 24, color: '#59625C', fontSize: 14 }}>작전명령서 편집기를 여는 중…</div>}>
+    <Suspense fallback={<div style={{ padding: 24, color: '#4E5968', fontSize: 14 }}>작전명령서 편집기를 여는 중…</div>}>
       <Mod {...props} />
     </Suspense>
   );

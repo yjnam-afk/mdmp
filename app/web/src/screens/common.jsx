@@ -1,8 +1,8 @@
 // Small pieces shared by wired screens. Styles copy the prototype's palette / type so added content blends in.
 import { MAP_LAYERS } from '../../../shared/mdmp.js';
 
-export const C = { ink: '#1A211D', sub: '#59625C', line: '#D3D8D0', input: '#C2C9BF', green: '#4A6B2F', greenL: '#F1F5EC', dark: '#1F2A24', warn: '#9A5B00', red: '#8C1D17', bg: '#ECEEE9' };
-export const sansKR = "'IBM Plex Sans KR', sans-serif";
+export const C = { ink: '#191F28', sub: '#4E5968', line: '#E5E8EB', input: '#D1D6DB', green: '#3182F6', greenL: '#E8F3FF', dark: '#191F28', warn: '#E45600', red: '#8A1420', bg: '#F7F8FA' };
+export const sansKR = "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif";
 
 // D-day time "D-1 08:00", "D일 06:00", "D+1 18:00 (…)" → minutes from D 00:00 (null if not that form)
 export function parseDT(s) {
@@ -22,13 +22,13 @@ export function Panel({ title, children, onClose }) {
     <div style={{ borderTop: `1px solid ${C.line}`, marginTop: 4, paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{title}</span>
-        {onClose && <button onClick={onClose} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12 }}>접기</button>}
+        {onClose && <button onClick={onClose} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12 }}>접기</button>}
       </div>
       {children}
     </div>
   );
 }
-export const Pre = ({ text, max = 260 }) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.6, color: C.ink, maxHeight: max, overflowY: 'auto', background: '#F7F8F5', borderRadius: 8, padding: '8px 10px' }}>{text}</div>;
+export const Pre = ({ text, max = 260 }) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.6, color: C.ink, maxHeight: max, overflowY: 'auto', background: '#F9FAFB', borderRadius: 10, padding: '8px 10px' }}>{text}</div>;
 
 // pressed look for prototype secondary buttons (the prototype's "on" palette)
 export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px solid ${C.green}`, fontWeight: 700 } : {});
@@ -38,6 +38,6 @@ export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px soli
 //   과제 현황 (메인 · 과제 카드 단추) → 과제 출제 · 채점 작업 (답안 목록 · 답안 평가 · 학습자료) · 결과 공개 · 질문 답변
 //   채점 작업 셋은 시안대로 머리줄에 서로 가는 단추 (같은 층) · 그 밖 화면은 단추 없이 「✕ 닫기」 (→ 과제 현황) 하나
 // 교관 머리줄의 나가기 = 학생 화면 (평가 결과 · 학습자료 · 질문 — pages/ui Frame) 과 같은 오른쪽 끝 「✕ 닫기」 (교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」)
-export const HomeLink = ({ to = '/', up = '과제 현황' }) => <a key="home" href={to} aria-label={`닫기 · ${up}`} style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#E6EAE2', background: 'transparent', border: '1px solid #5A685F' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
+export const HomeLink = ({ to = '/', up = '과제 현황' }) => <a key="home" href={to} aria-label={`닫기 · ${up}`} style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#191F28', background: 'transparent', border: '1px solid #D1D6DB' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
 export const savedKinds = (sub) => new Set([...(sub?.overlays || []).map((o) => o.layer), ...((sub?.orgs || []).length ? ['org'] : [])]);
 export { MAP_LAYERS };

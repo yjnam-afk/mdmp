@@ -52,19 +52,19 @@ function TaskRubric({ t, rub, save }) {
   const mine = (tpls || []).filter((x) => x.type === t.type);
   const src = rub.from ? `${rub.from.name}${rub.from.edited ? ' · 이 과제에서 고침' : ''}` : '기본 루브릭';
   const choose = async (x) => { if (!window.confirm(`「${x.name}」 루브릭으로 바꿀까요? (이 과제에서 고친 내용은 사라집니다)`)) return; await save({ ...x.rubric, from: { id: x.id, name: x.name } }); setPick(false); };
-  const sb = { height: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
+  const sb = { height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
   return (
-    <section aria-label="평가 루브릭" style={{ background: '#FFFFFF', border: '1px solid #D3D8D0', borderRadius: 12, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12, breakInside: 'avoid' }}>
+    <section aria-label="평가 루브릭" style={{ background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12, breakInside: 'avoid' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 16, flex: 1, minWidth: 200 }}>평가 루브릭 <span style={{ fontSize: 13, fontWeight: 500, color: '#59625C' }}>· {src}</span></h2>
-        <button type="button" aria-expanded={pick} onClick={() => setPick(!pick)} style={{ ...sb, ...(pick ? { border: '2px solid #4A6B2F', background: '#F1F5EC' } : {}) }}>다른 루브릭 고르기</button>
-        <button type="button" onClick={() => setEdit(true)} style={{ ...sb, border: 'none', background: '#4A6B2F', color: '#FFFFFF' }}>이 과제만 고치기</button>
+        <h2 style={{ margin: 0, fontSize: 16, flex: 1, minWidth: 200 }}>평가 루브릭 <span style={{ fontSize: 13, fontWeight: 500, color: '#4E5968' }}>· {src}</span></h2>
+        <button type="button" aria-expanded={pick} onClick={() => setPick(!pick)} style={{ ...sb, ...(pick ? { border: '2px solid #3182F6', background: '#E8F3FF' } : {}) }}>다른 루브릭 고르기</button>
+        <button type="button" onClick={() => setEdit(true)} style={{ ...sb, border: 'none', background: '#3182F6', color: '#FFFFFF' }}>이 과제만 고치기</button>
       </div>
       {pick && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: '#F4F5F2' }}>
-          <span style={{ fontSize: 13, color: '#59625C' }}>루브릭 관리의 {t.type === 'def' ? '방어' : '공격'} 루브릭:</span>
-          {tpls === null ? <span style={{ fontSize: 13 }}>불러오는 중…</span> : mine.map((x) => <button key={x.id} type="button" onClick={() => choose(x)} aria-pressed={rub.from?.id === x.id && !rub.from?.edited} style={{ ...sb, ...(rub.from?.id === x.id ? { border: '2px solid #4A6B2F' } : {}) }}>{x.name}</button>)}
-          <a href="/i/settings/rubrics" style={{ fontSize: 13, color: '#1F5FA8', marginLeft: 'auto' }}>설정 › 루브릭 ›</a>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6' }}>
+          <span style={{ fontSize: 13, color: '#4E5968' }}>루브릭 관리의 {t.type === 'def' ? '방어' : '공격'} 루브릭:</span>
+          {tpls === null ? <span style={{ fontSize: 13 }}>불러오는 중…</span> : mine.map((x) => <button key={x.id} type="button" onClick={() => choose(x)} aria-pressed={rub.from?.id === x.id && !rub.from?.edited} style={{ ...sb, ...(rub.from?.id === x.id ? { border: '2px solid #3182F6' } : {}) }}>{x.name}</button>)}
+          <a href="/i/settings/rubrics" style={{ fontSize: 13, color: '#1957C2', marginLeft: 'auto' }}>설정 › 루브릭 ›</a>
         </div>
       )}
       <RubricMatrix rubric={rub} />
@@ -143,15 +143,15 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     code: t.code, title: t.title, setTitle: () => {},
     steps: STEPS.map((name, i) => {
       const a = at(i), d = i < step;
-      return { n: i + 1, name, sub: '', on: a, pick: () => go(i), fw: a ? '700' : '500', bg: a ? '#1F2A24' : '#FFFFFF', fg: a ? '#FFFFFF' : '#1A211D', bd: a ? '#1F2A24' : '#C2C9BF', subFg: '#59625C', dotBg: d ? '#4A6B2F' : (a ? '#E9C46A' : 'transparent'), dotFg: d ? '#FFFFFF' : '#1A211D', dotBd: d ? '#4A6B2F' : (a ? '#E9C46A' : '#C2C9BF') };
+      return { n: i + 1, name, sub: '', on: a, pick: () => go(i), fw: a ? '700' : '500', bg: a ? '#191F28' : '#FFFFFF', fg: a ? '#FFFFFF' : '#191F28', bd: a ? '#191F28' : '#D1D6DB', subFg: '#4E5968', dotBg: d ? '#3182F6' : (a ? '#FFBD51' : 'transparent'), dotFg: d ? '#FFFFFF' : '#191F28', dotBd: d ? '#3182F6' : (a ? '#FFBD51' : '#D1D6DB') };
     }),
     // prototype step 0 = 과제 · 문제지 sections and the 출제 의도 메모 · step 1 = 요구 산출물 · step 2 = 루브릭 · 배포
     is0: adv === 'eval' || (!adv && step < 2), is1: adv === 'out', is2: adv === 'eval' || at(2),
-    prev: () => go(step - 1), noPrev: step === 0, prevFg: step === 0 ? '#A9B1A6' : '#1A211D',
+    prev: () => go(step - 1), noPrev: step === 0, prevFg: step === 0 ? '#B0B8C1' : '#191F28',
     next: async () => { await c.flush(); go(step + 1); }, notLast: step < LAST, isLast: step === LAST, nextName: STEPS[Math.min(LAST, step + 1)],
     queueHref: `/i/${t.id}/InstQueue`,
-    types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? (i ? '#1E4A78' : '#8A2E14') : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : '#1A211D' })),
-    units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#1F2A24' : '#FFFFFF', fg: t.unit === u ? '#FFFFFF' : '#1A211D', bd: t.unit === u ? '#1F2A24' : '#C2C9BF' })),
+    types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? (i ? '#194AA6' : '#A51926') : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : '#191F28' })),
+    units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#191F28' : '#FFFFFF', fg: t.unit === u ? '#FFFFFF' : '#191F28', bd: t.unit === u ? '#191F28' : '#D1D6DB' })),
     hours: t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60),
     hrDown: () => c.edit({ minutes: Math.max(60, t.minutes - 30) }), hrUp: () => c.edit({ minutes: Math.min(1440, t.minutes + 30) }),
     classes: [], classCount: 1, studentCount: (t.targets || []).length || stu,
@@ -162,31 +162,31 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       const names = OUTPUT_NAMES[si + 1] || st.items.map((x) => x.name);
       // 보이는 순서는 교리 순서 (1단계: 현행작전평가 · 최초 상황평가 → 지침 → 시간계획 → 준비명령) — 설정 키 (0-i) 는 그대로 (교관 2026-10-29 「순서가 그게 맞아?」)
       const order = si === 0 && names.length === 6 ? [5, 3, 4, 0, 1, 2] : names.map((_, i) => i);
-      const items = order.map((i) => { const nm = names[i]; const it = st.items[i] || st.items[st.items.length - 1] || {}; const k = si + '-' + i; const on = cfg.outputs[k] !== false; return { ...it, k, name: si === 2 && i === 3 ? `도/서식 ${cfg.layers.slice(1).filter((x) => x !== false).length}종` : nm, on, pick: () => setCfg({ outputs: { ...cfg.outputs, [k]: !on } }), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }; });
+      const items = order.map((i) => { const nm = names[i]; const it = st.items[i] || st.items[st.items.length - 1] || {}; const k = si + '-' + i; const on = cfg.outputs[k] !== false; return { ...it, k, name: si === 2 && i === 3 ? `도/서식 ${cfg.layers.slice(1).filter((x) => x !== false).length}종` : nm, on, pick: () => setCfg({ outputs: { ...cfg.outputs, [k]: !on } }), bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB', dot: on ? '#3182F6' : '#FFFFFF' }; });
       const cnt = items.filter((x) => x.on).length, all = cnt === items.length;
       return { ...st, items, on: cnt, all: items.length, allLabel: all ? '해제' : '전체', toggleAll: () => { const o = { ...cfg.outputs }; items.forEach((x) => { o[x.k] = !all; }); setCfg({ outputs: o }); } };
     }),
     outOn, outAll: outAllReal,
     allOn: () => { const o = {}; Object.entries(OUTPUT_NAMES).forEach(([n, names]) => names.forEach((_, i) => { o[(n - 1) + '-' + i] = true; })); setCfg({ outputs: o }); },
-    refs: v.refs.map((r, i) => { const on = !!cfg.refs[i]; return { ...r, on, pick: () => setCfg({ refs: { ...cfg.refs, [i]: !on } }), bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF', dot: on ? '#4A6B2F' : '#FFFFFF' }; }),
+    refs: v.refs.map((r, i) => { const on = !!cfg.refs[i]; return { ...r, on, pick: () => setCfg({ refs: { ...cfg.refs, [i]: !on } }), bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB', dot: on ? '#3182F6' : '#FFFFFF' }; }),
     layers: v.layers.map((l, i) => {
-      if (i === 0) return { ...l, name: '적 방책 · 교관 제공', on: false, pick: () => {}, bg: '#F4F5F2', bd: '#D3D8D0' };
+      if (i === 0) return { ...l, name: '적 방책 · 교관 제공', on: false, pick: () => {}, bg: '#F2F4F6', bd: '#E5E8EB' };
       const on = !!cfg.layers[i];
-      return { ...l, on, pick: () => { const a = cfg.layers.slice(); a[i] = !on; setCfg({ layers: a }); }, bg: on ? '#F1F5EC' : '#FFFFFF', bd: on ? '#4A6B2F' : '#C2C9BF' };
+      return { ...l, on, pick: () => { const a = cfg.layers.slice(); a[i] = !on; setCfg({ layers: a }); }, bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB' };
     }),
     layerOn,
     rubric: rub.areas.map((r, i) => ({ name: r.name, desc: r.desc, w: w[i], down: () => setW(i, -5), up: () => setW(i, 5) })),
-    wSum, wBg: wSum === 100 ? '#DCE7D0' : '#FBE9E7', wFg: wSum === 100 ? '#2A3F1A' : '#8C1D17',
-    tags: allTags.map((name) => { const on = (rub.fatal || []).includes(name); return { name, on, pick: () => togTag(name), bg: on ? '#FBE9E7' : '#FFFFFF', fg: on ? '#8C1D17' : '#1A211D', bd: on ? '#B3261E' : '#C2C9BF' }; }),
+    wSum, wBg: wSum === 100 ? '#DFF5EA' : '#FFEEEE', wFg: wSum === 100 ? '#027648' : '#8A1420',
+    tags: allTags.map((name) => { const on = (rub.fatal || []).includes(name); return { name, on, pick: () => togTag(name), bg: on ? '#FFEEEE' : '#FFFFFF', fg: on ? '#8A1420' : '#191F28', bd: on ? '#BC1B2A' : '#D1D6DB' }; }),
     closeAt, openAt, setOpenAt: () => {},
-    opts: v.opts.map((o, i) => { const on = !!cfg.opts[i]; return { ...o, on, pick: () => setCfg({ opts: { ...cfg.opts, [i]: !on } }), box: on ? '#4A6B2F' : '#FFFFFF' }; }),
+    opts: v.opts.map((o, i) => { const on = !!cfg.opts[i]; return { ...o, on, pick: () => setCfg({ opts: { ...cfg.opts, [i]: !on } }), box: on ? '#3182F6' : '#FFFFFF' }; }),
     sample: cfg.sample, smDown: () => setCfg({ sample: Math.max(0, cfg.sample - 1) }), smUp: () => setCfg({ sample: Math.min(10, cfg.sample + 1) }),
-    checks: checks.map((k) => ({ name: k[0], val: k[2], mark: k[1] ? '✓' : '!', bg: k[1] ? '#4A6B2F' : k[4] ? '#E9C46A' : '#B3261E', fg: k[1] || !k[4] ? '#FFFFFF' : '#1A211D', valFg: k[1] ? '#59625C' : k[4] ? '#7A4700' : '#8C1D17', go: () => go(k[3]) })),
-    readyBg: ready ? '#DCE7D0' : '#F6E7C8', readyFg: ready ? '#2A3F1A' : '#7A4700',
+    checks: checks.map((k) => ({ name: k[0], val: k[2], mark: k[1] ? '✓' : '!', bg: k[1] ? '#3182F6' : k[4] ? '#FFBD51' : '#BC1B2A', fg: k[1] || !k[4] ? '#FFFFFF' : '#191F28', valFg: k[1] ? '#4E5968' : k[4] ? '#C24700' : '#8A1420', go: () => go(k[3]) })),
+    readyBg: ready ? '#DFF5EA' : '#FFE0B0', readyFg: ready ? '#027648' : '#C24700',
     readyText: !editable ? `${statusText} · 공개 ${t.openAt ? mdhm(t.openAt) : '—'}` : ready ? `배포 준비 완료 · ${openAt.trim() ? openAt + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '충족되지 않은 항목이 있습니다. 항목을 누르면 해당 단계로 이동합니다.',
     previewHref: '#',
     footNote: c.msg || '', // 아래 막대 설명 문장 없음 (모바일 검수 2026-10-30)
-    notReady: !ready, deployBg: ready ? '#4A6B2F' : '#A9B1A6', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
+    notReady: !ready, deployBg: ready ? '#3182F6' : '#B0B8C1', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
     $t: texts({ '08:55': hhmm(c.now.toISOString()), '초안 자동 저장': statusText,
       '템플릿 불러오기': '기본값으로 되돌리기', '· 영역별 A+~F · 가중 합산 · 기준 문구는 템플릿에서 불러옴': '· 영역별 A+~F · 가중 합산 · 영역마다 설명 · 등급 기준을 씀 (칸을 벗어나면 저장)', '대상 기수 · 반': '대상 학생',
       '· 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다': '· 학생 1단계의 세 버튼에 그대로 표시',
@@ -202,7 +202,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'footer#142': keyStep ? { hidden: true } : undefined, // 모범답안 칸 안의 화면이 제 꼬리줄 (단계 이전 · 다음 · 7단계 「모범답안 완료 · 채점 기준」) 을 가진다
       'main#13': keyStep ? { hidden: true } : { className: 'ia-scroll' }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다) // 모범답안 단계: 시안 본문 대신 아래 $after main#13
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
-      'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '8px', border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
+      'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
       'input#20': { ...field(t.title, (x) => c.edit({ title: x }), !editable), 'aria-label': '과제명' },
       'input#42': { ...field(t.scenario, (x) => c.edit({ scenario: x }), !editable), 'aria-label': '훈련 시나리오명' },
       'textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준': field(t.note, (x) => c.edit({ note: x })),
@@ -227,17 +227,17 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 머리 줄 (과제 이름 뒤): 단계 1 과제 · 2 문제지 · 3 산출물 · 4 채점 기준 · 5 배포 — 어두운 머리 줄 위의 분절 단추 (3 · 4는 기본값에서 바꾸면 노란 점)
       // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
       if (key === 'header#2') return [
-        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#1F2A24', borderTop: '1px solid #2E3D34' }}>
+        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>
           {STEPS.map((name, i) => {
             const on = step === i, ch = i === 3 && advChanged.eval;
             return (
               <button key={name} type="button" aria-current={on ? 'step' : undefined} onClick={() => go(i)}
-                style={{ flex: 1, minWidth: 0, height: 44, padding: '0 8px', borderRadius: 8, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
-                  background: on ? '#2E3D34' : 'transparent', color: '#E6EAE2' }}>
+                style={{ flex: 1, minWidth: 0, height: 44, padding: '0 8px', borderRadius: 10, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
+                  background: on ? '#E8F3FF' : 'transparent', color: '#191F28' }}>
                 <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
-                  background: on ? '#E9C46A' : 'transparent', color: on ? '#1F2A24' : '#E6EAE2', border: on ? 'none' : '1.5px solid #A9B1A6' }}>{i + 1}</span>{name}
-                {i === KEY_STEP && keyReq > 0 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 500, color: keyHave >= keyReq ? '#B9D99A' : '#E9C46A' }}>{keyHave}/{keyReq}</span>}
-                {ch && <span aria-label="변경됨" title="기본값에서 바꿈" style={{ width: 7, height: 7, borderRadius: '50%', background: '#E9C46A' }} />}
+                  background: on ? '#FFBD51' : 'transparent', color: on ? '#191F28' : '#6B7684', border: on ? 'none' : '1.5px solid #D1D6DB' }}>{i + 1}</span>{name}
+                {i === KEY_STEP && keyReq > 0 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 500, color: keyHave >= keyReq ? '#C9E2FF' : '#FFBD51' }}>{keyHave}/{keyReq}</span>}
+                {ch && <span aria-label="변경됨" title="기본값에서 바꿈" style={{ width: 7, height: 7, borderRadius: '50%', background: '#FFBD51' }} />}
               </button>
             );
           })}
@@ -246,7 +246,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       ];
       // 모범답안 단계: 단계 바 아래 칸 전체 = 학생과 같은 화면 (iframe · 이어 쓸 단계부터 — 그 안의 단계 바로 넘김)
       if (key === 'main#13' && keyStep) return (
-        <div key="keyin" style={{ flex: 1, minHeight: 0, display: 'flex', background: '#ECEEE9' }}>
+        <div key="keyin" style={{ flex: 1, minHeight: 0, display: 'flex', background: '#F7F8FA' }}>
           <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`} style={{ flex: 1, width: '100%', border: 'none', display: 'block' }} />
         </div>
       );
@@ -261,7 +261,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       if (key === 'div#6') return (
         <span key="close" style={{ display: 'contents' }}>
           <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (t.status === 'released' || !t.id) window.location.assign('/'); else self.setState({ closing: true }); }}
-            style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 8, border: '1px solid #5A685F', background: 'transparent', color: '#E6EAE2', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
           </button>
           {s.closing && <CloseAsk task={t} onKeep={() => window.location.assign('/')} onCancel={() => self.setState({ closing: false })} />}
@@ -329,8 +329,8 @@ export default function InstAuthorPage({ user }) {
     const patch = pending.current;
     if (id && Object.keys(patch).length) fetch(`/api/tasks/${id}`, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + getToken() }, body: JSON.stringify(patch) }).catch(() => {});
   }, [id]);
-  if (err) return <div style={{ padding: 40, fontFamily: "'IBM Plex Sans KR', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
-  if (!task) return <div style={{ padding: 40, fontFamily: "'IBM Plex Sans KR', sans-serif", color: '#59625C' }}>불러오는 중…</div>;
+  if (err) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
+  if (!task) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: '#4E5968' }}>불러오는 중…</div>;
   const ctx = {
     user, task, checks, students, keyProg, setKeyProg, keyOut, reloadKey, keyOpen, setKeyOpen, goRef, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id); },
@@ -358,8 +358,8 @@ function Targets({ task, students, editable, edit }) {
   const [pick, setPick] = useState(ids.length > 0);
   const [q, setQ] = useState('');
   const on = new Set(ids);
-  const seg = (sel) => ({ height: 44, padding: '0 16px', borderRadius: 8, fontSize: 14, fontWeight: sel ? 700 : 500, cursor: editable ? 'pointer' : 'default', fontFamily: 'inherit',
-    border: `1.5px solid ${sel ? '#1F2A24' : '#C2C9BF'}`, background: sel ? '#1F2A24' : '#FFFFFF', color: sel ? '#FFFFFF' : '#1A211D' });
+  const seg = (sel) => ({ height: 44, padding: '0 16px', borderRadius: 10, fontSize: 14, fontWeight: sel ? 700 : 500, cursor: editable ? 'pointer' : 'default', fontFamily: 'inherit',
+    border: `1.5px solid ${sel ? '#191F28' : '#D1D6DB'}`, background: sel ? '#191F28' : '#FFFFFF', color: sel ? '#FFFFFF' : '#191F28' });
   const toggle = (id) => edit({ targets: on.has(id) ? ids.filter((x) => x !== id) : [...ids, id] }, true);
   const needle = q.trim().toLowerCase();
   const shown = needle ? students.filter((x) => `${x.name} ${x.serial || ''}`.toLowerCase().includes(needle)) : students;
@@ -372,9 +372,9 @@ function Targets({ task, students, editable, edit }) {
           <button type="button" onClick={() => edit({ targets: students.map((x) => x.id) }, true)} style={{ ...seg(false), height: 40, fontSize: 13 }}>모두 선택</button>
           <button type="button" onClick={() => edit({ targets: [] }, true)} style={{ ...seg(false), height: 40, fontSize: 13 }}>모두 해제</button>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 · 군번 찾기" aria-label="학생 찾기"
-            style={{ height: 40, boxSizing: 'border-box', padding: '0 10px', borderRadius: 8, border: '1px solid #C2C9BF', fontSize: 13, fontFamily: 'inherit', minWidth: 140 }} />
+            style={{ height: 40, boxSizing: 'border-box', padding: '0 10px', borderRadius: 10, border: '1px solid #D1D6DB', fontSize: 13, fontFamily: 'inherit', minWidth: 140 }} />
         </>}
-        {pick && !ids.length && <span role="alert" style={{ fontSize: 12, color: '#8C1D17' }}>1명 이상 고르세요 · 고르지 않으면 전체 학생</span>}
+        {pick && !ids.length && <span role="alert" style={{ fontSize: 12, color: '#8A1420' }}>1명 이상 고르세요 · 고르지 않으면 전체 학생</span>}
       </div>
       {/* 「명단의 n명 전원에게 …」 설명 없음 (모바일 검수 2026-10-30) */}
       {pick && (
@@ -384,14 +384,14 @@ function Targets({ task, students, editable, edit }) {
             return (
               <button key={x.id} type="button" disabled={!editable} aria-pressed={sel} onClick={() => toggle(x.id)}
                 style={{ height: 40, padding: '0 10px 0 8px', borderRadius: 20, display: 'flex', alignItems: 'center', gap: 6, cursor: editable ? 'pointer' : 'default', fontFamily: 'inherit',
-                  border: `1.5px solid ${sel ? '#4A6B2F' : '#C2C9BF'}`, background: sel ? '#4A6B2F' : '#FFFFFF', color: sel ? '#FFFFFF' : '#1A211D' }}>
-                <span aria-hidden="true" style={{ flex: 'none', width: 16, height: 16, borderRadius: 8, border: `2px solid ${sel ? '#FFFFFF' : '#8B948C'}`, background: sel ? '#FFFFFF' : '#FFFFFF', color: '#4A6B2F', fontSize: 11, lineHeight: '12px', textAlign: 'center' }}>{sel ? '✓' : ''}</span>
+                  border: `1.5px solid ${sel ? '#3182F6' : '#D1D6DB'}`, background: sel ? '#3182F6' : '#FFFFFF', color: sel ? '#FFFFFF' : '#191F28' }}>
+                <span aria-hidden="true" style={{ flex: 'none', width: 16, height: 16, borderRadius: 10, border: `2px solid ${sel ? '#FFFFFF' : '#8B95A1'}`, background: sel ? '#FFFFFF' : '#FFFFFF', color: '#3182F6', fontSize: 11, lineHeight: '12px', textAlign: 'center' }}>{sel ? '✓' : ''}</span>
                 <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
                 <span style={{ fontSize: 11, opacity: 0.8, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap' }}>{x.serial}</span>
               </button>
             );
           })}
-          {!shown.length && <span style={{ fontSize: 13, color: '#59625C' }}>찾는 학생이 없습니다</span>}
+          {!shown.length && <span style={{ fontSize: 13, color: '#4E5968' }}>찾는 학생이 없습니다</span>}
         </div>
       )}
     </div>
@@ -403,17 +403,17 @@ function CloseAsk({ task, onKeep, onCancel }) {
   const live = !['draft', 'scheduled'].includes(task.status);
   const [err, setErr] = useState('');
   const del = () => api.delete(`/tasks/${task.id}`).then(() => window.location.assign('/')).catch((e) => setErr(e.message));
-  const b = { height: 48, padding: '0 16px', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
+  const b = { height: 48, padding: '0 16px', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
   return (
-    <div role="dialog" aria-modal="true" aria-label="닫기" onClick={onCancel} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(26,33,29,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(460px, 100%)', boxSizing: 'border-box', background: '#FFFFFF', color: '#1A211D', borderRadius: 14, padding: '20px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
+    <div role="dialog" aria-modal="true" aria-label="닫기" onClick={onCancel} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(460px, 100%)', boxSizing: 'border-box', background: '#FFFFFF', color: '#191F28', borderRadius: 14, padding: '20px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
         <span style={{ fontSize: 17, fontWeight: 700 }}>[{task.code}] {task.title}</span>
-        <span style={{ fontSize: 15, lineHeight: 1.5 }}>이 과제를 유지할까요, 삭제할까요?{live ? <><br /><span style={{ color: '#8C1D17' }}>학생에게 열린 과제라 삭제하면 학생 답안 · 질문도 함께 지워집니다.</span></> : ''}</span>
-        {err && <span role="alert" style={{ fontSize: 13, color: '#8C1D17' }}>{err}</span>}
+        <span style={{ fontSize: 15, lineHeight: 1.5 }}>이 과제를 유지할까요, 삭제할까요?{live ? <><br /><span style={{ color: '#8A1420' }}>학생에게 열린 과제라 삭제하면 학생 답안 · 질문도 함께 지워집니다.</span></> : ''}</span>
+        {err && <span role="alert" style={{ fontSize: 13, color: '#8A1420' }}>{err}</span>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <button type="button" onClick={onCancel} style={{ ...b, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D' }}>취소</button>
-          <button type="button" onClick={del} style={{ ...b, border: '1px solid #8C1D17', background: '#FFFFFF', color: '#8C1D17', fontWeight: 600 }}>과제 삭제</button>
-          <button type="button" onClick={onKeep} style={{ ...b, border: 'none', background: '#4A6B2F', color: '#FFFFFF', fontWeight: 700 }}>유지하고 닫기</button>
+          <button type="button" onClick={onCancel} style={{ ...b, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>취소</button>
+          <button type="button" onClick={del} style={{ ...b, border: '1px solid #8A1420', background: '#FFFFFF', color: '#8A1420', fontWeight: 600 }}>과제 삭제</button>
+          <button type="button" onClick={onKeep} style={{ ...b, border: 'none', background: '#3182F6', color: '#FFFFFF', fontWeight: 700 }}>유지하고 닫기</button>
         </div>
       </div>
     </div>

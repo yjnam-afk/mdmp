@@ -9,7 +9,7 @@ import { GeoEditorMap, boundsArea } from '../../map/geo.jsx';
 import { C } from '../ui.jsx';
 
 const GeoEditor = lazy(() => import('@geo/GeoEditor'));
-const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1d4ed8' : 'transparent', color: on ? '#FFFFFF' : '#E6EAE2' });
+const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1957c2' : 'transparent', color: on ? '#FFFFFF' : '#E5E8EB' });
 
 // images: 지도에 맞춘 별지 그림 [{ key, url, corners, opacity }] (bundle.sheetGeo) — 적 상황 탭에 적 상황판 그림을 도형 아래 깐다
 // student: 학생 문제지의 지도 — 부호를 골라도 세부 속성 창이 안 뜬다 (styles.css .pb-student)
@@ -48,7 +48,7 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
   // 편집: 고칠 고리 하나 (작전지역 · 관심지역) · 나머지는 참고 (잠금)
   const ring = editing ? { id: 'edit-ring', type: 'polygon', layer: 'edit', points: editing.points, style: { stroke: editing.color || '#0891b2', stroke_width: 3, fill: editing.color || '#22d3ee', fill_opacity: 0.12 }, label: { text: editing.label, color: '#0e7490', font: 'bold 12px system-ui' } } : null;
   return (
-    <div style={{ flex: 1, minHeight: 240, borderRadius: full ? 0 : 8, overflow: 'hidden', border: full ? 'none' : `1px solid ${editing ? '#1d4ed8' : C.line}`, position: 'relative' }}>
+    <div style={{ flex: 1, minHeight: 240, borderRadius: full ? 0 : 10, overflow: 'hidden', border: full ? 'none' : `1px solid ${editing ? '#1957c2' : C.line}`, position: 'relative' }}>
       {editing ? (
         <Suspense fallback={null}>
           <GeoEditor key={docKey + ':edit'} className="pb-mini" docKey={docKey + ':edit'} height="100%" hideSave toolFilter={['select']}
@@ -64,25 +64,25 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
       {/* 2D · 3D (왼쪽 위) — 작은 지도는 레이어 단추 없음 (교관 2026-10-30 「작은 화면에서는 레이어 기능 넣지 말고」).
           크게 (full): 편집기 막대 (지명 · 격자 · 도로 · 숲 바탕 · 위성 3D · 좌표 이동) 와 왼쪽 레일 「레이어」 (aetem 레이어 패널 — 층마다 보이기 · 투명도 · 도형) 가 맡는다 */}
       {!full && <div style={{ position: 'absolute', left: 8, top: 8, zIndex: 5, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-        <div role="group" aria-label="보기" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 8, background: 'rgba(15,18,24,0.85)' }}>
+        <div role="group" aria-label="보기" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 10, background: 'rgba(25,31,40,0.85)' }}>
           <button type="button" aria-pressed={!d3} onClick={() => set3d(false)} style={seg(!d3)}>2D</button>
           <button type="button" aria-pressed={d3} onClick={() => set3d(true)} style={seg(d3)}>3D</button>
         </div>
       </div>}
       {editing && (
-        <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(15,18,24,0.9)', color: '#E6EAE2', fontSize: 13 }}>
+        <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,31,40,0.9)', color: '#E5E8EB', fontSize: 13 }}>
           <span style={{ flex: 1 }}>{editing.label} 편집 모드입니다. 지도에서 경계선의 정점을 끌어 범위를 조정하세요 (변 가운데 점: 정점 추가 · 정점 두 번: 삭제).</span>
-          <button type="button" onClick={editing.onDone} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', background: '#1d4ed8', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>{editing.label} 편집 종료</button>
+          <button type="button" onClick={editing.onDone} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: 'none', background: '#1957c2', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>{editing.label} 편집 종료</button>
         </div>
       )}
       {pick && (
-        <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(29,78,216,0.95)', color: '#FFFFFF', fontSize: 14 }}>
+        <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,87,194,0.95)', color: '#FFFFFF', fontSize: 14 }}>
           <span style={{ flex: 1 }}>지도에서 「{pick.label}」 자리를 누르세요</span>
-          <button type="button" onClick={pick.onCancel} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
+          <button type="button" onClick={pick.onCancel} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
         </div>
       )}
       {onBig && !editing && !pick && <button type="button" onClick={() => onBig(shown)} aria-label="지도 크게 보기" title="지도 크게 보기"
-        style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, height: 36, padding: '0 10px', borderRadius: 8, border: 'none', background: 'rgba(15,18,24,0.85)', color: '#E6EAE2', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>⤢ 크게</button>}
+        style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: 'rgba(25,31,40,0.85)', color: '#E5E8EB', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>⤢ 크게</button>}
     </div>
   );
 }

@@ -33,7 +33,7 @@ function mapWith(Gen) {
     const { data, extra, still, lite, hq: withHq = true, task: taskProp, hintSize, geoEdit, ...rest } = props;
     const task = taskProp || ctx?.task;
     if (!task) return <Gen {...rest} />;
-    if (geoEdit) return <div style={{ position: 'relative', width: '100%', height: '100%', background: '#E6EAE0' }}><Suspense fallback={null}><GeoEditHost {...geoEdit} /></Suspense></div>;
+    if (geoEdit) return <div style={{ position: 'relative', width: '100%', height: '100%', background: '#E5E8EB' }}><Suspense fallback={null}><GeoEditHost {...geoEdit} /></Suspense></div>;
     const act = rest.active ?? 'all';
     const bundle = withHq && task.hq ? hqBundle(task, () => tick((n) => n + 1)) : null;
     const overlays = [
@@ -44,7 +44,7 @@ function mapWith(Gen) {
     ];
     const area = overlays.length ? null : DEFAULT_AREA;
     return (
-      <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 80, overflow: 'hidden', background: '#E6EAE0' }}>
+      <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 80, overflow: 'hidden', background: '#E5E8EB' }}>
         {still || lite ? <GeoMap static={!!still} interactive={!!lite} area={area} overlays={overlays} height="100%" label="작전 지도" />
           : <GeoEditorMap area={area} overlays={overlays} height="100%" chip="보기 전용" docKey={`t${task.id}`} memoryKey={`mdmp.task.${task.id}`} label="작전 지도" />}
       </div>
