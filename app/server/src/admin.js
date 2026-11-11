@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, P, DATA_DIR } from './db.js';
 import { HttpError, auth, hashPw, checkPwOk, snKey, userBySerial, INIT_PW, changePassword } from './api.js';
 import { POLICY, logLogin, lockGate, loginFail, startSession, tokenOf, unlock, isLocked, loginLog } from './authPolicy.js';
+import { emit, dropUser } from './live.js';
 
 const NAME_MAX = 20, BULK_MAX = 500;
 const snOk = (s) => /^[0-9][0-9-]*[0-9]$/.test(s) && !/--/.test(s) && snKey(s).length >= 5 && s.length <= 20;
@@ -171,6 +172,9 @@ admin.post('/users/action', needAdmin(), (req, res) => {
     }
     return { done, skipped, self };
   });
+  // 실시간 알림 (원격 e18893e 에서 옮김): 초기화 · 비활성화 · 삭제된 계정의 태블릿이 바로 알아채고 로그인 화면으로 (그 까닭을 함께)
+  const why = { reset: '관리자가 비밀번호를 초기화해 로그아웃되었습니다. 초기 비밀번호로 다시 로그인하세요.', deactivate: '관리자가 계정을 사용 중지해 로그아웃되었습니다.', delete: '계정이 삭제되어 로그아웃되었습니다.' }[act];
+  if (why) for (const id of ids) { emit('account', { userId: id, why }, { user: id }); if (act !== 'reset') dropUser(id); }
   res.json({ ...out, initPw: act === 'reset' ? INIT_PW : undefined });
 });
 

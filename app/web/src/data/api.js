@@ -9,7 +9,8 @@ async function req(method, url, body) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     // 로그아웃된 까닭 (시간이 지남 · 비밀번호 변경 · 사용 중지 …) 은 로그인 화면이 한 번 보여 준다 (로그인 정책 2026-11-11)
-    if (r.status === 401 && getToken()) { setToken(''); try { sessionStorage.setItem('mdmp.logoutWhy', j.error || ''); } catch { /* storage blocked */ } window.dispatchEvent(new Event('mdmp:logout')); }
+    // (실시간 알림이 먼저 적어 둔 까닭이 있으면 그것을 — 서버의 401 은 「로그인이 필요합니다」 뿐일 때가 있다)
+    if (r.status === 401 && getToken()) { setToken(''); try { if (!sessionStorage.getItem('mdmp.logoutWhy') || j.error !== '로그인이 필요합니다') sessionStorage.setItem('mdmp.logoutWhy', j.error || ''); } catch { /* storage blocked */ } window.dispatchEvent(new Event('mdmp:logout')); }
     // 쓰는 중에 관리자가 비밀번호를 초기화했으면 새 비밀번호 설정 화면으로 (App.jsx)
     if (r.status === 403 && j.role === 'pwTemp') window.dispatchEvent(new Event('mdmp:pwtemp'));
     throw new ApiError(r.status, j.error || '요청에 실패했습니다', j);
