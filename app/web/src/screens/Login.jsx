@@ -78,7 +78,8 @@ export default function LoginPage({ onLogin }) {
   const [role, setRole] = useState('student');
   const [serial, setSerial] = useState('');
   const [pw, setPw] = useState('');
-  const [err, setErr] = useState('');
+  // 시간이 지나거나 다른 곳에서 비밀번호를 바꿔 로그아웃됐으면 그 까닭을 처음에 한 번 (data/api.js)
+  const [err, setErr] = useState(() => { try { const w = sessionStorage.getItem('mdmp.logoutWhy') || ''; sessionStorage.removeItem('mdmp.logoutWhy'); return w === '로그인이 필요합니다' ? '' : w; } catch { return ''; } });
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(new Date());
   useEffect(() => {

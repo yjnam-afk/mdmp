@@ -8,7 +8,10 @@ async function req(method, url, body) {
   const r = await fetch('/api' + url, { method, headers: { 'content-type': 'application/json', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
-    if (r.status === 401 && getToken()) { setToken(''); window.dispatchEvent(new Event('mdmp:logout')); }
+    // 로그아웃된 까닭 (시간이 지남 · 비밀번호 변경 · 사용 중지 …) 은 로그인 화면이 한 번 보여 준다 (로그인 정책 2026-11-11)
+    if (r.status === 401 && getToken()) { setToken(''); try { sessionStorage.setItem('mdmp.logoutWhy', j.error || ''); } catch { /* storage blocked */ } window.dispatchEvent(new Event('mdmp:logout')); }
+    // 쓰는 중에 관리자가 비밀번호를 초기화했으면 새 비밀번호 설정 화면으로 (App.jsx)
+    if (r.status === 403 && j.role === 'pwTemp') window.dispatchEvent(new Event('mdmp:pwtemp'));
     throw new ApiError(r.status, j.error || '요청에 실패했습니다', j);
   }
   return j;
@@ -39,6 +42,7 @@ export const api = {
   get: (u) => req('GET', u),
   post: (u, b) => req('POST', u, b ?? {}),
   put: (u, b) => req('PUT', u, b ?? {}),
+  patch: (u, b) => req('PATCH', u, b ?? {}),
   delete: (u) => req('DELETE', u)
 };
 

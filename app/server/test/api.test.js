@@ -1,4 +1,4 @@
-// API tests on a temporary DB (seeded demo data): login, answer saving and progress, 도/서식 · 전투편성 versions,
+// API tests on a temporary DB (seeded demo data — src/seed.js: 과제 1 A-01 결과 공개 · 2 A-02 진행 중, 학생 00-00003 은 A-02 를 처음부터 씀): login, answer saving and progress, 도/서식 · 전투편성 versions,
 // submission lock, grading with the 치명적 오류 cap, rubric validation, 학습자료.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,12 +35,12 @@ test('login: wrong password refused, roles enforced', async () => {
 });
 
 test('student answer: steps saved, progress counted, 도/서식 and 전투편성 versions, submit locks', async () => {
-  const t = await login('00-00040');
-  const m = (await call('GET', '/tasks/1/mine', t)).body;
-  assert.equal(m.task.code, 'A-03');
+  const t = await login('00-00003');
+  const m = (await call('GET', '/tasks/2/mine', t)).body;
+  assert.equal(m.task.code, 'A-02');
   const sid = m.submission.id;
   assert.equal(m.submission.status, 'draft');
-  let r = await call('PUT', `/submissions/${sid}/steps`, t, { key: 'rcv', data: { guide: '지침', tRecv: 'D-1 08:00', tH: 'D일 06:00' } });
+  let r = await call('PUT', `/submissions/${sid}/steps`, t, { key: 'rcv', data: { guide: '지침', tRecv: 'D-1 08:00', tH: 'D일 06:00', tIssue: 'D-1 14:00' } });
   assert.equal(r.status, 200);
   assert.equal(r.body.progress[0].have, 2);
   assert.equal((await call('PUT', `/submissions/${sid}/steps`, t, { key: 'xx', data: {} })).status, 400);
@@ -52,13 +52,13 @@ test('student answer: steps saved, progress counted, 도/서식 and 전투편성
   r = await call('POST', `/submissions/${sid}/submit`, t);
   assert.equal(r.body.status, 'submitted');
   assert.equal((await call('PUT', `/submissions/${sid}/steps`, t, { key: 'rcv', data: { guide: 'x' } })).status, 409);
-  const other = await login('00-00039');
+  const other = await login('00-00002');
   assert.equal((await call('GET', `/submissions/${sid}`, other)).status, 403);
 });
 
 test('grading: fatal tag caps the grade at B-, rubric validated, queue status follows', async () => {
   const t = await login('00-11111');
-  const q = (await call('GET', '/tasks/1/queue', t)).body;
+  const q = (await call('GET', '/tasks/2/queue', t)).body;
   const row = q.rows.find((x) => x.status === '미채점');
   const all = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   let r = await call('PUT', `/submissions/${row.id}/grade`, t, { scores: all, tags: [], done: true });
@@ -67,17 +67,17 @@ test('grading: fatal tag caps the grade at B-, rubric validated, queue status fo
   assert.equal(r.body.result.grade, 'B-');
   assert.equal(r.body.result.capped, true);
   assert.equal((await call('PUT', `/submissions/${row.id}/grade`, t, { scores: { 9: 1 } })).status, 400);
-  const q2 = (await call('GET', '/tasks/1/queue', t)).body;
+  const q2 = (await call('GET', '/tasks/2/queue', t)).body;
   assert.equal(q2.rows.find((x) => x.id === row.id).status, '완료');
-  assert.equal((await call('PUT', '/tasks/1/rubric', t, { areas: q.task.rubric.areas.map((a) => ({ ...a, w: 10 })), fatal: [] })).status, 400);
-  assert.equal((await call('PUT', '/tasks/1/rubric', t, { areas: q.task.rubric.areas, fatal: q.task.rubric.fatal })).status, 200);
+  assert.equal((await call('PUT', '/tasks/2/rubric', t, { areas: q.task.rubric.areas.map((a) => ({ ...a, w: 10 })), fatal: [] })).status, 400);
+  assert.equal((await call('PUT', '/tasks/2/rubric', t, { areas: q.task.rubric.areas, fatal: q.task.rubric.fatal })).status, 200);
 });
 
 test('학습자료: candidates from graded answers, curation saved and registered', async () => {
   const t = await login('00-11111');
-  const L = (await call('GET', '/tasks/1/learn', t)).body;
+  const L = (await call('GET', '/tasks/2/learn', t)).body;
   assert.ok(L.candidates.length > 0);
-  const r = await call('PUT', '/tasks/1/learn', t, { data: { a: L.candidates[0].id, scope: 1 }, register: true });
+  const r = await call('PUT', '/tasks/2/learn', t, { data: { a: L.candidates[0].id, scope: 1 }, register: true });
   assert.ok(r.body.registeredAt);
-  assert.equal((await call('GET', '/tasks/1/learn', t)).body.data.scope, 1);
+  assert.equal((await call('GET', '/tasks/2/learn', t)).body.data.scope, 1);
 });

@@ -12,8 +12,11 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, now, J, P, DATA_DIR } from './db.js';
-import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow, defaultRubric, hashPw } from './api.js';
-import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../shared/mdmp.js';
+import { HttpError, taskOf, taskRow, syncStatus, STUDENT_VISIBLE, need, overlaysOf, orgsOf, gradeOf, gradeRow, defaultRubric, hashPw, INIT_PW } from './api.js';
+import { computeGrade, RUBRIC_DEFAULT, GRADES, progress } from '../../shared/mdmp.js';
+// 모범답안을 AI 비교에 쓸 만큼 썼는가 — 필수 산출물 KEY_MIN 개 이상 (전체 33 중 ¼). 조회 때 생기는 빈 답안지 (방책 기본값만) 로 비교해 「완료」 가 찍혔다 (2026-11-11)
+export const KEY_MIN = 8;
+export const keyHave = (steps, overlays, orgs) => progress(steps || {}, overlays || [], orgs || []).reduce((n, p) => n + p.have, 0);
 import { emit } from './live.js';
 import { orderGeo, enemyFromDrawing, enemySheetsOf } from './orderGeo.js';
 import { readFigures, figureEnabled, aoiOf } from './figureRead.js';
@@ -46,7 +49,7 @@ function taskFields(b, t) {
   }
   if (b.targets !== undefined) {
     if (!Array.isArray(b.targets) || b.targets.some((x) => !Number.isInteger(x))) throw new HttpError(400, '대상 학생이 올바르지 않습니다');
-    const ok = new Set(all("SELECT id FROM users WHERE role = 'student'").map((u) => u.id));
+    const ok = new Set(all("SELECT id FROM users WHERE role = 'student' AND active = 1").map((u) => u.id));
     out.targets = J(b.targets.filter((x) => ok.has(x)));
   }
   return out;
@@ -160,30 +163,34 @@ flow.post('/tasks/:id/close', need('instructor'), (req, res) => {
 // 몇 건인지 묻고 지운다). 결과가 공개된 과제는 학생 기록이라 지우지 않는다
 flow.delete('/tasks/:id', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
-  if (t.status === 'released') throw new HttpError(409, '결과가 공개된 과제는 지울 수 없습니다');
+  // 학생에게 열린 과제 (진행 중 · 마감 · 결과 공개) 는 지우지 않는다 — 학생 답안 · 질문 · 채점이 기록으로 남아야 한다 (사용자 2026-11-11 「이미 진행 중인 과제는 삭제 불가능해야지」)
+  if (!['draft', 'scheduled'].includes(t.status)) throw new HttpError(409, '학생에게 열린 과제는 지울 수 없습니다');
+  if (one('SELECT 1 x FROM submissions WHERE task_id = ? AND is_key = 0 LIMIT 1', t.id)) throw new HttpError(409, '학생 답안이 있는 과제는 지울 수 없습니다');
   run('DELETE FROM questions WHERE task_id = ?', t.id);
   run('DELETE FROM tasks WHERE id = ?', t.id);
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
   emit('task', { taskId: t.id, status: 'deleted' }, t.status === 'draft' ? 'instructor' : 'all');
   res.json({ ok: true });
 });
-flow.get('/students', need('instructor'), (_req, res) => res.json(all("SELECT id, serial, name FROM users WHERE role = 'student' ORDER BY serial")));
-// 설정 › 학생 명단 (교관 2026-11-01): 학생장교 계정 추가 (처음 비밀번호 1234) · 이름 고침 · 비밀번호 초기화 (1234) — 지우기는 없음 (답안이 남는다)
+// 비활성 학생은 새 과제 대상에 넣지 않는다 (관리자 웹 ADM-02)
+flow.get('/students', need('instructor'), (_req, res) => res.json(all("SELECT id, serial, name FROM users WHERE role = 'student' AND active = 1 ORDER BY serial")));
+// 설정 › 학생 명단 (교관 2026-11-01): 학생장교 계정 추가 · 이름 고침 · 비밀번호 초기화 — 지우기는 없음 (답안이 남는다)
+//   추가 · 초기화한 계정은 관리자 웹과 같이 공통 초기 비밀번호 (INIT_PW) + 초기 비밀번호 상태 → 첫 로그인 때 새 비밀번호 (2026-11-11)
 const SERIAL = /^\d{2}-\d{5}$/;
 flow.post('/students', need('instructor'), (req, res) => {
   const serial = String(req.body?.serial || '').trim(), name = String(req.body?.name || '').trim().slice(0, 30);
   if (!SERIAL.test(serial)) throw new HttpError(400, '군번은 00-00000 모양입니다');
   if (!name) throw new HttpError(400, '이름을 입력하세요');
-  if (one('SELECT id FROM users WHERE serial = ?', serial)) throw new HttpError(409, '이미 있는 군번입니다');
-  const r = run("INSERT INTO users (serial, name, role, pw) VALUES (?, ?, 'student', ?)", serial, name, hashPw('1234'));
-  res.json(one('SELECT id, serial, name FROM users WHERE id = ?', r.lastInsertRowid));
+  if (one("SELECT id FROM users WHERE replace(serial, '-', '') = ?", serial.replace(/\D/g, ''))) throw new HttpError(409, '이미 있는 군번입니다'); // 군번은 숫자만 비교
+  const r = run("INSERT INTO users (serial, name, role, pw, pw_temp, created_at, updated_at) VALUES (?, ?, 'student', ?, 1, ?, ?)", serial, name, hashPw(INIT_PW), now(), now());
+  res.json({ ...one('SELECT id, serial, name FROM users WHERE id = ?', r.lastInsertRowid), initPw: INIT_PW });
 });
 flow.put('/students/:id', need('instructor'), (req, res) => {
   const u = one("SELECT * FROM users WHERE id = ? AND role = 'student'", req.params.id);
   if (!u) throw new HttpError(404, '없는 학생입니다');
-  if (req.body?.name !== undefined) { const name = String(req.body.name).trim().slice(0, 30); if (!name) throw new HttpError(400, '이름을 입력하세요'); run('UPDATE users SET name = ? WHERE id = ?', name, u.id); }
-  if (req.body?.resetPassword) { run('UPDATE users SET pw = ? WHERE id = ?', hashPw('1234'), u.id); run('DELETE FROM sessions WHERE user_id = ?', u.id); }
-  res.json(one('SELECT id, serial, name FROM users WHERE id = ?', u.id));
+  if (req.body?.name !== undefined) { const name = String(req.body.name).trim().slice(0, 30); if (!name) throw new HttpError(400, '이름을 입력하세요'); run('UPDATE users SET name = ?, updated_at = ? WHERE id = ?', name, now(), u.id); }
+  if (req.body?.resetPassword) { run('UPDATE users SET pw = ?, pw_temp = 1, updated_at = ? WHERE id = ?', hashPw(INIT_PW), now(), u.id); run('DELETE FROM sessions WHERE user_id = ?', u.id); run('UPDATE users SET fail_count = 0, locked_until = NULL WHERE id = ?', u.id); } // 로그인 정책: 초기화는 모든 기기 로그아웃 · 잠금도 풂
+  res.json({ ...one('SELECT id, serial, name FROM users WHERE id = ?', u.id), initPw: INIT_PW });
 });
 
 // ── 결과 공개
@@ -191,7 +198,7 @@ const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
 function releaseState(t) {
   const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
   const targets = P(t.targets, []);
-  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student'").n;
+  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   let done = 0, grading = 0, second = 0;
   for (const s of subs) {
     const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
@@ -249,7 +256,8 @@ flow.get('/tasks/:id/result', need('student'), (req, res) => {
 });
 
 // ── 교관에게 질문 (stage 1~7 · 0 = 과제 전반)
-const qRow = (q, withStudent) => ({ id: q.id, taskId: q.task_id, stage: q.stage, text: q.text, answer: q.answer, createdAt: q.created_at, answeredAt: q.answered_at, ...(withStudent ? { student: one('SELECT id, serial, name FROM users WHERE id = ?', q.student_id), code: one('SELECT code FROM submissions WHERE task_id = ? AND student_id = ?', q.task_id, q.student_id)?.code || null } : {}) });
+const qRow = (q, withStudent) => ({ id: q.id, taskId: q.task_id, stage: q.stage, text: q.text, answer: q.answer, createdAt: q.created_at, answeredAt: q.answered_at, seenAt: q.seen_at || null, answerSeenAt: q.answer_seen_at || null, ...(withStudent ? (() => { const sub = one('SELECT id, code, status FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', q.task_id, q.student_id); const t = one('SELECT code, title, type FROM tasks WHERE id = ?', q.task_id);
+  return { student: one('SELECT id, serial, name FROM users WHERE id = ?', q.student_id), code: sub?.code || null, subId: sub?.status === 'submitted' ? sub.id : null, task: t ? { code: t.code, title: t.title, type: t.type } : null }; })() : {}) });
 flow.get('/tasks/:id/questions', need(), (req, res) => {
   const t = taskOf(req.params.id);
   const rows = req.user.role === 'student'
@@ -257,6 +265,8 @@ flow.get('/tasks/:id/questions', need(), (req, res) => {
     : all('SELECT * FROM questions WHERE task_id = ? ORDER BY (answer IS NOT NULL), id DESC', t.id).map((q) => qRow(q, true));
   res.json(rows);
 });
+// 교관 · 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」): 답변 대기 먼저 · 최신 순
+flow.get('/questions', need('instructor'), (_req, res) => res.json(all('SELECT * FROM questions ORDER BY (answer IS NOT NULL), id DESC').map((q) => qRow(q, true))));
 flow.post('/tasks/:id/questions', need('student'), (req, res) => {
   const t = taskOf(req.params.id);
   if (!STUDENT_VISIBLE.includes(t.status)) throw new HttpError(404, '과제가 없습니다');
@@ -270,12 +280,48 @@ flow.post('/tasks/:id/questions', need('student'), (req, res) => {
 flow.put('/questions/:id', need('instructor'), (req, res) => {
   const q = one('SELECT * FROM questions WHERE id = ?', req.params.id);
   if (!q) throw new HttpError(404, '질문이 없습니다');
+  if (q.answer && q.answer_seen_at) throw new HttpError(409, '학생이 이미 읽은 답변은 고칠 수 없습니다');
   const answer = String(req.body?.answer ?? '').trim();
   if (answer.length > 4000) throw new HttpError(400, '답변이 너무 깁니다');
-  run('UPDATE questions SET answer = ?, answered_by = ?, answered_at = ? WHERE id = ?', answer || null, answer ? req.user.id : null, answer ? now() : null, q.id);
+  run('UPDATE questions SET answer = ?, answered_by = ?, answered_at = ?, seen_at = COALESCE(seen_at, ?) WHERE id = ?', answer || null, answer ? req.user.id : null, answer ? now() : null, now(), q.id);
   emit('answer', { taskId: q.task_id, questionId: q.id, answered: !!answer }, { user: q.student_id });
   emit('answer', { taskId: q.task_id, questionId: q.id, answered: !!answer }, 'instructor');
   res.json(qRow(one('SELECT * FROM questions WHERE id = ?', q.id), true));
+});
+
+// 열람 기록: 교관이 질문을 펼침 → seen_at · 학생이 답변을 봄 → answer_seen_at (처음 한 번만). 상대 화면에 바로 알린다
+flow.post('/questions/:id/seen', need(), (req, res) => {
+  const q = one('SELECT * FROM questions WHERE id = ?', req.params.id);
+  if (!q) throw new HttpError(404, '질문이 없습니다');
+  if (req.user.role === 'instructor') {
+    if (!q.seen_at) { run('UPDATE questions SET seen_at = ? WHERE id = ?', now(), q.id); emit('question-seen', { taskId: q.task_id, questionId: q.id }, { user: q.student_id }); }
+  } else {
+    if (q.student_id !== req.user.id) throw new HttpError(404, '질문이 없습니다');
+    if (q.answer && !q.answer_seen_at) { run('UPDATE questions SET answer_seen_at = ? WHERE id = ?', now(), q.id); emit('question-seen', { taskId: q.task_id, questionId: q.id }, 'instructor'); }
+  }
+  res.json(qRow(one('SELECT * FROM questions WHERE id = ?', q.id), req.user.role === 'instructor'));
+});
+// 학생: 내 질문 고치기 · 지우기 — 교관이 열기 전 (seen_at 없음) · 답변 전에만
+const myOpenQuestion = (req) => {
+  const q = one('SELECT * FROM questions WHERE id = ? AND student_id = ?', req.params.id, req.user.id);
+  if (!q) throw new HttpError(404, '질문이 없습니다');
+  if (q.seen_at || q.answer) throw new HttpError(409, '교관이 이미 확인한 질문은 고치거나 지울 수 없습니다');
+  return q;
+};
+flow.patch('/questions/:id', need('student'), (req, res) => {
+  const q = myOpenQuestion(req);
+  const text = String(req.body?.text ?? q.text).trim(), stage = req.body?.stage === undefined ? q.stage : Number(req.body.stage);
+  if (!(Number.isInteger(stage) && stage >= 0 && stage <= 7)) throw new HttpError(400, '질문 단계를 고르세요');
+  if (text.length < 2 || text.length > 2000) throw new HttpError(400, '질문을 2~2000자로 입력하세요');
+  run('UPDATE questions SET text = ?, stage = ? WHERE id = ?', text, stage, q.id);
+  emit('question', { taskId: q.task_id, questionId: q.id, stage }, 'instructor');
+  res.json(qRow(one('SELECT * FROM questions WHERE id = ?', q.id)));
+});
+flow.delete('/questions/:id', need('student'), (req, res) => {
+  const q = myOpenQuestion(req);
+  run('DELETE FROM questions WHERE id = ?', q.id);
+  emit('question', { taskId: q.task_id, questionId: q.id, deleted: true }, 'instructor');
+  res.json({ ok: true });
 });
 
 // ── 학생 · 학습자료: the registered 자료집 of a released task (공개 범위 학급 공유 이상)
@@ -1011,7 +1057,7 @@ async function runCompare(s, graderId) {
   const t = taskOf(s.task_id);
   const key = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
   const keySteps = key ? P(key.steps, {}) : null;
-  const keyFilled = !!keySteps && Object.values(keySteps).some((st) => st && Object.values(st).some((v) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : v)));
+  const keyFilled = !!key && keyHave(keySteps, overlaysOf(key.id), orgsOf(key.id)) >= KEY_MIN;
   const kb = t.key_bundle ? P(t.key_bundle, null) : null;
   const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
   // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)

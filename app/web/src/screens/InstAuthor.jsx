@@ -67,7 +67,7 @@ function TaskRubric({ t, rub, save }) {
           <a href="/i/settings/rubrics" style={{ fontSize: 13, color: '#1957C2', marginLeft: 'auto' }}>설정 › 루브릭 ›</a>
         </div>
       )}
-      <RubricMatrix rubric={rub} />
+      <RubricMatrix rubric={rub} type={t.type} />
       {edit && <RubricEditor type={t.type} title="루브릭 고치기 · 이 과제만" sub={`과제 출제 · [${t.code}] ${t.title}`} rubric={rub} onClose={() => setEdit(false)}
         onSave={async (r) => { await save({ ...r, ...(rub.from ? { from: { ...rub.from, edited: true } } : {}) }); setEdit(false); }} />}
     </section>
@@ -260,7 +260,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 머리 줄 맨 오른쪽 (시각 · 저장 상태 뒤): 닫기 — 결과 공개 전이면 「유지하고 닫기 · 과제 삭제」를 묻는다 (모두 자동 저장되어 있다)
       if (key === 'div#6') return (
         <span key="close" style={{ display: 'contents' }}>
-          <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (t.status === 'released' || !t.id) window.location.assign('/'); else self.setState({ closing: true }); }}
+          <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign('/'); else self.setState({ closing: true }); }}
             style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
           </button>
@@ -398,9 +398,9 @@ function Targets({ task, students, editable, edit }) {
   );
 }
 
-// 닫기 물음: 이 과제를 유지하고 닫을까 · 지울까 (열린 과제는 학생 답안 · 질문도 같이 지워진다고 알린다)
+// 닫기 물음: 이 과제를 유지하고 닫을까 · 지울까 — 학생에게 열리기 전 과제만 묻는다 (열린 과제는 지울 수 없어 그냥 닫는다)
 function CloseAsk({ task, onKeep, onCancel }) {
-  const live = !['draft', 'scheduled'].includes(task.status);
+  const live = false;
   const [err, setErr] = useState('');
   const del = () => api.delete(`/tasks/${task.id}`).then(() => window.location.assign('/')).catch((e) => setErr(e.message));
   const b = { height: 48, padding: '0 16px', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };

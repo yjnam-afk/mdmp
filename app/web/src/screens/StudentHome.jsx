@@ -17,7 +17,8 @@ import { useLive } from '../data/live.js';
 import { STEPS, STUDENT_LAYERS } from '../../../shared/mdmp.js';
 
 const STEP = ['계획', '임무분석', '방책수립', '방책분석', '비교', '승인', '명령'];
-const CHIP = { '진행 중': ['#FFE0B0', '#C24700'], '공개 예정': ['#F2F4F6', '#333D4B'], '평가 대기': ['#C9E2FF', '#194AA6'], '평가 완료': ['#DFF5EA', '#027648'], '미제출': ['#FFD4D6', '#A51926'] };
+// 상태 = 오른쪽 색 글자 (교관 홈과 같은 규칙 — 사용자 2026-11-11 「태그도 색깔만 바꾸고 만겨」: 타입은 네모 태그 · 상태는 글자, 둥근 알약 둘이 나란하면 헷갈린다)
+const ST_COLOR = { '진행 중': '#3182F6', '공개 예정': '#3182F6', '평가 대기': '#3182F6', '평가 완료': '#03B26C', '미제출': '#E5484D' };
 const FLOW = [['과제 수령', '교관 배포'], ['1~7단계 작성', '학생 · 자동 저장'], ['제출', '버전 고정'], ['교관 평가', '루브릭 · 주석'], ['결과 · 피드백', '학습자료 환류']];
 const FILTERS = ['전체', '진행 중', '공개 예정', '평가 완료'];
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
@@ -33,27 +34,31 @@ function view(t) {
   const next = prog.findIndex((p) => p.have < p.req);
   const step = STEPS[next < 0 ? 6 : next];
   const path = (screen) => `/s/${t.id}/${screen}`;
-  const teacher = t.instructor ? (t.instructor.endsWith('교관') ? t.instructor : t.instructor + ' 교관') : '—';
+  // 교관 칸 없음 (사용자 「내꺼만 나오는데 왜 교관 이름이 있냐」 — 학생 화면은 자기 과제만, 출제 교관은 학생이 할 일과 상관없다)
+  const dleft = st === 'open' && t.closeAt ? Math.ceil((Date.parse(t.closeAt) - Date.now()) / 86400000) : null;
   const used = submitted && m.startedAt ? Math.round((Date.parse(m.submittedAt) - Date.parse(m.startedAt)) / 60000) + '분' : '—';
   const limit = `${t.minutes / 60}시간`;
   const left = m ? remaining(m.startedAt, t.minutes) : null;
   const v = { status, step, writing: status === '진행 중' };
+  // 상태 글자: 진행 중은 「마감 D-n」 이 곧 상태 (가까우면 주황 · 빨강) · 공개 예정은 공개 날짜
+  v.label = status === '진행 중' && dleft != null ? (dleft > 0 ? `마감 D-${dleft}` : '오늘 마감') : status === '공개 예정' ? `공개 예정 ${mdhm(t.openAt)}` : status;
+  v.labelColor = status === '진행 중' && dleft != null ? (dleft <= 1 ? '#E5484D' : dleft <= 3 ? '#F08C00' : '#3182F6') : ST_COLOR[status];
   if (status === '진행 중') {
-    v.meta = [['교관', teacher], ['공개', mdhm(t.openAt)], ['제한시간', limit], ['남은 시간', left || '작성 시작 시부터']];
+    v.meta = [['제한시간', limit], ['남은 시간', left || '작성 시작 시부터'], ['작전 부대', t.unit || '—']];
     v.note = m ? `${step.n}단계 ${step.name} 작성 중 · 산출물 ${have} / ${req} · 도/서식 ${(m.kinds || []).filter((k) => k !== 'enemy').length} / ${STUDENT_LAYERS.length}` : '작성 전';
     v.actions = m ? [['교관에게 질문', path('QnA')], ['처음부터 보기', path('Main')], [`이어서 작성 · ${step.n}단계`, path(step.screen), true]] : [['교관에게 질문', path('QnA')], ['작성 시작 · 1단계', path('Main'), true]];
     v.foot = '제출 후 수정 불가';
     v.primary = m ? [`이어서 작성 · ${step.name}`, path(step.screen)] : ['작성 시작 · 계획·명령수령', path('Main')];
     v.flow = 1;
   } else if (status === '공개 예정') {
-    v.meta = [['교관', teacher], ['공개', mdhm(t.openAt)], ['제한시간', limit], ['작전 부대', t.unit || '—']];
+    v.meta = [['공개', mdhm(t.openAt)], ['제한시간', limit], ['작전 부대', t.unit || '—']];
     v.note = '공개 전';
     v.actions = [['교관에게 질문', path('QnA')]];
     v.foot = `공개 ${mdhm(t.openAt)}`;
     v.primary = ['교관에게 질문', path('QnA')];
     v.flow = 0;
   } else if (status === '평가 대기') {
-    v.meta = [['교관', teacher], ['제출', mdhm(m.submittedAt)], ['소요', used], ['작전 부대', t.unit || '—']]; // 「결과 · 공개 전」 은 상태 칩과 같은 말
+    v.meta = [['제출', mdhm(m.submittedAt)], ['소요', used], ['작전 부대', t.unit || '—']]; // 「결과 · 공개 전」 은 상태 칩과 같은 말
     v.note = '제출 완료 · 결과 공개 전';
     v.actions = [['교관에게 질문', path('QnA')], ['제출 답안 보기', path('Order'), true]];
     v.foot = '결과 공개 전';
@@ -61,14 +66,14 @@ function view(t) {
     v.flow = 3;
   } else if (status === '평가 완료') {
     const g = t.grade;
-    v.meta = [['교관', teacher], ['제출', mdhm(m.submittedAt)], ['소요', used], ['등급', g ? `${g.grade} · ${g.total}점 · ${g.pass ? '합격' : '불합격'}` : '공개 안 됨']];
+    v.meta = [['제출', mdhm(m.submittedAt)], ['소요', used], ['등급', g ? `${g.grade} · ${g.total}점 · ${g.pass ? '합격' : '불합격'}` : '공개 안 됨']];
     v.note = `결과 공개 ${mdhm(t.releasedAt)}`;
     v.actions = [['학습자료', path('Learn')], ['제출 답안 보기', path('Order')], ['평가 결과 · 피드백', path('Result'), true]];
     v.foot = `결과 공개 ${mdhm(t.releasedAt)}`;
     v.primary = ['평가 결과 · 피드백 보기', path('Result')];
     v.flow = 4;
   } else {
-    v.meta = [['교관', teacher], ['공개', mdhm(t.openAt)], ['마감', mdhm(t.closeAt)], ['답안', m ? '작성 중 마감' : '작성 안 함']];
+    v.meta = [['마감', mdhm(t.closeAt)], ['답안', m ? '작성 중 마감' : '작성 안 함']];
     v.note = '미제출 · 마감';
     v.actions = m ? [['작성한 답안 보기', path('Order')]] : [];
     v.foot = '미제출 · 마감';
@@ -106,6 +111,14 @@ function when(iso, now) {
   return diff === 0 ? hhmm(iso) : diff === 1 ? '어제' : mdhm(iso).slice(0, 5);
 }
 
+// 카드의 타입 태그 (네모) · 상태 (색 글자) — 교관 홈과 같은 규칙 (gen 요소 span#27 · span#30, 카드 순서 = shown)
+const cardEl = (shown, base) => (k, idx) => {
+  const it = idx && shown[idx[0]];
+  if (k === 'span#27' && it) return { style: { height: 24, padding: '0 8px', borderRadius: 6, fontSize: 12, fontWeight: 700, background: it.t.type === 'def' ? '#C9E2FF' : '#FFD4D6', color: it.t.type === 'def' ? '#194AA6' : '#A51926', display: 'inline-flex', alignItems: 'center', flex: 'none' } };
+  if (k === 'span#30' && it) return { style: { padding: 0, fontSize: 15, fontWeight: 700, background: 'transparent', color: it.v.labelColor, whiteSpace: 'nowrap' } };
+  return base(k, idx);
+};
+
 const Wired = wire(GenStudentHome, (self) => {
   const c = self.context;
   const s = self.state;
@@ -135,16 +148,17 @@ const Wired = wire(GenStudentHome, (self) => {
     }),
     filters: FILTERS.map((n) => ({ name: n === '전체' ? `전체 ${all.length}` : `${n} ${count(n)}`, pick: () => self.setState({ f: n }), bg: s.f === n ? '#191F28' : '#FFFFFF', fg: s.f === n ? '#FFFFFF' : '#191F28', bd: s.f === n ? '#191F28' : '#D1D6DB', fw: s.f === n ? '700' : '500' })),
     tasks: shown.map(({ t, v }) => {
-      const on = t.id === selId, ch = CHIP[v.status];
+      const on = t.id === selId;
       return {
-        code: t.code, type: t.type === 'def' ? '방어' : '공격', name: t.title, status: v.status, chipBg: ch[0], chipFg: ch[1],
+        code: t.code, type: t.type === 'def' ? '방어' : '공격', name: t.title, status: v.label, chipBg: 'transparent', chipFg: v.labelColor,
         typeBg: t.type === 'def' ? '#C9E2FF' : '#FFD4D6', typeFg: t.type === 'def' ? '#194AA6' : '#A51926',
         border: on ? '2px solid #3182F6' : '1px solid #E5E8EB',
         pick: () => self.setState({ selId: t.id }),
         meta: v.meta.map(([k, val]) => ({ k, v: val })),
         steps: v.steps,
         note: v.note, noteColor: v.status === '진행 중' ? '#C24700' : '#4E5968',
-        actions: v.actions.map(([name, href, p]) => ({ name, href, fw: p ? '700' : '500', bg: p ? '#3182F6' : '#FFFFFF', fg: p ? '#FFFFFF' : '#191F28', bd: p ? '#3182F6' : '#D1D6DB' }))
+        // 단추 단계 (교관 화면과 같은 규칙): 다음 할 일로 가는 단추 = 연한 파랑 · 나머지 = 회색 채움 (꽉 찬 파랑은 저장 · 제출만)
+        actions: v.actions.map(([name, href, p]) => ({ name, href, fw: p ? '700' : '600', bg: p ? '#E8F3FF' : '#F2F4F6', fg: p ? '#1B64DA' : '#333D4B', bd: p ? '#E8F3FF' : '#F2F4F6' }))
       };
     }),
     notices: nl.slice(0, 5).map((n) => ({ text: n.text, time: n.future ? '예정' : when(n.at, c.now), dot: n.at && !n.future && n.at > c.seen ? '#F57800' : n.good ? '#3182F6' : '#8B95A1' })),
@@ -155,7 +169,7 @@ const Wired = wire(GenStudentHome, (self) => {
       '동기화됨': pend ? `동기화 대기 ${pend}건` : c.online ? '동기화됨' : '연결 끊김', // 단말에만 있는 답안 변경 (로그인 화면의 단말 상태 칸을 여기로 — 교관 2026-11-01)
       '읽지 않음 2': `읽지 않음 ${unread}`
     }),
-    $el: els({
+    $el: cardEl(shown, els({
       'section:요약': { hidden: true }, // 숫자 타일 — 필터 칩의 수와 겹친다 (교관 2026-10-30 「상단 혼잡」)
       'section:과제 진행 흐름': { hidden: true }, // 늘 같은 설명 — 카드의 단계 막대로 충분
       'section:과제 목록': { className: 'home-grid' }, // 가로: task cards in two columns
@@ -178,7 +192,7 @@ const Wired = wire(GenStudentHome, (self) => {
       'span#16': { style: { display: 'none' } },
       'span#24': { style: { display: 'none' } },
       'a#51': cur?.v.primary ? undefined : { style: { display: 'none' } }
-    }),
+    })),
     $after: (key) => (key === 'div#6' ? [
       <div key="bell" style={{ position: 'relative', flex: 'none' }}>
         <button type="button" aria-haspopup="dialog" aria-expanded={!!s.bell} onClick={() => self.setState({ bell: !s.bell, read: true })} aria-label={`알림${unread && !s.read ? ` · 읽지 않음 ${unread}` : ''}`}

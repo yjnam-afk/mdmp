@@ -119,6 +119,31 @@ CREATE TABLE IF NOT EXISTS questions (
 );
 `);
 
+// 관리자 웹 (화면설계 ADM-01~08 · 계정관리정책): 관리자 권한 (교관 계정의 속성) · 사용/비활성 · 초기 비밀번호 상태 · 등록/수정 일시
+// sessions.surface: 'app' 태블릿 · 'web' 관리자 콘솔 (웹은 한 계정 한 기기 — 새로 로그인하면 이전 웹 세션을 끊는다)
+addCol('users', 'admin', 'INTEGER NOT NULL DEFAULT 0');
+addCol('users', 'active', 'INTEGER NOT NULL DEFAULT 1');
+addCol('users', 'pw_temp', 'INTEGER NOT NULL DEFAULT 0');
+addCol('users', 'created_at', 'TEXT');
+addCol('users', 'updated_at', 'TEXT');
+addCol('sessions', 'surface', "TEXT NOT NULL DEFAULT 'app'");
+// 로그인 정책 (authPolicy.js): 세션 마지막 사용 · 접속 단말 · 계정 잠금 (틀린 횟수 · 잠김 끝 시각) · 접속 기록
+addCol('sessions', 'last_seen', 'TEXT');
+addCol('sessions', 'ip', 'TEXT');
+addCol('sessions', 'ua', 'TEXT');
+addCol('users', 'fail_count', 'INTEGER NOT NULL DEFAULT 0');
+addCol('users', 'locked_until', 'TEXT');
+db.exec(`CREATE TABLE IF NOT EXISTS login_log (
+  id INTEGER PRIMARY KEY, user_id INTEGER, serial TEXT, name TEXT, role TEXT, surface TEXT NOT NULL,
+  result TEXT NOT NULL, reason TEXT, ip TEXT, ua TEXT, at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_log_at ON login_log (at);`);
+
+// 질문 열람 (사용자 2026-11-11 「상대가 열람하면 고치기는 불가」): seen_at = 교관이 질문을 연 시각 (그 뒤 학생은 질문을 못 고치고 못 지움) ·
+// answer_seen_at = 학생이 답변을 본 시각 (그 뒤 교관은 답변을 못 고침). 목록을 받는 것 (오프라인 미리받기) 은 열람이 아니다 — 화면이 POST /questions/:id/seen
+addCol('questions', 'seen_at', 'TEXT');
+addCol('questions', 'answer_seen_at', 'TEXT');
+
 export const now = () => new Date().toISOString();
 export const J = (v) => JSON.stringify(v ?? null);
 export const P = (s, fb) => { try { return s == null ? fb : JSON.parse(s); } catch { return fb; } };

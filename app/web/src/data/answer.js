@@ -18,7 +18,8 @@ const pendingSids = () => { const out = []; try { for (let i = 0; i < localStora
 export const totalPending = () => pendingSids().reduce((n, sid) => n + Object.keys(readPending(sid)).length, 0) + outboxCount();
 const writePending = (sid, p) => { try { Object.keys(p).length ? localStorage.setItem(PENDING(sid), JSON.stringify(p)) : localStorage.removeItem(PENDING(sid)); } catch { /* storage blocked */ } };
 
-function createStore(taskId, key = false) {
+// view: 교관이 학생 답안을 학생 화면 그대로 연다 (읽기 전용, GET /submissions/:id — 답안 평가 「학생 원본 보기」)
+function createStore(taskId, key = false, view = null) {
   let state = { loading: true, error: null, task: null, sub: null, save: 'saved' };
   const subs = new Set();
   const emit = () => subs.forEach((f) => f(state));
@@ -52,7 +53,8 @@ function createStore(taskId, key = false) {
   }
   async function load() {
     try {
-      const r = await api.get(key ? `/tasks/${taskId}/keysub` : `/tasks/${taskId}/mine`);
+      const r = await api.get(view ? `/submissions/${view}` : key ? `/tasks/${taskId}/keysub` : `/tasks/${taskId}/mine`);
+      if (view) { set({ loading: false, task: r.task, sub: recompute(r.submission, r.task), save: 'saved' }); return; } // 보기만 — 대기열 · 단말 저장 없음
       // a change made offline earlier is laid over the server copy, then sent
       const pend = readPending(r.submission.id);
       // 전송 대기열의 작업 (도/서식 · 방책 추가 · 제출 …) 도 순서대로 얹는다 — 앱을 껐다 켜도 작성한 그대로
@@ -189,9 +191,9 @@ function moveDrafts(sid, to) {
   } catch { /* 비공개 창 */ }
 }
 
-export function answerStore(taskId, key = false) {
-  const k = (key ? 'key:' : '') + taskId;
-  if (!stores.has(k)) { const s = createStore(String(taskId), key); stores.set(k, s); s.load(); }
+export function answerStore(taskId, key = false, view = null) {
+  const k = view ? 'view:' + view : (key ? 'key:' : '') + taskId;
+  if (!stores.has(k)) { const s = createStore(String(taskId), key, view); stores.set(k, s); s.load(); }
   return stores.get(k);
 }
 export const dropAnswers = () => stores.clear();
@@ -274,8 +276,8 @@ if (offlineOn()) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(); });
   setInterval(syncAll, 15000);
 }
-export function useAnswer(taskId, key = false) {
-  const store = answerStore(taskId, key);
+export function useAnswer(taskId, key = false, view = null) {
+  const store = answerStore(taskId, key, view);
   const [st, setSt] = useState(store.get());
   useEffect(() => { setSt(store.get()); return store.subscribe(setSt); }, [store]);
   return { ...st, store };

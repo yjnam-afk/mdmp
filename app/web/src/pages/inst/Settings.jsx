@@ -1,7 +1,8 @@
 // 교관 메인 › 설정 (/i/settings/:tab — 교관 2026-11-01 「설정에 루브릭 외엔 있을 게 없나」 → 루브릭 · 시나리오 · 문서 보관함 · 학생 명단):
 //   rubrics   — 공격 · 방어 루브릭 템플릿 (pages/inst/Rubric RubricsPanel)
 //   scenarios — 과제에 넣은 상급부대 계획 · 명령 (GET /scenarios — 같은 명령은 한 줄, 어느 과제에 쓰였는지 · 그 과제 출제로)
-//   students  — 학생장교 계정 (GET /students · POST · PUT 이름 / 비밀번호 1234 로 초기화) — 지우기 없음 (답안이 남는다)
+//   students  — 학생장교 계정 (GET /students · POST · PUT 이름 / 비밀번호 초기화) — 지우기 없음 (답안이 남는다)
+//               추가 · 초기화하면 공통 초기 비밀번호 (서버 INIT_PW) — 학생이 첫 로그인 때 새 비밀번호를 정한다 (2026-11-11)
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
@@ -58,7 +59,7 @@ function StudentsPanel() {
   const [msg, setMsg] = useState('');
   const load = () => api.get('/students').then(setList).catch((e) => { setErr(e.message); setList([]); });
   useEffect(() => { load(); }, []);
-  const run = async (f, ok) => { setErr(''); setMsg(''); try { await f(); setMsg(ok); await load(); } catch (e) { setErr(e.message); } };
+  const run = async (f, ok) => { setErr(''); setMsg(''); try { const r = await f(); setMsg(typeof ok === 'function' ? ok(r) : ok); await load(); } catch (e) { setErr(e.message); } };
   const shown = (list || []).filter((u) => !q.trim() || u.serial.includes(q.trim()) || u.name.includes(q.trim()));
   const fmt = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
   return (
@@ -69,7 +70,7 @@ function StudentsPanel() {
         <span style={{ flex: 1 }} />
         <input aria-label="새 학생 군번" placeholder="군번 00-00000" inputMode="numeric" value={add.serial} onChange={(e) => setAdd({ ...add, serial: fmt(e.target.value) })} style={{ ...inp, width: 150, fontFamily: mono }} />
         <input aria-label="새 학생 이름" placeholder="이름" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} style={{ ...inp, width: 140 }} />
-        <button type="button" onClick={() => run(async () => { await api.post('/students', add); setAdd({ serial: '', name: '' }); }, `추가했습니다 · 처음 비밀번호 1234`)} style={btn(true, { height: 44 })}>학생 추가</button>
+        <button type="button" onClick={() => run(async () => { const r = await api.post('/students', add); setAdd({ serial: '', name: '' }); return r; }, (r) => `추가했습니다 · 초기 비밀번호 ${r.initPw} — 처음 로그인하면 새 비밀번호를 정합니다`)} style={btn(true, { height: 44 })}>학생 추가</button>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {msg && !err && <Notice>{msg}</Notice>}
@@ -88,7 +89,7 @@ function StudentsPanel() {
                 <>
                   <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}</span>
                   <button type="button" onClick={() => setEdit({ id: u.id, name: u.name })} style={smallBtn(false)}>이름</button>
-                  <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 1234 로 초기화할까요? (로그인 중이면 로그아웃됩니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), `${u.serial} 비밀번호를 1234 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
+                  <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 초기 비밀번호로 초기화할까요? (로그인 중이면 로그아웃되고, 다음 로그인 때 새 비밀번호를 정합니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호를 초기 비밀번호 ${r.initPw} 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
                 </>
               )}
             </div>

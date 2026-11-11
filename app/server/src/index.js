@@ -12,6 +12,7 @@ import { syncStatus } from './api.js';
 import { all as allRows } from './db.js';
 import { one } from './db.js';
 import { seedDemo } from './seed.js';
+import { admin, ensureAdmin, startAutoBackup } from './admin.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -33,11 +34,14 @@ app.use(express.json({ limit: '4mb' }));
 app.get('/api/live', liveRoute);
 // the built web app's version (index.html time) — an open page that was loaded before a new build tells the user to reload
 app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
+app.use('/api/admin', admin); // 관리자 웹 콘솔 (/admin)
 app.use('/api', api);
 app.use('/api', flow);
 app.use('/api', geo);
 app.use('/api', aetem);
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
+// 관리자 웹 콘솔 (PC) — 화면설계 ADM-01~08 · server/admin 의 정적 파일 (글꼴은 web 빌드의 /fonts/PretendardVariable.woff2)
+app.use('/admin', express.static(path.join(here, '..', 'admin'), { setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
 const dist = path.join(here, '..', '..', 'web', 'dist');
 if (fs.existsSync(dist)) {
   app.use(express.static(dist, { index: false }));
@@ -52,6 +56,9 @@ app.use((err, _req, res, _next) => {
 });
 
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
+ensureAdmin();
+// 전체 백업: 하루 한 번 data/backups 에 DB 사본 (최근 MDMP_BACKUP_KEEP 개, 기본 14)
+if (process.env.MDMP_AUTO_BACKUP !== '0') startAutoBackup();
 // 예전 글 문제지 → 작전명령서 (교관 출제 · 학생 문제지가 같은 명령서)
 upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking

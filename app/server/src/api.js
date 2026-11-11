@@ -4,6 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
+import { POLICY, logLogin, lockGate, loginFail, startSession, expiredWhy, touch, endOtherSessions, tokenOf, unlock } from './authPolicy.js';
 import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, cleanRubric, coaAddSteps, coaDeleteSteps } from '../../shared/mdmp.js';
 
 export const api = express.Router();
@@ -12,14 +13,45 @@ export class HttpError extends Error { constructor(status, message) { super(mess
 // ── auth: scrypt password hashes, bearer tokens
 export function hashPw(pw) { const salt = crypto.randomBytes(12).toString('hex'); return salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex'); }
 function checkPw(pw, stored) { const [salt, h] = String(stored).split(':'); const x = crypto.scryptSync(String(pw), salt, 32).toString('hex'); return crypto.timingSafeEqual(Buffer.from(x), Buffer.from(h)); }
-const userRow = (u) => u && { id: u.id, serial: u.serial, name: u.name, role: u.role };
-function auth(req) {
+const userRow = (u) => u && { id: u.id, serial: u.serial, name: u.name, role: u.role, pwTemp: !!u.pw_temp };
+// 계정관리정책: 등록 · 초기화한 계정은 공통 초기 비밀번호 (MDMP_INIT_PW) + 초기 비밀번호 상태 → 태블릿 첫 로그인 때 새 비밀번호를 정한다
+export const INIT_PW = process.env.MDMP_INIT_PW || 'mdmp2026';
+export const PW_ERR = '영문 · 숫자 포함 8~16자, 공백 없이 입력하세요.';
+export const pwRuleErr = (v) => (!v || /\s/.test(v) || v.length < 8 || v.length > 16 || !/[A-Za-z]/.test(v) || !/\d/.test(v) ? PW_ERR : '');
+// 새 비밀번호 설정 (초기 비밀번호 상태: 현재 비밀번호 묻지 않음) · 비밀번호 변경 — 검사 순서: 현재 → 규칙 → 현재와 같음 → 확인 일치 (role = 걸린 칸)
+export function changePassword(u, body, keepToken = '') {
+  const cur = String(body?.current ?? ''), next = String(body?.next ?? '');
+  const bad = (m, field) => { throw Object.assign(new HttpError(400, m), { role: field }); };
+  if (!u.pw_temp && !checkPwOk(cur, u.pw)) bad('현재 비밀번호가 맞지 않습니다.', 'pw0');
+  if (pwRuleErr(next)) bad(PW_ERR, 'pw1');
+  if (checkPwOk(next, u.pw)) bad('지금 쓰는 비밀번호와 다르게 정하세요.', 'pw1');
+  if (body?.confirm !== undefined && String(body.confirm) !== next) bad('새 비밀번호가 서로 다릅니다.', 'pw2');
+  run('UPDATE users SET pw = ?, pw_temp = 0, updated_at = ? WHERE id = ?', hashPw(next), now(), u.id);
+  unlock(u.id);
+  endOtherSessions(u.id, keepToken); // 로그인 정책: 비밀번호를 바꾸면 다른 기기는 로그아웃
+}
+export function checkPwOk(pw, stored) { try { return checkPw(pw, stored); } catch { return false; } }
+// 관리자 웹 세션 (surface 'web') 은 태블릿 API 를 쓸 수 없고, 태블릿 세션은 관리자 API 를 쓸 수 없다 · 비활성 계정은 바로 끊긴다
+export function auth(req, surface = 'app') {
   const t = (req.headers.authorization || '').replace(/^Bearer /, '');
-  const s = t && one('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', t);
-  if (!s) throw new HttpError(401, '로그인이 필요합니다');
+  const s = t && one('SELECT u.*, s.surface AS surface, s.token AS s_token, s.created_at AS s_created, s.last_seen AS s_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', t);
+  if (!s || s.surface !== surface) throw new HttpError(401, '로그인이 필요합니다');
+  if (!s.active) { run('DELETE FROM sessions WHERE user_id = ?', s.id); throw new HttpError(401, '사용 중지된 계정입니다'); }
+  // 로그인 정책 (authPolicy.js): 관리자 웹 30분 · 8시간 / 교관 태블릿 12시간 / 학생 태블릿 14일
+  const sess = { token: s.s_token, surface: s.surface, created_at: s.s_created, last_seen: s.s_seen };
+  const why = expiredWhy(sess, s.role);
+  if (why) { run('DELETE FROM sessions WHERE token = ?', t); logLogin(req, { user: s, surface, result: 'expired', reason: why }); throw new HttpError(401, why); }
+  touch(sess);
   return s;
 }
-export const need = (role) => (req, _res, next) => { try { req.user = auth(req); if (role && req.user.role !== role) throw new HttpError(403, role === 'instructor' ? '교관만 사용할 수 있습니다' : '학생장교만 사용할 수 있습니다'); next(); } catch (e) { next(e); } };
+// 군번은 숫자만 비교 (26-12345 = 2612345)
+export const snKey = (s) => String(s || '').replace(/\D/g, '');
+export const userBySerial = (serial) => { const k = snKey(serial); return k ? one("SELECT * FROM users WHERE replace(serial, '-', '') = ?", k) : null; };
+// 초기 비밀번호 상태 (관리자 웹 · 교관 설정에서 등록하거나 초기화한 계정): 새 비밀번호를 정하기 전에는 내 정보 · 비밀번호 설정 · 로그아웃만
+const PW_FREE = new Set(['GET /me', 'POST /password', 'POST /logout']);
+export const need = (role) => (req, _res, next) => { try { req.user = auth(req);
+  if (req.user.pw_temp && !PW_FREE.has(req.method + ' ' + req.path)) throw Object.assign(new HttpError(403, '새 비밀번호를 먼저 정하세요'), { role: 'pwTemp' });
+  if (role && req.user.role !== role) throw new HttpError(403, role === 'instructor' ? '교관만 사용할 수 있습니다' : '학생장교만 사용할 수 있습니다'); next(); } catch (e) { next(e); } };
 
 // the login page's 학생장교 / 교관 tab must match the account (403 with the account's role so the page can say which tab)
 function roleCheck(u, role) {
@@ -28,8 +60,8 @@ function roleCheck(u, role) {
   e.role = u.role;
   throw e;
 }
-// 작업용 빠른 로그인 (MDMP_DEMO_LOGIN=0 이면 꺼짐): the login page shows one-tap buttons for these demo accounts
-const DEMO_LOGIN = process.env.MDMP_DEMO_LOGIN !== '0';
+// 작업용 빠른 로그인 — 기본 꺼짐 (로그인 정책 2026-11-11): 개발 서버만 MDMP_DEMO_LOGIN=1 · the login page shows one-tap buttons for these demo accounts
+const DEMO_LOGIN = process.env.MDMP_DEMO_LOGIN === '1';
 // nothing about the person is shown before login — only the 군번 and role the radio needs
 const DEMO_ACCOUNTS = ['00-00003', '00-00001', '00-11111', '00-22222'];
 api.get('/public', (_req, res) => res.json({ demoLogin: DEMO_LOGIN, accounts: DEMO_LOGIN ? DEMO_ACCOUNTS.map((serial) => { const u = one('SELECT role FROM users WHERE serial = ?', serial); return u && { serial, role: u.role }; }).filter(Boolean) : [] }));
@@ -38,23 +70,31 @@ api.post('/login/demo', (req, res) => {
   if (!DEMO_LOGIN || !DEMO_ACCOUNTS.includes(serial)) throw new HttpError(403, '빠른 로그인을 쓸 수 없습니다');
   const u = one('SELECT * FROM users WHERE serial = ?', serial);
   if (!u) throw new HttpError(404, '계정이 없습니다');
+  if (!u.active) throw new HttpError(403, '사용 중지된 계정입니다 · 교관에게 문의하세요');
   roleCheck(u, req.body?.role);
-  const token = crypto.randomBytes(24).toString('hex');
-  run('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)', token, u.id, now());
+  const token = startSession(req, u, 'app');
   res.json({ token, user: userRow(u) });
 });
 
+// 로그인 — 잠긴 계정은 비밀번호가 맞아도 막는다 · 틀리면 횟수 (5번이면 10분 잠김) · 성공 · 실패 · 잠김은 접속 기록에
 api.post('/login', (req, res) => {
   const { serial, password, role } = req.body || {};
-  const u = one('SELECT * FROM users WHERE serial = ?', String(serial || '').trim());
-  if (!u || !checkPw(password || '', u.pw)) throw new HttpError(401, '군번 또는 비밀번호가 올바르지 않습니다');
+  const u = one('SELECT * FROM users WHERE serial = ?', String(serial || '').trim()) || userBySerial(serial);
+  const locked = lockGate(u);
+  if (locked) { logLogin(req, { user: u, serial, surface: 'app', result: 'locked', reason: '잠긴 계정' }); throw new HttpError(423, locked); }
+  if (!u || !checkPwOk(password || '', u.pw)) {
+    const more = loginFail(u);
+    logLogin(req, { user: u, serial, surface: 'app', result: more.startsWith('비밀번호를') ? 'locked' : 'fail', reason: u ? '비밀번호 틀림' : '없는 군번' });
+    throw new HttpError(more.startsWith('비밀번호를') ? 423 : 401, more.startsWith('비밀번호를') ? more : '군번 또는 비밀번호가 올바르지 않습니다' + more);
+  }
+  if (!u.active) { logLogin(req, { user: u, surface: 'app', result: 'fail', reason: '사용 중지된 계정' }); throw new HttpError(403, '사용 중지된 계정입니다 · 교관에게 문의하세요'); }
   roleCheck(u, role);
-  const token = crypto.randomBytes(24).toString('hex');
-  run('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)', token, u.id, now());
+  const token = startSession(req, u, 'app');
   res.json({ token, user: userRow(u) });
 });
-api.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE token = ?', (req.headers.authorization || '').replace(/^Bearer /, '')); res.json({ ok: true }); });
+api.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE token = ?', tokenOf(req)); logLogin(req, { user: req.user, surface: 'app', result: 'logout' }); res.json({ ok: true }); });
 api.get('/me', need(), (req, res) => res.json(userRow(req.user)));
+api.post('/password', need(), (req, res) => { changePassword(req.user, req.body, tokenOf(req)); res.json({ ok: true, user: userRow(one('SELECT * FROM users WHERE id = ?', req.user.id)) }); });
 
 // ── shapes
 const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (고르는 기능 없앰 — 교관 2026-11-01 「없애」 · 옛 과제의 config.outputs 는 무시)
@@ -168,6 +208,8 @@ api.get('/tasks/:id/mine', need('student'), (req, res) => {
 api.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   let s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
+  // ?peek=1: 조회만 (답안 목록의 「모범답안 없음」 안내) — 없으면 만들지 않는다. 열어서 쓸 때만 만든다 (빈 답안지가 생겨 AI 가 그것과 비교했다)
+  if (req.query.peek === '1' && !s) return res.json({ submission: null });
   if (!s) {
     run("INSERT INTO submissions (task_id, student_id, code, started_at, updated_at, is_key) VALUES (?, ?, '답안지', ?, ?, 1)", t.id, req.user.id, now(), now());
     s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
@@ -349,7 +391,7 @@ function queueCounts(taskId) {
   const st = subs.map(statusOf);
   // the task's 대상 학생 (none chosen = every student)
   const targets = P(one('SELECT targets FROM tasks WHERE id = ?', taskId)?.targets, []);
-  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student'").n;
+  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length };
 }
 api.get('/tasks/:id/queue', need('instructor'), (req, res) => {
@@ -360,7 +402,8 @@ api.get('/tasks/:id/queue', need('instructor'), (req, res) => {
     const g = gradeOf(s.id);
     const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
     const weak = r.progress.filter((p) => p.have < p.req);
-    return { ...r, outputs: undefined, status: statusOf(s), score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`) };
+    return { ...r, outputs: undefined, status: statusOf(s), score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`),
+      ai: g?.ai ? 'done' : one('SELECT state FROM ai_jobs WHERE submission_id = ?', s.id)?.state || null }; // 답안 목록의 AI 채점 칸 (done · queued · running · wait_key · failed)
   });
   res.json({ task: taskRow(t, true), counts: queueCounts(t.id), rows });
 });
@@ -402,6 +445,13 @@ api.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
 // ── 루브릭 관리 (교관 메인 › 루브릭 관리): 공격 · 방어 템플릿. 처음엔 기본 루브릭 둘 (RUBRIC_DEFAULT)
 if (!one('SELECT id FROM rubric_templates LIMIT 1')) for (const type of ['atk', 'def']) run('INSERT INTO rubric_templates (type, name, rubric, updated_at) VALUES (?, ?, ?, ?)', type, `기본 루브릭 · ${type === 'def' ? '방어' : '공격'}`, J(RUBRIC_DEFAULT[type]), now());
 const tplRow = (r) => ({ id: r.id, type: r.type, name: r.name, rubric: P(r.rubric, RUBRIC_DEFAULT[r.type]), updatedAt: r.updated_at });
+// 루브릭 기본 수준 설명 (2026-11-11): 이름이 「기본 루브릭」 인 템플릿이 수준 설명을 한 칸도 안 가졌으면 기본값으로 채운다 — 교관이 쓴 템플릿 · 과제 루브릭은 건드리지 않는다
+for (const r of all("SELECT * FROM rubric_templates WHERE name LIKE '기본 루브릭%'")) {
+  const rb = P(r.rubric, null); const def = RUBRIC_DEFAULT[r.type];
+  if (!rb || !Array.isArray(rb.areas) || !def || rb.areas.some((x) => x.levels && Object.keys(x.levels).length)) continue;
+  rb.areas = rb.areas.map((x, i) => ({ ...x, levels: { ...def.areas[i].levels } }));
+  run('UPDATE rubric_templates SET rubric = ?, updated_at = ? WHERE id = ?', J(rb), now(), r.id);
+}
 const tplOf = (id) => { const r = one('SELECT * FROM rubric_templates WHERE id = ?', id); if (!r) throw new HttpError(404, '없는 루브릭입니다'); return r; };
 // 새 과제 · 유형을 바꾼 과제가 받는 루브릭 = 그 유형의 첫 템플릿 (없으면 기본)
 export const defaultRubric = (type) => { const r = one('SELECT * FROM rubric_templates WHERE type = ? ORDER BY id LIMIT 1', type); return r ? { ...P(r.rubric, RUBRIC_DEFAULT[type]), from: { id: r.id, name: r.name } } : RUBRIC_DEFAULT[type]; };

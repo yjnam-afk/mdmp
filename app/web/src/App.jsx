@@ -16,8 +16,9 @@ import { ScreenCtx } from './data/ctx.js';
 import { useAnswer, dropAnswers, totalPending, syncAll } from './data/answer.js';
 import { offlineOn, prefetchAll, clearCache } from './data/offline.js';
 import { api, getToken, setToken } from './data/api.js';
-import Home from './pages/Home.jsx';
+import Home, { InstTasks } from './pages/Home.jsx';
 import Login from './screens/Login.jsx';
+import PwSetup from './pages/PwSetup.jsx';
 import LiveNotice from './pages/LiveNotice.jsx';
 import NewBuild from './pages/NewBuild.jsx';
 import OfflineBar from './pages/OfflineBar.jsx';
@@ -50,12 +51,15 @@ function useSession() {
   const [user, setUser] = useState(undefined);
   useEffect(() => {
     const out = () => { setUser(null); dropAnswers(); };
+    const temp = () => setUser((u) => (u ? { ...u, pwTemp: true } : u));
     window.addEventListener('mdmp:logout', out);
+    window.addEventListener('mdmp:pwtemp', temp);
     if (!getToken()) setUser(null);
     else api.get('/me').then(setUser).catch(() => setUser(null));
-    return () => window.removeEventListener('mdmp:logout', out);
+    return () => { window.removeEventListener('mdmp:logout', out); window.removeEventListener('mdmp:pwtemp', temp); };
   }, []);
-  useEffect(() => { if (user && offlineOn()) { prefetchAll(user, getToken()); syncAll(); } }, [user?.id]);
+  // 초기 비밀번호 상태 (새 비밀번호 설정 화면) 에서는 서버가 다른 자료를 주지 않는다 — 정한 뒤에 내려받는다
+  useEffect(() => { if (user && !user.pwTemp && offlineOn()) { prefetchAll(user, getToken()); syncAll(); } }, [user?.id, user?.pwTemp]);
   return [user, setUser];
 }
 
@@ -95,11 +99,14 @@ const Problem = ({ text }) => <div style={{ ...page, padding: 40, textAlign: 'ce
 function useQuery() { const loc = useLocation(); return useMemo(() => Object.fromEntries(new URLSearchParams(loc.search)), [loc.search]); }
 
 // keyMode: the instructor writing the 답안지 in the same screens (닫기 → 과제 출제 › 답안지)
-function StudentPage({ user, keyMode = false }) {
-  const { taskId, screen } = useParams();
+// viewMode: 교관이 학생 답안을 학생 화면 그대로 (읽기 전용) — 답안 평가 「학생 원본 보기」 (사용자 2026-11-11 「학생 답안지」)
+function StudentPage({ user, keyMode = false, viewMode = false }) {
+  const { taskId, screen, subId } = useParams();
   const query = useQuery();
   const nav = useNavigate();
-  const A = useAnswer(taskId, keyMode);
+  const A = useAnswer(taskId, keyMode, viewMode ? subId : null);
+  // 답안 평가 왼쪽 칸 안 (iframe · /v/…?embed=1): 학생이 입력한 화면 그대로 — 단계 바 · 제목 줄 · 문제지 없이 (사용자 2026-11-11 「그냥 입력한대로 그대로」)
+  const bare = viewMode && query.embed === '1';
   const hasMap = MAP_SCREENS.includes(screen);
   // 3단계부터: 편집기 + 서식이 한 화면 (가운데 경계 없음) · 문제지는 편집기 머리줄의 「문제지」 단추로 꼭 볼 때만 — 편집기 자리 위로 덮고 「닫기」로 편집기
   //   (교관 2026-10-30 「가운데 문제지 버튼 이상 · 한 화면이어야」 「방책 관련은 한 페이지를 다 이용」)
@@ -143,13 +150,13 @@ function StudentPage({ user, keyMode = false }) {
   let back = `/i/${taskId}/InstQueue`;
   try { back = sessionStorage.getItem('mdmp.keyBack.' + taskId) || back; } catch { /* 비공개 창 */ }
   const ctx = {
-    role: 'student', keyMode, split, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
-    readOnly: keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open',
+    role: 'student', keyMode, split: split && !bare, bare, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
+    readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
     // embed=1: 과제 출제 › 모범답안 칸 안 (iframe) — 단계를 넘겨도 칸 안에 머문다 · 닫기 없음 (교관 2026-10-30 「모범답안 쓰기 누르면 학생한테 가면 안 되지」)
     embed: keyMode && query.embed === '1',
-    nav: (to, q) => { const p = new URLSearchParams(q || {}); if (keyMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(`/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
+    nav: (to, q) => { const p = new URLSearchParams(q || {}); if ((keyMode || viewMode) && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => (keyMode && query.embed === '1' ? window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin) : nav(keyMode ? back : '/')), homeHref: keyMode ? back : '/',
+    home: () => (keyMode && query.embed === '1' ? window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin) : nav(viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/')), homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});
@@ -198,6 +205,15 @@ function StudentPage({ user, keyMode = false }) {
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);
   // 단계 화면 안의 제 단계 바는 screens/Rail.jsx 가 숨긴다 (full 이 아닌 것)
   const TopRail = SCREENS[protoName('Rail', A.task.type)];
+  if (bare) return (
+    <ScreenCtx.Provider value={ctx}>
+      <div className={'screen bare scr-' + screen}>
+        {/* 3 · 4 · 5~6단계: 학생이 그린 지도 (보기만) 를 서식 위에 — 반 가르기 칸 규칙 (.screen.split .map-col) 을 그대로 쓰려고 같은 틀로 감싼다 */}
+        {hasMap && <div className="screen split bare-map"><div className="split-row"><MapPane coa={mapCoa || coasOfSub(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} size={ppSize} /></div></div>}
+        {page}
+      </div>
+    </ScreenCtx.Provider>
+  );
   return (
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '')}>
@@ -241,7 +257,7 @@ export default function App() {
   const nav = useNavigate();
   useEffect(() => { const f = () => logout(); window.addEventListener('mdmp:logout-request', f); return () => window.removeEventListener('mdmp:logout-request', f); });
   // 실시간 연동 while logged in
-  useEffect(() => { if (user) startLive(); else stopLive(); return () => stopLive(); }, [user?.id]);
+  useEffect(() => { if (user && !user.pwTemp) startLive(); else stopLive(); return () => stopLive(); }, [user?.id, user?.pwTemp]);
   const [fresh, setFresh] = useState(0);
   const refresh = () => { dropAnswers(); setFresh((n) => n + 1); };
   if (user === undefined) return <Loading />;
@@ -250,6 +266,8 @@ export default function App() {
     if (offlineOn()) clearCache();
     try { await api.post('/logout'); } catch { /* ignore */ } setToken(''); dropAnswers(); setUser(null); nav('/login'); };
   if (!user) return <Routes><Route path="*" element={<Login onLogin={(u) => { setUser(u); nav('/'); }} />} /></Routes>;
+  // 관리자 웹 · 교관 설정에서 등록 · 초기화한 계정: 첫 로그인 때 새 비밀번호부터 (이 화면만)
+  if (user.pwTemp) return <PwSetup user={user} onDone={(u) => { setUser(u); nav('/'); }} onLogout={logout} />;
   return (
     <>
     <LiveNotice user={user} onRefresh={refresh} />
@@ -263,10 +281,13 @@ export default function App() {
       <Route path="/i/new" element={user.role === 'instructor' ? <InstAuthor user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/Author" element={user.role === 'instructor' ? <InstAuthor user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/Release" element={user.role === 'instructor' ? <Release user={user} /> : <Problem text="교관 화면입니다" />} />
+      <Route path="/i/tasks" element={user.role === 'instructor' ? <InstTasks /> : <Problem text="교관 화면입니다" />} />
+      <Route path="/i/questions" element={user.role === 'instructor' ? <InstQnA user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/i/:taskId/QnA" element={user.role === 'instructor' ? <InstQnA user={user} /> : <Problem text="교관 화면입니다" />} />
       <Route path="/s/:taskId/Result" element={user.role === 'student' ? <Result user={user} /> : <Problem text="학생장교 화면입니다" />} />
       <Route path="/s/:taskId/Learn" element={user.role === 'student' ? <Learn user={user} /> : <Problem text="학생장교 화면입니다" />} />
       <Route path="/s/:taskId/QnA" element={user.role === 'student' ? <StudentQnA user={user} /> : <Problem text="학생장교 화면입니다" />} />
+      <Route path="/v/:taskId/:subId/:screen" element={user.role === 'instructor' ? <StudentPage user={user} viewMode /> : <Problem text="교관 화면입니다" />} />
       <Route path="/k/:taskId/:screen" element={user.role === 'instructor' ? <StudentPage user={user} keyMode /> : <Problem text="교관 화면입니다" />} />
       <Route path="/s/:taskId/:screen" element={user.role === 'student' ? <StudentPage user={user} /> : <Problem text="학생장교 화면입니다" />} />
       <Route path="/i/:taskId/:screen" element={user.role === 'instructor' ? <InstructorPage user={user} /> : <Problem text="교관 화면입니다" />} />

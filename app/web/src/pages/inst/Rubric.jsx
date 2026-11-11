@@ -1,5 +1,7 @@
 // 루브릭 매트릭스 (교관 2026-11-01 「루브릭은 매트릭스처럼 · 따로 열고 수정하고 닫아야 · 설정에서」):
 //   RubricMatrix — 읽기 전용 표: 줄 = 평가 영역 (이름 · 가중치 · 설명), 칸 = 등급 수준 (A · B · C · D·F — shared LEVELS) + 치명적 오류
+//                  + AI 비교 항목 가중치 (읽기 · 「항목 보기」 로 펼침 — 전에는 고치기 창에서만 보였다: 사용자 2026-11-11 「의도적인거야?」)
+//   RubricViewer — 읽기 전용 창 (답안 목록 「루브릭 보기」 — 채점 중에는 고치지 않는다)
 //   RubricEditor — 따로 여는 편집 창 (전체 화면): 같은 표를 칸마다 고치고 · 치명적 오류 · AI 비교 항목 가중치 → 「저장」 / 「취소」 로 닫기
 //   RubricsPanel — 교관 메인 › 설정 › 루브릭 (/i/settings/rubrics): 공격 · 방어 템플릿 목록 · 보기 · 고치기 · 복사 · 이름 · 삭제
 // 과제 출제 › 채점 기준 은 과제 루브릭을 표로 보여 주고 「다른 루브릭 고르기」 (템플릿 → 과제에 복사) · 「이 과제만 고치기」 (편집 창).
@@ -11,25 +13,34 @@ import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE } from '../ui
 
 const cell = { padding: '8px 10px', borderTop: `1px solid ${C.line}`, fontSize: 13, lineHeight: 1.45, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' };
 const LV_BG = { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' };
+// 보기 표 (사용자 2026-11-11 「변경된 루브릭 화면의 텍스트가 너무 가독성이 떨어지네」): 14px · 줄 간격 1.65 · 칸 배경색 없이 흰 바탕 —
+//   등급은 머리 줄의 색 점으로만 (칸마다 파랑 · 회색 · 주황 바탕이 글을 흐렸다) · 머리 줄은 밝게
+const vcell = { padding: '14px 16px', borderTop: `1px solid ${C.line}`, fontSize: 14, lineHeight: 1.65, color: '#333D4B', minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere', background: '#FFFFFF' };
+const LV_DOT = { A: '#3182F6', B: '#03B26C', C: '#F08C00', D: '#E5484D' };
 
 // ── 읽기 전용 표
-export function RubricMatrix({ rubric }) {
+export function RubricMatrix({ rubric, type }) {
   const areas = rubric?.areas || [];
+  const [iw, setIw] = useState(false);
+  const items = weightItems(type === 'def');
+  const wOf = (x) => itemWeight(rubric, x.base);
+  const n = (v) => items.filter((x) => wOf(x) === v).length;
+  const changed = Object.keys(rubric?.itemW || {}).length;
   const sum = areas.reduce((x, a) => x + (Number(a.w) || 0), 0);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
       <div className="rb-grid" role="table" aria-label="루브릭" style={{ display: 'grid', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
         <div role="row" style={{ display: 'contents' }}>
-          <div role="columnheader" style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E5E8EB', fontWeight: 700 }}>평가 영역 <span style={{ fontWeight: 500, fontFamily: mono }}>· 합계 {sum}%</span></div>
-          {LEVELS.map(([k, g, n]) => <div role="columnheader" key={k} style={{ ...cell, borderTop: 'none', background: C.dark, color: '#E5E8EB', fontWeight: 700 }}>{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#B0B8C1' }}>({g})</span></div>)}
+          <div role="columnheader" style={{ ...vcell, borderTop: 'none', background: '#F7F8FA', color: C.ink, fontWeight: 700, fontSize: 13 }}>평가 영역 <span style={{ fontWeight: 500, color: '#6B7684' }}>· 합계 {sum}%</span></div>
+          {LEVELS.map(([k, g, n]) => <div role="columnheader" key={k} style={{ ...vcell, borderTop: 'none', background: '#F7F8FA', color: C.ink, fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: LV_DOT[k], flex: 'none' }} />{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#8B95A1' }}>{g}</span></div>)}
         </div>
         {areas.map((a, i) => (
           <div role="row" key={i} style={{ display: 'contents' }}>
-            <div role="rowheader" style={{ ...cell, background: '#F9FAFB' }}>
-              <b style={{ fontSize: 14 }}>{a.name}</b> <span style={{ fontFamily: mono, fontWeight: 700, color: C.green }}>{a.w}%</span>
-              {a.desc && <div style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{a.desc}</div>}
+            <div role="rowheader" style={vcell}>
+              <b style={{ fontSize: 15, color: C.ink }}>{a.name}</b> <span style={{ fontWeight: 700, color: C.green, fontSize: 14 }}>{a.w}%</span>
+              {a.desc && <div style={{ fontSize: 13, color: '#6B7684', marginTop: 4, lineHeight: 1.55 }}>{a.desc}</div>}
             </div>
-            {LEVELS.map(([k]) => <div role="cell" key={k} style={{ ...cell, background: a.levels?.[k] ? LV_BG[k] : '#FFFFFF', color: a.levels?.[k] ? C.ink : '#B0B8C1', whiteSpace: 'pre-wrap' }}>{a.levels?.[k] || '—'}</div>)}
+            {LEVELS.map(([k]) => <div role="cell" key={k} style={{ ...vcell, color: a.levels?.[k] ? '#333D4B' : '#B0B8C1', whiteSpace: 'pre-wrap' }}>{a.levels?.[k] || '—'}</div>)}
           </div>
         ))}
       </div>
@@ -37,7 +48,46 @@ export function RubricMatrix({ rubric }) {
         <b>치명적 오류</b><span style={{ color: C.red, fontSize: 12 }}>· 붙으면 최고 B-</span>
         {(rubric?.fatal || []).length ? rubric.fatal.map((t) => <span key={t} style={chip(C.redBg, C.red)}>{t}</span>) : <span style={{ color: C.sub }}>없음</span>}
       </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <b>AI 비교 항목 가중치</b>
+          <span style={{ color: C.sub, fontSize: 12 }}>· 핵심 3 — {n(3)}개 · 2 — {n(2)}개 · 1 — {n(1)}개{n(0) ? ` · 제외 ${n(0)}개` : ''}{changed ? ` · 기본값에서 ${changed}개 바꿈` : ' · 기본값'}</span>
+          <button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>
+        </div>
+        {iw && AREA_NAMES.map((an, tab) => {
+          const L = items.filter((x) => x.tab === tab);
+          if (!L.length) return null;
+          return (
+            <div key={an} style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', padding: '6px 0', borderTop: `1px solid ${C.line}` }}>
+              <span style={{ width: 110, flex: 'none', fontSize: 12, fontWeight: 700, color: '#2272EB' }}>{an}</span>
+              <span style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
+                {L.map((x) => { const v = wOf(x); return <span key={x.base} style={{ color: v ? C.ink : '#B0B8C1', fontWeight: v >= 3 ? 700 : 400 }}>{x.label} <span style={{ fontFamily: mono, color: v >= 3 ? '#2272EB' : C.sub }}>{v}</span></span>; })}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
+  );
+}
+
+// ── 읽기 전용 창 (답안 목록 「루브릭 보기」): 채점 중 루브릭을 고치면 이미 채점한 총점이 바뀐다 — 고치기는 출제 › 채점 기준 · 설정 › 루브릭
+export function RubricViewer({ title, sub, rubric, type, onClose }) {
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 90, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, background: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span style={{ fontSize: 12, color: '#6B7684' }}>{sub}</span>
+          <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
+        </div>
+        <button type="button" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
+      </header>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px' }}>
+        <p style={{ margin: '0 0 12px', fontSize: 13, color: C.sub }}>채점 중에는 루브릭을 고치지 않습니다 — 고치면 이미 채점한 답안의 총점이 바뀝니다. 고칠 때는 과제 출제 › 채점 기준에서 합니다.</p>
+        <RubricMatrix rubric={rubric} type={type} />
+      </div>
+    </div>,
+    document.body
   );
 }
 
@@ -192,7 +242,7 @@ export function RubricsPanel() {
               <span style={{ fontSize: 12, color: C.sub }}>{mine.indexOf(cur) === 0 ? '새 과제의 기본 루브릭 · ' : ''}고친 시각 {cur.updatedAt?.slice(0, 16).replace('T', ' ')}</span>
               {mine.length > 1 && <button type="button" onClick={del} style={smallBtn(false)}>지우기</button>}
             </div>
-            <RubricMatrix rubric={cur.rubric} />
+            <RubricMatrix rubric={cur.rubric} type={type} />
           </>
         ) : <span style={{ color: C.sub }}>루브릭 없음</span>}
       </section>

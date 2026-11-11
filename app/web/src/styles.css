@@ -479,10 +479,41 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 @media (orientation: landscape) and (min-width: 1100px) { .iw-grid { grid-template-columns: 1fr 1fr; } }
 
 /* 루브릭 매트릭스 (pages/inst/Rubric.jsx): 영역 칸 + 등급 수준 네 칸 */
-.rb-grid { grid-template-columns: minmax(200px, 1.2fr) repeat(4, minmax(0, 1fr)); }
+.rb-grid { grid-template-columns: minmax(200px, 0.9fr) repeat(4, minmax(0, 1fr)); }
 @media (orientation: portrait) { .rb-grid { grid-template-columns: minmax(150px, 1fr) repeat(4, minmax(0, 1fr)); } }
 /* 답안 평가: 그 영역의 루브릭 수준 네 칸 (답안 위) */
 .lv-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* 설정 › 학생 명단: 가로는 두 줄씩 */
 .st-grid { grid-template-columns: 1fr; }
 @media (orientation: landscape) and (min-width: 1100px) { .st-grid { grid-template-columns: 1fr 1fr; } }
+/* 답안 목록: 목록 | 미리보기 (가로) · 세로는 미리보기가 목록 위 (screens/InstQueue.jsx) */
+.q-split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+.q-split > .q-prev { order: 2; position: sticky; top: 0; }
+@media (max-width: 1100px) { .q-split { grid-template-columns: minmax(0, 1fr); } .q-split > .q-prev { order: -1; position: static; } }
+@media (max-width: 1100px) { .q-split .q-map { height: 200px !important; } }
+/* 사이드 여백 24px (사용자 2026-11-11 「요새 태블릿 앱의 사이드 마진값」 — Material 3 태블릿 · iPad 기준 24): 일반 화면의 상단 바 · 본문 · 하단 바.
+   1~7단계 작업 화면 (.split — 지도 · 편집기 칸) 은 작업 공간이라 제외 */
+.screen:not(.split) > div > header, .screen:not(.split) > div > main, .screen:not(.split) > div > footer { padding-left: 24px !important; padding-right: 24px !important; }
+/* 교관 홈 「지금 할 일」 카드: 같은 줄은 같은 높이 (사용자 「카드 크기도 안맞네」) — 아래 도구 줄은 카드 바닥 (pages/Home.jsx NowCard) */
+.now-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+@media (orientation: landscape) and (min-width: 1100px) { .now-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 답안 평가 왼쪽 칸 안 — 학생이 입력한 화면 그대로 (/v/…?embed=1 · App.jsx bare) (사용자 2026-11-11 「그냥 입력한대로 그대로」) */
+.screen.bare { padding: 12px 12px 24px; box-sizing: border-box; background: #F9FAFB; }
+.screen.bare > .bare-map { height: 440px !important; margin-bottom: 12px; border-radius: 12px; overflow: hidden; }
+.screen.bare > .bare-map > .split-row > .pp-col.map-col { flex: 1 1 auto !important; min-width: 0 !important; min-height: 0 !important; }
+
+/* 답안 평가: 왼쪽 (답안) · 오른쪽 (루브릭) 이 따로 스크롤 (사용자 2026-11-11 「스크롤을 같이 가져가면 어캄?」 — 화면 전체가 한 스크롤이라 루브릭을 내리면 답안도 같이 내려갔다)
+   화면 틀은 고정 · 머리줄 / 답안 정보 줄 / 아래 단추 줄은 그대로 · 두 칸만 제 안에서 스크롤. 세로 화면은 위 (답안) 58% · 아래 (루브릭) 나머지 */
+.screen.l2 > div:first-child:has(> main.g-grade) { overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+.screen.l2 main.g-grade { flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
+.screen.l2 main.g-grade > section { min-height: 0 !important; }
+.screen.l2 main.g-grade > section:not([aria-label]) { overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+.screen.l2 main.g-grade > section[aria-label="루브릭"] { overflow-y: auto !important; overscroll-behavior: contain; }
+.screen.l2 main.g-grade iframe.g-asis { flex: 1 1 auto !important; min-height: 0 !important; height: auto; }
+.screen.l2 main.g-grade > section:not([aria-label]) > div[style*="overflow-y: auto"] { min-height: 0 !important; overscroll-behavior: contain; }
+@media not ((orientation: landscape) and (min-width: 1100px)) {
+  .screen.l2 main.g-grade { display: flex !important; flex-direction: column !important; }
+  .screen.l2 main.g-grade > section:not([aria-label]) { flex: 0 0 58% !important; }
+  .screen.l2 main.g-grade > section[aria-label="루브릭"] { flex: 1 1 0 !important; }
+}

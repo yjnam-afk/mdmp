@@ -19,6 +19,21 @@ export const STATUS = {
   draft: ['출제 중', '#F2F4F6', '#333D4B'], scheduled: ['공개 예정', '#C9E2FF', '#194AA6'], open: ['진행 중', '#FFE0B0', '#C24700'],
   closed: ['마감 · 채점', '#E8F3FF', '#027648'], released: ['결과 공개', '#DFF5EA', '#027648']
 };
+// 시안 (AETEM 작전 계획 실습) 부품 — 사용자 2026-11-11 「너무 전체적으로 밋밋하네」: 색만 옮기고 부품 모양은 안 옮겼던 것.
+//   알약 탭 (고른 것 검정 채움 · 숫자 옅게) · 보조 단추는 회색 채움 (테두리 없음) · 주 단추 파랑 채움 · 카드 안 정보는 회색 칸 · 상태는 색 글자.
+//   질문 답변 화면 (pages/inst/QnA.jsx) 에 먼저 — 확정되면 다른 화면으로
+export const S2 = {
+  ink: '#191F28', sub: '#6B7684', soft: '#F2F4F6', inner: '#F7F8FA', blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C',
+  pill: (on, extra) => ({ height: 40, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${on ? '#191F28' : C.line}`, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', ...extra }),
+  soft: (extra) => ({ height: 44, padding: '0 18px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
+  primary: (extra) => ({ height: 48, padding: '0 22px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
+  // 단추 세 단계 (사용자 2026-11-11 「버튼만 풀로 찬 퍼런 컬러라서 버튼만 눈에 들어오네」): primary 꽉 찬 파랑 = 저장 · 제출처럼 확정하는 동작만 ·
+  //   tint 연한 파랑 = 다음 할 일로 가는 이동 (카드 「다음 미채점 답안 평가」 · 「출제 계속」 · 「평가 열기」) · soft 회색 = 나머지
+  tint: (extra) => ({ height: 48, padding: '0 20px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#E8F3FF', color: '#1B64DA', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
+  card: { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 14, boxSizing: 'border-box' },
+  innerBox: { background: '#F7F8FA', borderRadius: 12, padding: '14px 16px' },
+  tag: (bg, fg) => ({ height: 24, padding: '0 8px', borderRadius: 6, fontSize: 12, fontWeight: 700, background: bg, color: fg, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' })
+};
 export const STAGE_NAMES = ['과제 전반', '1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5 방책비교', '6 방책승인', '7 명령완성'];
 
 // page frame: dark header (like the 단계 바 / 교관 화면 header) with a way back to the 첫 화면, then the body
@@ -28,7 +43,7 @@ export function Frame({ title, sub, menu, current, right, children, footer, fill
   const nav = useNavigate();
   return (
     <div className="l2f" style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
-      <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 20px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
         {/* 나가기는 오른쪽 「✕ 닫기」 하나 — 단계 화면과 같은 자리 (모바일 검수 2026-10-30: 같은 자리가 로그아웃이라 잘못 눌렀다) */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
           <span style={{ fontSize: 12, color: '#6B7684', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
@@ -40,8 +55,8 @@ export function Frame({ title, sub, menu, current, right, children, footer, fill
         {right}
         <button onClick={() => nav('/')} aria-label="닫기 · 첫 화면" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>
-      <main className={fill ? 'l2g' : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
-      {footer && <footer style={{ height: 72, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>{footer}</footer>}
+      <main className={fill ? 'l2g' : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 24px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
+      {footer && <footer style={{ height: 72, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>{footer}</footer>}
     </div>
   );
 }

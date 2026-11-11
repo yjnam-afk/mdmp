@@ -25,7 +25,7 @@ async function call(method, url, token, body) {
 const demo = async (serial) => (await call('POST', '/login', null, { serial, password: '1234' })).body.token;
 
 test('출제: draft hidden from students, checks block publish, publish → open, close → read-only, release → result', async () => {
-  const I = await demo('00-11111'), S = await demo('00-00040');
+  const I = await demo('00-11111'), S = await demo('00-00002');
   const t = (await call('POST', '/tasks', I, { type: 'def', title: '시험 과제' })).body;
   assert.equal(t.status, 'draft');
   assert.match(t.code, /^D-\d\d$/);
@@ -67,9 +67,9 @@ test('질문: student asks, instructor answers, students only see their own', as
 
 test('결과 공개된 과제: 학생 결과 · 학습 자료집', async () => {
   const S = await demo('00-00003');
-  const r = (await call('GET', '/tasks/3/result', S)).body;
+  const r = (await call('GET', '/tasks/1/result', S)).body;
   assert.ok(r.result && r.stats && r.stats.n >= 1);
-  const L = (await call('GET', '/tasks/3/learn/public', S)).body;
+  const L = (await call('GET', '/tasks/1/learn/public', S)).body;
   assert.ok(L.book.length >= 1);
-  assert.equal((await call('GET', '/tasks/1/learn/public', S)).status, 403);
+  assert.equal((await call('GET', '/tasks/2/learn/public', S)).status, 403);
 });
