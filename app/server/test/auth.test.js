@@ -102,6 +102,13 @@ test('비밀번호 찾기: 맞든 틀리든 같은 답 · 맞으면 교관 명�
   assert.equal((await call('GET', '/api/students/requests', inst)).body.count, 0);
 });
 
+test('찾기 횟수 제한: 같은 사람 5번까지 · 다른 사람은 같은 단말에서도 된다', async () => {
+  for (let i = 0; i < 5; i++) assert.equal((await call('POST', '/api/find/serial', null, { name: '없는사람', role: 'student' })).status, 404);
+  const sixth = await call('POST', '/api/find/serial', null, { name: '없는사람', role: 'student' });
+  assert.equal(sixth.status, 429); assert.match(sixth.body.error, /이후에 다시 시도하세요/);
+  assert.equal((await call('POST', '/api/find/serial', null, { name: '이서준', role: 'student' })).status, 200);
+});
+
 test('관리자 비밀번호 초기화 · 비활성화는 그 계정의 모든 로그인을 끊는다', async () => {
   const adm = await adminToken();
   const t = (await tabletLogin('00-00009')).body.token;

@@ -3,17 +3,25 @@
 //   비밀번호 찾기 — 군번 + 성명을 넣으면 「초기화 요청」 만 남긴다 (스스로 바꾸지 않음 — 군번 · 이름만 알면 남의 비밀번호를 바꿀 수 있게 되므로).
 //                  학생 요청은 교관 (설정 › 학생 명단) 과 관리자 웹이, 교관 요청은 관리자 웹이 받는다. 초기화하면 요청이 닫힌다.
 //                  맞든 틀리든 같은 답 (계정이 있는지 알려 주지 않음)
-//   남용 막기     — 단말 주소마다 10분에 10번
+//   남용 막기     — 같은 사람마다 10분에 5번 · 단말 주소 전체 10분에 60번 (아래 limit)
 import { one, all, run, now } from './db.js';
 import { emit } from './live.js';
 import { HttpError, snKey, userBySerial } from './api.js';
 
-const hits = new Map();
+// 남용 막기 (사용자 2026-11-11 「10분에 10번까지 이건 뭐냐」 — 단말 주소 하나로만 세어, 교육장 태블릿이 같은 주소로 나가면 반 전체가 10번을 나눠 썼다):
+//   같은 사람 (입력한 성명 · 군번) 마다 10분에 5번 · 단말 주소 전체로는 10분에 60번. 막히면 언제부터 되는지 알린다
+const hits = new Map(), WIN = 10 * 60000;
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
-function limit(req) {
-  const k = ipOf(req), t = Date.now(), L = (hits.get(k) || []).filter((x) => t - x < 10 * 60000);
-  if (L.length >= 10) throw new HttpError(429, '잠시 뒤에 다시 시도하세요 (10분에 10번까지)');
-  L.push(t); hits.set(k, L);
+const hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function limit(req, who) {
+  const t = Date.now();
+  for (const [k, max] of [['w:' + String(who || '').replace(/\s/g, ''), 5], ['ip:' + ipOf(req), 60]]) {
+    const L = (hits.get(k) || []).filter((x) => t - x < WIN);
+    if (L.length >= max) throw new HttpError(429, `찾기를 너무 여러 번 했습니다. ${hm(L[0] + WIN + 60000)} 이후에 다시 시도하세요.`);
+    hits.set(k, L);
+  }
+  for (const k of ['w:' + String(who || '').replace(/\s/g, ''), 'ip:' + ipOf(req)]) hits.get(k).push(t);
+  if (hits.size > 5000) for (const [k, L] of hits) if (!L.some((x) => t - x < WIN)) hits.delete(k); // 오래된 칸 정리
 }
 export const maskSerial = (s) => { const d = snKey(s); return d.length >= 5 ? `${d.slice(0, 2)}-${'*'.repeat(d.length - 4)}${d.slice(-2)}` : '***'; };
 const ROLE_N = { student: '학생장교', instructor: '교관' };
@@ -24,8 +32,8 @@ export const closePwRequests = (uid, by) => run("UPDATE account_requests SET sta
 
 export function mountFind(api) {
   api.post('/find/serial', (req, res) => {
-    limit(req);
     const name = String(req.body?.name || '').trim().slice(0, 30), role = String(req.body?.role || '');
+    limit(req, 'name:' + role + name);
     if (!name) throw new HttpError(400, '성명을 입력하세요');
     if (!ROLE_N[role]) throw new HttpError(400, '학생장교 · 교관 중에서 고르세요');
     const L = all('SELECT serial FROM users WHERE name = ? AND role = ? AND active = 1 ORDER BY serial', name, role);
@@ -33,8 +41,8 @@ export function mountFind(api) {
     res.json({ serials: L.map((u) => maskSerial(u.serial)), note: '군번 가운데는 가려 보입니다. 전체 군번은 본인 군번을 확인하세요.' });
   });
   api.post('/find/password', (req, res) => {
-    limit(req);
     const serial = String(req.body?.serial || '').trim(), name = String(req.body?.name || '').trim().slice(0, 30);
+    limit(req, 'sn:' + snKey(serial));
     if (!snKey(serial)) throw new HttpError(400, '군번을 입력하세요');
     if (!name) throw new HttpError(400, '성명을 입력하세요');
     const u = userBySerial(serial);
