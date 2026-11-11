@@ -60,7 +60,9 @@ function StudentsPanel() {
   const load = () => api.get('/students').then(setList).catch((e) => { setErr(e.message); setList([]); });
   useEffect(() => { load(); }, []);
   const run = async (f, ok) => { setErr(''); setMsg(''); try { const r = await f(); setMsg(typeof ok === 'function' ? ok(r) : ok); await load(); } catch (e) { setErr(e.message); } };
-  const shown = (list || []).filter((u) => !q.trim() || u.serial.includes(q.trim()) || u.name.includes(q.trim()));
+  // 비밀번호 찾기 요청이 온 학생을 맨 위에 (태블릿 로그인 화면 「비밀번호 찾기」 — 초기화하면 요청이 닫힌다)
+  const shown = (list || []).filter((u) => !q.trim() || u.serial.includes(q.trim()) || u.name.includes(q.trim()))
+    .sort((a, b) => (b.pwRequestAt ? 1 : 0) - (a.pwRequestAt ? 1 : 0));
   const fmt = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
   return (
     <section style={panel}>
@@ -87,7 +89,7 @@ function StudentsPanel() {
                 </>
               ) : (
                 <>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}{u.pwRequestAt && <span title="태블릿 로그인 화면에서 비밀번호 찾기 요청 — 「비밀번호 초기화」 로 처리" style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 6, background: '#FFF3E0', color: '#C24700', fontSize: 12, fontWeight: 700 }}>비밀번호 찾기 요청</span>}</span>
                   <button type="button" onClick={() => setEdit({ id: u.id, name: u.name })} style={smallBtn(false)}>이름</button>
                   <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 초기 비밀번호로 초기화할까요? (로그인 중이면 로그아웃되고, 다음 로그인 때 새 비밀번호를 정합니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호를 초기 비밀번호 ${r.initPw} 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
                 </>

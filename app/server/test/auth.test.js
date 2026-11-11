@@ -80,6 +80,28 @@ test('세션 만료: 학생 14일 · 교관 12시간 쉬면 · 관리자 웹 30�
   assert.equal((await call('GET', '/api/me', stu2)).status, 200);
 });
 
+test('군번 찾기: 성명 + 구분 → 가운데를 가린 군번 · 없으면 404', async () => {
+  const r = await call('POST', '/api/find/serial', null, { name: '김민준', role: 'student' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.serials, ['00-***01']);
+  assert.equal((await call('POST', '/api/find/serial', null, { name: '김민준', role: 'instructor' })).status, 404);
+});
+
+test('비밀번호 찾기: 맞든 틀리든 같은 답 · 맞으면 교관 명단 · 관리자 목록에 요청 · 초기화하면 닫힘', async () => {
+  const bad = await call('POST', '/api/find/password', null, { serial: '00-00010', name: '틀린이름' });
+  const ok = await call('POST', '/api/find/password', null, { serial: '00-00010', name: '임준우' });
+  assert.equal(bad.status, 200); assert.equal(ok.status, 200); assert.equal(bad.body.message, ok.body.message);
+  const inst = (await tabletLogin('00-22222')).body.token;
+  assert.equal((await call('GET', '/api/students/requests', inst)).body.count, 1);
+  const row = (await call('GET', '/api/students', inst)).body.find((u) => u.serial === '00-00010');
+  assert.ok(row.pwRequestAt);
+  const adm = await adminToken();
+  const list = (await call('GET', '/api/admin/users?role=student', adm)).body;
+  assert.ok((list.users || list).find((x) => x.sn === '00-00010').pwRequestAt);
+  await call('PUT', `/api/students/${row.id}`, inst, { resetPassword: true });
+  assert.equal((await call('GET', '/api/students/requests', inst)).body.count, 0);
+});
+
 test('관리자 비밀번호 초기화 · 비활성화는 그 계정의 모든 로그인을 끊는다', async () => {
   const adm = await adminToken();
   const t = (await tabletLogin('00-00009')).body.token;

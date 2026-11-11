@@ -1771,3 +1771,7 @@ html[data-surface=web] .modal .f>span,html[data-surface=web] .modal label.f{font
 /* 계정 줄: 누르면 정보 수정 (사용자 2026-11-11) */
 .t tr.rowlink { cursor: pointer; }
 .t tr.rowlink:hover td { background: #F7F9FC; }
+
+/* 비밀번호 찾기 요청 (주황) */
+.pill.warn{background:#FFF3E0;color:#C24700}
+.pill + .pill{margin-left:4px}

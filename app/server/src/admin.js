@@ -12,6 +12,7 @@ import { db, one, all, run, tx, now, P, DATA_DIR } from './db.js';
 import { HttpError, auth, hashPw, checkPwOk, snKey, userBySerial, INIT_PW, changePassword } from './api.js';
 import { POLICY, logLogin, lockGate, loginFail, startSession, tokenOf, unlock, isLocked, loginLog } from './authPolicy.js';
 import { emit, dropUser } from './live.js';
+import { openPwRequests, closePwRequests } from './accountFind.js';
 
 const NAME_MAX = 20, BULK_MAX = 500;
 const snOk = (s) => /^[0-9][0-9-]*[0-9]$/.test(s) && !/--/.test(s) && snKey(s).length >= 5 && s.length <= 20;
@@ -33,10 +34,12 @@ function delLock(u) {
 }
 const actLock = (u) => (u.active && lastAdmin(u) ? '마지막 남은 관리자는 비활성화할 수 없습니다.' : '');
 const ms = (t) => (t ? Date.parse(t) || null : null);
+let REQ = null; // 목록을 줄 때 한 번 읽는 열린 요청 (openPwRequests)
 const userOut = (u) => ({
   id: String(u.id), sn: u.serial, name: u.name, role: u.role, admin: !!u.admin, active: !!u.active, pwTemp: !!u.pw_temp,
   createdAt: ms(u.created_at), updatedAt: ms(u.updated_at), delLock: delLock(u), actLock: actLock(u),
-  lockedUntil: isLocked(u) ? ms(u.locked_until) : null // 로그인 정책: 비밀번호를 5번 틀려 잠긴 동안
+  lockedUntil: isLocked(u) ? ms(u.locked_until) : null, // 로그인 정책: 비밀번호를 5번 틀려 잠긴 동안
+  pwRequestAt: ms(REQ?.get(u.id)) // 비밀번호 찾기 요청 (열린 것)
 });
 const meOut = (u) => ({ id: String(u.id), sn: u.serial, name: u.name });
 const userOf = (id) => one('SELECT * FROM users WHERE id = ?', Number(id));
@@ -99,7 +102,9 @@ admin.post('/password', needAdmin(), (req, res) => { changePassword(req.user, re
 // ADM-02 · ADM-05 목록 (검색 · 정렬 · 페이지는 화면에서 — 학생 수백 명 규모)
 admin.get('/users', needAdmin(), (req, res) => {
   const role = req.query.role === 'instructor' ? 'instructor' : 'student';
-  res.json({ me: String(req.user.id), initPw: INIT_PW, users: all('SELECT * FROM users WHERE role = ? ORDER BY id', role).map(userOut) });
+  REQ = openPwRequests(); // 비밀번호 찾기 요청 표시
+  res.json({ me: String(req.user.id), initPw: INIT_PW, users: all('SELECT * FROM users WHERE role = ? ORDER BY id', role).map(userOut), pwRequests: REQ.size });
+  REQ = null;
 });
 
 // ADM-03 등록 — 검사 순서: 군번 형식 → 군번 중복 → 성명 빈칸 → 성명 길이 · 등록하면 초기 비밀번호 상태
@@ -145,15 +150,16 @@ function clearFromTargets(ids) {
 }
 admin.post('/users/action', needAdmin(), (req, res) => {
   const act = String(req.body?.action || '');
-  if (!['reset', 'deactivate', 'activate', 'delete', 'unlock'].includes(act)) throw new HttpError(400, '알 수 없는 작업입니다');
+  if (!['reset', 'deactivate', 'activate', 'delete', 'unlock', 'closeRequest'].includes(act)) throw new HttpError(400, '알 수 없는 작업입니다');
   const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number))].filter(Boolean);
   if (!ids.length) throw new HttpError(400, '계정을 고르세요');
   const out = tx(() => {
     let done = 0, skipped = 0, self = false;
     for (const id of ids) {
       const u = userOf(id); if (!u) { skipped++; continue; }
-      if (act === 'reset') { run('UPDATE users SET pw = ?, pw_temp = 1, updated_at = ? WHERE id = ?', hashPw(INIT_PW), now(), u.id); unlock(u.id); endSessions(u.id); done++; } // 로그인 정책: 모든 기기 로그아웃 · 잠금도 풂
+      if (act === 'reset') { run('UPDATE users SET pw = ?, pw_temp = 1, updated_at = ? WHERE id = ?', hashPw(INIT_PW), now(), u.id); unlock(u.id); endSessions(u.id); closePwRequests(u.id, req.user.id); done++; } // 로그인 정책: 모든 기기 로그아웃 · 잠금도 풂 · 비밀번호 찾기 요청 닫힘
       else if (act === 'unlock') { if (isLocked(u)) { unlock(u.id); done++; } }
+      else if (act === 'closeRequest') { closePwRequests(u.id, req.user.id); done++; }
       else if (act === 'activate') { if (!u.active) { run('UPDATE users SET active = 1, updated_at = ? WHERE id = ?', now(), u.id); done++; } }
       else if (act === 'deactivate') {
         if (!u.active) continue;

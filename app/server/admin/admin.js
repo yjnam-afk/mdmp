@@ -164,7 +164,7 @@ const SORTK = { sn: u => normSn(u.sn), name: u => u.name || '', createdAt: u => 
 /* 목록: 정렬 (기본 등록일시 최신순, 같으면 군번 오름차순) · 페이지당 20명 · 검색은 군번 (하이픈 무관) · 성명 부분 일치 */
 /* 필터: 상태 · 비밀번호 (초기 비밀번호 = 아직 첫 로그인 전) · 관리자 권한 (교관만) — 이름표 + 선택 상자 (보통의 필터 줄) */
 const FILTERS = [
-  ['st', '상태', [['on', '사용'], ['off', '비활성'], ['lock', '잠김']], (u, v) => (v === 'lock' ? !!u.lockedUntil : v === 'on' ? u.active : !u.active)],
+  ['st', '상태', [['on', '사용'], ['off', '비활성'], ['lock', '잠김'], ['req', '비밀번호 찾기 요청']], (u, v) => (v === 'req' ? !!u.pwRequestAt : v === 'lock' ? !!u.lockedUntil : v === 'on' ? u.active : !u.active)],
   ['pw', '비밀번호', [['temp', '초기 비밀번호'], ['set', '설정됨']], (u, v) => (v === 'temp' ? u.pwTemp : !u.pwTemp)],
   ['adm', '권한', [['admin', '관리자'], ['none', '일반']], (u, v) => (v === 'admin' ? u.admin : !u.admin), 'instructor']
 ];
@@ -211,7 +211,7 @@ function acctPage(role) {
       ${ac.sel.size ? `<div class="bulk"><b>${ac.sel.size}명 선택</b><span class="sp flex1"></span>
         <button class="btn sm" id="bpw">비밀번호 초기화</button><button class="btn sm" id="boff">비활성화</button><button class="btn sm" id="bon">활성화</button><button class="btn sm" id="bdel">삭제</button><button class="btn sm" id="bclr">선택 해제</button></div>` : ''}
       <div class="wtbl"><table class="t"><thead><tr>${head}</tr></thead><tbody>
-        ${rows.map(u => `<tr class="rowlink ${ac.sel.has(u.id) ? 'sel' : ''}${u.active ? '' : ' off'}" data-urow="${esc(u.id)}" title="눌러서 정보 수정"><td class="ck"><input type="checkbox" data-uck="${esc(u.id)}" ${ac.sel.has(u.id) ? 'checked' : ''}></td><td>${esc(u.sn || '—')}</td><td>${esc(u.name)}${u.id === ME_ID ? ' <span class="muted">(나)</span>' : ''}</td>${inst ? `<td class="center">${u.admin ? '<span class="pill ok">관리자</span>' : '—'}</td>` : ''}<td class="center">${u.active ? '' : '<span class="pill gray">비활성</span>'}${u.lockedUntil ? `<span class="pill bad" title="비밀번호를 5번 틀려 ${fmtYMDHM(u.lockedUntil).slice(11)}까지 잠김">잠김</span>` : ''}</td><td class="dt">${fmtYMDHM(u.createdAt)}</td><td class="dt">${fmtYMDHM(u.updatedAt)}</td><td class="right uacts">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="${cols}" class="center muted" style="padding:28px">${acFiltered() ? '조건에 맞는 계정이 없습니다.' : `등록된 ${ACC_N[role]}이 없습니다.`}</td></tr>`}
+        ${rows.map(u => `<tr class="rowlink ${ac.sel.has(u.id) ? 'sel' : ''}${u.active ? '' : ' off'}" data-urow="${esc(u.id)}" title="눌러서 정보 수정"><td class="ck"><input type="checkbox" data-uck="${esc(u.id)}" ${ac.sel.has(u.id) ? 'checked' : ''}></td><td>${esc(u.sn || '—')}</td><td>${esc(u.name)}${u.id === ME_ID ? ' <span class="muted">(나)</span>' : ''}</td>${inst ? `<td class="center">${u.admin ? '<span class="pill ok">관리자</span>' : '—'}</td>` : ''}<td class="center">${u.active ? '' : '<span class="pill gray">비활성</span>'}${u.lockedUntil ? `<span class="pill bad" title="비밀번호를 5번 틀려 ${fmtYMDHM(u.lockedUntil).slice(11)}까지 잠김">잠김</span>` : ''}${u.pwRequestAt ? `<span class="pill warn" title="${fmtYMDHM(u.pwRequestAt)} 태블릿에서 비밀번호 찾기 요청 — ⋯ › 비밀번호 초기화로 처리">비밀번호 찾기</span>` : ''}</td><td class="dt">${fmtYMDHM(u.createdAt)}</td><td class="dt">${fmtYMDHM(u.updatedAt)}</td><td class="right uacts">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="${cols}" class="center muted" style="padding:28px">${acFiltered() ? '조건에 맞는 계정이 없습니다.' : `등록된 ${ACC_N[role]}이 없습니다.`}</td></tr>`}
       </tbody></table></div>
       ${pagerHtml(ac.page, pages)}</div>`;
     },
@@ -252,6 +252,7 @@ function acctPage(role) {
         rowMenu(b, [
           ['정보 수정', () => openUser(u.id, role)],
           ...(u.lockedUntil ? [['잠금 해제', async () => { if (await act('unlock', [u.id])) toast('잠금을 풀었습니다'); }]] : []),
+          ...(u.pwRequestAt ? [['찾기 요청 닫기 (초기화 안 함)', async () => { if (await act('closeRequest', [u.id])) toast('요청을 닫았습니다'); }]] : []),
           ['비밀번호 초기화', () => doReset(u)],
           [u.active ? '비활성화' : '활성화', () => doActive(u), al, u.active ? 'bad' : ''],
           ['삭제', () => doDelete(u), u.delLock, 'bad']

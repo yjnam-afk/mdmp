@@ -12,6 +12,15 @@ import StudentHome from '../screens/StudentHome.jsx';
 
 // 머리줄 = 학생 메인 (screens/StudentHome) 과 같은 모양: 왼쪽 모드 · 이름 / 제목 · 오른쪽 시각 · 「알림」 · 로그아웃 (교관 2026-10-30 「학생꺼에 맞춰봐」)
 function Header({ user, onLogout, title, sub, nav, qOpen = 0 }) {
+  // 설정 숫자 = 학생의 비밀번호 찾기 요청 (태블릿 로그인 화면 — 설정 › 학생 명단에서 초기화하면 줄어든다) · 새 요청은 실시간 알림으로 다시 읽는다
+  const [pwReq, setPwReq] = useState(0);
+  useEffect(() => {
+    if (user.role !== 'instructor') return undefined;
+    const load = () => api.get('/students/requests').then((r) => setPwReq(r.count || 0)).catch(() => {});
+    const on = (e) => { if (e.detail?.type === 'pwRequest') load(); };
+    load(); window.addEventListener('mdmp:change', on);
+    return () => window.removeEventListener('mdmp:change', on);
+  }, [user.role]);
   const hb = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 13, cursor: 'pointer', fontFamily: font };
   return (
     <>
@@ -21,7 +30,7 @@ function Header({ user, onLogout, title, sub, nav, qOpen = 0 }) {
         {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 (교관 2026-11-01) */}
         {/* 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」) — 숫자 = 답변 대기 */}
         {user.role === 'instructor' && <button type="button" onClick={() => nav('/i/questions')} style={{ ...hb, display: 'flex', alignItems: 'center', gap: 6 }}>질문 답변{qOpen > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{qOpen}</b>}</button>}
-        {user.role === 'instructor' && <button type="button" onClick={() => nav('/i/settings')} style={hb}>설정</button>}
+        {user.role === 'instructor' && <button type="button" onClick={() => nav(pwReq ? '/i/settings/students' : '/i/settings')} title={pwReq ? `학생 비밀번호 찾기 요청 ${pwReq}건` : undefined} style={{ ...hb, display: 'flex', alignItems: 'center', gap: 6 }}>설정{pwReq > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{pwReq}</b>}</button>}
         {/* 시각 없음 — 교관 메인에 필요 없다 (교관 2026-11-01 「00:25 는 교관 화면에 왜 있지」) */}
         {/* 알림 없음 (사용자 2026-11-11 「알림 없애도 되지 않아?」) — 답변 대기 질문은 「질문 답변」 숫자, 미채점 · 2차 채점은 과제 카드 숫자에 이미 보인다 */}
         <span style={{ width: 1, height: 24, background: '#E5E8EB', margin: '0 4px' }} />

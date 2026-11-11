@@ -137,7 +137,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS login_log (
   id INTEGER PRIMARY KEY, user_id INTEGER, serial TEXT, name TEXT, role TEXT, surface TEXT NOT NULL,
   result TEXT NOT NULL, reason TEXT, ip TEXT, ua TEXT, at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS login_log_at ON login_log (at);`);
+CREATE INDEX IF NOT EXISTS login_log_at ON login_log (at);
+-- 비밀번호 찾기 요청 (accountFind.js): 초기화하면 닫힌다 (done)
+CREATE TABLE IF NOT EXISTS account_requests (
+  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, serial TEXT, name TEXT, role TEXT,
+  status TEXT NOT NULL DEFAULT 'open', ip TEXT, created_at TEXT NOT NULL, handled_by INTEGER, handled_at TEXT
+);`);
 
 // 질문 열람 (사용자 2026-11-11 「상대가 열람하면 고치기는 불가」): seen_at = 교관이 질문을 연 시각 (그 뒤 학생은 질문을 못 고치고 못 지움) ·
 // answer_seen_at = 학생이 답변을 본 시각 (그 뒤 교관은 답변을 못 고침). 목록을 받는 것 (오프라인 미리받기) 은 열람이 아니다 — 화면이 POST /questions/:id/seen

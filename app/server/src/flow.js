@@ -173,7 +173,10 @@ flow.delete('/tasks/:id', need('instructor'), (req, res) => {
   res.json({ ok: true });
 });
 // 비활성 학생은 새 과제 대상에 넣지 않는다 (관리자 웹 ADM-02)
-flow.get('/students', need('instructor'), (_req, res) => res.json(all("SELECT id, serial, name FROM users WHERE role = 'student' AND active = 1 ORDER BY serial")));
+// pwRequestAt: 비밀번호 찾기 요청 (열린 것) — 설정 › 학생 명단이 표시 · 초기화하면 닫힌다
+flow.get('/students', need('instructor'), (_req, res) => res.json(all(`SELECT u.id, u.serial, u.name, (SELECT max(r.created_at) FROM account_requests r WHERE r.user_id = u.id AND r.kind = 'pw' AND r.status = 'open') AS pwRequestAt
+  FROM users u WHERE u.role = 'student' AND u.active = 1 ORDER BY u.serial`)));
+flow.get('/students/requests', need('instructor'), (_req, res) => res.json({ count: one("SELECT count(*) AS n FROM account_requests r JOIN users u ON u.id = r.user_id WHERE r.kind = 'pw' AND r.status = 'open' AND u.role = 'student' AND u.active = 1").n }));
 // 설정 › 학생 명단 (교관 2026-11-01): 학생장교 계정 추가 · 이름 고침 · 비밀번호 초기화 — 지우기는 없음 (답안이 남는다)
 //   추가 · 초기화한 계정은 관리자 웹과 같이 공통 초기 비밀번호 (INIT_PW) + 초기 비밀번호 상태 → 첫 로그인 때 새 비밀번호 (2026-11-11)
 const SERIAL = /^\d{2}-\d{5}$/;
@@ -189,7 +192,8 @@ flow.put('/students/:id', need('instructor'), (req, res) => {
   const u = one("SELECT * FROM users WHERE id = ? AND role = 'student'", req.params.id);
   if (!u) throw new HttpError(404, '없는 학생입니다');
   if (req.body?.name !== undefined) { const name = String(req.body.name).trim().slice(0, 30); if (!name) throw new HttpError(400, '이름을 입력하세요'); run('UPDATE users SET name = ?, updated_at = ? WHERE id = ?', name, now(), u.id); }
-  if (req.body?.resetPassword) { run('UPDATE users SET pw = ?, pw_temp = 1, updated_at = ? WHERE id = ?', hashPw(INIT_PW), now(), u.id); run('DELETE FROM sessions WHERE user_id = ?', u.id); run('UPDATE users SET fail_count = 0, locked_until = NULL WHERE id = ?', u.id); } // 로그인 정책: 초기화는 모든 기기 로그아웃 · 잠금도 풂
+  if (req.body?.resetPassword) { run('UPDATE users SET pw = ?, pw_temp = 1, updated_at = ? WHERE id = ?', hashPw(INIT_PW), now(), u.id); run('DELETE FROM sessions WHERE user_id = ?', u.id); run('UPDATE users SET fail_count = 0, locked_until = NULL WHERE id = ?', u.id);
+    run("UPDATE account_requests SET status = 'done', handled_by = ?, handled_at = ? WHERE user_id = ? AND kind = 'pw' AND status = 'open'", req.user.id, now(), u.id); } // 로그인 정책: 초기화는 모든 기기 로그아웃 · 잠금도 풂
   res.json({ ...one('SELECT id, serial, name FROM users WHERE id = ?', u.id), initPw: INIT_PW });
 });
 

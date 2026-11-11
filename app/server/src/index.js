@@ -13,6 +13,7 @@ import { all as allRows } from './db.js';
 import { one } from './db.js';
 import { seedDemo } from './seed.js';
 import { admin, ensureAdmin, startAutoBackup } from './admin.js';
+import { mountFind } from './accountFind.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -35,6 +36,7 @@ app.get('/api/live', liveRoute);
 // the built web app's version (index.html time) — an open page that was loaded before a new build tells the user to reload
 app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
 app.use('/api/admin', admin); // 관리자 웹 콘솔 (/admin)
+mountFind(api); // 군번 · 비밀번호 찾기 (로그인 전 · POST /api/find/serial · /api/find/password)
 app.use('/api', api);
 app.use('/api', flow);
 app.use('/api', geo);
