@@ -17,7 +17,8 @@ const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { retur
 // 왼쪽 칸 폭 (가로 %) · 높이 (세로 %) — 과제마다 기억 (mdmp.pp.<task>.w / .h), 20~70 %. 문제지 · 편집기가 같은 값을 쓴다
 export function usePaneSize(taskId) {
   const pct = (k, d) => { const n = Number(ls.get('mdmp.pp.' + taskId + k)); return n >= 20 && n <= 70 ? n : d; };
-  const fold0 = () => ls.get('mdmp.pp.' + taskId + '.fold') === '1';
+  // 처음엔 접힌 채로 시작 (답안지를 넓게 — 2026-11-11) · 한 번 펼치면 그 과제는 펼친 채로 기억 ('0')
+  const fold0 = () => ls.get('mdmp.pp.' + taskId + '.fold') !== '0';
   const [size, setSize] = useState(() => ({ w: pct('.w', 44), h: pct('.h', 42), fold: fold0() }));
   useEffect(() => { setSize({ w: pct('.w', 44), h: pct('.h', 42), fold: fold0() }); }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k, v, keep) => { setSize((s) => ({ ...s, [k]: v })); if (keep) ls.set('mdmp.pp.' + taskId + '.' + k, k === 'fold' ? (v ? '1' : '0') : String(v)); };

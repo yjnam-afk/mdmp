@@ -36,6 +36,9 @@ function railOf(Gen, title) {
         '자동 저장됨': save[0]
       }),
       $el: els({
+        // 남은 시간 · 저장 상태를 한 줄로 나란히 (시안은 위아래 두 줄 — 2026-11-11)
+        'div#10': { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' } },
+        'span#12': { style: { fontSize: '12px', color: '#6B7684', display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' } },
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
         // 도/서식 보관함 단추는 단계 바에 없다 — 편집기 꼬리줄에서 연다 (교관 2026-10-29 「여기엔 왜 있니」)
         'a#5': { hidden: true },

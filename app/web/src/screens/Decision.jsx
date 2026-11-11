@@ -109,8 +109,9 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const decNamed = (String(d.decision || '').match(/방책\s*(\d+)/) || [])[1];
     const approve = (k) => { if (!readOnly) save({ approved: k }); if (ctx.mapPane?.select) ctx.mapPane.select(k); }; // 왼쪽 편집기도 그 방책 // 결심 글은 학생이 쓴다 (자동으로 채우지 않음)
     // 6단계 「승인 방책」 칩 — 칩마다 5단계 결과 (n순위) · 고른 칩이 최종 승인 방책 (결심 글과 달라도 경고 없음)
+    // 세 칸 격자 (건의 · 결심 · 조정) 의 맨 위 한 줄 전체 — 격자의 한 칸으로 끼면 넓은 화면에서 가운데 열로 밀리고 조정 칸이 아래로 떨어진다 (2026-11-11)
     const apprChips = (
-      <div key="appr" role="group" aria-label="승인 방책" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <div key="appr" role="group" aria-label="승인 방책" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', gridColumn: '1 / -1', order: -1 }}>
         <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>승인 방책</span>
         {coas.map((k) => {
           const j = cols.indexOf(k), p = j >= 0 ? prio[j] : null, on = appr === k;
@@ -159,6 +160,8 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
           case 'a:다음 · 명령 완성': return approveMode || keyOne ? undefined : { href: 'Approve.dc.html' };
           case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
+          // 승인 칩 줄은 제 키만 (auto) · 세 글칸이 남은 높이 — 줄 키를 안 정하면 넓은 화면에서 칩 줄이 남는 높이를 나눠 가져 위가 텅 빈다 (2026-11-11)
+          case 'div#44': return approveMode ? { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'auto', gridAutoRows: 'minmax(0, 1fr)', gap: '10px', flex: '1', minHeight: '0' } } : undefined;
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);

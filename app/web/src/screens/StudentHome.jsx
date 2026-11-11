@@ -152,7 +152,6 @@ const Wired = wire(GenStudentHome, (self) => {
     primaryLabel: cur?.v.primary?.[0] || '', primaryHref: cur?.v.primary?.[1] || '#',
     $t: texts({
       '학생장교 모드 · 00기 1반 · 학생 03': `학생장교 모드 · ${c.user.name} · ${c.user.serial}`,
-      '08:53': hhmm(c.now.toISOString()),
       '동기화됨': pend ? `동기화 대기 ${pend}건` : c.online ? '동기화됨' : '연결 끊김', // 단말에만 있는 답안 변경 (로그인 화면의 단말 상태 칸을 여기로 — 교관 2026-11-01)
       '읽지 않음 2': `읽지 않음 ${unread}`
     }),
@@ -170,6 +169,10 @@ const Wired = wire(GenStudentHome, (self) => {
       'a:도/서식 보관함': { hidden: true },
       // 꼬리줄 (제출 후 수정 불가 · 작성 시작): 카드마다 작성 시작 · 이어서 작성 단추가 있어 중복 — 목록만 가린다 (교관 2026-10-29 「메인 화면에 이거 필요해」)
       'footer#49': { hidden: true },
+      // 머리줄 시각 · 동기화 상태: 시각은 태블릿 상태 표시줄 · 카드의 남은 시간으로 충분해 뺀다 (교관 첫 화면과 같게),
+      // 동기화는 문제가 있을 때만 (동기화 대기 n건 · 연결 끊김) — 정상일 때 「동기화됨」 은 늘 같은 말 (2026-11-11)
+      'span#7': { hidden: true },
+      'span#8': c.online && !pend ? { hidden: true } : undefined,
       'span#9': c.online && !pend ? undefined : { style: { width: 7, height: 7, borderRadius: '50%', background: '#F57800' } },
       // the prototype's how-to lines (선택한 과제 기준 · 과제를 누르면 흐름과 안내가 바뀝니다)
       'span#16': { style: { display: 'none' } },

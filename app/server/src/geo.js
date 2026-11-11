@@ -5,6 +5,7 @@
 // Base map, by environment:
 //   MDMP_TILE_SERVER=http://<mirror>   교내망 타일 서버 (tactical_gis MBTiles mirror: /tiles/{osm|sat|dem}/…, /fonts/…pbf)
 //   (none)                             인터넷 지도 — VWorld base / satellite (MDMP_VWORLD_KEY), AWS terrarium DEM
+//                                      MDMP_BASE_TILES=https://…/{z}/{x}/{y}.png 이면 바탕지도만 그 주소로 (VWorld 키가 없을 때 · 사내망 밖 점검용)
 //   MDMP_ONLINE_MAPS=0 (and no server) no tiles: plain background + UTM grid; the editor still works
 import express from 'express';
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ const TIMEOUT_MS = Number(process.env.MDMP_TILE_TIMEOUT_MS || 10000);
 const VWORLD_KEY = process.env.MDMP_VWORLD_KEY || '2B85531D-9547-39B7-BBAF-68F54F802E65';
 const LOCAL = { osmTileUrl: '/tiles/osm/{z}/{x}/{y}.png', satTileUrl: '/tiles/sat/{z}/{x}/{y}.jpeg', demTileUrl: '/tiles/dem/{z}/{x}/{y}.png', glyphsUrl: '/fonts/{fontstack}/{range}.pbf' };
 const INTERNET = {
-  osmTileUrl: `https://api.vworld.kr/req/wmts/1.0.0/${VWORLD_KEY}/Base/{z}/{y}/{x}.png`,
+  osmTileUrl: (process.env.MDMP_BASE_TILES || '').trim() || `https://api.vworld.kr/req/wmts/1.0.0/${VWORLD_KEY}/Base/{z}/{y}/{x}.png`,
   satTileUrl: `https://api.vworld.kr/req/wmts/1.0.0/${VWORLD_KEY}/Satellite/{z}/{y}/{x}.jpeg`,
   demTileUrl: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
   glyphsUrl: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf'
