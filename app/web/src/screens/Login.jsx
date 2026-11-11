@@ -14,6 +14,7 @@ import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
 import { api, setToken } from '../data/api.js';
 import pkg from '../../package.json';
+import FindAccount from '../pages/FindAccount.jsx';
 
 const ROLE = [['student', '학생장교', '내 과제로 이동'], ['instructor', '교관', '과제 현황으로 이동']];
 // 군번: digits shown as 00-00000 while typing
@@ -64,58 +65,6 @@ const Wired = wire(GenLogin, (self) => {
   };
 });
 
-// 군번 찾기 · 비밀번호 찾기 시트 (서버 accountFind.js): 폐쇄망이라 메일 · 문자 인증이 없다 —
-//   군번 찾기 = 성명 + 구분으로 가운데를 가린 군번 / 비밀번호 찾기 = 군번 + 성명으로 「초기화 요청」 (학생 → 교관 · 교관 → 관리자)
-function FindSheet({ kind, serial, onKind, onClose, onSerial }) {
-  const [role, setRole] = useState('student');
-  const [name, setName] = useState('');
-  const [sn, setSn] = useState(serial || '');
-  const [out, setOut] = useState(null); // { ok, text, serials }
-  const [busy, setBusy] = useState(false);
-  const go = async () => {
-    if (busy) return;
-    setBusy(true); setOut(null);
-    try {
-      if (kind === 'serial') { const r = await api.post('/find/serial', { name, role }); setOut({ ok: true, serials: r.serials, text: r.note }); }
-      else { const r = await api.post('/find/password', { serial: sn, name }); setOut({ ok: true, text: r.message }); }
-    } catch (e) { setOut({ ok: false, text: e.message }); }
-    setBusy(false);
-  };
-  const inp = { height: 52, padding: '0 14px', border: '1px solid #D1D6DB', borderRadius: 12, fontSize: 16, fontFamily: 'inherit', boxSizing: 'border-box', width: '100%' };
-  const tab = (on) => ({ flex: 1, height: 44, border: 'none', borderRadius: 10, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', fontSize: 15, fontWeight: on ? 700 : 500, color: on ? '#191F28' : '#6B7684', fontFamily: 'inherit', cursor: 'pointer' });
-  return (
-    <div className="m-scrim" onClick={onClose} style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <div role="dialog" aria-label={kind === 'serial' ? '군번 찾기' : '비밀번호 찾기'} onClick={(e) => e.stopPropagation()}
-        style={{ width: 'min(440px, calc(100vw - 32px))', boxSizing: 'border-box', padding: 24, borderRadius: 20, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: 'inherit' }}>
-        <div style={{ display: 'flex', padding: 4, gap: 4, borderRadius: 12, background: '#F2F4F6' }}>
-          <button type="button" style={tab(kind === 'serial')} onClick={() => { onKind('serial'); setOut(null); }}>군번 찾기</button>
-          <button type="button" style={tab(kind === 'pw')} onClick={() => { onKind('pw'); setOut(null); }}>비밀번호 찾기</button>
-        </div>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#4E5968' }}>{kind === 'serial'
-          ? '성명과 구분을 넣으면 가운데를 가린 군번을 보여 줍니다.'
-          : '군번과 성명을 넣으면 비밀번호 초기화 요청을 보냅니다. 학생장교는 교관에게, 교관은 관리자에게 갑니다. 초기화되면 초기 비밀번호로 로그인해 새 비밀번호를 정합니다.'}</p>
-        {kind === 'serial' ? (
-          <div style={{ display: 'flex', padding: 4, gap: 4, borderRadius: 12, background: '#F2F4F6' }}>
-            {[['student', '학생장교'], ['instructor', '교관']].map(([k, n]) => <button key={k} type="button" aria-pressed={role === k} style={tab(role === k)} onClick={() => setRole(k)}>{n}</button>)}
-          </div>
-        ) : <input aria-label="군번" placeholder="군번 (00-00000)" inputMode="numeric" value={sn} onChange={(e) => setSn(fmtSerial(e.target.value))} style={inp} />}
-        <input aria-label="성명" placeholder="성명" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} style={inp} />
-        {out && (
-          <div role={out.ok ? 'status' : 'alert'} style={{ padding: '12px 14px', borderRadius: 12, background: out.ok ? '#F2F8FF' : '#FFEEEE', color: out.ok ? '#194AA6' : '#BC1B2A', fontSize: 14, lineHeight: 1.6 }}>
-            {out.serials && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 6 }}>{out.serials.map((s) => <b key={s} style={{ fontSize: 20, letterSpacing: 1, color: '#191F28' }}>{s}</b>)}</div>}
-            {out.text}
-          </div>
-        )}
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={onClose} style={{ flex: 1, height: 52, border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 16, fontWeight: 600, fontFamily: 'inherit' }}>닫기</button>
-          <button type="button" disabled={busy} onClick={go} style={{ flex: 2, height: 52, border: 'none', borderRadius: 12, background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', opacity: busy ? 0.6 : 1 }}>{kind === 'serial' ? '군번 찾기' : '초기화 요청 보내기'}</button>
-        </div>
-        {kind === 'pw' && out?.ok && sn && <button type="button" onClick={() => { onSerial(sn); onClose(); }} style={{ alignSelf: 'center', border: 'none', background: 'none', color: '#3182F6', fontSize: 14, fontFamily: 'inherit' }}>이 군번으로 로그인 화면에 채우기</button>}
-      </div>
-    </div>
-  );
-}
-
 // 안드로이드 앱만: 접속할 서버 주소 (단말에 저장 · 바꾸면 다시 연결)
 function ServerBox({ ok }) {
   const [v, setV] = useState(serverBase());
@@ -138,7 +87,7 @@ export default function LoginPage({ onLogin }) {
   // 시간이 지나거나 다른 곳에서 비밀번호를 바꿔 로그아웃됐으면 그 까닭을 처음에 한 번 (data/api.js)
   const [err, setErr] = useState(() => { try { const w = sessionStorage.getItem('mdmp.logoutWhy') || ''; sessionStorage.removeItem('mdmp.logoutWhy'); return w === '로그인이 필요합니다' ? '' : w; } catch { return ''; } });
   const [busy, setBusy] = useState(false);
-  const [find, setFind] = useState(null); // 'serial' · 'pw' — 찾기 시트
+  const [find, setFind] = useState(null); // 'serial' · 'pw' — 찾기 화면 (pages/FindAccount — 로그인 화면 대신 따로 된 화면)
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     fetch('/api/public').then((r) => r.json()).then((j) => {
@@ -169,5 +118,7 @@ export default function LoginPage({ onLogin }) {
     pickRole: (k) => { setRole(k); setErr(''); const a = accounts.find((x) => x.role === k); if (a) { setSerial(a.serial); setPw(''); } },
     openFind: (k) => setFind(k)
   };
-  return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired />{isNative ? <ServerBox ok={server?.ok} /> : null}{find && <FindSheet kind={find} serial={serial} onKind={setFind} onClose={() => setFind(null)} onSerial={(v) => { setSerial(v); setErr(''); }} />}</div></ScreenCtx.Provider>;
+  // 찾기 화면: 로그인 화면 자리를 통째로 — 돌아오면 찾은 · 넣은 군번을 채운다
+  if (find) return <FindAccount kind={find} onKind={setFind} onLogin={(sn) => { if (sn) setSerial(sn); setPw(''); setErr(''); setFind(null); }} />;
+  return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired />{isNative ? <ServerBox ok={server?.ok} /> : null}</div></ScreenCtx.Provider>;
 }
