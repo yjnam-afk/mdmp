@@ -81,3 +81,33 @@ test('학습자료: candidates from graded answers, curation saved and registere
   assert.ok(r.body.registeredAt);
   assert.equal((await call('GET', '/tasks/1/learn', t)).body.data.scope, 1);
 });
+
+test('관리자 계정 관리: 관리자만 · 초기 비밀번호 → 새 비밀번호 · 비활성화하면 바로 끊김 · 마지막 관리자 · 기록 있는 학생 삭제 불가', async () => {
+  const web = async (serial) => (await call('POST', '/login', null, { serial, password: '1234', surface: 'admin' }));
+  assert.equal((await web('00-22222')).status, 403); // 관리자 권한 없는 교관
+  assert.equal((await web('00-00003')).status, 403); // 학생은 태블릿에서
+  const A = (await web('0011111')).body.token; // 첫 교관 = 관리자 · 군번은 숫자만 비교
+  assert.ok(A);
+  const made = (await call('POST', '/admin/users', A, { role: 'student', serial: '26-55555', name: '새학생' })).body;
+  assert.equal(made.user.pwTemp, true);
+  assert.equal((await call('POST', '/admin/users', A, { role: 'student', serial: '2655555', name: '중복' })).status, 409);
+  const s = (await call('POST', '/login', null, { serial: '26-55555', password: made.initPw })).body;
+  assert.equal(s.user.pwTemp, true);
+  assert.equal((await call('GET', '/tasks', s.token)).status, 403); // 새 비밀번호 전에는 막힘
+  assert.equal((await call('POST', '/me/password', s.token, { next: 'short' })).status, 400);
+  assert.equal((await call('POST', '/me/password', s.token, { next: 'train2026x' })).status, 200);
+  assert.equal((await call('GET', '/tasks', s.token)).status, 200);
+  assert.equal((await call('POST', '/admin/users/act', A, { ids: [made.user.id], act: 'off' })).body.done, 1);
+  assert.equal((await call('GET', '/me', s.token)).status, 401);
+  assert.equal((await call('POST', '/login', null, { serial: '26-55555', password: 'train2026x' })).status, 403);
+  const inst = (await call('GET', '/admin/users?role=instructor', A)).body.users;
+  const me = inst.find((u) => u.serial === '00-11111');
+  assert.ok(me.actLock && me.admLock);
+  assert.equal((await call('PUT', `/admin/users/${me.id}`, A, { admin: false })).status, 409);
+  const stu = (await call('GET', '/admin/users?role=student', A)).body.users;
+  const withRecord = stu.find((u) => u.serial === '00-00040'); // 앞 시험에서 답안을 냈다
+  assert.ok(withRecord.delLock);
+  const r = (await call('POST', '/admin/users/act', A, { ids: [withRecord.id, made.user.id], act: 'delete' })).body;
+  assert.deepEqual([r.done, r.skipped.length], [1, 1]);
+  assert.equal((await call('GET', '/admin/users', await login('00-22222'))).status, 403);
+});

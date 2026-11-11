@@ -21,6 +21,7 @@ import Login from './screens/Login.jsx';
 import LiveNotice from './pages/LiveNotice.jsx';
 import NewBuild from './pages/NewBuild.jsx';
 import OfflineBar from './pages/OfflineBar.jsx';
+import PwForce from './pages/PwForce.jsx';
 import { startLive, stopLive } from './data/live.js';
 import InstAuthor from './screens/InstAuthor.jsx';
 import Release from './pages/inst/Release.jsx';
@@ -51,11 +52,15 @@ function useSession() {
   useEffect(() => {
     const out = () => { setUser(null); dropAnswers(); };
     window.addEventListener('mdmp:logout', out);
+    // 관리자 웹 콘솔에서 내 계정이 바뀜 (이름 · 비밀번호 초기화 · 비활성화 · 삭제): 내 정보를 다시 읽는다 — 끊긴 계정이면 401 → 로그인 화면
+    const acct = (e) => { if (e.detail?.type === 'account') api.get('/me').then(setUser).catch(() => {}); };
+    window.addEventListener('mdmp:change', acct);
     if (!getToken()) setUser(null);
     else api.get('/me').then(setUser).catch(() => setUser(null));
-    return () => window.removeEventListener('mdmp:logout', out);
+    return () => { window.removeEventListener('mdmp:logout', out); window.removeEventListener('mdmp:change', acct); };
   }, []);
-  useEffect(() => { if (user && offlineOn()) { prefetchAll(user, getToken()); syncAll(); } }, [user?.id]);
+  // 초기 비밀번호 세션은 새 비밀번호를 정한 뒤에 내려받는다 (그 전에는 서버가 막는다)
+  useEffect(() => { if (user && !user.pwTemp && offlineOn()) { prefetchAll(user, getToken()); syncAll(); } }, [user?.id, user?.pwTemp]);
   return [user, setUser];
 }
 
@@ -250,6 +255,7 @@ export default function App() {
     if (offlineOn()) clearCache();
     try { await api.post('/logout'); } catch { /* ignore */ } setToken(''); dropAnswers(); setUser(null); nav('/login'); };
   if (!user) return <Routes><Route path="*" element={<Login onLogin={(u) => { setUser(u); nav('/'); }} />} /></Routes>;
+  if (user.pwTemp) return <PwForce user={user} onDone={(u) => { setUser(u); api.get('/me').catch(() => {}); /* 단말에 남은 내 정보도 새로 */ nav('/'); }} onLogout={logout} />;
   return (
     <>
     <LiveNotice user={user} onRefresh={refresh} />

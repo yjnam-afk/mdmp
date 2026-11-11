@@ -16,5 +16,6 @@ export default defineConfig({
     },
     fs: { allow: ['..'] }
   },
-  build: { chunkSizeWarningLimit: 1500 }
+  // 두 페이지: 태블릿 앱 (index.html) · 관리자 웹 콘솔 (admin.html — 서버가 /admin 에 보낸다)
+  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)) } } }
 });

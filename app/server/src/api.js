@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
 import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, cleanRubric, coaAddSteps, coaDeleteSteps } from '../../shared/mdmp.js';
+import { normSn, pwRuleErr, PW_ERR } from '../../shared/account.js';
 
 export const api = express.Router();
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -12,14 +13,34 @@ export class HttpError extends Error { constructor(status, message) { super(mess
 // ── auth: scrypt password hashes, bearer tokens
 export function hashPw(pw) { const salt = crypto.randomBytes(12).toString('hex'); return salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex'); }
 function checkPw(pw, stored) { const [salt, h] = String(stored).split(':'); const x = crypto.scryptSync(String(pw), salt, 32).toString('hex'); return crypto.timingSafeEqual(Buffer.from(x), Buffer.from(h)); }
-const userRow = (u) => u && { id: u.id, serial: u.serial, name: u.name, role: u.role };
+// 공통 초기 비밀번호 (등록 · 비밀번호 초기화) — 처음 로그인하면 새 비밀번호로 바꾼다. 사용자별 무작위 발급은 전달 방법이 정해지면
+export const INIT_PW = process.env.MDMP_INIT_PW || 'mdmp2026';
+export const userRow = (u) => u && { id: u.id, serial: u.serial, name: u.name, role: u.role, admin: isAdmin(u), pwTemp: !!u.pw_temp };
+// 관리자 = 관리자 권한이 있는 사용 중인 교관 (교관 계정 하나로 태블릿 · 관리자 웹 모두 로그인)
+export const isAdmin = (u) => !!u && !!u.active && u.role === 'instructor' && !!u.admin;
+// 군번은 숫자만 비교 (하이픈 유무 무관)
+export const userBySerial = (s) => { const d = normSn(s); return d ? one("SELECT * FROM users WHERE REPLACE(REPLACE(serial, '-', ''), ' ', '') = ?", d) : null; };
 function auth(req) {
   const t = (req.headers.authorization || '').replace(/^Bearer /, '');
-  const s = t && one('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', t);
-  if (!s) throw new HttpError(401, '로그인이 필요합니다');
+  const s = t && one('SELECT u.*, s.limited AS s_limited FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', t);
+  if (!s || !s.active) throw new HttpError(401, '로그인이 필요합니다');
   return s;
 }
-export const need = (role) => (req, _res, next) => { try { req.user = auth(req); if (role && req.user.role !== role) throw new HttpError(403, role === 'instructor' ? '교관만 사용할 수 있습니다' : '학생장교만 사용할 수 있습니다'); next(); } catch (e) { next(e); } };
+const ROLE_MSG = { instructor: '교관만 사용할 수 있습니다', student: '학생장교만 사용할 수 있습니다', admin: '관리자 권한이 있는 교관만 사용할 수 있습니다' };
+// need(role, { limited: true }) — 초기 비밀번호 세션에서도 되는 요청 (비밀번호 변경 · 내 정보 · 로그아웃)
+export const need = (role, opt = {}) => (req, _res, next) => {
+  try {
+    req.user = auth(req);
+    if (req.user.s_limited && !opt.limited) { const e = new HttpError(403, '새 비밀번호를 정한 뒤 사용할 수 있습니다'); e.code = 'pw_temp'; throw e; }
+    if (role && (role === 'admin' ? !isAdmin(req.user) : req.user.role !== role)) throw new HttpError(403, ROLE_MSG[role]);
+    next();
+  } catch (e) { next(e); }
+};
+function startSession(u, limited) {
+  const token = crypto.randomBytes(24).toString('hex');
+  run('INSERT INTO sessions (token, user_id, created_at, limited) VALUES (?, ?, ?, ?)', token, u.id, now(), limited ? 1 : 0);
+  return token;
+}
 
 // the login page's 학생장교 / 교관 tab must match the account (403 with the account's role so the page can say which tab)
 function roleCheck(u, role) {
@@ -32,29 +53,41 @@ function roleCheck(u, role) {
 const DEMO_LOGIN = process.env.MDMP_DEMO_LOGIN !== '0';
 // nothing about the person is shown before login — only the 군번 and role the radio needs
 const DEMO_ACCOUNTS = ['00-00003', '00-00001', '00-11111', '00-22222'];
-api.get('/public', (_req, res) => res.json({ demoLogin: DEMO_LOGIN, accounts: DEMO_LOGIN ? DEMO_ACCOUNTS.map((serial) => { const u = one('SELECT role FROM users WHERE serial = ?', serial); return u && { serial, role: u.role }; }).filter(Boolean) : [] }));
+api.get('/public', (_req, res) => res.json({ demoLogin: DEMO_LOGIN, accounts: DEMO_LOGIN ? DEMO_ACCOUNTS.map((serial) => { const u = one('SELECT * FROM users WHERE serial = ?', serial); return u && { serial, role: u.role, admin: isAdmin(u) }; }).filter(Boolean) : [] }));
 api.post('/login/demo', (req, res) => {
   const serial = String(req.body?.serial || '');
   if (!DEMO_LOGIN || !DEMO_ACCOUNTS.includes(serial)) throw new HttpError(403, '빠른 로그인을 쓸 수 없습니다');
   const u = one('SELECT * FROM users WHERE serial = ?', serial);
   if (!u) throw new HttpError(404, '계정이 없습니다');
+  if (!u.active) throw new HttpError(403, '사용 중지된 계정입니다 · 관리자에게 문의하세요');
+  if (req.body?.surface === 'admin' && !isAdmin(u)) throw new HttpError(403, '관리자 권한이 없는 계정입니다');
   roleCheck(u, req.body?.role);
-  const token = crypto.randomBytes(24).toString('hex');
-  run('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)', token, u.id, now());
-  res.json({ token, user: userRow(u) });
+  // 빠른 로그인은 비밀번호를 묻지 않으므로 새 비밀번호도 묻지 않는다
+  res.json({ token: startSession(u, false), user: { ...userRow(u), pwTemp: false } });
 });
 
+// surface 'admin' = 관리자 웹 콘솔: 관리자 권한이 있는 교관만
 api.post('/login', (req, res) => {
-  const { serial, password, role } = req.body || {};
-  const u = one('SELECT * FROM users WHERE serial = ?', String(serial || '').trim());
+  const { serial, password, role, surface } = req.body || {};
+  const u = userBySerial(serial);
   if (!u || !checkPw(password || '', u.pw)) throw new HttpError(401, '군번 또는 비밀번호가 올바르지 않습니다');
+  if (!u.active) throw new HttpError(403, '사용 중지된 계정입니다 · 관리자에게 문의하세요');
+  if (surface === 'admin' && !isAdmin(u)) throw new HttpError(403, u.role === 'student' ? '학생장교 계정은 태블릿 앱에서 로그인합니다' : '관리자 권한이 없는 계정입니다');
   roleCheck(u, role);
-  const token = crypto.randomBytes(24).toString('hex');
-  run('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)', token, u.id, now());
-  res.json({ token, user: userRow(u) });
+  res.json({ token: startSession(u, !!u.pw_temp), user: userRow(u) });
 });
-api.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE token = ?', (req.headers.authorization || '').replace(/^Bearer /, '')); res.json({ ok: true }); });
-api.get('/me', need(), (req, res) => res.json(userRow(req.user)));
+api.post('/logout', need(null, { limited: true }), (req, res) => { run('DELETE FROM sessions WHERE token = ?', (req.headers.authorization || '').replace(/^Bearer /, '')); res.json({ ok: true }); });
+api.get('/me', need(null, { limited: true }), (req, res) => res.json({ ...userRow(req.user), pwTemp: !!req.user.s_limited }));
+// 비밀번호 변경: 초기 비밀번호 세션은 현재 비밀번호를 다시 묻지 않는다 (방금 그것으로 로그인했다)
+api.post('/me/password', need(null, { limited: true }), (req, res) => {
+  const u = req.user, cur = String(req.body?.current ?? ''), next = String(req.body?.next ?? '');
+  if (!u.s_limited && !checkPw(cur, u.pw)) throw new HttpError(400, '현재 비밀번호가 맞지 않습니다.');
+  if (pwRuleErr(next)) throw new HttpError(400, PW_ERR);
+  if (checkPw(next, u.pw)) throw new HttpError(400, '지금 쓰는 비밀번호와 다르게 정하세요.');
+  run('UPDATE users SET pw = ?, pw_temp = 0, updated_at = ? WHERE id = ?', hashPw(next), now(), u.id);
+  run('UPDATE sessions SET limited = 0 WHERE user_id = ?', u.id);
+  res.json({ ...userRow(one('SELECT * FROM users WHERE id = ?', u.id)), pwTemp: false });
+});
 
 // ── shapes
 const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (고르는 기능 없앰 — 교관 2026-11-01 「없애」 · 옛 과제의 config.outputs 는 무시)
@@ -349,7 +382,7 @@ function queueCounts(taskId) {
   const st = subs.map(statusOf);
   // the task's 대상 학생 (none chosen = every student)
   const targets = P(one('SELECT targets FROM tasks WHERE id = ?', taskId)?.targets, []);
-  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student'").n;
+  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n;
   return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length };
 }
 api.get('/tasks/:id/queue', need('instructor'), (req, res) => {

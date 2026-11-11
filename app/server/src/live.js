@@ -19,6 +19,11 @@ export function liveRoute(req, res) {
   req.on('close', () => { clearInterval(ping); clients.delete(c); });
 }
 
+// 비활성화 · 삭제된 계정: 열린 스트림을 닫는다 (다시 붙으려 하면 401)
+export function dropUser(id) {
+  for (const c of clients) if (c.user.id === id) { try { c.res.end(); } catch { /* closed */ } clients.delete(c); }
+}
+
 export function emit(type, data, to = 'all') {
   const msg = `event: change\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
   for (const c of clients) {

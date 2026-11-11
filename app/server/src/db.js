@@ -119,6 +119,15 @@ CREATE TABLE IF NOT EXISTS questions (
 );
 `);
 
+// 계정 관리 (관리자 웹 콘솔 — 사용자 2026-11-11): 관리자 권한 (교관만) · 사용 / 비활성 · 초기 비밀번호 (첫 로그인 때 바꿈) · 등록 · 수정 일시.
+// sessions.limited = 초기 비밀번호로 로그인한 세션 — 새 비밀번호를 정하기 전에는 비밀번호 변경 · 내 정보 · 로그아웃만 된다
+addCol('users', 'admin', 'INTEGER NOT NULL DEFAULT 0');
+addCol('users', 'active', 'INTEGER NOT NULL DEFAULT 1');
+addCol('users', 'pw_temp', 'INTEGER NOT NULL DEFAULT 0');
+addCol('users', 'created_at', 'TEXT');
+addCol('users', 'updated_at', 'TEXT');
+addCol('sessions', 'limited', 'INTEGER NOT NULL DEFAULT 0');
+
 export const now = () => new Date().toISOString();
 export const J = (v) => JSON.stringify(v ?? null);
 export const P = (s, fb) => { try { return s == null ? fb : JSON.parse(s); } catch { return fb; } };

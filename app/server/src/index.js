@@ -8,6 +8,7 @@ import { flow, upgradePlainOrders } from './flow.js';
 import { liveRoute } from './live.js';
 import { geo, tileProxy } from './geo.js';
 import { aetem } from './aetem.js';
+import { admin, ensureAdmin } from './admin.js';
 import { syncStatus } from './api.js';
 import { all as allRows } from './db.js';
 import { one } from './db.js';
@@ -32,26 +33,32 @@ app.use(['/tiles', '/fonts'], tileProxy);
 app.use(express.json({ limit: '4mb' }));
 app.get('/api/live', liveRoute);
 // the built web app's version (index.html time) — an open page that was loaded before a new build tells the user to reload
-app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
+// MDMP_WEB_DIST = 다른 빌드 폴더 (시험용 서버가 운영 중인 web/dist 를 건드리지 않게)
+const DIST = process.env.MDMP_WEB_DIST || path.join(here, '..', '..', 'web', 'dist');
+app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(DIST, 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
 app.use('/api', api);
 app.use('/api', flow);
 app.use('/api', geo);
 app.use('/api', aetem);
+app.use('/api', admin);
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
-const dist = path.join(here, '..', '..', 'web', 'dist');
+const dist = DIST;
 if (fs.existsSync(dist)) {
   app.use(express.static(dist, { index: false }));
+  // 관리자 웹 콘솔 (PC 브라우저): 따로 빌드된 페이지
+  app.get(['/admin', '/admin/*'], (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'admin.html')));
   // app routes get the page; a missing file (e.g. an old app's asset) is a 404, not the page
-  app.get('*', (req, res) => (/\.[a-z0-9]+$/i.test(req.path) ? res.status(404).end() : res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'))));
+  app.get('*',(req, res) => (/\.[a-z0-9]+$/i.test(req.path) ? res.status(404).end() : res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'))));
 }
 app.use((err, _req, res, _next) => {
   const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
   if (status >= 500) console.error(err);
   // 서버가 일부러 낸 오류 (HttpError — 예: 「Python이 설치되어 있지 않아 문서를 읽을 수 없습니다」) 는 500 이어도 그 문구를 보낸다
-  res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
+  res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}), ...(err.code && status < 500 ? { code: err.code } : {}) });
 });
 
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
+ensureAdmin();
 // 예전 글 문제지 → 작전명령서 (교관 출제 · 학생 문제지가 같은 명령서)
 upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
