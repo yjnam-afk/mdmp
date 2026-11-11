@@ -2,8 +2,8 @@
 //   `node src/seed.js` = DB 를 비우고 다시 채움 · `node src/seed.js --many` = 과제 120개 더 (목록 · 페이지 확인) · 서버는 계정이 하나도 없을 때 한 번 채운다 (index.js). 비밀번호는 모두 1234 (첫 로그인 전 계정은 초기 비밀번호).
 //
 // 계정
-//   교관 00-11111 홍길동 (관리자) · 00-22222 김정훈 (일반) · 00-33333 박성민 (비활성) · 09-12345 이신임 (첫 로그인 전 — 초기 비밀번호 mdmp2026)
-//   학생 00-00001 ~ 00-00030 (이름 있음) · 00-00003 = 시연 학생 (진행 중 과제를 처음부터 씀) · 00-00029 비활성 · 00-00030 첫 로그인 전
+//   교관 inst01 홍길동 (관리자) · inst02 김정훈 (일반) · inst03 박성민 (비활성) · inst04 이신임 (첫 로그인 전 — 초기 비밀번호 mdmp2026)
+//   학생 stu01 ~ stu30 (이름 있음) · stu03 = 시연 학생 (진행 중 과제를 처음부터 씀) · stu29 비활성 · stu30 첫 로그인 전
 // 과제 — 상태마다 하나
 //   1 A-01 공격 · 결과 공개   전원 제출 · 채점 완료 (2차 3건) · AI 판정 · 학습자료 등록 · 질문 답변 완료
 //   2 A-02 공격 · 진행 중     모범답안 있음 · 미제출 / 작성 중 / 미채점 / 채점 중 / 2차 필요 / 완료 · AI 완료 · 실패 · 질문 읽음 상태 넷
@@ -203,11 +203,11 @@ export function seedDemo(opts = {}) {
     const pw = hashPw('1234'), pwInit = hashPw(INIT_PW), made = iso(-30 * DAY);
     const user = (id, serial, name, role, o = {}) => run('INSERT INTO users (id, serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id, serial, name, role, o.temp ? pwInit : pw, o.admin ? 1 : 0, o.inactive ? 0 : 1, o.temp ? 1 : 0, o.at || made, o.at || made);
-    for (let i = 1; i <= STU_N; i++) user(i, '00-' + String(i).padStart(5, '0'), NAMES[i - 1], 'student', { inactive: i === 29, temp: i === 30, at: i >= 29 ? iso(-2 * DAY) : made });
-    user(101, '00-11111', '홍길동', 'instructor', { admin: true });
-    user(102, '00-22222', '김정훈', 'instructor');
-    user(103, '00-33333', '박성민', 'instructor', { inactive: true });
-    user(104, '09-12345', '이신임', 'instructor', { temp: true, at: iso(-DAY) });
+    for (let i = 1; i <= STU_N; i++) user(i, 'stu' + String(i).padStart(2, '0'), NAMES[i - 1], 'student', { inactive: i === 29, temp: i === 30, at: i >= 29 ? iso(-2 * DAY) : made });
+    user(101, 'inst01', '홍길동', 'instructor', { admin: true });
+    user(102, 'inst02', '김정훈', 'instructor');
+    user(103, 'inst03', '박성민', 'instructor', { inactive: true });
+    user(104, 'inst04', '이신임', 'instructor', { temp: true, at: iso(-DAY) });
     for (const type of ['atk', 'def']) run('INSERT INTO rubric_templates (type, name, rubric, updated_at) VALUES (?, ?, ?, ?)', type, `기본 루브릭 · ${type === 'def' ? '방어' : '공격'}`, J(RUBRIC_DEFAULT[type]), now());
 
     const active = Array.from({ length: 28 }, (_, i) => i + 1); // 학생 1~28 (29 비활성 · 30 첫 로그인 전은 대상 밖)

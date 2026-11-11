@@ -1,15 +1,16 @@
-// 군번 찾기 · 비밀번호 찾기 — 로그인 화면에서 넘어오는 따로 된 화면 (사용자 2026-11-11 「누가 저런 ui로 해」 — 팝업 안에 탭 두 줄이었다).
-//   보통의 찾기 화면: 머리줄 ‹ 뒤로 · 제목 / 이름표가 붙은 입력 칸 / 아래 단추 하나 → 결과 화면 (찾은 군번 크게 · 또는 「요청을 보냈습니다」) + 「로그인」
-//   서버 (accountFind.js): 폐쇄망이라 메일 · 문자 인증이 없다 — 군번은 가운데를 가려 보이고, 비밀번호는 초기화 요청만 (학생 → 교관 · 교관 → 관리자)
+// 아이디 찾기 · 비밀번호 찾기 — 로그인 화면에서 넘어오는 따로 된 화면 (사용자 2026-11-11 「누가 저런 ui로 해」 — 팝업 안에 탭 두 줄이었다).
+//   보통의 찾기 화면: 머리줄 ‹ 뒤로 · 제목 / 이름표가 붙은 입력 칸 / 아래 단추 하나 → 결과 화면 + 「로그인」
+//   서버 (accountFind.js): 폐쇄망이라 메일 · 문자 인증이 없다 — 아이디는 가운데를 가려 보이고, 비밀번호는 초기화 요청만 (학생 → 교관 · 교관 → 관리자)
+//   로그인 아이디는 관리자가 정한 아이디 (실제 군번은 받지 않는다 — 개인정보 보호)
 import { useState } from 'react';
 import { api } from '../data/api.js';
+import { idInput, idOk } from '../../../shared/account.js';
 
 const font = "Pretendard, 'Pretendard Variable', system-ui, 'Malgun Gothic', sans-serif";
-const fmtSerial = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
 const S = {
   page: { minHeight: '100dvh', background: '#F7F8FA', fontFamily: font, color: '#191F28', display: 'flex', flexDirection: 'column' },
   head: { height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px', background: '#FFFFFF', borderBottom: '1px solid #E5E8EB' },
-  back: { width: 48, height: 48, border: 'none', background: 'none', fontSize: 26, lineHeight: 1, color: '#191F28', cursor: 'pointer', borderRadius: 12 },
+  back: { width: 48, height: 48, border: 'none', background: 'none', color: '#191F28', cursor: 'pointer', borderRadius: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, display: 'flex', justifyContent: 'center', padding: '40px 24px' },
   col: { width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column' },
   h1: { margin: '0 0 8px', fontSize: 24, fontWeight: 700, lineHeight: 1.4 },
@@ -28,7 +29,7 @@ function Shell({ title, onBack, children }) {
   return (
     <div style={S.page}>
       <header style={S.head}>
-        <button type="button" aria-label="뒤로" onClick={onBack} style={{ ...S.back, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button type="button" aria-label="뒤로" onClick={onBack} style={S.back}>
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#191F28" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
@@ -38,12 +39,12 @@ function Shell({ title, onBack, children }) {
   );
 }
 
-// kind: 'serial' · 'pw' / onLogin(serial?) = 로그인 화면으로 (찾은 · 넣은 군번을 채워서)
+// kind: 'id' · 'pw' / onKind(k) = 다른 찾기로 / onLogin(id?) = 로그인 화면으로 (넣은 아이디를 채워서)
 export default function FindAccount({ kind, onKind, onLogin }) {
-  return kind === 'serial' ? <FindSerial onLogin={onLogin} onPw={() => onKind('pw')} /> : <FindPw onLogin={onLogin} />;
+  return kind === 'id' ? <FindId onLogin={onLogin} onPw={() => onKind('pw')} /> : <FindPw onLogin={onLogin} />;
 }
 
-function FindSerial({ onLogin, onPw }) {
+function FindId({ onLogin, onPw }) {
   const [role, setRole] = useState('student');
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
@@ -52,13 +53,13 @@ function FindSerial({ onLogin, onPw }) {
   const go = async () => {
     if (busy || !name.trim()) return;
     setBusy(true); setErr('');
-    try { const r = await api.post('/find/serial', { name: name.trim(), role }); setFound(r.serials); } catch (e) { setErr(e.message); }
+    try { const r = await api.post('/find/id', { name: name.trim(), role }); setFound(r.ids); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   if (found) return (
-    <Shell title="군번 찾기" onBack={() => setFound(null)}>
-      <h1 style={S.h1}>{name.trim()} 님의 군번입니다</h1>
-      <p style={S.lead}>개인정보 보호를 위해 가운데 숫자는 가려 보입니다.</p>
+    <Shell title="아이디 찾기" onBack={() => setFound(null)}>
+      <h1 style={S.h1}>{name.trim()} 님의 아이디입니다</h1>
+      <p style={S.lead}>개인정보 보호를 위해 일부는 가려 보입니다.</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 32 }}>
         {found.map((s) => <div key={s} style={{ padding: '22px 20px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E5E8EB', fontSize: 26, fontWeight: 700, letterSpacing: 2, textAlign: 'center' }}>{s}</div>)}
       </div>
@@ -69,8 +70,8 @@ function FindSerial({ onLogin, onPw }) {
     </Shell>
   );
   return (
-    <Shell title="군번 찾기" onBack={() => onLogin()}>
-      <h1 style={S.h1}>등록된 성명으로 군번을 찾습니다</h1>
+    <Shell title="아이디 찾기" onBack={() => onLogin()}>
+      <h1 style={S.h1}>등록된 성명으로 아이디를 찾습니다</h1>
       <p style={S.lead}>계정에 등록된 성명을 그대로 입력하세요.</p>
       <div style={S.field}>
         <span style={S.label}>구분</span>
@@ -79,30 +80,30 @@ function FindSerial({ onLogin, onPw }) {
         </div>
       </div>
       <div style={S.field}>
-        <label style={S.label} htmlFor="fs-name">성명</label>
-        <input id="fs-name" autoFocus value={name} onChange={(e) => { setName(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} style={S.input(!!err)} />
+        <label style={S.label} htmlFor="fi-name">성명</label>
+        <input id="fi-name" autoFocus value={name} onChange={(e) => { setName(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} style={S.input(!!err)} />
         {err && <p role="alert" style={S.err}>{err}</p>}
       </div>
-      <button type="button" disabled={busy || !name.trim()} onClick={go} style={{ ...S.primary(busy || !name.trim()), marginTop: 8 }}>{busy ? '찾는 중…' : '군번 찾기'}</button>
+      <button type="button" disabled={busy || !name.trim()} onClick={go} style={{ ...S.primary(busy || !name.trim()), marginTop: 8 }}>{busy ? '찾는 중…' : '아이디 찾기'}</button>
     </Shell>
   );
 }
 
 function FindPw({ onLogin }) {
-  const [sn, setSn] = useState('');
+  const [id, setId] = useState('');
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const ready = sn.replace(/\D/g, '').length === 7 && name.trim();
+  const ready = idOk(id) && name.trim();
   const go = async () => {
     if (busy || !ready) return;
     setBusy(true); setErr('');
-    try { await api.post('/find/password', { serial: sn, name: name.trim() }); setSent(true); } catch (e) { setErr(e.message); }
+    try { await api.post('/find/password', { id, name: name.trim() }); setSent(true); } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   if (sent) return (
-    <Shell title="비밀번호 찾기" onBack={() => onLogin(sn)}>
+    <Shell title="비밀번호 찾기" onBack={() => onLogin(id)}>
       <h1 style={S.h1}>초기화 요청을 보냈습니다</h1>
       <p style={S.lead}>학생장교는 교관에게, 교관은 관리자에게 요청이 전달됩니다.</p>
       <ol style={{ margin: '0 0 32px', padding: '20px 20px 20px 40px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E5E8EB', fontSize: 16, lineHeight: 2 }}>
@@ -110,17 +111,17 @@ function FindPw({ onLogin }) {
         <li>초기 비밀번호로 로그인합니다.</li>
         <li>새 비밀번호를 정합니다.</li>
       </ol>
-      <p style={{ margin: '-16px 2px 32px', fontSize: 13, color: '#8B95A1' }}>군번과 성명이 등록된 정보와 다르면 요청이 전달되지 않습니다.</p>
-      <button type="button" onClick={() => onLogin(sn)} style={S.primary(false)}>로그인</button>
+      <p style={{ margin: '-16px 2px 32px', fontSize: 13, color: '#8B95A1' }}>아이디와 성명이 등록된 정보와 다르면 요청이 전달되지 않습니다.</p>
+      <button type="button" onClick={() => onLogin(id)} style={S.primary(false)}>로그인</button>
     </Shell>
   );
   return (
     <Shell title="비밀번호 찾기" onBack={() => onLogin()}>
       <h1 style={S.h1}>비밀번호 초기화를 요청합니다</h1>
-      <p style={S.lead}>군번과 성명을 입력하면 초기화 요청이 전달됩니다.</p>
+      <p style={S.lead}>아이디와 성명을 입력하면 초기화 요청이 전달됩니다.</p>
       <div style={S.field}>
-        <label style={S.label} htmlFor="fp-sn">군번</label>
-        <input id="fp-sn" autoFocus inputMode="numeric" placeholder="00-00000" value={sn} onChange={(e) => { setSn(fmtSerial(e.target.value)); setErr(''); }} style={S.input(false)} />
+        <label style={S.label} htmlFor="fp-id">아이디</label>
+        <input id="fp-id" autoFocus autoCapitalize="none" spellCheck={false} value={id} onChange={(e) => { setId(idInput(e.target.value)); setErr(''); }} style={S.input(false)} />
       </div>
       <div style={S.field}>
         <label style={S.label} htmlFor="fp-name">성명</label>

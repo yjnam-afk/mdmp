@@ -6,6 +6,7 @@
 //   학생 · 학습자료    GET /tasks/:id/learn/public
 //   상급부대 계획      PUT/DELETE /tasks/:id/hq (oplan-bundle JSON) · PUT /tasks/:id/hq/show · GET /tasks/:id/hq
 import express from 'express';
+import { idKey, idOk, ID_ERR } from '../../shared/account.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -179,12 +180,12 @@ flow.get('/students', need('instructor'), (_req, res) => res.json(all(`SELECT u.
 flow.get('/students/requests', need('instructor'), (_req, res) => res.json({ count: one("SELECT count(*) AS n FROM account_requests r JOIN users u ON u.id = r.user_id WHERE r.kind = 'pw' AND r.status = 'open' AND u.role = 'student' AND u.active = 1").n }));
 // 설정 › 학생 명단 (교관 2026-11-01): 학생장교 계정 추가 · 이름 고침 · 비밀번호 초기화 — 지우기는 없음 (답안이 남는다)
 //   추가 · 초기화한 계정은 관리자 웹과 같이 공통 초기 비밀번호 (INIT_PW) + 초기 비밀번호 상태 → 첫 로그인 때 새 비밀번호 (2026-11-11)
-const SERIAL = /^\d{2}-\d{5}$/;
+// 아이디 규칙은 shared/account.js (실제 군번은 받지 않는다 — 개인정보 보호)
 flow.post('/students', need('instructor'), (req, res) => {
-  const serial = String(req.body?.serial || '').trim(), name = String(req.body?.name || '').trim().slice(0, 30);
-  if (!SERIAL.test(serial)) throw new HttpError(400, '군번은 00-00000 모양입니다');
+  const serial = idKey(req.body?.serial), name = String(req.body?.name || '').trim().slice(0, 30);
+  if (!idOk(serial)) throw new HttpError(400, ID_ERR);
   if (!name) throw new HttpError(400, '이름을 입력하세요');
-  if (one("SELECT id FROM users WHERE replace(serial, '-', '') = ?", serial.replace(/\D/g, ''))) throw new HttpError(409, '이미 있는 군번입니다'); // 군번은 숫자만 비교
+  if (one('SELECT id FROM users WHERE lower(serial) = ?', serial)) throw new HttpError(409, '이미 있는 아이디입니다');
   const r = run("INSERT INTO users (serial, name, role, pw, pw_temp, created_at, updated_at) VALUES (?, ?, 'student', ?, 1, ?, ?)", serial, name, hashPw(INIT_PW), now(), now());
   res.json({ ...one('SELECT id, serial, name FROM users WHERE id = ?', r.lastInsertRowid), initPw: INIT_PW });
 });

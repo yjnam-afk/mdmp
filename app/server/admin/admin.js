@@ -53,17 +53,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function exportJSON(obj, name) { downloadBlob(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }), name + '.json'); }
 
-/* ---------- 군번 · 계정 규칙 (계정관리정책 — 서버도 같은 규칙으로 다시 검사) ---------- */
-const SN_PH = '예: 26-12345';
+/* ---------- 아이디 · 계정 규칙 (shared/account.js 와 같은 규칙 — 서버도 다시 검사) ----------
+   로그인 아이디는 관리자가 정한다: 영문 소문자 · 숫자 4~20자, 가운데 . _ - 가능 · 대소문자 구분 없음 (소문자로 저장).
+   실제 군번은 받지 않는다 — 개인정보 보호 (사용자 2026-11-11 「아이디로 변경」) */
+const SN_PH = '예: stu01';
 function snMask(el) {
   if (!el) return;
-  el.maxLength = 20; el.placeholder = SN_PH;
-  el.addEventListener('input', () => { const v = el.value.replace(/[^0-9-]/g, ''); if (v !== el.value) { const p = Math.max(0, el.selectionStart - (el.value.length - v.length)); el.value = v; el.setSelectionRange(p, p); } });
+  el.maxLength = 20; el.placeholder = SN_PH; el.autocapitalize = 'none'; el.spellcheck = false;
+  el.addEventListener('input', () => { const v = el.value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); if (v !== el.value) { const p = Math.max(0, el.selectionStart - (el.value.length - v.length)); el.value = v; el.setSelectionRange(p, p); } });
 }
 const ACC_N = { student: '학생', instructor: '교관' };
-const normSn = s => String(s || '').replace(/\D/g, '');
-const fmtSn = s => String(s || '').replace(/\s/g, '');
-const snOk = s => /^[0-9][0-9-]*[0-9]$/.test(s) && !/--/.test(s) && normSn(s).length >= 5 && s.length <= 20;
+const normSn = s => String(s || '').trim().toLowerCase();
+const fmtSn = s => String(s || '').replace(/\s/g, '').toLowerCase();
+const snOk = s => { const k = normSn(s); return /^[a-z0-9][a-z0-9._-]{2,18}[a-z0-9]$/.test(k) && !/[._-]{2}/.test(k); };
 const NAME_MAX = 20, BULK_MAX = 500;
 const PW_RULE = '영문 · 숫자 포함 8~16자', PW_MAX = 16, PW_ERR = '영문 · 숫자 포함 8~16자, 공백 없이 입력하세요.';
 const pwRuleErr = v => !v || /\s/.test(v) || v.length < 8 || v.length > PW_MAX || !/[A-Za-z]/.test(v) || !/\d/.test(v) ? PW_ERR : '';
@@ -124,7 +126,7 @@ function pageLogin() {
   return `<div class="wlogin"><div class="brand"><small style="color:var(--hdrsub)">보병학교 · 작전계획 수립 평가</small><h1>MDMP 훈련 · 평가 시스템<br>관리자 콘솔</h1>
 </div>
   <div class="form"><div><h2 style="font-size:22px;margin:0 0 18px">관리자 로그인</h2>
-    <label class="f">군번<input class="in" id="lid" autocomplete="username" inputmode="numeric"></label>
+    <label class="f">아이디<input class="in" id="lid" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
     <label class="f mt8">비밀번호<input class="in" id="lpw" type="password" autocomplete="current-password"></label>
     <div id="lerr" class="tiny mt8" style="color:var(--bad);min-height:16px"></div>
     <button class="btn pri mt8" id="lgo" style="width:100%;height:40px">로그인</button>
@@ -161,7 +163,7 @@ let USERS = [], ME_ID = '';
 let ac = { role: '', q: '', page: 0, sel: new Set(), sort: 'createdAt', dir: -1, f: {} };
 const AC_PER = 20;
 const SORTK = { sn: u => normSn(u.sn), name: u => u.name || '', createdAt: u => u.createdAt || 0, updatedAt: u => u.updatedAt || 0 };
-/* 목록: 정렬 (기본 등록일시 최신순, 같으면 군번 오름차순) · 페이지당 20명 · 검색은 군번 (하이픈 무관) · 성명 부분 일치 */
+/* 목록: 정렬 (기본 등록일시 최신순, 같으면 아이디 오름차순) · 페이지당 20명 · 검색은 아이디 · 성명 부분 일치 */
 /* 필터: 상태 · 비밀번호 (초기 비밀번호 = 아직 첫 로그인 전) · 관리자 권한 (교관만) — 이름표 + 선택 상자 (보통의 필터 줄) */
 const FILTERS = [
   ['st', '상태', [['on', '사용'], ['off', '비활성'], ['lock', '잠김'], ['req', '비밀번호 찾기 요청']], (u, v) => (v === 'req' ? !!u.pwRequestAt : v === 'lock' ? !!u.lockedUntil : v === 'on' ? u.active : !u.active)],
@@ -199,13 +201,13 @@ function acctPage(role) {
       const rows = list.slice(ac.page * AC_PER, ac.page * AC_PER + AC_PER);
       const allOn = rows.length && rows.every(u => ac.sel.has(u.id));
       const sh = (k, n, w) => `<th class="sortable${ac.sort === k ? ' on' : ''}" data-sort="${k}"${w ? ` style="width:${w}px"` : ''}>${n}<i>${ac.sort === k ? (ac.dir > 0 ? '▲' : '▼') : ''}</i></th>`;
-      const head = `<th class="ck"><input type="checkbox" id="uall" ${allOn ? 'checked' : ''}></th>${sh('sn', '군번', 130)}${sh('name', '성명', 120)}${inst ? '<th class="center" style="width:90px">관리자 권한</th>' : ''}<th class="center" style="width:80px">상태</th>${sh('createdAt', '등록일시', 140)}${sh('updatedAt', '수정일시', 140)}<th></th>`;
+      const head = `<th class="ck"><input type="checkbox" id="uall" ${allOn ? 'checked' : ''}></th>${sh('sn', '아이디', 130)}${sh('name', '성명', 120)}${inst ? '<th class="center" style="width:90px">관리자 권한</th>' : ''}<th class="center" style="width:80px">상태</th>${sh('createdAt', '등록일시', 140)}${sh('updatedAt', '수정일시', 140)}<th></th>`;
       const cols = stu ? 7 : 8;
       /* 줄 단추는 「⋯」 하나 — 정보 수정 · 비밀번호 초기화 · 비활성화 · 삭제 모두 그 안 (사용자 2026-11-11 「왜 수정 버튼만 따로 나와있지?」) · 줄을 누르면 정보 수정 */
       const acts = u => `<button class="lk more" data-umore="${esc(u.id)}" aria-label="${esc(u.name)} 더보기" title="정보 수정 · ${u.lockedUntil ? '잠금 해제 · ' : ''}비밀번호 초기화 · 비활성화 · 삭제">⋯</button>`;
       return `<div class="page"><div class="ptitle"><h1>${ACC_N[role]} 계정 관리</h1><span class="sp flex1"></span>
         ${stu ? '<button class="btn" id="ubulk">일괄 등록</button>' : ''}<button class="btn pri" id="uadd">${ACC_N[role]} 등록</button></div>
-      <div class="toolbar fbar"><input class="in q" id="uq" placeholder="군번 또는 성명" value="${esc(ac.q)}">
+      <div class="toolbar fbar"><input class="in q" id="uq" placeholder="아이디 또는 성명" value="${esc(ac.q)}">
         ${filtersOf(role).map(([k, n, opts]) => `<label class="fi"><span>${n}</span><select class="in" data-fk="${k}"><option value="">전체</option>${opts.map(([v, t]) => `<option value="${v}" ${ac.f[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
         ${acFiltered() ? '<button class="btn sm" id="freset">초기화</button>' : ''}<span class="sp flex1"></span><span class="tcount">${acFiltered() ? '조건에 맞는' : '전체'} <b id="ucount">${list.length}명</b></span></div>
       ${ac.sel.size ? `<div class="bulk"><b>${ac.sel.size}명 선택</b><span class="sp flex1"></span>
@@ -247,7 +249,7 @@ function acctPage(role) {
         confirmBox('비활성화', `${esc(u.name)}(${esc(u.sn)})을(를) 비활성화합니다. 바로 로그아웃되고 로그인할 수 없습니다.${u.role === 'student' ? ' 작성 중인 답안은 남습니다.' : ''}${u.admin ? '<br>관리자 콘솔에도 로그인할 수 없게 됩니다.' : ''}${self ? '<br><b style="color:var(--bad)">본인 계정입니다. 비활성화하면 바로 로그아웃됩니다.</b>' : ''}`, async () => { const r = await act('deactivate', [u.id]); if (r) toast(r.done ? '비활성화했습니다' : '비활성화할 수 없습니다(마지막 관리자)'); }, '비활성화');
       };
       const doDelete = u => { if (u.delLock) return toast(u.delLock); const self = u.id === ME_ID;
-        confirmBox('삭제', `${esc(u.name)}(${esc(u.sn)})을(를) 삭제합니다. 삭제하면 되돌릴 수 없고, 같은 군번으로 다시 등록할 수 있습니다.${self ? '<br><b style="color:var(--bad)">본인 계정입니다. 삭제하면 바로 로그아웃됩니다.</b>' : ''}`, async () => { const r = await act('delete', [u.id]); if (r) toast(r.done ? '삭제했습니다' : '삭제할 수 없습니다(수행 기록 · 담당 과제 · 마지막 관리자)'); }, '삭제'); };
+        confirmBox('삭제', `${esc(u.name)}(${esc(u.sn)})을(를) 삭제합니다. 삭제하면 되돌릴 수 없고, 같은 아이디로 다시 등록할 수 있습니다.${self ? '<br><b style="color:var(--bad)">본인 계정입니다. 삭제하면 바로 로그아웃됩니다.</b>' : ''}`, async () => { const r = await act('delete', [u.id]); if (r) toast(r.done ? '삭제했습니다' : '삭제할 수 없습니다(수행 기록 · 담당 과제 · 마지막 관리자)'); }, '삭제'); };
       $$('[data-umore]').forEach(b => b.onclick = e => { e.stopPropagation(); const u = byId(b.dataset.umore); const al = u.active ? u.actLock : '';
         rowMenu(b, [
           ['정보 수정', () => openUser(u.id, role)],
@@ -290,15 +292,15 @@ function pagerHtml(cur, pages) {
   return `<div class="pager">${b(0, '«', !cur)}${b(cur - 1, '‹', !cur)}${out}${b(cur + 1, '›', cur >= pages - 1)}${b(pages - 1, '»', cur >= pages - 1)}</div>`;
 }
 
-/* ===== ADM-03 등록 · 수정 창 — 검사 순서 (군번 형식 → 군번 중복 → 성명 빈칸 → 성명 길이) 는 서버가 같은 문구로 ===== */
+/* ===== ADM-03 등록 · 수정 창 — 검사 순서 (아이디 형식 → 아이디 중복 → 성명 빈칸 → 성명 길이) 는 서버가 같은 문구로 ===== */
 function openUser(id, role) {
   const u = id ? USERS.find(x => x.id === id) : { name: '', sn: '', admin: false };
   const rq = '<i class="rqm">*</i>', inst = role === 'instructor';
   const admLock = inst && id && u.admin && u.actLock ? '마지막 남은 관리자의 권한은 해제할 수 없습니다.' : '';
   modal(`${ACC_N[role]} ${id ? '정보 수정' : '등록'}`, `<div class="fm">
-    <label class="f"><span>군번${rq}</span><input class="in" id="du_sn" value="${esc(u.sn || '')}" placeholder="${SN_PH}"></label>
+    <label class="f"><span>아이디${rq}</span><input class="in" id="du_sn" value="${esc(u.sn || '')}" placeholder="${SN_PH}"></label>
     <label class="f"><span>성명${rq}</span><input class="in" id="du_nm" value="${esc(u.name)}" maxlength="${NAME_MAX}"></label>
-    ${inst ? `<label class="ckrow"><input type="checkbox" id="du_adm" ${u.admin ? 'checked' : ''} ${admLock ? 'disabled' : ''}><span><b>관리자 권한</b><small>같은 군번 · 비밀번호로 웹 관리자 콘솔에 접근할 수 있습니다.${admLock ? ' ' + admLock : ''}</small></span></label>` : ''}
+    ${inst ? `<label class="ckrow"><input type="checkbox" id="du_adm" ${u.admin ? 'checked' : ''} ${admLock ? 'disabled' : ''}><span><b>관리자 권한</b><small>같은 아이디 · 비밀번호로 웹 관리자 콘솔에 접근할 수 있습니다.${admLock ? ' ' + admLock : ''}</small></span></label>` : ''}
     <div id="du_err" class="ferr"></div></div>`,
     `<button class="btn" data-x>취소</button><button class="btn pri" id="du_ok">${id ? '저장' : '등록'}</button>`);
   snMask($('#du_sn'));
@@ -328,7 +330,7 @@ function openUser(id, role) {
 }
 
 /* ===== ADM-04 학생 일괄 등록 창: 양식 내려받기 → 파일 선택 → 줄마다 검증 → 정상 줄만 등록 (서버가 등록 순간 중복을 다시 검사) ===== */
-const STU_TPL = [['군번', '성명']]; /* 양식은 머리글만 (예시 줄 없음) */
+const STU_TPL = [['아이디', '성명']]; /* 양식은 머리글만 (예시 줄 없음) */
 function bulkCheck(rows, taken) {
   const seen = {}, out = [];
   rows.forEach((row, i) => {
@@ -336,7 +338,7 @@ function bulkCheck(rows, taken) {
     if (!sn0 && !name) return;
     if (i === 0 && !/\d/.test(sn0)) return; /* 머리글 */
     const sn = fmtSn(sn0), k = normSn(sn);
-    const why = !snOk(sn) ? '군번 형식 오류' : !name || name.length > NAME_MAX ? '성명 오류' : taken.has(k) || seen[k] ? '군번 중복' : '';
+    const why = !snOk(sn) ? '아이디 형식 오류' : !name || name.length > NAME_MAX ? '성명 오류' : taken.has(k) || seen[k] ? '아이디 중복' : '';
     if (!why) seen[k] = i + 1;
     out.push({ line: i + 1, sn, name, why });
   });
@@ -346,7 +348,7 @@ function openBulk() {
   let checked = [];
   const m = modal('학생 일괄 등록', `<div class="bk-wrap"><div class="bk-left"><div class="bk-steps">
       <div class="bk-step"><div class="hd"><b>양식 작성</b></div><small>양식을 내려받아 학생 정보를 입력합니다.</small>
-        <ul class="bk-rl"><li>군번·성명 필수</li><li>군번: 숫자와 하이픈만 (예: 26-12345)</li><li>성명: 20자 이내</li><li>한 번에 최대 ${BULK_MAX}명</li></ul>
+        <ul class="bk-rl"><li>아이디·성명 필수</li><li>아이디: 영문 소문자 · 숫자 4~20자 (예: stu01)</li><li>성명: 20자 이내</li><li>한 번에 최대 ${BULK_MAX}명</li></ul>
         <button class="btn sm" id="utpl">양식 내려받기</button></div>
       <div class="bk-step"><div class="hd"><b>파일 선택</b></div><small>작성한 파일을 선택하면 등록 전에 검증합니다.</small><label class="btn sm">파일 선택<input type="file" id="ucsv" accept=".xlsx" hidden></label></div>
     </div>
@@ -370,7 +372,7 @@ function openBulk() {
       $('#bkres').innerHTML = `<div class="bk-file">${esc(f.name)}</div>
         <div class="bk-stats"><div class="bk-stat"><small>전체</small><b>${checked.length}</b></div><div class="bk-stat ok"><small>등록 가능</small><b>${ok}</b></div><div class="bk-stat${bad ? ' bad' : ''}"><small>오류</small><b>${bad}</b></div></div>
         <div class="row" style="margin:0 0 8px"><span class="bk-sum">${esc(f.name)} · 전체 ${checked.length}줄 · 등록 가능 ${ok} · 오류 ${bad}</span><b class="bk-h">검증 결과</b><span class="sp flex1"></span>${bad ? `<div class="seg tabseg"><button class="${only ? 'on' : ''}" data-bkf="bad">오류만</button><button class="${only ? '' : 'on'}" data-bkf="all">전체</button></div>` : ''}</div>
-        <div class="bktbl"><table class="t"><thead><tr><th style="width:44px">줄</th><th>군번</th><th>성명</th><th>결과</th></tr></thead><tbody>${show.map(r => `<tr><td>${r.line}</td><td>${esc(r.sn || '—')}</td><td>${esc(r.name || '—')}</td><td><span class="bk-res ${r.why ? 'bad' : 'ok'}">${esc(r.why || '정상')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="center muted">입력된 줄이 없습니다</td></tr>'}</tbody></table></div>
+        <div class="bktbl"><table class="t"><thead><tr><th style="width:44px">줄</th><th>아이디</th><th>성명</th><th>결과</th></tr></thead><tbody>${show.map(r => `<tr><td>${r.line}</td><td>${esc(r.sn || '—')}</td><td>${esc(r.name || '—')}</td><td><span class="bk-res ${r.why ? 'bad' : 'ok'}">${esc(r.why || '정상')}</span></td></tr>`).join('') || '<tr><td colspan="4" class="center muted">입력된 줄이 없습니다</td></tr>'}</tbody></table></div>
         ${bad ? '<p class="fhint" style="margin:8px 0 0">오류 줄은 등록하지 않습니다. 파일을 고쳐 다시 선택하거나, 정상 줄만 등록하세요.</p>' : ''}`;
       $$('[data-bkf]').forEach(x => x.onclick = () => { only = x.dataset.bkf === 'bad'; draw(); });
     };
@@ -450,7 +452,7 @@ PAGES.learn = {
     const T = DATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + t.withAi, 0);
     const { R, pages, rows } = lpage(T), allOn = R.length && R.every(t => LSEL.has(t.task)), any = Object.values(LF).some(Boolean);
     return `<div class="page"><div class="ptitle"><h1>채점 학습 데이터</h1><span class="sp flex1"></span><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
-    ${critLine('채점이 확정되고 AI 판정이 있는 학생 답안 · 군번 · 이름 제외', DATA.rules)}
+    ${critLine('채점이 확정되고 AI 판정이 있는 학생 답안 · 아이디 · 이름 제외', DATA.rules)}
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
       <label class="fi"><span>과제</span>${sel('data-lf', 'released', [['', '전체'], ['1', '결과 공개된 과제']], LF.released)}</label>
@@ -485,7 +487,7 @@ PAGES.layers = {
     const T = LDATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + t.drawn, 0);
     const { R, pages, rows } = lpage(T), allOn = R.length && R.every(t => LSEL.has(t.task)), any = Object.values(LF).some(Boolean);
     return `<div class="page"><div class="ptitle"><h1>도식 레이어</h1><span class="sp flex1"></span><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
-    ${critLine('채점이 확정된 답안의 승인 방책 도/서식 · 경위도 GeoJSON · 군번 · 이름 제외', LDATA.rules)}
+    ${critLine('채점이 확정된 답안의 승인 방책 도/서식 · 경위도 GeoJSON · 아이디 · 이름 제외', LDATA.rules)}
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
       <label class="fi"><span>과제</span>${sel('data-lf', 'released', [['', '전체'], ['1', '결과 공개된 과제']], LF.released)}</label>
@@ -528,13 +530,13 @@ PAGES.logins = {
     const f = (k, n, opts) => `<label class="fi"><span>${n}</span><select class="in" data-gf="${k}">${opts.map(([v, t]) => `<option value="${v}" ${(LGF[k] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
     return `<div class="page"><div class="ptitle"><h1>접속 기록</h1></div>
     ${critLine(`${P.lockMax}번 틀리면 ${P.lockMin}분 잠김 · 관리자 웹 ${P.webIdle}분 · 교관 ${Math.round(P.instIdle / 60)}시간 · 학생 ${Math.round(P.stuMax / 1440)}일`, rules)}
-    <div class="toolbar fbar"><input class="in q" id="gq" placeholder="군번 또는 성명" value="${esc(LGF.q || '')}">
+    <div class="toolbar fbar"><input class="in q" id="gq" placeholder="아이디 또는 성명" value="${esc(LGF.q || '')}">
       ${f('result', '결과', [['', '전체'], ['ok', '로그인'], ['fail', '실패'], ['locked', '잠김'], ['logout', '로그아웃'], ['expired', '자동 로그아웃']])}
       ${f('surface', '접속', [['', '전체'], ['app', '태블릿'], ['web', '관리자 웹']])}
       ${f('role', '구분', [['', '전체'], ['student', '학생'], ['instructor', '교관']])}
       <label class="fi"><span>기간</span><input type="date" class="in" data-gf="from" value="${esc(LGF.from || '')}"><em>~</em><input type="date" class="in" data-gf="to" value="${esc(LGF.to || '')}"></label>
       ${any ? '<button class="btn sm" id="gfreset">초기화</button>' : ''}<span class="sp flex1"></span><span class="tcount">${any ? '조건에 맞는' : '전체'} <b>${LOGS.total}건</b></span></div>
-    <div class="wtbl"><table class="t"><thead><tr><th style="width:150px">일시</th><th style="width:120px">군번</th><th style="width:100px">성명</th><th class="center" style="width:70px">구분</th><th class="center" style="width:90px">접속</th><th class="center" style="width:110px">결과</th><th>내용</th><th style="width:130px">단말 · 주소</th></tr></thead><tbody>
+    <div class="wtbl"><table class="t"><thead><tr><th style="width:150px">일시</th><th style="width:120px">아이디</th><th style="width:100px">성명</th><th class="center" style="width:70px">구분</th><th class="center" style="width:90px">접속</th><th class="center" style="width:110px">결과</th><th>내용</th><th style="width:130px">단말 · 주소</th></tr></thead><tbody>
       ${LOGS.rows.map(r => { const [rn, rc] = RES_N[r.result] || [r.result, '']; return `<tr><td class="dt">${fmtYMDHM(Date.parse(r.at))}</td><td>${esc(r.serial || '—')}</td><td>${esc(r.name || '—')}</td><td class="center">${r.role === 'student' ? '학생' : r.role === 'instructor' ? '교관' : '—'}</td><td class="center">${r.surface === 'web' ? '관리자 웹' : '태블릿'}</td><td class="center">${rc ? `<span class="pill ${rc}">${rn}</span>` : rn}</td><td class="muted">${esc(r.reason || '')}</td><td class="muted">${esc(r.device)}${r.ip ? ' · ' + esc(r.ip) : ''}</td></tr>`; }).join('') || `<tr><td colspan="8" class="center muted" style="padding:28px">${any ? '조건에 맞는 기록이 없습니다.' : '기록이 없습니다.'}</td></tr>`}
       </tbody></table></div>${pagerHtml(LOGS.page, LOGS.pages)}</div>`;
   },

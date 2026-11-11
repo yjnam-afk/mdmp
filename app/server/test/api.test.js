@@ -1,4 +1,4 @@
-// API tests on a temporary DB (seeded demo data — src/seed.js: 과제 1 A-01 결과 공개 · 2 A-02 진행 중, 학생 00-00003 은 A-02 를 처음부터 씀): login, answer saving and progress, 도/서식 · 전투편성 versions,
+// API tests on a temporary DB (seeded demo data — src/seed.js: 과제 1 A-01 결과 공개 · 2 A-02 진행 중, 학생 stu03 은 A-02 를 처음부터 씀): login, answer saving and progress, 도/서식 · 전투편성 versions,
 // submission lock, grading with the 치명적 오류 cap, rubric validation, 학습자료.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,14 +28,14 @@ async function call(method, url, token, body) {
 const login = async (serial) => (await call('POST', '/login', null, { serial, password: '1234' })).body.token;
 
 test('login: wrong password refused, roles enforced', async () => {
-  assert.equal((await call('POST', '/login', null, { serial: '00-00003', password: 'x' })).status, 401);
-  const stu = await login('00-00003');
+  assert.equal((await call('POST', '/login', null, { serial: 'stu03', password: 'x' })).status, 401);
+  const stu = await login('stu03');
   assert.equal((await call('GET', '/me', stu)).body.role, 'student');
   assert.equal((await call('GET', '/tasks/1/queue', stu)).status, 403);
 });
 
 test('student answer: steps saved, progress counted, 도/서식 and 전투편성 versions, submit locks', async () => {
-  const t = await login('00-00003');
+  const t = await login('stu03');
   const m = (await call('GET', '/tasks/2/mine', t)).body;
   assert.equal(m.task.code, 'A-02');
   const sid = m.submission.id;
@@ -52,12 +52,12 @@ test('student answer: steps saved, progress counted, 도/서식 and 전투편성
   r = await call('POST', `/submissions/${sid}/submit`, t);
   assert.equal(r.body.status, 'submitted');
   assert.equal((await call('PUT', `/submissions/${sid}/steps`, t, { key: 'rcv', data: { guide: 'x' } })).status, 409);
-  const other = await login('00-00002');
+  const other = await login('stu02');
   assert.equal((await call('GET', `/submissions/${sid}`, other)).status, 403);
 });
 
 test('grading: fatal tag caps the grade at B-, rubric validated, queue status follows', async () => {
-  const t = await login('00-11111');
+  const t = await login('inst01');
   const q = (await call('GET', '/tasks/2/queue', t)).body;
   const row = q.rows.find((x) => x.status === '미채점');
   const all = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -74,7 +74,7 @@ test('grading: fatal tag caps the grade at B-, rubric validated, queue status fo
 });
 
 test('학습자료: candidates from graded answers, curation saved and registered', async () => {
-  const t = await login('00-11111');
+  const t = await login('inst01');
   const L = (await call('GET', '/tasks/2/learn', t)).body;
   assert.ok(L.candidates.length > 0);
   const r = await call('PUT', '/tasks/2/learn', t, { data: { a: L.candidates[0].id, scope: 1 }, register: true });

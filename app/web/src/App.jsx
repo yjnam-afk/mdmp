@@ -1,5 +1,5 @@
 // Routes:
-//   /login                      로그인 (screens/Login.jsx — Login prototype · 군번 · 비밀번호, 역할은 계정으로 판별)
+//   /login                      로그인 (screens/Login.jsx — Login prototype · 아이디 · 비밀번호, 역할은 계정으로 판별)
 //   /                           첫 화면 (pages/Home.jsx — 학생장교: StudentHome prototype 내 과제 · 교관: 과제 현황)
 //   /s/:taskId/:screen          학생장교 screens  (Main · Mission · COA · Wargame · Decision · Order · Overlay · TaskOrg · Library)
 //   /i/:taskId/:screen          교관 screens      (InstQueue · Instructor · InstLearn)

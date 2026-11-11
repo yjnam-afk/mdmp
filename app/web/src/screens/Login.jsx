@@ -1,7 +1,7 @@
-// 로그인 (Login prototype, ../참고/Login.dc.html) — 군번 · 비밀번호; the account decides the role (학생장교 → 내 과제 ·
+// 로그인 (Login prototype, ../참고/Login.dc.html) — 아이디 · 비밀번호 (실제 군번은 받지 않는다 — 개인정보 보호 · 사용자 2026-11-11); the account decides the role (학생장교 → 내 과제 ·
 // 교관 → 과제 현황), so the server is asked without a role.
-//   · 역할 (시연용) radio: picks the role's demo account (군번 filled in) while 작업용 빠른 로그인 is on (GET /api/public);
-//     a demo 군번 with an empty password logs in through /login/demo — off on the server with MDMP_DEMO_LOGIN=0
+//   · 역할 (시연용) radio: picks the role's demo account (아이디 filled in) while 작업용 빠른 로그인 is on (GET /api/public);
+//     a demo 아이디 with an empty password logs in through /login/demo — on only with MDMP_DEMO_LOGIN=1
 //   · the ✓ line names the account (demo accounts) or says what happens; a failed login turns it red with the reason
 //   · header clock · 교내망 연결 dot = server reachable · 단말 상태 칸 없음 (앱 버전만 작게 — 동기화 대기는 학생 메인 머리줄)
 //   · hidden: the prototype's 시연 망 상태 전환 button and 화면 목록 link (no simulated network, no file list here) and its
@@ -15,10 +15,10 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api, setToken } from '../data/api.js';
 import pkg from '../../package.json';
 import FindAccount from '../pages/FindAccount.jsx';
+import { idInput } from '../../../shared/account.js';
 
 const ROLE = [['student', '학생장교', '내 과제로 이동'], ['instructor', '교관', '과제 현황으로 이동']];
-// 군번: digits shown as 00-00000 while typing
-const fmtSerial = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
+// 아이디: 영문 소문자 · 숫자 (shared/account.js)
 const p2 = (n) => String(n).padStart(2, '0');
 const stamp = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 const HIDE = { style: { display: 'none' } };
@@ -39,10 +39,12 @@ const Wired = wire(GenLogin, (self) => {
     netLabel: c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인',
     $t: texts({
       '2026-10-15 08:52': stamp(c.now),
-      '✓': err ? '!' : undefined
+      '✓': err ? '!' : undefined,
+      '군번': '아이디',
+      '군번으로 로그인하면 역할(학생장교 · 교관)이 자동으로 판별됩니다': '아이디로 로그인하면 역할(학생장교 · 교관)이 자동으로 판별됩니다'
     }),
     $el: els({
-      'input#17': { ...field(c.serial, (x) => c.setSerial(/[^\d-]/.test(x) ? x : fmtSerial(x))), 'aria-label': '군번', autoComplete: 'username', inputMode: 'numeric', onKeyDown: (e) => { if (e.key === 'Enter') c.submit(); } },
+      'input#17': { ...field(c.serial, (x) => c.setSerial(idInput(x))), 'aria-label': '아이디', autoComplete: 'username', autoCapitalize: 'none', spellCheck: false, onKeyDown: (e) => { if (e.key === 'Enter') c.submit(); } },
       'input:••••••••': { ...field(c.pw, c.setPw), autoComplete: 'current-password', onKeyDown: (e) => { if (e.key === 'Enter') c.submit(); } },
       'div#19': err ? { role: 'alert', style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#FFEEEE', fontSize: 13, color: '#BC1B2A' } } : HIDE,
       'span#20': err ? { style: { width: 22, height: 22, borderRadius: '50%', background: '#BC1B2A', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' } } : undefined,
@@ -57,9 +59,9 @@ const Wired = wire(GenLogin, (self) => {
       // 탑바 없음 (교관 2026-11-02 「로그인 화면에 탑바 필요?」) — 학교 · 단말 이름은 아래 제목과 겹치고 시각은 태블릿 상태 표시줄에 있다 · 연결 표시는 아래 버전 줄로
       'header#2': HIDE
     }),
-    // 로그인 단추 아래: 군번 찾기 · 비밀번호 찾기 (사용자 2026-11-11)
+    // 로그인 단추 아래: 아이디 찾기 · 비밀번호 찾기 (사용자 2026-11-11)
     $after: (key) => (key === 'a#22' ? <div key="find" style={{ display: 'flex', justifyContent: 'center', gap: 4, marginTop: 4 }}>
-      <button type="button" onClick={() => c.openFind('serial')} style={findLink}>군번 찾기</button><span aria-hidden="true" style={{ color: '#D1D6DB', alignSelf: 'center' }}>|</span>
+      <button type="button" onClick={() => c.openFind('id')} style={findLink}>아이디 찾기</button><span aria-hidden="true" style={{ color: '#D1D6DB', alignSelf: 'center' }}>|</span>
       <button type="button" onClick={() => c.openFind('pw')} style={findLink}>비밀번호 찾기</button></div>
       : key === 'section:단말 상태' ? <span key="ver" style={{ fontSize: 12, color: '#8B95A1', display: 'inline-flex', alignItems: 'center', gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: c.server === null ? '#B0B8C1' : c.server.ok ? '#15C47E' : '#F57800' }} />{c.server === null ? '확인 중' : c.server.ok ? '교내망 연결' : '오프라인'} · v{pkg.version}</span> : null)
   };
@@ -87,7 +89,7 @@ export default function LoginPage({ onLogin }) {
   // 시간이 지나거나 다른 곳에서 비밀번호를 바꿔 로그아웃됐으면 그 까닭을 처음에 한 번 (data/api.js)
   const [err, setErr] = useState(() => { try { const w = sessionStorage.getItem('mdmp.logoutWhy') || ''; sessionStorage.removeItem('mdmp.logoutWhy'); return w === '로그인이 필요합니다' ? '' : w; } catch { return ''; } });
   const [busy, setBusy] = useState(false);
-  const [find, setFind] = useState(null); // 'serial' · 'pw' — 찾기 화면 (pages/FindAccount — 로그인 화면 대신 따로 된 화면)
+  const [find, setFind] = useState(null); // 'id' · 'pw' — 찾기 화면 (pages/FindAccount — 로그인 화면 대신 따로 된 화면)
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     fetch('/api/public').then((r) => r.json()).then((j) => {
@@ -104,7 +106,7 @@ export default function LoginPage({ onLogin }) {
     if (busy) return;
     const s = serial.trim();
     const demo = !pw && accounts.some((a) => a.serial === s);
-    if (!s || (!pw && !demo)) { setErr(!s ? '군번을 입력하세요' : '비밀번호를 입력하세요'); return; }
+    if (!s || (!pw && !demo)) { setErr(!s ? '아이디를 입력하세요' : '비밀번호를 입력하세요'); return; }
     setBusy(true); setErr('');
     try {
       const r = demo ? await api.post('/login/demo', { serial: s }) : await api.post('/login', { serial: s, password: pw });
@@ -118,7 +120,7 @@ export default function LoginPage({ onLogin }) {
     pickRole: (k) => { setRole(k); setErr(''); const a = accounts.find((x) => x.role === k); if (a) { setSerial(a.serial); setPw(''); } },
     openFind: (k) => setFind(k)
   };
-  // 찾기 화면: 로그인 화면 자리를 통째로 — 돌아오면 찾은 · 넣은 군번을 채운다
+  // 찾기 화면: 로그인 화면 자리를 통째로 — 돌아오면 넣은 아이디를 채운다
   if (find) return <FindAccount kind={find} onKind={setFind} onLogin={(sn) => { if (sn) setSerial(sn); setPw(''); setErr(''); setFind(null); }} />;
   return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired />{isNative ? <ServerBox ok={server?.ok} /> : null}</div></ScreenCtx.Provider>;
 }

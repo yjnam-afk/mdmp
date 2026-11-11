@@ -1,5 +1,5 @@
 // 관리자 웹 콘솔 API (/api/admin/*) — 화면설계 ADM-01~08 (MDMP_화면설계 · 관리자 웹 프로토타입 html/어드민 의 동작을 서버로)
-//   관리자 계정은 따로 없다: 관리자 권한 (users.admin) 이 붙은 사용 중 교관이 같은 군번 · 비밀번호로 들어온다 (세션 surface 'web')
+//   관리자 계정은 따로 없다: 관리자 권한 (users.admin) 이 붙은 사용 중 교관이 같은 아이디 · 비밀번호로 들어온다 (세션 surface 'web')
 //   웹은 한 계정 한 기기 (새로 로그인하면 이전 웹 세션을 끊는다) · 태블릿과는 동시 로그인 가능
 //   초기 비밀번호 (MDMP_INIT_PW, 기본 mdmp2026) 상태면 관리자 웹에 들어오지 못한다 — 새 비밀번호는 태블릿 앱 첫 로그인에서 정한다
 //   (사용자 2026-11-11 「어드민에 새 비밀번호 넣는게 이상한」: 관리자는 교관 계정의 권한일 뿐 — 계정의 첫 비밀번호는 태블릿에서)
@@ -12,12 +12,14 @@ import { db, one, all, run, tx, now, P, DATA_DIR } from './db.js';
 import { HttpError, auth, hashPw, checkPwOk, snKey, userBySerial, INIT_PW, changePassword } from './api.js';
 import { POLICY, logLogin, lockGate, loginFail, startSession, tokenOf, unlock, isLocked, loginLog } from './authPolicy.js';
 import { emit, dropUser } from './live.js';
+import { idKey, idOk, ID_ERR } from '../../shared/account.js';
 import { openPwRequests, closePwRequests } from './accountFind.js';
 
 const NAME_MAX = 20, BULK_MAX = 500;
-const snOk = (s) => /^[0-9][0-9-]*[0-9]$/.test(s) && !/--/.test(s) && snKey(s).length >= 5 && s.length <= 20;
-const SN_ERR = '군번은 숫자와 하이픈(-)으로 5자리 이상 입력하세요. 예: 26-12345';
-const snTaken = (sn, exceptId = 0) => !!one("SELECT id FROM users WHERE replace(serial, '-', '') = ? AND id != ?", snKey(sn), exceptId);
+// 로그인 아이디 (shared/account.js) — 실제 군번은 받지 않는다 (개인정보 보호 · 사용자 2026-11-11)
+const snOk = idOk;
+const SN_ERR = ID_ERR;
+const snTaken = (sn, exceptId = 0) => !!one('SELECT id FROM users WHERE lower(serial) = ? AND id != ?', idKey(sn), exceptId);
 
 const isAdmin = (u) => !!u && !!u.active && u.role === 'instructor' && !!u.admin;
 const activeAdmins = () => one("SELECT COUNT(*) n FROM users WHERE role = 'instructor' AND admin = 1 AND active = 1").n;
@@ -45,10 +47,10 @@ const meOut = (u) => ({ id: String(u.id), sn: u.serial, name: u.name });
 const userOf = (id) => one('SELECT * FROM users WHERE id = ?', Number(id));
 const endSessions = (uid, surface) => (surface ? run('DELETE FROM sessions WHERE user_id = ? AND surface = ?', uid, surface) : run('DELETE FROM sessions WHERE user_id = ?', uid));
 
-// 처음 전달할 때 관리자 권한 교관 1명 (ADM-05 「초기 계정」): 사용 중 관리자가 하나도 없으면 시연 교관 00-11111 (없으면 첫 교관) 에게 권한
+// 처음 전달할 때 관리자 권한 교관 1명 (ADM-05 「초기 계정」): 사용 중 관리자가 하나도 없으면 시연 교관 inst01 (없으면 첫 교관) 에게 권한
 export function ensureAdmin() {
   if (activeAdmins() > 0) return;
-  const u = one("SELECT * FROM users WHERE role = 'instructor' AND active = 1 AND serial = '00-11111'") || one("SELECT * FROM users WHERE role = 'instructor' AND active = 1 ORDER BY id LIMIT 1");
+  const u = one("SELECT * FROM users WHERE role = 'instructor' AND active = 1 AND serial = 'inst01'") || one("SELECT * FROM users WHERE role = 'instructor' AND active = 1 ORDER BY id LIMIT 1");
   if (!u) return;
   run('UPDATE users SET admin = 1 WHERE id = ?', u.id);
   console.log(`관리자 권한: 사용 중인 관리자가 없어 ${u.serial} ${u.name} 교관에게 관리자 권한을 줬습니다`);
@@ -67,13 +69,13 @@ const needAdmin = () => (req, _res, next) => {
   } catch (e) { next(e); }
 };
 
-// ADM-01 로그인 — 검사 순서: 군번 (미등록 · 사용 중지) → 학생 · 권한 → 비밀번호 빈칸 → 비밀번호 일치 → 초기 비밀번호 (태블릿에서 먼저)
+// ADM-01 로그인 — 검사 순서: 아이디 (미등록 · 사용 중지) → 학생 · 권한 → 비밀번호 빈칸 → 비밀번호 일치 → 초기 비밀번호 (태블릿에서 먼저)
 admin.post('/login', (req, res) => {
   const sn = String(req.body?.serial || '').trim(), pw = String(req.body?.password || '');
   const u = snKey(sn) ? userBySerial(sn) : null;
   const fail = (m) => { throw new HttpError(401, m); };
   const log = (result, reason) => logLogin(req, { user: u, serial: sn, surface: 'web', result, reason });
-  if (!u || !u.active) { log('fail', u ? '사용 중지된 계정' : '없는 군번'); fail('등록되지 않았거나 사용 중지된 군번입니다.'); }
+  if (!u || !u.active) { log('fail', u ? '사용 중지된 계정' : '없는 아이디'); fail('등록되지 않았거나 사용 중지된 아이디입니다.'); }
   if (u.role === 'student') { log('fail', '학생 계정'); fail('학생 장교 계정은 태블릿 앱에서 로그인합니다.'); }
   if (!isAdmin(u)) { log('fail', '관리자 권한 없음'); fail('관리자 권한이 없는 계정입니다.'); }
   if (!pw) fail('비밀번호를 입력하세요.');
@@ -107,16 +109,16 @@ admin.get('/users', needAdmin(), (req, res) => {
   REQ = null;
 });
 
-// ADM-03 등록 — 검사 순서: 군번 형식 → 군번 중복 → 성명 빈칸 → 성명 길이 · 등록하면 초기 비밀번호 상태
+// ADM-03 등록 — 검사 순서: 아이디 형식 → 아이디 중복 → 성명 빈칸 → 성명 길이 · 등록하면 초기 비밀번호 상태
 function checkUser(sn, name, exceptId) {
   if (!snOk(sn)) throw new HttpError(400, SN_ERR);
-  if (snTaken(sn, exceptId)) throw new HttpError(409, '이미 등록된 군번입니다.');
+  if (snTaken(sn, exceptId)) throw new HttpError(409, '이미 등록된 아이디입니다.');
   if (!name) throw new HttpError(400, '성명을 입력하세요.');
   if (name.length > NAME_MAX) throw new HttpError(400, `성명은 ${NAME_MAX}자 이내로 입력하세요.`);
 }
 admin.post('/users', needAdmin(), (req, res) => {
   const role = req.body?.role === 'instructor' ? 'instructor' : 'student';
-  const sn = String(req.body?.sn || '').replace(/\s/g, ''), name = String(req.body?.name || '').trim();
+  const sn = idKey(req.body?.sn), name = String(req.body?.name || '').trim(); // 아이디는 소문자로 저장
   checkUser(sn, name, 0);
   const t = now();
   const r = run('INSERT INTO users (serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)',
@@ -126,7 +128,7 @@ admin.post('/users', needAdmin(), (req, res) => {
 // ADM-03 수정 — 바꾼 것이 없으면 수정일시 그대로 · 마지막 관리자의 권한은 해제할 수 없다 · 본인 권한을 해제하면 바로 로그아웃
 admin.put('/users/:id', needAdmin(), (req, res) => {
   const u = userOf(req.params.id); if (!u) throw new HttpError(404, '없는 계정입니다');
-  const sn = String(req.body?.sn ?? u.serial).replace(/\s/g, ''), name = String(req.body?.name ?? u.name).trim();
+  const sn = idKey(req.body?.sn ?? u.serial), name = String(req.body?.name ?? u.name).trim();
   checkUser(sn, name, u.id);
   let adm = !!u.admin;
   if (u.role === 'instructor' && req.body?.admin !== undefined) {
@@ -184,16 +186,16 @@ admin.post('/users/action', needAdmin(), (req, res) => {
   res.json({ ...out, initPw: act === 'reset' ? INIT_PW : undefined });
 });
 
-// ADM-04 일괄 등록 (학생만): 화면이 엑셀을 읽어 줄을 보내면 줄마다 다시 검사 — 등록 순간 중복이면 건너뛰고 「{줄}줄: 군번 중복」
+// ADM-04 일괄 등록 (학생만): 화면이 엑셀을 읽어 줄을 보내면 줄마다 다시 검사 — 등록 순간 중복이면 건너뛰고 「{줄}줄: 아이디 중복」
 admin.post('/users/bulk', needAdmin(), (req, res) => {
   const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
   if (rows.length > BULK_MAX) throw new HttpError(400, `한 번에 ${BULK_MAX}줄까지 등록할 수 있습니다.`);
   const out = tx(() => {
     const made = [], late = [], seen = new Set(), t = now(), pw = hashPw(INIT_PW);
     for (const r of rows) {
-      const sn = String(r?.sn || '').replace(/\s/g, ''), name = String(r?.name || '').trim(), k = snKey(sn);
-      if (!snOk(sn) || !name || name.length > NAME_MAX) { late.push(`${r?.line}줄: ${!snOk(sn) ? '군번 형식 오류' : '성명 오류'}`); continue; }
-      if (seen.has(k) || snTaken(sn)) { late.push(`${r?.line}줄: 군번 중복`); continue; }
+      const sn = idKey(r?.sn), name = String(r?.name || '').trim(), k = snKey(sn);
+      if (!snOk(sn) || !name || name.length > NAME_MAX) { late.push(`${r?.line}줄: ${!snOk(sn) ? '아이디 형식 오류' : '성명 오류'}`); continue; }
+      if (seen.has(k) || snTaken(sn)) { late.push(`${r?.line}줄: 아이디 중복`); continue; }
       seen.add(k);
       run("INSERT INTO users (serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, 'student', ?, 0, 1, 1, ?, ?)", sn, name, pw, t, t);
       made.push({ sn, name });
@@ -202,20 +204,20 @@ admin.post('/users/bulk', needAdmin(), (req, res) => {
   });
   res.json({ ...out, initPw: INIT_PW });
 });
-// 일괄 등록 검증 (등록 전): 시스템에 있는 군번 — 화면은 같은 파일 안 중복과 형식을 스스로 본다
+// 일괄 등록 검증 (등록 전): 시스템에 있는 아이디 — 화면은 같은 파일 안 중복과 형식을 스스로 본다
 admin.get('/serials', needAdmin(), (_req, res) => res.json(all('SELECT serial FROM users').map((u) => snKey(u.serial))));
 
 // ADM-06 데이터 관리 — 무엇을 · 왜 내보내는지 기준을 화면에 그대로 보인다 (사용자 2026-11-11 「기준이 필요한거 아니야?」)
 //   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (2차가 요청됐으면 2차 확정까지),
 //   최종 등급 = 2차가 있으면 2차 · 없으면 1차, AI 판정이 있는 답안만 학습 대상, 비교는 AI · 교관 등급이 둘 다 있는 평가 영역만,
-//   학생 · 교관 군번 · 이름은 넣지 않는다 (답안 번호만)
+//   학생 · 교관 아이디 · 이름은 넣지 않는다 (답안 번호만)
 export const LEARN_RULES = [
   '제출한 학생 답안만 — 모범답안 · 미제출 답안은 뺍니다',
   '채점이 확정된 답안만 — 2차 채점을 요청한 답안은 2차까지 확정돼야 합니다',
   '최종 등급은 2차 채점이 있으면 2차, 없으면 1차입니다',
   'AI 판정이 있는 답안만 학습 대상입니다 — AI 판정 없이 교관만 채점한 답안은 세기만 하고 넣지 않습니다',
   '평가 영역마다 AI 등급과 교관 등급이 둘 다 있는 것만 비교합니다 (일치 = 같은 등급)',
-  '학생 · 교관의 군번과 이름은 넣지 않습니다 — 과제 번호와 답안 번호만'
+  '학생 · 교관의 아이디와 이름은 넣지 않습니다 — 과제 번호와 답안 번호만'
 ];
 const GRADE_N = ['A+', 'A', 'B+', 'B', 'B-', 'C', 'D', 'F'];
 // 내보내기 조건 (사용자 2026-11-11 「필터 없이 그냥 쭈욱?」): 유형 · 결과 공개된 과제만 · AI · 교관 일치 여부 · 채점일 기간 · 과제 선택
@@ -279,7 +281,7 @@ export const LAYER_RULES = [
   '답안마다 승인 방책의 도/서식과 공통 레이어 (정보 · 지휘통제), 레이어마다 마지막 버전',
   '좌표는 경위도 (WGS84) GeoJSON — 저장된 도형 그대로라 변환 손실이 없습니다',
   '답안 하나에 레이어 · 교관 확정 등급 · AI 등급을 함께 넣습니다',
-  '학생 · 교관의 군번과 이름은 넣지 않습니다 — 과제 번호와 답안 번호만',
+  '학생 · 교관의 아이디와 이름은 넣지 않습니다 — 과제 번호와 답안 번호만',
   'PNG 그림은 지도 배경이 필요해 이번에는 넣지 않습니다'
 ];
 const LAYER_NAMES = { friendly: '기동 (방책도)', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제', enemy: '적 방책' };

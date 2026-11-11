@@ -4,6 +4,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { db, one, all, run, tx, now, J, P } from './db.js';
 import { emit } from './live.js';
+import { idKey } from '../../shared/account.js';
 import { POLICY, logLogin, lockGate, loginFail, startSession, expiredWhy, touch, endOtherSessions, tokenOf, unlock } from './authPolicy.js';
 import { progress, stepOutputs, computeGrade, RUBRIC_DEFAULT, STEPS, LAYERS, MAP_LAYERS, GRADES, cleanRubric, coaAddSteps, coaDeleteSteps } from '../../shared/mdmp.js';
 
@@ -44,9 +45,10 @@ export function auth(req, surface = 'app') {
   touch(sess);
   return s;
 }
-// 군번은 숫자만 비교 (26-12345 = 2612345)
-export const snKey = (s) => String(s || '').replace(/\D/g, '');
-export const userBySerial = (serial) => { const k = snKey(serial); return k ? one("SELECT * FROM users WHERE replace(serial, '-', '') = ?", k) : null; };
+// 로그인 아이디 (DB 칸 users.serial — 예전 이름 그대로): 대소문자 구분 없이 비교 (shared/account.js).
+//   실제 군번은 받지 않는다 — 개인정보 보호 (사용자 2026-11-11 「아이디로 변경」)
+export const snKey = idKey;
+export const userBySerial = (v) => { const k = idKey(v); return k ? one('SELECT * FROM users WHERE lower(serial) = ?', k) : null; };
 // 초기 비밀번호 상태 (관리자 웹 · 교관 설정에서 등록하거나 초기화한 계정): 새 비밀번호를 정하기 전에는 내 정보 · 비밀번호 설정 · 로그아웃만
 const PW_FREE = new Set(['GET /me', 'POST /password', 'POST /logout']);
 export const need = (role) => (req, _res, next) => { try { req.user = auth(req);
@@ -62,8 +64,8 @@ function roleCheck(u, role) {
 }
 // 작업용 빠른 로그인 — 기본 꺼짐 (로그인 정책 2026-11-11): 개발 서버만 MDMP_DEMO_LOGIN=1 · the login page shows one-tap buttons for these demo accounts
 const DEMO_LOGIN = process.env.MDMP_DEMO_LOGIN === '1';
-// nothing about the person is shown before login — only the 군번 and role the radio needs
-const DEMO_ACCOUNTS = ['00-00003', '00-00001', '00-11111', '00-22222'];
+// nothing about the person is shown before login — only the 아이디 and role the radio needs
+const DEMO_ACCOUNTS = ['stu03', 'stu01', 'inst01', 'inst02'];
 api.get('/public', (_req, res) => res.json({ demoLogin: DEMO_LOGIN, accounts: DEMO_LOGIN ? DEMO_ACCOUNTS.map((serial) => { const u = one('SELECT role FROM users WHERE serial = ?', serial); return u && { serial, role: u.role }; }).filter(Boolean) : [] }));
 api.post('/login/demo', (req, res) => {
   const serial = String(req.body?.serial || '');
@@ -79,13 +81,13 @@ api.post('/login/demo', (req, res) => {
 // 로그인 — 잠긴 계정은 비밀번호가 맞아도 막는다 · 틀리면 횟수 (5번이면 10분 잠김) · 성공 · 실패 · 잠김은 접속 기록에
 api.post('/login', (req, res) => {
   const { serial, password, role } = req.body || {};
-  const u = one('SELECT * FROM users WHERE serial = ?', String(serial || '').trim()) || userBySerial(serial);
+  const u = userBySerial(serial);
   const locked = lockGate(u);
   if (locked) { logLogin(req, { user: u, serial, surface: 'app', result: 'locked', reason: '잠긴 계정' }); throw new HttpError(423, locked); }
   if (!u || !checkPwOk(password || '', u.pw)) {
     const more = loginFail(u);
-    logLogin(req, { user: u, serial, surface: 'app', result: more.startsWith('비밀번호를') ? 'locked' : 'fail', reason: u ? '비밀번호 틀림' : '없는 군번' });
-    throw new HttpError(more.startsWith('비밀번호를') ? 423 : 401, more.startsWith('비밀번호를') ? more : '군번 또는 비밀번호가 올바르지 않습니다' + more);
+    logLogin(req, { user: u, serial, surface: 'app', result: more.startsWith('비밀번호를') ? 'locked' : 'fail', reason: u ? '비밀번호 틀림' : '없는 아이디' });
+    throw new HttpError(more.startsWith('비밀번호를') ? 423 : 401, more.startsWith('비밀번호를') ? more : '아이디 또는 비밀번호가 올바르지 않습니다' + more);
   }
   if (!u.active) { logLogin(req, { user: u, surface: 'app', result: 'fail', reason: '사용 중지된 계정' }); throw new HttpError(403, '사용 중지된 계정입니다 · 교관에게 문의하세요'); }
   roleCheck(u, role);

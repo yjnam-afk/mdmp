@@ -89,7 +89,7 @@ export function loginLog(q = {}) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.from || '')) { W.push('at >= ?'); A.push(new Date(q.from + 'T00:00:00').toISOString()); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.to || '')) { W.push('at < ?'); A.push(new Date(Date.parse(q.to + 'T00:00:00') + 1440 * MIN).toISOString()); }
   const s = String(q.q || '').trim().slice(0, 40);
-  if (s) { W.push("(replace(serial, '-', '') LIKE ? OR name LIKE ?)"); A.push(`%${s.replace(/\D/g, '') || '\u0000'}%`, `%${s}%`); }
+  if (s) { W.push('(lower(serial) LIKE ? OR name LIKE ?)'); A.push(`%${s.toLowerCase()}%`, `%${s}%`); }
   const where = W.length ? 'WHERE ' + W.join(' AND ') : '';
   const per = 20, total = one(`SELECT count(*) AS n FROM login_log ${where}`, ...A).n;
   const pages = Math.max(1, Math.ceil(total / per)), page = Math.min(Math.max(0, Number(q.page) || 0), pages - 1);

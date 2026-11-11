@@ -25,7 +25,7 @@ async function call(method, url, token, body) {
 const demo = async (serial) => (await call('POST', '/login', null, { serial, password: '1234' })).body.token;
 
 test('출제: draft hidden from students, checks block publish, publish → open, close → read-only, release → result', async () => {
-  const I = await demo('00-11111'), S = await demo('00-00002');
+  const I = await demo('inst01'), S = await demo('stu02');
   const t = (await call('POST', '/tasks', I, { type: 'def', title: '시험 과제' })).body;
   assert.equal(t.status, 'draft');
   assert.match(t.code, /^D-\d\d$/);
@@ -41,7 +41,7 @@ test('출제: draft hidden from students, checks block publish, publish → open
   assert.equal((await call('POST', `/tasks/${t.id}/release`, I, {})).status, 409, 'cannot release before closing');
   await call('POST', `/submissions/${mine.id}/submit`, S);
   assert.equal((await call('POST', `/tasks/${t.id}/close`, I)).body.status, 'closed');
-  const S2 = await demo('00-00003');
+  const S2 = await demo('stu03');
   assert.equal((await call('GET', `/tasks/${t.id}/mine`, S2)).status, 409, 'no new answers after closing');
   assert.equal((await call('GET', `/tasks/${t.id}/result`, S)).status, 403, 'no result before release');
   await call('PUT', `/submissions/${mine.id}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, comment: '잘함', done: true });
@@ -55,7 +55,7 @@ test('출제: draft hidden from students, checks block publish, publish → open
 });
 
 test('질문: student asks, instructor answers, students only see their own', async () => {
-  const I = await demo('00-11111'), S = await demo('00-00003'), O = await demo('00-00001');
+  const I = await demo('inst01'), S = await demo('stu03'), O = await demo('stu01');
   assert.equal((await call('POST', '/tasks/1/questions', S, { stage: 9, text: '질문' })).status, 400);
   const q = (await call('POST', '/tasks/1/questions', S, { stage: 2, text: '최종상태는 어디까지 쓰나요?' })).body;
   assert.ok(!(await call('GET', '/tasks/1/questions', O)).body.some((x) => x.id === q.id));
@@ -66,7 +66,7 @@ test('질문: student asks, instructor answers, students only see their own', as
 });
 
 test('결과 공개된 과제: 학생 결과 · 학습 자료집', async () => {
-  const S = await demo('00-00003');
+  const S = await demo('stu03');
   const r = (await call('GET', '/tasks/1/result', S)).body;
   assert.ok(r.result && r.stats && r.stats.n >= 1);
   const L = (await call('GET', '/tasks/1/learn/public', S)).body;

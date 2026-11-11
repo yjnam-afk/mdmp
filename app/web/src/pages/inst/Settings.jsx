@@ -4,6 +4,7 @@
 //   students  — 학생장교 계정 (GET /students · POST · PUT 이름 / 비밀번호 초기화) — 지우기 없음 (답안이 남는다)
 //               추가 · 초기화하면 공통 초기 비밀번호 (서버 INIT_PW) — 학생이 첫 로그인 때 새 비밀번호를 정한다 (2026-11-11)
 import { useEffect, useState } from 'react';
+import { idInput } from '../../../../shared/account.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
 import { C, font, mono, btn, smallBtn, chip, Frame, Notice, Loading, TYPE, STATUS } from '../ui.jsx';
@@ -63,14 +64,14 @@ function StudentsPanel() {
   // 비밀번호 찾기 요청이 온 학생을 맨 위에 (태블릿 로그인 화면 「비밀번호 찾기」 — 초기화하면 요청이 닫힌다)
   const shown = (list || []).filter((u) => !q.trim() || u.serial.includes(q.trim()) || u.name.includes(q.trim()))
     .sort((a, b) => (b.pwRequestAt ? 1 : 0) - (a.pwRequestAt ? 1 : 0));
-  const fmt = (v) => { const d = v.replace(/\D/g, '').slice(0, 7); return d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; };
+  // 아이디: 영문 소문자 · 숫자 (shared/account.js — 실제 군번은 받지 않는다 · 개인정보 보호)
   return (
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 15 }}>학생장교 {list ? list.length : '…'}명</b>
-        <input aria-label="찾기" placeholder="군번 · 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inp, width: 200 }} />
+        <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inp, width: 200 }} />
         <span style={{ flex: 1 }} />
-        <input aria-label="새 학생 군번" placeholder="군번 00-00000" inputMode="numeric" value={add.serial} onChange={(e) => setAdd({ ...add, serial: fmt(e.target.value) })} style={{ ...inp, width: 150, fontFamily: mono }} />
+        <input aria-label="새 학생 아이디" placeholder="아이디 (예: stu31)" autoCapitalize="none" spellCheck={false} value={add.serial} onChange={(e) => setAdd({ ...add, serial: idInput(e.target.value) })} style={{ ...inp, width: 150, fontFamily: mono }} />
         <input aria-label="새 학생 이름" placeholder="이름" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} style={{ ...inp, width: 140 }} />
         <button type="button" onClick={() => run(async () => { const r = await api.post('/students', add); setAdd({ serial: '', name: '' }); return r; }, (r) => `추가했습니다 · 초기 비밀번호 ${r.initPw} — 처음 로그인하면 새 비밀번호를 정합니다`)} style={btn(true, { height: 44 })}>학생 추가</button>
       </div>

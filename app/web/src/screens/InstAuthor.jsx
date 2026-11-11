@@ -352,7 +352,7 @@ export default function InstAuthorPage({ user }) {
 }
 
 // 대상 학생 — task.targets: [] = 전체 학생 · ids = 그 학생만. 전체일 때는 명단을 펼치지 않는다 (40장 체크 카드는 군더더기 — 2026-10-28);
-// 학생 지정일 때만 작은 칩 명단 (이름 · 군번 한 줄, 찾기, 모두 선택/해제).
+// 학생 지정일 때만 작은 칩 명단 (이름 · 아이디 한 줄, 찾기, 모두 선택/해제).
 function Targets({ task, students, editable, edit }) {
   const ids = task.targets || [];
   const [pick, setPick] = useState(ids.length > 0);
@@ -371,7 +371,7 @@ function Targets({ task, students, editable, edit }) {
         {pick && editable && <>
           <button type="button" onClick={() => edit({ targets: students.map((x) => x.id) }, true)} style={{ ...seg(false), height: 40, fontSize: 13 }}>모두 선택</button>
           <button type="button" onClick={() => edit({ targets: [] }, true)} style={{ ...seg(false), height: 40, fontSize: 13 }}>모두 해제</button>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 · 군번 찾기" aria-label="학생 찾기"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 · 아이디 찾기" aria-label="학생 찾기"
             style={{ height: 40, boxSizing: 'border-box', padding: '0 10px', borderRadius: 10, border: '1px solid #D1D6DB', fontSize: 13, fontFamily: 'inherit', minWidth: 140 }} />
         </>}
         {pick && !ids.length && <span role="alert" style={{ fontSize: 12, color: '#8A1420' }}>1명 이상 고르세요 · 고르지 않으면 전체 학생</span>}
