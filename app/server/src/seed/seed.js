@@ -131,7 +131,7 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   const rcv = {
     acts: [true, true, true, true, true], briefTo: '참모 · 중대장', briefNote: '상급부대 명령 수령 · 준비명령 하달 예정', briefAt: 'D-1 08:30',
     guide: def ? '경계지역에서 적 전투력 약화 · EA 1 장애물과 화력 통합 · 역습 시점은 대대장이 결심' : '목표 1 조기 확보 · 하천 도하 시 연막과 화력 집중 · 예비대는 도하 후 투입 준비',
-    tRecv: 'D-1 08:00', tH: def ? 'D일 18:00' : 'D일 06:00', tIssue: 'D-1 14:00',
+    tRecv: 'D-1 08:00', tH: def ? 'D일 18:00' : 'D일 06:00',
     wnoMission: def ? '주방어지역 방어 · 적 저지 · 격멸' : '공격 · 목표 1 확보', wnoOrder: '각 중대 정찰조 운용 · 탄약 기본휴대량 보충 · 장비 점검'
   };
   const msn = {

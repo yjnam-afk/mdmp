@@ -85,7 +85,7 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
   return {
     1: [
       { name: '지휘관 최초 계획지침', done: filled(r.guide) },
-      { name: '최초 시간사용계획', done: all(r.tRecv, r.tH, r.tIssue) },
+      { name: '최초 시간사용계획', done: all(r.tRecv, r.tH) },
       { name: '준비명령', done: all(r.wnoMission, r.wnoOrder) },
       // 현행작전평가 · 최초 상황평가: 1단계 참모 활동 — 학생이 아군 현황 (문제지) 과 명령서를 보고 쓴다 (교관 2026-10-29 「1단계에서 입력했어야 · 5개잖아」).
       // 화면에서는 맨 앞 카드 둘이지만 여기서는 뒤 — 과제 설정 (config.outputs 의 '0-i' 키) 이 어긋나지 않게
@@ -175,7 +175,8 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   out.push(it(0, 'rcv.plan', '지휘관 최초계획 작성', act(3)));
   out.push(it(0, 'rcv.wnoAct', '최초 준비명령 작성·하달', act(4)));
   out.push(it(0, 'rcv.guide', '지휘관 최초 계획지침', r.guide));
-  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) || s_(r.tIssue) ? `상급부대 계획 · 명령 수령 ${s_(r.tRecv) || '(미기재)'} → 작전명령 하달 ${s_(r.tIssue) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
+  // 시간사용계획: 시안대로 수령 · H시 두 칸 (2026-11-12 — 하달 칸 뺌)
+  out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) ? `상급부대 계획 · 명령 수령 ${s_(r.tRecv) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
   out.push(it(0, 'rcv.wno', '준비명령', s_(r.wnoMission) || s_(r.wnoOrder) ? `${s_(r.wnoMission) || '(미기재)'} — ${s_(r.wnoOrder) || '(미기재)'}` : ''));
   // 2단계 — 화면 차례: 과업 분석 (필수 · 명시 · 추정) · 준수 · 금지 · 사실 및 가정 · 임무진술 · 문제규정 · 의도 · 계획지침 · CCIR
   const tasks = (Array.isArray(m.tasks) ? m.tasks : []).filter((t) => t && s_(t.text));
