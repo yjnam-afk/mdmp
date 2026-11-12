@@ -9,6 +9,7 @@ import { taskOf } from '../tasks/model.js';
 import { COA_FW } from '../../../shared/mdmp.js';
 import { chat, parseJSON, compareEnabled } from './compare.js';
 import { problemText } from './ai.js';
+import { drawKey } from './keyDraw.js';
 
 export const keyFillJobs = new Map();
 const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 교관 보조다. 문제지(상급부대 작전명령 · 적 상황 · 우리 부대 과업)를 읽고 '
@@ -101,6 +102,12 @@ async function runFill(taskId) {
   if (!cur.ord?.doc) st.ord = fill(cur.ord, { sitEnemy: s_(o.sitEnemy), sitOwn: s_(o.sitOwn), sitAttach: s_(o.sitAttach), mission: s_(o.mission), intent: s_(o.intent),
     keytasks: s_(o.keytasks), endstate: s_(o.endstate), concept: [s_(o.concept), '', ''], subTasks: s_(o.subTasks), coord: s_(o.coord), sustain: s_(o.sustain), c2: s_(o.c2) });
   run('UPDATE submissions SET steps = ?, updated_at = ? WHERE id = ?', J(st), now(), s.id);
+  // 방책도 (적 방책 · 아군 기동 방책 1) — 실패해도 글 칸은 남는다
+  step('방책도');
+  try {
+    const r = await drawKey(t, s.id, { concept: s_(st.coa?.concept?.['1']), cells: lines(st.coa?.cells?.['1']), intent: s_(st.msn?.intent) }, ctx);
+    keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), drew: r });
+  } catch (e) { console.error('keyDraw', t.id, e.message); }
 }
 
 export function startKeyFill(taskId) {
@@ -108,7 +115,7 @@ export function startKeyFill(taskId) {
   const id = taskOf(taskId).id;
   if (keyFillJobs.get(id)?.state === 'running') return keyFillJobs.get(id);
   keyFillJobs.set(id, { state: 'running', at: now(), step: '시작' });
-  runFill(id).then(() => keyFillJobs.set(id, { state: 'done', at: now() }))
+  runFill(id).then(() => keyFillJobs.set(id, { state: 'done', at: now(), drew: keyFillJobs.get(id)?.drew }))
     .catch((e) => { console.error('keyFill', id, e); keyFillJobs.set(id, { state: 'failed', at: now(), error: String(e.message || e).slice(0, 200) }); });
   return keyFillJobs.get(id);
 }
