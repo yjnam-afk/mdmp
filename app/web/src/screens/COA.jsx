@@ -146,14 +146,12 @@ function coaOf(Gen, def) {
       $el: (key, idx) => {
         // 전투력비는 「아군 : 적」 두 숫자 ($after) — 글 칸은 숨긴다 (교관 2026-10-30 「전투력비는 몇 대 몇 맞지? 근데 그냥 텍스트였네」)
         if (key === 'input:전투력비') return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
-        if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') {
-          const f = CP_FIELDS[key.slice(6)], r = idx[0];
-          return field(cp[r]?.[f], (x) => setCp(r, f, x), ro);
-        }
+        // 아군 · 적 · 평가 · 작전의 틀 칸: 한 줄 칸이라 글이 잘렸다 (사용자 2026-11-12 「필드에 텍스트가 다 안들어가네」) — 글만큼 늘어나는 칸 ($after)
+        if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') return { hidden: true };
         switch (key) {
           // 모범답안은 방책 하나 (승인 방책) — 방책 추가 없음 (교관 2026-11-01 「방책 1·2·3 을 다 써야 하나」)
           case 'button:+ 방책 추가': return ctx.keyMode ? { hidden: true } : { onClick: addCoa, title: coas.length >= MAX_COA ? `최대 ${MAX_COA}개` : undefined };
-          case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return field(cells[idx[0]], (x) => setCell(idx[0], x), ro);
+          case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return { hidden: true };
           case 'textarea:방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가':
           case 'textarea:방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지·격멸하는가':
             return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);
@@ -172,6 +170,12 @@ function coaOf(Gen, def) {
         }
       },
       $after: (key, idx) => {
+        if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') {
+          const f = CP_FIELDS[key.slice(6)], r = idx[0];
+          return <textarea key={f} className="grow-ta cp-ta" rows={1} aria-label={key.slice(6)} placeholder={{ own: '가용 전투력', enemy: '예상 전투력', eval: '영향 · 시사점' }[f]} {...field(cp[r]?.[f], (x) => setCp(r, f, x), ro)} />;
+        }
+        if (key === 'input:목표 · 부대 · 과업' || key === 'input:진지 · 부대 · 과업')
+          return <textarea key="cell" className="grow-ta" rows={1} placeholder={key.slice(6)} {...field(cells[idx[0]], (x) => setCell(idx[0], x), ro)} />;
         if (key === 'input:전투력비') {
           const rI = idx[0], m = String(cp[rI]?.ratio || '').split(':'), a = (m[0] || '').trim(), b = (m[1] || '').trim();
           const set = (x, y) => setCp(rI, 'ratio', x || y ? `${x} : ${y}` : '');

@@ -88,8 +88,97 @@ export async function drawKey(t, sid, ai, ctx) {
       friendly.push({ id: `key-u-${++n}`, type: 'unit', side: 'blue', layer: 'L1', sidc: blueSidc(name, String(u.echelon || '')), designation: name, ...(u.role ? { note: String(u.role).slice(0, 40) } : {}), points: [ll] });
     }
   }
-  return {
-    enemy: putOverlay(sid, 'enemy', 'common', '적 방책 (최유력)', enemy),
-    friendly: putOverlay(sid, 'friendly', '1', '기동 방책도 (방책 1)', friendly)
+  // 개략 배치 (좌표 없는 명령서 · 명령서 그림을 지도에 못 맞춘 경우 — 사용자 2026-11-12 「도면 안 그려줄거야? 적방책 포함 기동 정보 화력 방호 지속지원 지휘통제」):
+  //   우리 작전지역 가운데에 대대 정면 (폭 5km · 깊이 6km) 을 두고 교리 배치 틀로 그린다 — 적 방향만 사내 AI 가 명령서에서 고른다. 판 이름에 「개략」
+  const sk = aoR?.length >= 3 ? await sketch(t, ai, ctx, centerOf(aoR)).catch((e) => { console.error('keySketch', t.id, e.message); return null; }) : null;
+  const rough = !!sk;
+  if (sk && !enemy.length) enemy.push(...sk.enemy);
+  if (sk && places.size < 3) friendly = [...cms, ...sk.friendly];
+  const out = {
+    enemy: putOverlay(sid, 'enemy', 'common', rough && !d.shapes.some((x) => eSheets.has(x.layer)) ? '적 방책 (최유력 · 개략)' : '적 방책 (최유력)', enemy),
+    friendly: putOverlay(sid, 'friendly', '1', places.size < 3 && rough ? '기동 방책도 (방책 1 · 개략)' : '기동 방책도 (방책 1)', friendly)
   };
+  if (sk) for (const k of ['intel', 'fire', 'obstacle', 'sustain', 'c2']) out[k] = putOverlay(sid, k, '1', `${SK_NAME[k]} (방책 1 · 개략)`, sk[k]);
+  return out;
+}
+
+const SK_NAME = { intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제' };
+const COL = { blue: '#1F5FA8', feba: '#1A211D', red: '#C0392B', intel: '#5B3A8C', fire: '#B8560F', obstacle: '#5B3A1E', sustain: '#2E6B3A', c2: '#3A4A5C' };
+const redSidc = (name, ech) => blueSidc(name, ech).replace(/^1003/, '1006');
+// 교리 배치 틀: (u 정면 0~1 · v 깊이 — 0 = 적 쪽 전단 앞, 1 = 후방) → 경위도
+async function sketch(t, ai, ctx, center) {
+  const j = parseJSON(await chat('너는 한국군 대대급 MDMP 교육의 교관 보조다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).',
+    `${ctx.head}\n\n문제지:\n${ctx.problem.slice(0, 3500)}\n\n우리 대대 정면에서 적이 오는 방향을 고른다 (지도 위 북 · 남 · 동 · 서 중 하나). 출력: {"dir":"북"}`, 200).catch(() => ({})));
+  const dir = { 북: [0, 1], 남: [0, -1], 동: [1, 0], 서: [-1, 0] }[String(j?.dir || '').trim()[0]] || [0, 1];
+  const r = [-dir[0], -dir[1]], l = [-r[1], r[0]];
+  const W = 5, D = 6, kx = 111 * Math.cos((center[1] * Math.PI) / 180), ky = 111;
+  const P = (u, v) => { const x = (u - 0.5) * W * l[0] + (v - 0.5) * D * r[0], y = (u - 0.5) * W * l[1] + (v - 0.5) * D * r[1]; return [+(center[0] + x / kx).toFixed(6), +(center[1] + y / ky).toFixed(6)]; };
+  let n = 0;
+  const id = (k) => `key-${k}-${++n}`;
+  const line = (k, pts, text, color, dash = false, w = 2) => ({ id: id(k), type: 'line', layer: 'L1', points: pts, style: { stroke: color, stroke_width: w, ...(dash ? { stroke_dasharray: '8 6' } : {}) }, label: { text, color } });
+  const arrow = (k, pts, text, color, w = 3, dash = false) => ({ ...line(k, pts, text, color, dash, w), type: 'arrow' });
+  const poly = (k, pts, text, color) => ({ id: id(k), type: 'polygon', layer: 'L1', points: pts, style: { stroke: color, stroke_width: 2, fill: color, fill_opacity: 0.12 }, label: { text, color } });
+  const box = (k, u0, v0, u1, v1, text, color) => poly(k, [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], text, color);
+  const label = (k, u, v, text, color) => ({ id: id(k), type: 'label', layer: 'L1', points: [P(u, v)], label: { text, color } });
+  const unit = (side, name, ech, u, v, note) => ({ id: id(side), type: 'unit', side, layer: 'L1', sidc: (side === 'red' ? redSidc : blueSidc)(name, ech), designation: name, ...(note ? { note: String(note).slice(0, 40) } : {}), points: [P(u, v)] });
+  const zig = (v, u0, u1) => Array.from({ length: 9 }, (_, i) => P(u0 + ((u1 - u0) * i) / 8, v + (i % 2 ? 0.015 : -0.015)));
+
+  // 예하 중대: 7단계 예하부대 과업 (부대: 과업) — 예비 · 전투전초 · 화기를 가려 앞 둘은 전방
+  const subs = String(ai.sub || '').split('\n').map((x) => x.match(/^\s*([^:：]{1,14})[:：]\s*(.*)$/)).filter(Boolean).map((m) => ({ name: m[1].trim(), task: m[2] }));
+  const co = subs.filter((x) => /중대/.test(x.name) && !/화기|본부/.test(x.name));
+  const reserve = co.find((x) => /예비|역습|기동타격/.test(x.task)) || co[2];
+  const outpost = co.find((x) => x !== reserve && /전투전초|경계/.test(x.task));
+  const fwd = co.filter((x) => x !== reserve).slice(0, 2);
+  while (fwd.length < 2) fwd.push({ name: `${fwd.length + 1}중대`, task: '' });
+  const ea = (String(ctx.problem).match(/화력격멸지역\s*([가-힣]{2})?\s*[“"'‘]\s*([^”"'’\s]{1,6})\s*[”"'’]/) || []).slice(1).filter(Boolean).join(' ') || 'EA 1';
+
+  const friendly = [
+    line('f', [P(-0.05, 0.3), P(1.05, 0.3)], 'FEBA (전투지역전단)', COL.feba, true, 2.5),
+    line('f', [P(0, -0.35), P(0, 1.05)], '대대 전투지경선', COL.feba, false, 1.5),
+    line('f', [P(1, -0.35), P(1, 1.05)], '대대 전투지경선', COL.feba, false, 1.5),
+    line('f', [P(0.5, 0.3), P(0.5, 0.68)], '중대 전투지경선', COL.blue, false, 1.5),
+    unit('blue', fwd[0].name, '중대', 0.25, 0.42, '전방 · 주방어'),
+    unit('blue', fwd[1].name, '중대', 0.75, 0.42, '전방 · 주방어'),
+    ...(reserve ? [unit('blue', reserve.name, '중대', 0.5, 0.8, '예비 · 역습'), arrow('f', [P(0.5, 0.76), P(0.38, 0.58), P(0.3, 0.46)], '역습축선', COL.blue, 4)] : []),
+    ...(outpost ? [unit('blue', outpost.name.replace(/중대$/, '중대(-)'), '소대', 0.5, -0.12, '전투전초 · 철수 후 주방어')] : [label('f', 0.5, -0.12, '전투전초 (여단)', COL.blue)]),
+    ...subs.filter((x) => /화기/.test(x.name)).slice(0, 1).map((x) => unit('blue', x.name, '중대', 0.5, 0.62, '화력지원'))
+  ];
+  const enemy = [
+    unit('red', '적 보병대대 (1제대)', '대대', 0.3, -0.75, '주공'),
+    unit('red', '적 보병대대 (1제대)', '대대', 0.75, -0.75, '조공'),
+    unit('red', '적 전차중대', '중대', 0.42, -0.95, '주공 증원'),
+    unit('red', '적 보병대대 (2제대)', '대대', 0.5, -1.45, '2제대 · 전과확대'),
+    arrow('e', [P(0.32, -1.25), P(0.36, -0.4), P(0.4, 0.38)], '적 주공', COL.red, 5),
+    arrow('e', [P(0.78, -1.25), P(0.76, -0.4), P(0.72, 0.38)], '적 조공', COL.red, 3),
+    arrow('e', [P(0.05, -0.9), P(-0.05, 0.2), P(0.1, 0.75)], '침투 · 우회 (특수전부대)', COL.red, 2, true)
+  ];
+  const intel = [
+    box('i', 0.28, -0.7, 0.44, -0.55, 'NAI 1 (적 주공)', COL.intel),
+    box('i', 0.68, -0.7, 0.84, -0.55, 'NAI 2 (적 조공)', COL.intel),
+    box('i', 0.3, -0.05, 0.5, 0.08, 'TAI 1', COL.intel),
+    label('i', 0.3, 0.24, 'OP 1', COL.intel), label('i', 0.72, 0.24, 'OP 2', COL.intel),
+    arrow('i', [P(0.5, 0.3), P(0.45, -0.1), P(0.36, -0.5)], '정찰경로', COL.intel, 2, true)
+  ];
+  const fire = [
+    poly('fi', [P(0.22, 0.02), P(0.58, 0.02), P(0.6, 0.2), P(0.2, 0.2)], `화력격멸지역 ${ea}`, COL.fire),
+    label('fi', 0.36, -0.5, 'AB1001', COL.fire), label('fi', 0.76, -0.45, 'AB1002', COL.fire), label('fi', 0.4, 0.11, 'AB1003', COL.fire),
+    line('fi', [P(0.1, 0.26), P(0.9, 0.26)], '최후방어사격 (FPF)', COL.fire, true),
+    line('fi', [P(-0.1, -1.0), P(1.1, -1.0)], '화력지원협조선 (FSCL)', COL.fire, true)
+  ];
+  const obstacle = [
+    box('o', 0.25, 0.1, 0.55, 0.16, '지뢰지대 (화력격멸지역 안)', COL.obstacle),
+    line('o', zig(0.27, 0.12, 0.88), '철조망', COL.obstacle),
+    label('o', 0.75, 0.12, '대전차 장애물', COL.obstacle),
+    label('o', 0.5, 0.55, '방호 · 화생방 제독소', COL.obstacle)
+  ];
+  const sustain = [
+    label('s', 0.4, 0.95, '대대 보급소', COL.sustain), label('s', 0.62, 0.95, '대대 치료소', COL.sustain),
+    line('s', [P(0.5, 1.25), P(0.5, 0.95), P(0.5, 0.7)], '보급로 (MSR)', COL.sustain, true),
+    line('s', [P(0.6, 0.95), P(0.75, 1.25)], '환자 후송로', COL.sustain, true)
+  ];
+  const c2 = [
+    label('c', 0.45, 0.88, '대대 지휘소 (주)', COL.c2), label('c', 0.5, 0.52, '전방 지휘소 (TAC)', COL.c2),
+    label('c', 0.8, 0.9, '예비 지휘소', COL.c2), label('c', 0.5, 0.35, '통신 중계소', COL.c2)
+  ];
+  return { enemy, friendly, intel, fire, obstacle, sustain, c2 };
 }

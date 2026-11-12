@@ -534,3 +534,9 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .screen.split .split-main main .msn-3, .screen main .msn-3 { grid-template-columns: 1fr !important; gap: 10px !important; }
 label.msn-row > textarea, label.msn-row > input { field-sizing: content; min-height: 46px; height: auto !important; font-weight: 400; }
 label.msn-row > textarea { min-height: 72px; }
+
+/* 3단계 상대적 전투력 비교 · 작전의 틀: 글만큼 늘어나는 칸 (사용자 2026-11-12 「필드에 텍스트가 다 안들어가네」) */
+textarea.grow-ta { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 9px 10px; border: 1px solid #D1D6DB; border-radius: 8px;
+  font-size: 14px; line-height: 1.45; font-family: inherit; color: #191F28; background: #FFFFFF; resize: none; field-sizing: content; overflow: hidden; }
+textarea.grow-ta.cp-ta { min-height: 40px; padding: 8px; font-size: 13px; }
+textarea.grow-ta[readonly] { background: #F2F4F6; }

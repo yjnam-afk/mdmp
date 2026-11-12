@@ -176,7 +176,7 @@ async function runFill(taskId) {
   step('방책도');
   try {
     const before = new Set(all('SELECT id FROM overlays WHERE submission_id = ?', s.id).map((x) => x.id));
-    const r = await drawKey(t, s.id, { concept: s_(st.coa?.concept?.['1']), cells: lines(st.coa?.cells?.['1']), intent: s_(st.msn?.intent) }, ctx);
+    const r = await drawKey(t, s.id, { concept: s_(st.coa?.concept?.['1']), cells: lines(st.coa?.cells?.['1']), intent: s_(st.msn?.intent), sub: s_(st.ord?.subTasks) }, ctx);
     const drawn = all('SELECT id, shapes FROM overlays WHERE submission_id = ?', s.id).filter((x) => !before.has(x.id)).map((x) => ({ id: x.id, h: hash(x.shapes) }));
     if (drawn.length) writeSnap(t.id, { rev, at: now(), st: mine, ov: [...ov, ...drawn] });
     keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), drew: r });
