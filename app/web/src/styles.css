@@ -517,3 +517,11 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .hdr-item:hover { background: #F7F8FA !important; }
 /* 답안지 · 모범답안 카드 안의 12px 안내 글 (카드 오른쪽 부제 · 영어 부제) → 13px (사용자 2026-11-12 「아직도 폰트 적용 안 된 곳」) — 지도 · 단추는 그대로 */
 .screen main section :is([style*="font-size: 11px"], [style*="font-size: 12px"]):not(button):not(.geo-root *) { font-size: 13px !important; }
+/* 2단계 과업 카드의 글칸: 칸 폭에 맞춰 높이가 저절로 (문제지를 펼쳐 칸이 좁아지면 긴 과업이 잘렸다 — 사용자 2026-11-12 「필수과업 명시과업 왜 다 깨지냐」) */
+.ta-list textarea { field-sizing: content; min-height: 44px; }
+.ta-list textarea { height: auto !important; }
+/* 2단계 준수 · 금지 · 사실 및 가정: 원본처럼 세 칸 한 줄 (사용자 2026-11-12) — 아주 좁을 때 (520px 아래) 만 세로 */
+.screen.split .split-main main .msn-limits, .screen main .msn-limits { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.msn-limits > label > textarea { grid-column: 1 / -1; min-height: 96px; align-self: stretch; height: auto !important; }
+@container ans (max-width: 520px) { .screen.split .split-main main .msn-limits { grid-template-columns: 1fr !important; } }
+.msn-limits > label > textarea { field-sizing: content; }

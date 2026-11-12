@@ -297,7 +297,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.sub, flex: 'none' }}>우리 부대
                       <select value={brief.oursUnit || ''} disabled={!editable || !units.length} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대"
                         style={{ height: 36, maxWidth: 200, padding: '0 8px', borderRadius: 10, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
-                        <option value="">고르기</option>
+                        <option value="">선택</option>
                         {unitOpts}
                       </select>
                     </label>}
@@ -343,7 +343,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   {!student && units.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>우리 부대
                     <select value={brief.oursUnit || ''} disabled={!editable} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대 (작전지역)"
                       style={{ height: 40, flex: 1, padding: '0 8px', borderRadius: 10, border: `1.5px solid ${brief.oursUnit ? C.green : C.input}`, background: brief.oursUnit ? C.greenL : '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
-                      <option value="">고르기</option>
+                      <option value="">선택</option>
                       {unitOpts}
                     </select></label>}
                 </div>

@@ -49,7 +49,7 @@ const S_STYLE = {
   span7: { padding: '3px 10px', borderRadius: '999px', background: '#FFE0B0', color: '#C24700', fontSize: '12px', fontWeight: '600' },
   div65: { padding: '8px 12px', borderRadius: '10px', background: '#F2F4F6', fontSize: '14px', lineHeight: '1.5', color: '#4E5968' },
   // 준수 · 금지 · 사실 및 가정 카드: 제목을 다른 카드 제목 (h2 16px 굵게) 과 같게 (사용자 2026-11-12 「폰트 크기 정리」)
-  lab3: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 14px 12px', fontSize: '16px', fontWeight: '700' }
+  lab3: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'grid', gridTemplateColumns: 'auto 1fr', gridTemplateRows: 'auto 1fr', alignItems: 'baseline', columnGap: '6px', rowGap: '8px', padding: '10px 14px 12px', fontSize: '16px', fontWeight: '700' }
 };
 const filledT = (x) => !!String(x || '').trim();
 const smallBtn = { height: 32, padding: '0 6px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
@@ -149,7 +149,7 @@ function missionOf(Gen, def) {
         <div style={{ display: 'flex', gap: 8, paddingLeft: 22, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
           <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>전술임무과업 (무엇을)
             <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
-              <option value="">고르기</option>
+              <option value="">선택</option>
               {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
               {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
             </select>
@@ -212,19 +212,6 @@ function missionOf(Gen, def) {
           {tbtn(!!t.essential, t.essential ? '★ 필수' : '☆ 필수', () => updateTask(i, { essential: !t.essential }))}
           {!ro && <button type="button" aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 36, height: 36, borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 17, color: C.sub, padding: 0, cursor: 'pointer' }}>×</button>}
         </div>
-        {sel !== i ? ((tmtOf(t) || filledT(t.purpose)) && <span style={{ fontSize: 13, color: C.sub, paddingLeft: 52 }}>{[tmtOf(t), filledT(t.purpose) && `목적: ${t.purpose.trim()}`].filter(Boolean).join(' · ')}</span>)
-        : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingLeft: 52 }} onClick={(e) => e.stopPropagation()}>
-          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>전술임무과업 (무엇을)
-            <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
-              <option value="">고르기</option>
-              {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
-              {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
-            </select>
-          </label>
-          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>목적 (왜)
-            <input aria-label="과업 목적" placeholder="예: 사단 주공의 측방 보호" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)} style={selStyle} />
-          </label>
-        </div>}
       </div>
     );
     const taskList = (
@@ -236,7 +223,6 @@ function missionOf(Gen, def) {
             <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 10, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
               <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#3182F6', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: C.ink, whiteSpace: 'pre-wrap' }}>{(t.text || '').trim() || '(내용 없음)'}</span>
-              {tmtOf(t) && <span style={{ flex: 'none', fontSize: 13, color: C.sub }}>{tmtOf(t)}</span>}
             </button>
           )) : null}
         </div>
@@ -250,6 +236,19 @@ function missionOf(Gen, def) {
             </div>
           );
         })}
+        {/* 전술임무과업 · 과업 목적: 원본 시안대로 하나 · 명시 · 추정과업 아래 (과업마다가 아니라 — 사용자 2026-11-12 「전술임무과업은 과업마다 적어야해? 하나 적는거 같은데」) */}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', padding: '8px 10px', borderRadius: 12, border: '1px solid #F2F4F6', background: '#FFFFFF' }}>
+          <label style={{ flex: '0 0 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: C.sub }}><b style={{ fontSize: 14, color: C.ink }}>전술임무과업</b>
+            <select aria-label="전술임무과업" value={m.tmtName || ''} disabled={ro} onChange={(e) => save({ tmtName: e.target.value })} style={{ ...selStyle, fontWeight: m.tmtName ? 600 : 400 }}>
+              <option value="">선택</option>
+              {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
+              {m.tmtName && !Object.values(TMT_LIST).flat().includes(m.tmtName) && <option value={m.tmtName}>{m.tmtName}</option>}
+            </select>
+          </label>
+          <label style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: C.sub }}><b style={{ fontSize: 14, color: C.ink }}>과업 목적</b>
+            <input aria-label="과업 목적" placeholder="왜 이 과업을 수행하는가 (예: 사단 주공의 측방 보호)" {...field(m.tmtPurpose, (x) => save({ tmtPurpose: x }), ro)} style={selStyle} />
+          </label>
+        </div>
       </div>
     );
 
@@ -265,6 +264,14 @@ function missionOf(Gen, def) {
       why: tasks.map((t) => t.purpose).filter(Boolean)
     };
     const w5 = (k) => ({ ...field(m[k], (x) => save({ [k]: x }), ro), list: sugg[k]?.length ? 'msn-' + k : undefined });
+    // 여러 줄 칸 (내용만큼 늘어남) + 비어 있으면 제안 (예전 datalist 대신 누르는 칩, 둘까지)
+    const wta = (k, ph) => (
+      <div key={'wta-' + k} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+        <textarea aria-label={ph} placeholder={ph} rows={1} {...field(m[k], (x) => save({ [k]: x }), ro)}
+          style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 15, lineHeight: 1.45, fontFamily: 'inherit', color: '#191F28', resize: 'none', fieldSizing: 'content', minHeight: 46, background: ro ? '#F9FAFB' : '#FFFFFF' }} />
+        {!ro && !String(m[k] || '').trim() && sugg[k]?.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{[...new Set(sugg[k])].slice(0, 2).map((x) => <button key={x} type="button" onClick={() => save({ [k]: x })} title="이 글로 채우기" style={{ maxWidth: '100%', minHeight: 32, padding: '4px 10px', borderRadius: 8, border: '1px dashed #B0B8C1', background: '#FFFFFF', fontSize: 13, color: '#4E5968', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>제안: {x}</button>)}</div>}
+      </div>
+    );
     const dl = (k) => (sugg[k]?.length ? <datalist id={'msn-' + k}>{[...new Set(sugg[k])].map((x) => <option key={x} value={x} />)}</datalist> : null);
 
     return {
@@ -318,19 +325,17 @@ function missionOf(Gen, def) {
           // 시안의 전술임무과업 칩 줄 · 과업 목적 칸은 카드 안으로 들어갔다 — 숨김 (안내 글은 $after 에서 그대로)
           case 'div#44': return { hidden: true };
           case 'input:과업 목적': return { ...field(cur ? cur.purpose : '', (x) => updateTask(sel, { purpose: x }), ro || !cur), placeholder: cur ? '과업 목적 (왜 이 과업을 수행하는가)' : '과업 카드를 선택하면 그 과업의 목적을 적습니다' };
+          // 준수 · 금지 · 사실 및 가정: 원본처럼 세 칸 한 줄 (styles.css .msn-limits — 아주 좁을 때만 세로) · 「(해야 할 것)」 은 제목 옆 (사용자 2026-11-12 「저렇게 넣는게 맞냐」)
+          case 'section#48': return { className: 'msn-limits' };
           case 'label#49': case 'label#51': case 'label#53': return { style: S_STYLE.lab3 };
-          case 'span#50': case 'span#52': return { hidden: true }; // 「(해야 할 것)」 「(하지 말 것)」 — 제목 아래 따로 한 줄이라 군더더기
+          case 'span#50': case 'span#52': return { style: { fontSize: 13, fontWeight: 400, color: '#6B7684' } };
           case 'textarea:예: 시간 · 통제선 준수': return field(m.must, (x) => save({ must: x }), ro);
           case 'textarea:예: 사격 금지 지역': return field(m.mustNot, (x) => save({ mustNot: x }), ro);
           case 'textarea:확인된 사실 · 확인되지 않은 가정': return field(m.facts, (x) => save({ facts: x }), ro);
           case 'section#54': return { style: { ...S_STYLE.sec54, flex: '1 0 auto' } };
           case 'span#57': return nW === 5 ? { style: { fontSize: '13px', color: '#2272EB', fontWeight: '600' } } : undefined;
-          case 'input:해결해야 할 핵심 문제를 한 문장으로': return field(m.problem, (x) => save({ problem: x }), ro);
-          case 'input:부대': return w5('who');
-          case 'input:H시 기준': case 'input:방어 준비 시한': return w5('when');
-          case 'input:목표 · 지역': case 'input:방어 지역 · 지형': return w5('where');
-          case 'input:필수과업': return w5('what');
-          case 'input:목적': return w5('why');
+          // 문제규정 · 5W: 한 줄 입력칸이라 긴 글이 칸 밖으로 넘쳤다 (사용자 2026-11-12 「임무진술도 다 삐져나오네」) — 숨기고  의 여러 줄 칸 (내용만큼 늘어남)
+          case 'input:해결해야 할 핵심 문제를 한 문장으로': case 'input:부대': case 'input:H시 기준': case 'input:방어 준비 시한': case 'input:목표 · 지역': case 'input:방어 지역 · 지형': case 'input:필수과업': case 'input:목적': return { hidden: true };
           case 'div#65': return nW === 5 ? { style: { ...S_STYLE.div65, color: C.ink } } : undefined;
           case 'textarea:목적 · 핵심과업 · 최종상태': return field(m.intent, (x) => save({ intent: x }), ro);
           case 'textarea:방책수립 방향': return field(m.guide2, (x) => save({ guide2: x }), ro);
@@ -345,10 +350,12 @@ function missionOf(Gen, def) {
           case 'div#25': return extra.length ? extra.map(cell) : null;
           case 'div#34': return taskList;
           case 'div#44': return st.note ? <span role="alert" style={{ fontSize: 12, color: C.warn }}>{st.note}</span> : null;
-          case 'input:부대': return dl('who');
-          case 'input:H시 기준': case 'input:방어 준비 시한': return dl('when');
-          case 'input:필수과업': return dl('what');
-          case 'input:목적': return dl('why');
+          case 'input:해결해야 할 핵심 문제를 한 문장으로': return wta('problem', '해결해야 할 핵심 문제를 한 문장으로');
+          case 'input:부대': return wta('who', '부대');
+          case 'input:H시 기준': case 'input:방어 준비 시한': return wta('when', key.slice(6));
+          case 'input:목표 · 지역': case 'input:방어 지역 · 지형': return wta('where', key.slice(6));
+          case 'input:필수과업': return wta('what', '필수과업');
+          case 'input:목적': return wta('why', '목적');
           default: return null;
         }
       }
