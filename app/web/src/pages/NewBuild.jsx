@@ -9,6 +9,8 @@ export default function NewBuild() {
   const [stale, setStale] = useState(false);
   useEffect(() => {
     if (isNative) return undefined; // 앱은 화면을 단말에 담고 있어 서버의 새 빌드와 무관하다
+    // 다른 화면 안에 들어간 화면 (출제 › 모범답안 iframe) 은 바깥 화면이 알린다 — 알림이 두 개 떴다 (사용자 2026-11-12)
+    if (window.self !== window.top) return undefined;
     let first = null;
     const check = () => fetch('/api/build?app=' + (BASE ? 'inst' : 'student')).then((r) => r.json()).then(({ build }) => { if (first === null) first = build; else if (build && build !== first) setStale(true); }).catch(() => {});
     check();
