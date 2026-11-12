@@ -325,6 +325,8 @@ export function seedDemo(opts = {}) {
         task, stu, stage, text, answer, answer ? 101 : null, at, answer ? iso((seen ?? -100) + 10) : null, answer || seen != null ? iso(seen ?? -100) : null, aSeen != null ? iso(aSeen) : null);
     };
     if (!only) Q.forEach(addQ);
+    // 공개한 지 7일 지난 결과는 학생이 본 것으로 (학생 「지금 할 일」 에는 열어 보지 않은 결과만 — db.js result_seen_at 과 같은 규칙)
+    run("UPDATE submissions SET result_seen_at = (SELECT released_at FROM tasks WHERE tasks.id = submissions.task_id) WHERE result_seen_at IS NULL AND task_id IN (SELECT id FROM tasks WHERE status = 'released' AND released_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days'))");
     if (!only || opts.student) seedStudent(addQ);
   });
   console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 10 (결과 공개 3 · 진행 중 3 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');

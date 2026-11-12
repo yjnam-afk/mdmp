@@ -72,6 +72,12 @@ addCol('tasks', 'close_at', 'TEXT');
 addCol('tasks', 'targets', "TEXT NOT NULL DEFAULT '[]'");     // student ids; [] = every student
 addCol('tasks', 'release', "TEXT NOT NULL DEFAULT '{}'");     // {items:{grade, areas, common, comment, ann, learn}, missing:'exclude'|'wait'}
 addCol('tasks', 'released_at', 'TEXT');
+if (!cols('submissions').includes('result_seen_at')) {
+  // 학생이 평가 결과를 처음 연 시각 — 학생 첫 화면 「지금 할 일」 에서 빠진다 (사용자 2026-11-12 「열어 보면 빠지게」)
+  //   처음 만들 때: 공개한 지 7일 지난 결과는 본 것으로 (전에는 7일 뒤 빠졌다 — 지난 결과가 한꺼번에 다시 올라오지 않게)
+  db.exec('ALTER TABLE submissions ADD COLUMN result_seen_at TEXT');
+  db.exec("UPDATE submissions SET result_seen_at = (SELECT released_at FROM tasks WHERE tasks.id = submissions.task_id) WHERE task_id IN (SELECT id FROM tasks WHERE status = 'released' AND released_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days'))");
+}
 addCol('tasks', 'created_by', 'INTEGER');
 // 상급부대 계획 (oplan-bundle/1 JSON from the planning tool): the bundle, its summary, and the 투명도 sheets shown to students
 addCol('tasks', 'hq_bundle', 'TEXT');

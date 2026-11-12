@@ -1,6 +1,6 @@
 // 학생장교 첫 화면 · 내 과제 — 교관 첫 화면 (pages/inst/Home.jsx) 과 같은 틀 (사용자 2026-11-12 「아예 교관 메인처럼 학생 메인을 맞춰줘」):
 //   상단 바 (pages/TopBar.jsx: 로고 · 내 과제 / 동기화 문제 · 알림 · 내 이름 메뉴)
-//   → 「지금 할 일」 큰 카드: 작성할 과제 (진행 중, 마감 가까운 순) · 최근 7일 안에 나온 평가 결과
+//   → 「지금 할 일」 큰 카드: 작성할 과제 (진행 중, 마감 가까운 순) · 아직 열어 보지 않은 평가 결과
 //   → 「전체 과제」 목록: 상태 칩 · 번호 · 제목 검색 · 최신 순 · 10줄씩
 //   · 교관 공지 · 알림 = 과제에서 만든 알림 (공개 · 마감 · 결과 공개 · 질문 답변) — 읽지 않음 = 이 단말의 지난 방문 뒤 (처음이면 최근 24시간)
 //   · 실시간: 서버 변경이 오면 목록을 다시 받는다 · 동기화 문제 (단말에만 있는 답안 변경 · 연결 끊김) 는 있을 때만 상단에
@@ -15,7 +15,6 @@ import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
-const WEEK = 7 * 86400000;
 
 // 과제 하나를 학생 쪽에서: 상태 · 상태 글자 · 다음 단계 · 주 단추
 function view(t) {
@@ -202,11 +201,11 @@ export default function StudentHome({ user, onLogout }) {
   useLive(() => { clearTimeout(StudentHome.t); StudentHome.t = setTimeout(load, 300); });
   const rows = (tasks || []).map((t) => ({ t, v: view(t) }));
   const pend = pendingCount(rows.filter((x) => x.t.mine?.id).map((x) => x.t.mine.id));
-  // 지금 할 일 = 작성할 과제 (마감 가까운 순) → 최근 7일 안에 나온 평가 결과 (새 것부터)
+  // 지금 할 일 = 손댈 것이 있는 과제: 작성할 과제 (마감 가까운 순) → 아직 열어 보지 않은 평가 결과 (새 것부터 — 결과 화면을 열면 빠진다, 사용자 2026-11-12 「열어 보면 빠지게」)
   const [stage, setStage] = useState(''); // '' = 지금 할 일 · 아니면 학생 단계 (미제출 포함)
   const todo = [
     ...rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9'))),
-    ...rows.filter((x) => x.v.status === '평가 완료' && x.t.releasedAt && now - Date.parse(x.t.releasedAt) < WEEK).sort((a, b) => String(b.t.releasedAt).localeCompare(String(a.t.releasedAt)))
+    ...rows.filter((x) => x.v.status === '평가 완료' && !x.t.mine?.resultSeenAt).sort((a, b) => String(b.t.releasedAt).localeCompare(String(a.t.releasedAt)))
   ];
   // 단계로 고르면 그 단계 과제 전부 (결과는 쌓이니 최근 6개 — 나머지는 아래 전체 과제에서)
   const picked = stage ? rows.filter((x) => groupOf(stage).includes(x.v.status)).sort((a, b) => String(b.t.openAt || '').localeCompare(String(a.t.openAt || ''))) : todo;
