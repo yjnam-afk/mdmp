@@ -124,6 +124,10 @@ function missionOf(Gen, def) {
     // 명시과업의 근거 = 우리 부대(문제지 › 우리 부대) 몫의 예하부대 과업 — not the whole list
     const ours = task.brief?.oursUnit && String(task.brief.ours || '').trim();
     const taskSub = ours ? { label: `예하부대 과업 — ${task.brief.oursUnit}:`, units: splitUnits(ours.replace(/\s+/g, ' ')) } : s3subs.find((x) => /과업/.test(x.label));
+    // 2단계 맨 위 「우리 부대 과업」 칸: 우리 부대가 정해졌을 때만 (예전 ours 글이 없으면 예하부대 목록에서 그 부대)
+    const oursUnit = String(task.brief?.oursUnit || '').trim();
+    const oursText = oursUnit ? String(task.brief?.ours || (task.brief?.units || []).find((u) => u.unit === oursUnit)?.text || '').trim() : '';
+    const oursSub = oursText ? { units: splitUnits(oursText.replace(/\s+/g, ' ')) } : null;
     const otherSubs = s3subs.filter((x) => x !== conceptSub && x !== taskSub && !/과업/.test(x.label));
     const extra = [
       ...(otherSubs.length ? [{ head: '3. 실시', subs: otherSubs }] : []),
@@ -229,6 +233,15 @@ function missionOf(Gen, def) {
     );
     const taskList = (
       <div key="ta-list" className="ta-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* 우리 부대 과업 (상급부대 명령 3. 실시의 우리 부대 몫) — 반 가르기에서는 「주요 활용자료」 와 함께 숨겨져 어디에도 없었다 (사용자 2026-11-12
+            「우리부대 예하부대 과업이 어딨지?」). 문장을 누르면 명시과업으로 들어간다 */}
+        {ctx.split && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 12, background: '#F9FAFB', border: `1px solid ${C.line}` }}>
+            <span style={{ fontSize: 13, color: C.sub }}><b style={{ fontSize: 14, color: C.ink }}>우리 부대 과업</b>{oursUnit ? ` · ${oursUnit}` : ''}{oursSub && !ro ? ' — 문장을 누르면 명시과업으로 넣습니다' : ''}</span>
+            {oursSub ? <div style={{ fontSize: 14, lineHeight: 1.8, color: C.ink }}>{units(oursSub.units, 'o')}</div>
+              : <span style={{ fontSize: 14, color: C.sub }}>{oursUnit ? `상급부대 명령에서 「${oursUnit}」 과업을 찾지 못했습니다.` : '우리 부대가 정해지지 않았습니다 (출제 › 문제지 › 상급부대 계획 · 명령 위 「우리 부대」).'}</span>}
+          </div>
+        )}
         {/* 필수과업 = 명시 · 추정에서 고른 것 — 맨 위 번호 목록 (교관 2026-10-29 「필수과업은 위로 빼야」), 임무진술의 「무엇을」 로 이어진다 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 12, border: '1.5px solid #3182F6', background: '#F2F4F6' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 14, color: '#027648' }}>필수과업</b></div>

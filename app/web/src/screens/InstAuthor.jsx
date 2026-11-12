@@ -231,6 +231,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 머리 줄 맨 오른쪽 (시각 · 저장 상태 뒤): 닫기 — 결과 공개 전이면 「유지하고 닫기 · 과제 삭제」를 묻는다 (모두 자동 저장되어 있다)
       if (key === 'div#6') return (
         <span key="close" style={{ display: 'contents' }}>
+          {/* 모범답안 단계: 「AI로 빈 칸 채우기」 가 여기 (KeyPane 이 portal 로) — 따로 한 줄을 쓰면 답안 칸이 좁아졌다 (사용자 2026-11-12) */}
+          {keyStep && <span id="key-ai-slot" style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 8 }} />}
           <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign(appUrl('/')); else self.setState({ closing: true }); }}
             style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
