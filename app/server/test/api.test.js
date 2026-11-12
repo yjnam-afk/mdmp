@@ -93,3 +93,15 @@ test('교관 학생 명단: 보기 · 비밀번호 초기화만 — 학생 추�
   assert.equal(r.status, 200); assert.ok(r.body.initPw);
   assert.equal((await call('POST', '/login', null, { serial: 'stu12', password: '1234' })).status, 401);
 });
+
+test('통계: 채점 마친 답안 기준 점수 · 등급 분포 · 영역 · 치명적 오류 · AI 차이 — 교관만', async () => {
+  const t = await login('inst01');
+  const r = await call('GET', '/tasks/1/stats', t);
+  assert.equal(r.status, 200);
+  assert.ok(r.body.n > 0);
+  assert.equal(r.body.grades.reduce((a, g) => a + g.n, 0), r.body.n);
+  assert.ok(r.body.score.min <= r.body.score.avg && r.body.score.avg <= r.body.score.max);
+  assert.equal(r.body.areas.length, 6);
+  assert.ok(r.body.ai && r.body.ai.n > 0);
+  assert.equal((await call('GET', '/tasks/1/stats', await login('stu01'))).status, 403);
+});

@@ -6,7 +6,7 @@
 //    상단 바 = 마감 (진행 중 「지금 마감하기」 · 마감 뒤 「결과 공개」) 과 닫기만 · 모범답안이 없으면 안내 한 줄)
 //   탭: 상태별 알약 (전체 · 미채점 · 채점 중 · 2차 필요 · 완료 · 단계 부실, 숫자 포함) · 오른쪽 요약 (제출 n/m · 평균 · 2차 일치도) · 이름 보기
 //   목록: 답안 · 제출 · 단계별 산출물 (1~7 점, 빠진 단계는 속 빈 주황) · AI 채점 · 상태 · 점수 → 누르면 그 답안 미리보기
-//   미리보기 (사용자 「미리 보기는 하나 넣어줘라」): 가로 = 오른쪽 칸 · 세로 = 목록 위 — 승인 방책 도/서식 지도 + 요약 + 「평가 열기」
+//   미리보기 (사용자 「미리 보기는 하나 넣어줘라」): 가로 = 오른쪽 칸 · 세로 = 목록 위 — 점수 한 줄 (교관 · AI 예상) · 산출물 한 줄 · 「이 답안 평가하기」
 //   (점수 분포 막대는 뺐다 — 평균은 탭 줄 요약에)
 //   GET /tasks/:id/queue (30초마다) · 2차 채점 일치도는 2차 요청 답안의 상세 (GET /submissions/:id) 로 영역 등급 비교
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -129,46 +129,43 @@ function Queue() {
               <b style={{ flex: 1, fontSize: 17, fontFamily: blind ? mono : 'inherit' }}>{nameOf(sel)}</b>
               <span style={{ fontSize: 14, fontWeight: 700, color: ST_COLOR[sel.status] || S2.sub }}>{sel.status}</span>
             </div>
-            {/* 교관 채점 (실제 점수) 먼저 — AI 숫자를 크게 두었더니 「미채점인데 점수가 있다」 로 보였다 (사용자 2026-11-11) */}
-            <section style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: S2.sub }}>교관 채점</span>
-              {sel.score !== null
-                ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><b style={{ fontSize: 26, lineHeight: 1 }}>{sel.score}</b><span style={{ fontSize: 15, color: S2.sub }}>점 · {(sel.grade || '').replace('(상한)', '')}{sel.grade?.includes('(상한)') ? <span style={{ color: S2.red }}> · 치명적 오류 상한</span> : null}</span></span>
-                : <span style={{ fontSize: 16, fontWeight: 700, color: ST_COLOR[sel.status] || S2.sub }}>{sel.status === '채점 중' ? '채점 중 — 확정 전' : '아직 채점 안 함'}</span>}
-              {sel.secondReq && <span style={{ fontSize: 13, color: S2.red, fontWeight: 600 }}>2차 채점 요청됨</span>}
-            </section>
+            {/* 미리보기는 세 줄만 (사용자 2026-11-12 「오른쪽 영역이 너무 복작복작」 — AI 영역 등급 표 · 빠진 산출물 이름 목록을 뺐다, 그건 평가 화면에서):
+                점수 한 줄 (교관 채점 크게 · AI 예상 작고 연하게 — AI 숫자를 크게 두었더니 「미채점인데 점수가 있다」 로 보였다, 2026-11-11) → 산출물 한 줄 → 평가 단추 */}
             {(() => {
               const rubric = q.task.rubric || RUBRIC_DEFAULT[task.type];
               const ai = sd?.grade?.ai;
               const aiScores = ai?.areas ? Object.fromEntries(Object.entries(ai.areas).map(([i, a]) => [i, a.gradeIndex])) : null;
               const aiRes = aiScores ? computeGrade(aiScores, [], rubric.areas) : null;
-              // AI 는 「예상」 — 작은 글씨 · 연한 색 (교관이 확인해야 점수가 된다)
+              const label = { fontSize: 12, fontWeight: 600, color: S2.sub };
               return (
-                <section style={{ ...S2.innerBox, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px' }}>
-                  <span style={{ fontSize: 13, color: S2.sub }}>{aiRes ? <>AI 예상 <b style={{ color: '#4E5968' }}>{aiRes.total}점 ({aiRes.grade})</b> · 교관 확인 전</> : sd ? (AI[sel.ai]?.[0] ? `AI 채점 ${AI[sel.ai][0]}` : 'AI 채점 전') : '불러오는 중…'}</span>
-                  {aiRes && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '2px 12px', fontSize: 12 }}>
-                    {rubric.areas.map((a, i) => <span key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, color: S2.sub }}><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span><span style={{ color: '#4E5968', fontWeight: 600 }}>{ai.areas[i]?.grade || '—'}</span></span>)}
-                  </div>}
+                <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'end' }}>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={label}>교관 채점</span>
+                    {sel.score !== null
+                      ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><b style={{ fontSize: 28, lineHeight: 1 }}>{sel.score}</b><span style={{ fontSize: 15, color: S2.sub }}>{(sel.grade || '').replace('(상한)', '')}</span></span>
+                      : <b style={{ fontSize: 17, lineHeight: '28px', color: ST_COLOR[sel.status] || S2.sub }}>{sel.status === '채점 중' ? '채점 중' : '미채점'}</b>}
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={label}>AI 예상</span>
+                    <span style={{ fontSize: 15, color: '#8B95A1', lineHeight: '28px' }}>{aiRes ? <><b style={{ fontSize: 18 }}>{aiRes.total}</b> {aiRes.grade}</> : sd ? (AI[sel.ai]?.[0] || '채점 전') : '…'}</span>
+                  </span>
                 </section>
               );
             })()}
+            {/* 붙는 말 (있을 때만): 치명적 오류 상한 · 2차 채점 요청 */}
+            {(sel.grade?.includes('(상한)') || sel.secondReq) && <span style={{ fontSize: 13, fontWeight: 600, color: S2.red }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', sel.secondReq && '2차 채점 요청됨'].filter(Boolean).join(' · ')}</span>}
             {sd && (() => {
+              // 산출물 한 줄: 다 썼으면 「모두 작성 n/n」 · 아니면 「n/m · 빠진 단계: …」 (단계 이름만)
               const out = stepOutputs(sd.submission.steps || {}, sd.submission.overlays || [], sd.submission.orgs || []);
+              const all = STEPS.flatMap((st) => out[st.n] || []), have = all.filter((x) => x.done).length;
+              const missSteps = STEPS.filter((st) => (out[st.n] || []).some((x) => !x.done)).map((st) => `${st.n} ${st.name}`);
               return (
-                <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: S2.sub }}>단계별 산출물</span>
-                  {/* 다 썼으면 한 줄 · 덜 썼으면 빠진 단계만 (빠진 산출물 이름) — 다 쓴 답안에 초록 「n/n」 일곱 줄은 볼 것이 없다 */}
-                  {(() => { const all = STEPS.flatMap((st) => out[st.n] || []); const have = all.filter((x) => x.done).length;
-                    return have === all.length ? <span style={{ fontSize: 14, color: S2.green, fontWeight: 600 }}>모두 작성 ({have}/{all.length})</span> : null; })()}
-                  {STEPS.map((st) => { const L = out[st.n] || [], have = L.filter((x) => x.done).length, miss = L.filter((x) => !x.done).map((x) => x.name);
-                    if (!miss.length) return null;
-                    return (
-                      <div key={st.n} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <div style={{ display: 'flex', fontSize: 14 }}><span style={{ flex: 1 }}>{st.n} {st.name}</span><b style={{ color: miss.length ? S2.orange : S2.green }}>{have}/{L.length}</b></div>
-                        {miss.length > 0 && <span style={{ fontSize: 12, color: S2.orange }}>빠짐: {miss.join(' · ')}</span>}
-                      </div>
-                    ); })}
-                </section>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 14, borderTop: `1px solid ${C.line}`, paddingTop: 12 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: S2.sub, flex: 'none' }}>산출물</span>
+                  {missSteps.length
+                    ? <span style={{ color: S2.orange, fontWeight: 600, lineHeight: 1.45 }}>{have}/{all.length} · 빠진 단계: {missSteps.join(' · ')}</span>
+                    : <span style={{ color: S2.green, fontWeight: 600 }}>모두 작성 {have}/{all.length}</span>}
+                </div>
               );
             })()}
             <button type="button" style={S2.tint({ height: 48, fontSize: 16 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>이 답안 평가하기</button>

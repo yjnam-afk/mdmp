@@ -9,6 +9,7 @@ import InstAuthor from '../screens/InstAuthor.jsx';
 import Release from '../pages/inst/Release.jsx';
 import Settings from '../pages/inst/Settings.jsx';
 import InstQnA from '../pages/inst/QnA.jsx';
+import Stats from '../pages/inst/Stats.jsx';
 import { InstructorHome, InstTasks } from '../pages/inst/Home.jsx';
 import { StudentPage } from './StudentPage.jsx';
 import { InstructorPage } from './InstructorPage.jsx';
@@ -24,6 +25,7 @@ export const instRoutes = (user, inst) => [
   <Route key="tasks" path="/i/tasks" element={inst(<InstTasks />)} />,
   <Route key="questions" path="/i/questions" element={inst(<InstQnA user={user} />)} />,
   <Route key="qna" path="/i/:taskId/QnA" element={inst(<InstQnA user={user} />)} />,
+  <Route key="stats" path="/i/:taskId/Stats" element={inst(<Stats />)} />,
   <Route key="view" path="/v/:taskId/:subId/:screen" element={inst(<StudentPage user={user} viewMode />)} />,
   <Route key="key" path="/k/:taskId/:screen" element={inst(<StudentPage user={user} keyMode />)} />,
   <Route key="screen" path="/i/:taskId/:screen" element={inst(<InstructorPage user={user} />)} />

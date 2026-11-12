@@ -14,6 +14,7 @@ import { syncStatus } from './tasks/model.js';
 import { taskList } from './tasks/list.js';
 import { author } from './tasks/author.js';
 import { release } from './tasks/release.js';
+import { stats } from './grading/stats.js';
 import { questions } from './tasks/questions.js';
 import { answers } from './answers/routes.js';
 import { grading } from './grading/routes.js';
@@ -53,7 +54,7 @@ app.get('/api/build', (req, res) => { let v = ''; try { v = String(fs.statSync(p
 app.use('/api/admin', admin); // 관리자 웹 콘솔 (/admin)
 app.use('/api',
   accounts, taskList, answers, grading, rubrics, learn, find, // 로그인 · 과제 목록 · 답안 · 채점 · 루브릭 · 학습자료 · 아이디 · 비밀번호 찾기
-  author, students, release, questions, hq, answerKey, ai,   // 출제 · 학생 명단 · 결과 공개 · 질문 · 상급부대 계획 · 답안지 · AI 비교
+  author, students, release, stats, questions, hq, answerKey, ai, // 출제 · 학생 명단 · 결과 공개 · 통계 · 질문 · 상급부대 계획 · 답안지 · AI 비교
   geo, aetem);                                                // 지도 · 지형 분석
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
 // 관리자 웹 콘솔 (PC) — 화면설계 ADM-01~08 · server/admin 의 정적 파일 (글꼴은 web 빌드의 /fonts/PretendardVariable.woff2)
