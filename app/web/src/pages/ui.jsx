@@ -23,7 +23,8 @@ export const STATUS = {
 //   알약 탭 (고른 것 검정 채움 · 숫자 옅게) · 보조 단추는 회색 채움 (테두리 없음) · 주 단추 파랑 채움 · 카드 안 정보는 회색 칸 · 상태는 색 글자.
 //   질문 답변 화면 (pages/inst/QnA.jsx) 에 먼저 — 확정되면 다른 화면으로
 export const S2 = {
-  ink: '#191F28', sub: '#6B7684', inner: '#F7F8FA', // 회색 단추 바탕 #F2F4F6 은 S2.soft (단추 모양 함수) 안에 blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C',
+  // 회색 단추 바탕 #F2F4F6 은 S2.soft (단추 모양 함수) 안에
+  ink: '#191F28', sub: '#6B7684', inner: '#F7F8FA', blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C',
   pill: (on, extra) => ({ height: 40, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${on ? '#191F28' : C.line}`, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', ...extra }),
   soft: (extra) => ({ height: 44, padding: '0 18px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
   primary: (extra) => ({ height: 48, padding: '0 22px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
@@ -34,6 +35,14 @@ export const S2 = {
   innerBox: { background: '#F7F8FA', borderRadius: 12, padding: '14px 16px' },
   tag: (bg, fg) => ({ height: 24, padding: '0 8px', borderRadius: 6, fontSize: 12, fontWeight: 700, background: bg, color: fg, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' })
 };
+// 질문 수 (사용자 2026-11-12 「각 과제에서도 질문 답변 전체와 확인 숫자」 — 과제 카드 · 과제 목록 · 답안 목록 위 단추가 같이 쓴다):
+//   전체 n · 답변 대기 m (주황, 있을 때만) — 숫자는 서버 GET /tasks 의 questions { total, open } 이나 GET /tasks/:id/questions 에서
+export const QCount = ({ total = 0, open = 0 }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, marginLeft: 6, whiteSpace: 'nowrap' }}>
+    <b style={{ fontWeight: 700, color: '#4E5968' }}>{total}</b>
+    {open > 0 && <b style={{ fontWeight: 700, color: S2.orange }}>· 대기 {open}</b>}
+  </span>
+);
 export const STAGE_NAMES = ['과제 전반', '1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5 방책비교', '6 방책승인', '7 명령완성'];
 
 // page frame: dark header (like the 단계 바 / 교관 화면 header) with a way back to the 첫 화면, then the body

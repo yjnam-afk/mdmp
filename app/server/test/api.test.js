@@ -82,11 +82,14 @@ test('학습자료: candidates from graded answers, curation saved and registere
   assert.equal((await call('GET', '/tasks/2/learn', t)).body.data.scope, 1);
 });
 
-test('학생 명단: 이름은 관리자 웹과 같이 20자까지 (넘으면 자르지 않고 알림)', async () => {
+test('교관 학생 명단: 보기 · 비밀번호 초기화만 — 학생 추가 · 이름 고치기는 관리자 웹', async () => {
   const t = await login('inst01');
-  assert.equal((await call('POST', '/students', t, { serial: 'name21', name: '가'.repeat(21) })).status, 400);
-  const r = await call('POST', '/students', t, { serial: 'name20', name: '가'.repeat(20) });
-  assert.equal(r.status, 200);
-  assert.equal((await call('PUT', `/students/${r.body.id}`, t, { name: '나'.repeat(21) })).status, 400);
-  assert.equal((await call('PUT', `/students/${r.body.id}`, t, { name: ' 새 이름 ' })).body.name, '새 이름');
+  const list = (await call('GET', '/students', t)).body;
+  assert.ok(list.length > 0);
+  assert.equal((await call('POST', '/students', t, { serial: 'newstu1', name: '새학생' })).status, 404);
+  const u = list.find((x) => x.serial === 'stu12');
+  assert.equal((await call('PUT', `/students/${u.id}`, t, { name: '바뀐이름' })).body.name, u.name);
+  const r = await call('PUT', `/students/${u.id}`, t, { resetPassword: true });
+  assert.equal(r.status, 200); assert.ok(r.body.initPw);
+  assert.equal((await call('POST', '/login', null, { serial: 'stu12', password: '1234' })).status, 401);
 });

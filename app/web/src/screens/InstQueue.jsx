@@ -15,7 +15,7 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api } from '../data/api.js';
 import { readBlind, writeBlind } from '../data/blind.js';
 import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
-import { C, mono, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
+import { C, mono, TYPE, Frame, Notice, Loading, S2, QCount } from '../pages/ui.jsx';
 
 // 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 
@@ -56,6 +56,7 @@ function Queue() {
   const ctx = useContext(ScreenCtx);
   const task = ctx?.task;
   const [q, setQ] = useState(null);
+  const [qn, setQn] = useState(null); // 이 과제의 질문 { total, open } — 위 「질문 답변」 단추
   const [err, setErr] = useState('');
   const [f, setF] = useState('전체');
   const [blind, setBlind] = useState(readBlind);
@@ -68,6 +69,7 @@ function Queue() {
       const r = await api.get(`/tasks/${task.id}/queue`);
       if (!alive.current) return;
       setQ(r); setErr('');
+      api.get(`/tasks/${task.id}/questions`).then((L) => alive.current && setQn({ total: L.length, open: L.filter((x) => !x.answer).length })).catch(() => {});
       // 처음엔 목록 맨 위 답안을 미리보기 (사용자 2026-11-11 「제일 위 답안에 포커싱」) — 이미 고른 답안이 있으면 그대로
       setSelId((cur) => { const id = r.rows.some((x) => x.id === cur) ? cur : r.rows[0]?.id ?? null; detail(id); return id; });
       // 2차 채점 일치도: 2차 요청 답안의 1 · 2차 영역 등급
@@ -99,6 +101,8 @@ function Queue() {
   const pick = (r) => { setSelId(r.id); detail(r.id); };
   return (
     <Frame {...head} right={<>
+      {/* 이 과제의 질문 (사용자 2026-11-12 「각 과제에서도 질문 답변 전체와 확인 숫자」) */}
+      <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('QnA')}>질문 답변{qn && <QCount total={qn.total} open={qn.open} />}</button>
       {/* 마감은 제출 현황을 보면서 정한다 — 진행 중: 「지금 마감하기」 (마감 시각 전에 끝낼 때) · 마감 뒤: 「결과 공개」 */}
       {q.task?.status === 'open' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>지금 마감하기</button>}
       {q.task?.status === 'closed' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>결과 공개</button>}

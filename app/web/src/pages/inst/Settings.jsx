@@ -1,13 +1,13 @@
 // 교관 메인 › 설정 (/i/settings/:tab — 교관 2026-11-01 「설정에 루브릭 외엔 있을 게 없나」 → 루브릭 · 시나리오 · 문서 보관함 · 학생 명단):
 //   rubrics   — 공격 · 방어 루브릭 템플릿 (pages/inst/Rubric RubricsPanel)
 //   scenarios — 과제에 넣은 상급부대 계획 · 명령 (GET /scenarios — 같은 명령은 한 줄, 어느 과제에 쓰였는지 · 그 과제 출제로)
-//   students  — 학생장교 계정 (GET /students · POST · PUT 이름 / 비밀번호 초기화) — 지우기 없음 (답안이 남는다)
-//               추가 · 초기화하면 공통 초기 비밀번호 (서버 INIT_PW) — 학생이 첫 로그인 때 새 비밀번호를 정한다 (2026-11-11)
+//   students  — 학생장교 명단 보기 · 찾기 · 비밀번호 찾기 요청 표시 · 비밀번호 초기화 (GET /students · PUT resetPassword)
+//               계정 추가 · 이름 고치기는 관리자 웹 (/admin) 으로만 (사용자 2026-11-12 「어드민도 생겼는데」 → 「명단은 필요」 → 보기 + 초기화)
+//               초기화하면 공통 초기 비밀번호 (서버 INIT_PW) — 학생이 다음 로그인 때 새 비밀번호를 정한다
 import { useEffect, useState } from 'react';
-import { idInput, NAME_MAX } from '../../../../shared/account.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
-import { C, font, mono, btn, smallBtn, chip, Frame, Notice, Loading, TYPE, STATUS } from '../ui.jsx';
+import { C, font, mono, smallBtn, chip, Frame, Notice, Loading, TYPE, STATUS } from '../ui.jsx';
 import { RubricsPanel } from './Rubric.jsx';
 
 const TABS = [['rubrics', '루브릭'], ['scenarios', '시나리오 · 문서 보관함'], ['students', '학생 명단']];
@@ -54,8 +54,6 @@ function ScenariosPanel() {
 function StudentsPanel() {
   const [list, setList] = useState(null);
   const [q, setQ] = useState('');
-  const [add, setAdd] = useState({ serial: '', name: '' });
-  const [edit, setEdit] = useState(null); // { id, name }
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const load = () => api.get('/students').then(setList).catch((e) => { setErr(e.message); setList([]); });
@@ -64,16 +62,13 @@ function StudentsPanel() {
   // 비밀번호 찾기 요청이 온 학생을 맨 위에 (태블릿 로그인 화면 「비밀번호 찾기」 — 초기화하면 요청이 닫힌다)
   const shown = (list || []).filter((u) => !q.trim() || u.serial.includes(q.trim()) || u.name.includes(q.trim()))
     .sort((a, b) => (b.pwRequestAt ? 1 : 0) - (a.pwRequestAt ? 1 : 0));
-  // 아이디: 영문 소문자 · 숫자 (shared/account.js — 실제 군번은 받지 않는다 · 개인정보 보호)
   return (
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 15 }}>학생장교 {list ? list.length : '…'}명</b>
         <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inp, width: 200 }} />
         <span style={{ flex: 1 }} />
-        <input aria-label="새 학생 아이디" placeholder="아이디 (예: stu31)" autoCapitalize="none" spellCheck={false} value={add.serial} onChange={(e) => setAdd({ ...add, serial: idInput(e.target.value) })} style={{ ...inp, width: 150, fontFamily: mono }} />
-        <input aria-label="새 학생 이름" placeholder="이름" maxLength={NAME_MAX} value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} style={{ ...inp, width: 140 }} />
-        <button type="button" onClick={() => run(async () => { const r = await api.post('/students', add); setAdd({ serial: '', name: '' }); return r; }, (r) => `추가했습니다 · 초기 비밀번호 ${r.initPw} — 처음 로그인하면 새 비밀번호를 정합니다`)} style={btn(true, { height: 44 })}>학생 추가</button>
+        <span style={{ fontSize: 13, color: C.sub }}>학생 추가 · 이름 고치기는 관리자 웹 (/admin)</span>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {msg && !err && <Notice>{msg}</Notice>}
@@ -82,19 +77,8 @@ function StudentsPanel() {
           {shown.map((u) => (
             <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '4px 10px', border: `1px solid ${C.line}`, borderRadius: 10 }}>
               <span style={{ fontFamily: mono, fontSize: 14, width: 86, flex: 'none' }}>{u.serial}</span>
-              {edit?.id === u.id ? (
-                <>
-                  <input aria-label={`${u.serial} 이름`} autoFocus maxLength={NAME_MAX} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다'); }} style={{ ...inp, flex: 1, minWidth: 0 }} />
-                  <button type="button" onClick={() => run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다')} style={smallBtn(true)}>저장</button>
-                  <button type="button" onClick={() => setEdit(null)} style={smallBtn(false)}>취소</button>
-                </>
-              ) : (
-                <>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}{u.pwRequestAt && <span title="태블릿 로그인 화면에서 비밀번호 찾기 요청 — 「비밀번호 초기화」 로 처리" style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 6, background: '#FFF3E0', color: '#C24700', fontSize: 12, fontWeight: 700 }}>비밀번호 찾기 요청</span>}</span>
-                  <button type="button" onClick={() => setEdit({ id: u.id, name: u.name })} style={smallBtn(false)}>이름</button>
-                  <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 초기 비밀번호로 초기화할까요? (로그인 중이면 로그아웃되고, 다음 로그인 때 새 비밀번호를 정합니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호를 초기 비밀번호 ${r.initPw} 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
-                </>
-              )}
+              <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}{u.pwRequestAt && <span title="태블릿 로그인 화면에서 비밀번호 찾기 요청 — 「비밀번호 초기화」 로 처리" style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 6, background: '#FFF3E0', color: '#C24700', fontSize: 12, fontWeight: 700 }}>비밀번호 찾기 요청</span>}</span>
+              <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 초기 비밀번호로 초기화할까요? (로그인 중이면 로그아웃되고, 다음 로그인 때 새 비밀번호를 정합니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호를 초기 비밀번호 ${r.initPw} 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
             </div>
           ))}
           {!shown.length && <span style={{ color: C.sub }}>없음</span>}

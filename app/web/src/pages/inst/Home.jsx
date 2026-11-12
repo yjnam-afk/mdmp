@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
-import { C, font, mono, TYPE, Notice, Frame, S2 } from '../ui.jsx';
+import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 
 // 머리줄 = 학생 메인 (screens/StudentHome) 과 같은 모양: 왼쪽 모드 · 이름 / 제목 · 오른쪽 시각 · 「알림」 · 로그아웃 (교관 2026-10-30 「학생꺼에 맞춰봐」)
 function Header({ user, onLogout, title, sub, nav, qOpen = 0 }) {
@@ -19,23 +19,26 @@ function Header({ user, onLogout, title, sub, nav, qOpen = 0 }) {
     load(); window.addEventListener('mdmp:change', on);
     return () => window.removeEventListener('mdmp:change', on);
   }, [user.role]);
-  const hb = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 13, cursor: 'pointer', fontFamily: font };
+  // 오른쪽 정렬 (사용자 2026-11-12 「질문 답변 · 설정 · 이름 · 로그아웃 정렬이 별로」): 도구 단추 둘 (같은 회색 채움 · 같은 높이) | 계정 묶음
+  //   (이름 첫 글자 동그라미 · 이름 · 교관 · 로그아웃) — 모두 높이 40 · 가운데 맞춤 · 간격 8
+  const tool = { height: 40, padding: '0 14px', boxSizing: 'border-box', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' };
+  const badge = (n) => n > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{n}</b>;
   return (
-    <>
-      <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 12 }}>
-        {/* 왼쪽 = 화면 제목만 · 계정 (「홍길동 교관」) 은 오른쪽 로그아웃 옆 한 묶음 (사용자 2026-11-11 「홍길동 교관 이렇게만 · 위치는 애매」 — 「교관 모드 · 이름 · 군번」 줄이었다) */}
-        <span style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700 }}>{title}</span>
-        {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 (교관 2026-11-01) */}
-        {/* 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」) — 숫자 = 답변 대기 */}
-        {user.role === 'instructor' && <button type="button" onClick={() => nav('/i/questions')} style={{ ...hb, display: 'flex', alignItems: 'center', gap: 6 }}>질문 답변{qOpen > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{qOpen}</b>}</button>}
-        {user.role === 'instructor' && <button type="button" onClick={() => nav(pwReq ? '/i/settings/students' : '/i/settings')} title={pwReq ? `학생 비밀번호 찾기 요청 ${pwReq}건` : undefined} style={{ ...hb, display: 'flex', alignItems: 'center', gap: 6 }}>설정{pwReq > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{pwReq}</b>}</button>}
-        {/* 시각 없음 — 교관 메인에 필요 없다 (교관 2026-11-01 「00:25 는 교관 화면에 왜 있지」) */}
-        {/* 알림 없음 (사용자 2026-11-11 「알림 없애도 되지 않아?」) — 답변 대기 질문은 「질문 답변」 숫자, 미채점 · 2차 채점은 과제 카드 숫자에 이미 보인다 */}
-        <span style={{ width: 1, height: 24, background: '#E5E8EB', margin: '0 4px' }} />
-        <span style={{ fontSize: 14, fontWeight: 600, color: '#333D4B', whiteSpace: 'nowrap' }}>{user.name} {user.role === 'instructor' ? '교관' : ''}</span>
-        <button onClick={onLogout} style={hb}>로그아웃</button>
-      </header>
-    </>
+    <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
+      {/* 왼쪽 = 화면 제목만 (사용자 2026-11-11 「홍길동 교관 이렇게만 · 위치는 애매」 — 계정은 오른쪽 끝 묶음) */}
+      <span style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700 }}>{title}</span>
+      {/* 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」) — 숫자 = 답변 대기 */}
+      <button type="button" onClick={() => nav('/i/questions')} style={tool}>질문 답변{badge(qOpen)}</button>
+      {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 — 숫자 = 학생 비밀번호 찾기 요청 (학생 명단에서 초기화하면 줄어든다) */}
+      <button type="button" onClick={() => nav(pwReq ? '/i/settings/students' : '/i/settings')} title={pwReq ? `학생 비밀번호 찾기 요청 ${pwReq}건` : undefined} style={tool}>설정{badge(pwReq)}</button>
+      {/* 시각 · 알림 없음 (교관 2026-11-01 · 사용자 2026-11-11) — 답변 대기는 「질문 답변」 숫자, 미채점 · 2차 채점은 과제 카드 숫자 */}
+      <span aria-hidden="true" style={{ width: 1, height: 24, background: '#E5E8EB', margin: '0 8px' }} />
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+        <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: '50%', background: '#E8F3FF', color: '#1B64DA', fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{String(user.name || '').slice(0, 1)}</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: '#191F28' }}>{user.name}<span style={{ marginLeft: 4, fontSize: 13, fontWeight: 500, color: '#8B95A1' }}>교관</span></span>
+      </span>
+      <button type="button" onClick={onLogout} style={{ ...tool, background: '#FFFFFF', border: '1px solid #E5E8EB', color: '#4E5968', fontWeight: 500, marginLeft: 4 }}>로그아웃</button>
+    </header>
   );
 }
 
@@ -122,7 +125,7 @@ function NowCard({ t, nav, onDeleted }) {
       {!draft && <div title={`채점 완료 ${done} / 제출 ${sub}`} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
-        {!draft && <button type="button" style={linkBtn} onClick={() => go('QnA')}>질문 답변{q.open ? <b style={{ marginLeft: 4, color: S2.orange }}>{q.open}</b> : ''}</button>}
+        {!draft && <button type="button" style={linkBtn} onClick={() => go('QnA')}>질문 답변<QCount total={q.total || 0} open={q.open || 0} /></button>}
         {!draft && <button type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button>}
         {!draft && primary[0] !== 'InstQueue' && <button type="button" style={linkBtn} onClick={() => go('InstQueue')}>답안 목록</button>}
         <span style={{ flex: 1 }} />
@@ -134,7 +137,7 @@ function NowCard({ t, nav, onDeleted }) {
 
 // 과제 목록 — 과제가 100개 넘게 쌓여도 같은 모양 (사용자 「과제 출제한게 100개가 넘게 쌓이면 너 메인 화면 어쩔거야」):
 //   홈 = 최근 과제 5개 (compact) + 「전체 과제 n개 보기 ›」 · 전체 과제 화면 (/i/tasks) = 상태 · 유형 · 기간 필터 · 번호 · 제목 검색 · 최신 순 · 20줄씩 · 줄인 페이지 번호
-const LIST_COLS = 'minmax(0, 1fr) 140px 190px 80px 44px';
+const LIST_COLS = 'minmax(0, 1fr) 140px 190px 80px 120px 44px'; // 과제 · 상태 · 기간 · 제출 · 질문 (전체 · 답변 대기) · ⋯
 const md = (iso) => (!iso ? '' : thisYear(iso) ? mdhm(iso).slice(0, 5) : ymd(iso));
 // 기간: 같은 날이면 날짜 하나
 const span = (a, b) => (!a && !b ? '—' : a && b && ymd(a) === ymd(b) ? md(a) : `${md(a) || '—'} ~ ${md(b) || '—'}`);
@@ -184,7 +187,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false }) {
       {err && <Notice kind="error">{err}</Notice>}
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-          <span>과제</span><span>상태</span><span>기간</span><span style={{ textAlign: 'right' }}>제출</span><span />
+          <span>과제</span><span>상태</span><span>기간</span><span style={{ textAlign: 'right' }}>제출</span><span style={{ textAlign: 'right' }}>질문</span><span />
         </div>
         {shown.map((t, i) => {
           const [tl, tbg, tfg] = TYPE[t.type], live = t.status !== 'draft' && t.status !== 'scheduled';
@@ -200,6 +203,8 @@ function TaskList({ tasks, nav, onDeleted, compact = false }) {
               {/* 기간 = 시작 ~ 마감 (날짜만) — 「공개」 는 결과 공개 · 공개 예정에만 쓴다 (사용자 「여기도 공개 저기도 공개」) */}
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
               <span style={{ fontSize: 14, textAlign: 'right' }}>{live ? <>{c.submitted || 0}<span style={{ color: S2.sub }}>/{c.total ?? '—'}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              {/* 질문: 누르면 그 과제의 질문 답변 — 없으면 「—」 */}
+              <span style={{ fontSize: 14, textAlign: 'right' }}>{t.questions?.total ? <button type="button" onClick={() => nav(`/i/${t.id}/QnA`)} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={t.questions.total} open={t.questions.open || 0} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 {/* 지우기는 학생에게 열리기 전 (출제 중 · 공개 예정) 만 — 열린 과제는 기록이라 못 지운다 (서버도 409). 「⋯」 → 시트 → 한 번 더 확인 */}
                 {!live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.`} onDelete={() => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message))} />}

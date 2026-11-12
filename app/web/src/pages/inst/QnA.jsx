@@ -1,7 +1,10 @@
 // 교관 · 질문 답변 (/i/:taskId/QnA)
 //   GET /tasks/:id/questions (답변 대기 먼저 · 최신 순) · 필터 전체 / 답변 대기 / 답변 완료
 //   목록 (사용자 2026-11-11 「리스트 형태로 해야 하는거 아녀」): 한 줄 = 상태 · 질문 · 단계 · 답안 · 시각, 누르면 그 자리에서 펼쳐 답변 · 고치기.
-//     처음엔 답변 대기 맨 위 한 건이 펼쳐져 있다. 단계 필터는 없음 — 상태 필터와 겹쳐 헷갈렸다 (단계는 줄마다 보인다)
+//     처음엔 모두 접혀 있다 (사용자 2026-11-12 「왜 맨 위에꺼는 열린 상태로」 — 펼치면 교관 열람으로 기록돼, 보지도 않은 질문을 학생이 못 고쳤다).
+//     단계 필터는 없음 — 상태 필터와 겹쳐 헷갈렸다 (단계는 줄마다 보인다)
+//   찾기 (사용자 2026-11-12 「과제가 백 개 넘어가면 드롭다운으로 관리하냐」): 과제 드롭다운 대신 검색 칸 하나 — 과제 코드 · 과제명 · 질문 · 답변 ·
+//     답안 코드 (블라인드가 아니면 학생 이름 · 아이디도)
 //   열람 (사용자 2026-11-11 「상대가 열람하면 고치기는 불가」): 줄을 펼치면 교관 열람 기록 · 학생이 답변을 읽었으면 「고치기」 없음
 //   학생 표시: 블라인드 채점(localStorage 'mdmp.inst.blind', 없거나 '1' → 답안 코드) · 답변 저장 · 고치기 → PUT /questions/:id
 //   모양은 시안 (AETEM) 부품 S2 — 알약 탭 · 회색 채운 보조 단추 · 회색 안쪽 칸 · 상태는 색 글자 (사용자 2026-11-11 「밋밋하네」 시범 화면)
@@ -87,8 +90,8 @@ export default function Page() {
   const [qs, setQs] = useState(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState('all');
-  const [taskF, setTaskF] = useState(''); // 모든 과제: 과제 고르기 (과제 코드)
-  const [openId, setOpenId] = useState(undefined); // undefined = 처음 (답변 대기 맨 위를 펼침) · null = 모두 접음
+  const [find, setFind] = useState(''); // 찾기 — 과제 코드 · 과제명 · 질문 · 답변 · 답안 코드 (· 학생)
+  const [openId, setOpenId] = useState(null); // 펼친 질문 하나 (처음엔 없음)
   const [blind] = useState(readBlind);
   useEffect(() => {
     setQs(null); setErr('');
@@ -99,11 +102,12 @@ export default function Page() {
 
   if (err && !every && !task) return <Frame title="질문 답변" sub="보병학교 · 교관 모드"><Notice kind="error">{err}</Notice></Frame>;
   if ((!every && !task) || !qs) return <Loading />;
-  const tasks = every ? [...new Map(qs.filter((q) => q.task).map((q) => [q.task.code, q.task])).values()] : [];
-  const inTask = qs.filter((q) => !taskF || q.task?.code === taskF);
+  const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (q) => [q.task && `[${q.task.code}] ${q.task.code} ${q.task.title}`, q.text, q.answer, q.code, STAGE_NAMES[q.stage], !blind && q.student && `${q.student.name} ${q.student.serial}`].filter(Boolean).join(' ').toLowerCase();
+  const inTask = words.length ? qs.filter((q) => { const h = hay(q); return words.every((w) => h.includes(w)); }) : qs;
   const waiting = inTask.filter((q) => !q.answer).length;
   const list = inTask.filter((q) => filter === 'all' || (filter === 'open' ? !q.answer : !!q.answer));
-  const cur = openId === undefined ? inTask.find((q) => !q.answer)?.id ?? null : openId;
+  const cur = openId;
   const tabs = [['all', '전체', inTask.length], ['open', '답변 대기', waiting], ['done', '답변 완료', inTask.length - waiting]];
   return (
     <Frame title="질문 답변" sub={every ? '교관 모드 · 모든 과제' : `교관 모드 · [${task.code}] ${task.title} · ${TYPE[task.type][0]}`} current="질문 답변"
@@ -115,16 +119,14 @@ export default function Page() {
           {tabs.map(([k, l, n]) => (
             <button key={k} type="button" aria-pressed={filter === k} style={S2.pill(filter === k)} onClick={() => setFilter(k)}>{l}<span style={{ opacity: 0.55, fontWeight: 500 }}>{n}</span></button>
           ))}
-          {every && <>
-            <span style={{ flex: 1 }} />
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: S2.sub }}>과제
-              <select aria-label="과제" value={taskF} onChange={(e) => { setTaskF(e.target.value); setOpenId(undefined); }}
-                style={{ height: 40, minWidth: 220, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 15, fontFamily: 'inherit' }}>
-                <option value="">모든 과제</option>
-                {tasks.map((t) => <option key={t.code} value={t.code}>[{t.code}] {t.title}</option>)}
-              </select>
-            </label>
-          </>}
+          <span style={{ flex: 1 }} />
+          <label style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', flex: '0 1 340px', minWidth: 220 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ position: 'absolute', left: 14 }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <input type="search" aria-label="질문 찾기" value={find} onChange={(e) => { setFind(e.target.value); setOpenId(null); }}
+              placeholder={every ? '과제 코드 · 과제명 · 질문 내용 찾기' : '질문 · 답변 내용 찾기'}
+              style={{ width: '100%', height: 44, boxSizing: 'border-box', padding: '0 40px 0 40px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 15, fontFamily: 'inherit', outline: 'none' }} />
+            {find && <button type="button" aria-label="찾기 지우기" onClick={() => setFind('')} style={{ position: 'absolute', right: 6, width: 32, height: 32, border: 'none', borderRadius: 8, background: 'none', color: '#8B95A1', fontSize: 18, cursor: 'pointer' }}>×</button>}
+          </label>
         </div>
         {list.length ? (
           <ul style={{ margin: 0, padding: 0, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
