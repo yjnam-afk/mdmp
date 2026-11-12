@@ -47,7 +47,9 @@ const S_STYLE = {
   div41: { border: '1.5px solid #3182F6', borderRadius: '10px', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px', background: '#F2F4F6' },
   sec54: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 18px 12px', flex: '1', minHeight: '0' },
   span7: { padding: '3px 10px', borderRadius: '999px', background: '#FFE0B0', color: '#C24700', fontSize: '12px', fontWeight: '600' },
-  div65: { padding: '8px 12px', borderRadius: '10px', background: '#F2F4F6', fontSize: '14px', lineHeight: '1.5', color: '#4E5968' }
+  div65: { padding: '8px 12px', borderRadius: '10px', background: '#F2F4F6', fontSize: '14px', lineHeight: '1.5', color: '#4E5968' },
+  // 준수 · 금지 · 사실 및 가정 카드: 제목을 다른 카드 제목 (h2 16px 굵게) 과 같게 (사용자 2026-11-12 「폰트 크기 정리」)
+  lab3: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 14px 12px', fontSize: '16px', fontWeight: '700' }
 };
 const smallBtn = { height: 32, padding: '0 6px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
 // 전술임무과업 (교리 목록 — 전술적 임무과업 28개를 대상별 세 묶음으로; 공격 · 방어 · 지연 같은 작전 형태는 과업이 아니라 뺀다, 교관 2026-10-29 「저렇게 많았어?」)
@@ -225,7 +227,7 @@ function missionOf(Gen, def) {
       <div key="ta-list" className="ta-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* 필수과업 = 명시 · 추정에서 고른 것 — 맨 위 번호 목록 (교관 2026-10-29 「필수과업은 위로 빼야」), 임무진술의 「무엇을」 로 이어진다 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 12, border: '1.5px solid #3182F6', background: '#F2F4F6' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13, color: '#027648' }}>필수과업</b></div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 14, color: '#027648' }}>필수과업</b></div>
           {ess.length ? ess.map(([t, i], n) => (
             <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 10, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
               <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#3182F6', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
@@ -238,7 +240,7 @@ function missionOf(Gen, def) {
           const rows = tasks.map((t, i) => [t, i]).filter(([t]) => t.kind === kind);
           return (
             <div key={kind} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 12, border: '1px solid #F2F4F6', background: '#FFFFFF' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 13 }}>{title}</b></div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 14 }}>{title}</b></div>
               {rows.map(([t, i]) => row(t, i))}
               {!ro && <button type="button" aria-label={`${title} 추가`} onClick={() => addTask(kind)} style={{ height: 44, borderRadius: 10, border: `1.5px dashed ${C.input}`, background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>+ {title} 추가</button>}
             </div>
@@ -312,6 +314,8 @@ function missionOf(Gen, def) {
           // 시안의 전술임무과업 칩 줄 · 과업 목적 칸은 카드 안으로 들어갔다 — 숨김 (안내 글은 $after 에서 그대로)
           case 'div#44': return { hidden: true };
           case 'input:과업 목적': return { ...field(cur ? cur.purpose : '', (x) => updateTask(sel, { purpose: x }), ro || !cur), placeholder: cur ? '과업 목적 (왜 이 과업을 수행하는가)' : '과업 카드를 선택하면 그 과업의 목적을 적습니다' };
+          case 'label#49': case 'label#51': case 'label#53': return { style: S_STYLE.lab3 };
+          case 'span#50': case 'span#52': return { hidden: true }; // 「(해야 할 것)」 「(하지 말 것)」 — 제목 아래 따로 한 줄이라 군더더기
           case 'textarea:예: 시간 · 통제선 준수': return field(m.must, (x) => save({ must: x }), ro);
           case 'textarea:예: 사격 금지 지역': return field(m.mustNot, (x) => save({ mustNot: x }), ro);
           case 'textarea:확인된 사실 · 확인되지 않은 가정': return field(m.facts, (x) => save({ facts: x }), ro);
