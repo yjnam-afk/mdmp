@@ -32,6 +32,16 @@ export function runHqStartupFixes() {
     if (!marked.length) br.enemySheets = sheets;
     run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
   }
+  // 예하부대 이름에 과업이 붙은 것 (「3중대 3소대 : 대대 기동타격대로 …」 — briefOf 가 콜론에서 나누기 전에 읽은 과제): 한 번 나눈다 · 우리 부대도
+  const split = (s) => String(s || '').match(/^([^:：.]{1,40}?)\s*[:：]\s*([\s\S]*)$/);
+  for (const t of all("SELECT id, brief FROM tasks WHERE brief LIKE '%\"units\"%'")) {
+    const br = P(t.brief, {});
+    if (!Array.isArray(br.units) || !br.units.some((u) => split(u?.unit))) continue;
+    br.units = br.units.map((u) => { const m = split(u?.unit); return m ? { ...u, unit: m[1].trim(), text: [m[2].trim(), u.text].filter(Boolean).join('\n') } : u; });
+    const o = split(br.oursUnit);
+    if (o) br.oursUnit = o[1].trim();
+    run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
+  }
   // 그림에서 읽은 전투편성표의 작업 표지 제목 「전투편성표(판독 — 확인 필요)」 → 「전투편성표」 (한 번: 제목이 그런 표만)
   for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle LIKE '%판독 — 확인 필요%'")) {
     const b = P(t.hq_bundle, null);

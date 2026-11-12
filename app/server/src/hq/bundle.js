@@ -62,7 +62,12 @@ export function briefOf(b) {
   // 칸 본문 + 아래 글 — 본문 머리말 (「적군.」 「대대장의 의도.」) 은 빼고, 머리말뿐이면 아래 글만
   const whole = (n, head) => { if (!n || stub(n)) return ''; const b = own(n).replace(head, '').trim(); return [b, text(n)].filter(Boolean).join('\n'); };
   const tasks = find('exec-tasks');
-  const units = (tasks?.children || []).map((u) => ({ unit: String(u.body || u.title || '').trim(), text: text(u) })).filter((u) => u.unit).slice(0, 30);
+  // 「3중대 3소대 : 대대 기동타격대로 운용한다.」 처럼 한 줄에 부대 · 과업 — 부대 이름은 콜론 앞 (짧을 때), 뒤는 과업 (사용자 2026-11-12 「우리 대대는 잘못 파싱도」)
+  const units = (tasks?.children || []).map((u) => {
+    const head = String(u.body || u.title || '').trim();
+    const m = head.match(/^([^:：.]{1,40}?)\s*[:：]\s*([\s\S]*)$/);
+    return m ? { unit: m[1].trim(), text: [m[2].trim(), text(u)].filter(Boolean).join('\n') } : { unit: head.replace(/[.:：]\s*$/, ''), text: text(u) };
+  }).filter((u) => u.unit).slice(0, 30);
   // 의도 뒤에 형제로 적힌 「주요과업 · 핵심과업 · 최종상태 · 목적」 (미군식 3.a 의도 / 3.b 주요과업 / 3.c 최종상태) 도 의도
   const intentN = find('exec-intent');
   const execN = (b.manual_opord?.nodes || []).find((n) => (n.children || []).includes(intentN));
