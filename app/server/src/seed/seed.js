@@ -12,6 +12,7 @@
 //   4 D-02 방어 · 마감        전원 제출 · 미채점 몇 건 남음 (결과 공개 직전)
 //   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개
 //   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
+//   7 A-04 공격 · 마감        제출한 답안 모두 채점함 (교관 첫 화면 「모두 채점함 · 결과 공개」 카드 — 사용자 2026-11-12 「채점 완료도 샘플 하나」)
 // 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
 import { db, run, one, now, J, tx } from '../db.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
@@ -197,8 +198,11 @@ function aiOf(type, steps, quality, rubric) {
   return { at: now(), model: 'seed', items, areas, fatal: quality === 'full' ? [] : [{ name: rubric.fatal[0], note: '지휘관 의도에 최종상태가 없어 실시와 연결되지 않음' }], skipped: [], errors: [], calls: 7, source: 'keysub' };
 }
 
+// opts.only = [과제 id …]: 지우지 않고 그 샘플 과제만 더한다 (이미 있으면 건너뜀) — 쓰던 DB 에 새 샘플 하나 넣을 때 (node src/seed/seed.js --only=7)
 export function seedDemo(opts = {}) {
+  const only = opts.only?.length ? new Set(opts.only) : null;
   tx(() => {
+    if (!only) {
     for (const t of ['ai_jobs', 'questions', 'learn', 'grades', 'orgs', 'overlays', 'submissions', 'tasks', 'rubric_templates', 'sessions', 'users']) run(`DELETE FROM ${t}`);
     const pw = hashPw('1234'), pwInit = hashPw(INIT_PW), made = iso(-30 * DAY);
     const user = (id, serial, name, role, o = {}) => run('INSERT INTO users (id, serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -209,6 +213,7 @@ export function seedDemo(opts = {}) {
     user(103, 'inst03', '박성민', 'instructor', { inactive: true });
     user(104, 'inst04', '이신임', 'instructor', { temp: true, at: iso(-DAY) });
     for (const type of ['atk', 'def']) run('INSERT INTO rubric_templates (type, name, rubric, updated_at) VALUES (?, ?, ?, ?)', type, `기본 루브릭 · ${type === 'def' ? '방어' : '공격'}`, J(RUBRIC_DEFAULT[type]), now());
+    }
 
     const active = Array.from({ length: 28 }, (_, i) => i + 1); // 학생 1~28 (29 비활성 · 30 첫 로그인 전은 대상 밖)
     const PLAN = [
@@ -220,7 +225,9 @@ export function seedDemo(opts = {}) {
       { id: 4, code: 'D-02', title: '대대 방어 작전명령 (2차)', type: 'def', status: 'closed', open: -4 * DAY, close: -DAY, key: true, students: active,
         plan: (k) => ({ quality: k % 6 === 5 ? 'weak' : 'full', grade: k <= 24 ? 'done' : 'none' }) },
       { id: 5, code: 'A-03', title: '대대 공격 작전명령 (3차)', type: 'atk', status: 'scheduled', open: 2 * DAY, close: 2 * DAY + 180, key: true, targets: active.slice(0, 10), students: [] },
-      { id: 6, code: 'D-03', title: '대대 방어 작전명령 (3차)', type: 'def', status: 'draft', draft: true, students: [] }
+      { id: 6, code: 'D-03', title: '대대 방어 작전명령 (3차)', type: 'def', status: 'draft', draft: true, students: [] },
+      { id: 7, code: 'A-04', title: '대대 공격 작전명령 (4차)', type: 'atk', status: 'closed', open: -6 * DAY, close: -3 * DAY, key: true, students: active,
+        plan: (k) => ({ quality: k % 7 === 6 ? 'weak' : 'full', grade: 'done' }) }
     ];
     // --many: 과제가 100개 넘게 쌓인 화면 확인용 — 지난 2년의 결과 공개 과제 120개. 껍데기가 아니라 본 샘플과 같은 경로
     //   (모범답안 · 답안 6건 · 교관 채점 완료 · AI 판정 · 학습자료) — 답안 없는 과제를 열면 「모범답안 없음」 이 떴다 (2026-11-11)
@@ -230,6 +237,7 @@ export function seedDemo(opts = {}) {
         open, close: open + 180, released: open + 2 * DAY, key: true, students: active.slice((i * 6) % 24, (i * 6) % 24 + 6), plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) });
     }
     for (const P0 of PLAN) {
+      if (only && (!only.has(P0.id) || one('SELECT id FROM tasks WHERE id = ?', P0.id))) continue;
       const { type, id: tid } = P0, T = TEXT[type], rubric = RUBRIC_DEFAULT[type];
       run(`INSERT INTO tasks (id, code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, open_at, close_at, status, targets, release, released_at, created_by, created_at, brief, config, inst_note)
         VALUES (?, ?, ?, ?, '보병학교', ?, 180, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?)`,
@@ -300,13 +308,13 @@ export function seedDemo(opts = {}) {
       [1, 2, 2, '최초 지휘관 의도의 최종상태는 목표 확보까지만 쓰면 되나요?', '역습 대비까지 포함하세요. 최종상태는 작전 종료 시 아군 · 적 · 지형의 상태입니다.', -9 * DAY, -9 * DAY + 60],
       [3, 8, 0, '상급부대 투명도의 EA 1 위치가 명령서와 조금 달라 보입니다. 어느 것을 따르나요?', null, null, null]
     ];
-    for (const [task, stu, stage, text, answer, seen, aSeen] of Q) {
+    if (!only) for (const [task, stu, stage, text, answer, seen, aSeen] of Q) {
       const at = iso(-300 + stu);
       run('INSERT INTO questions (task_id, student_id, stage, text, answer, answered_by, created_at, answered_at, seen_at, answer_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         task, stu, stage, text, answer, answer ? 101 : null, at, answer ? iso((seen ?? -100) + 10) : null, answer || seen != null ? iso(seen ?? -100) : null, aSeen != null ? iso(aSeen) : null);
     }
   });
-  console.log('개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 6 (결과 공개 · 진행 중 2 · 마감 · 공개 예정 · 작성 중)');
+  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 7 (결과 공개 · 진행 중 2 · 마감 2 · 공개 예정 · 작성 중)');
 }
 
 // 결과 공개 과제의 학습 자료집: 우수 사례 (치명적 오류 없는 최고점) · 전형적 오류 (치명적 오류가 있는 최저점)
@@ -327,4 +335,4 @@ function seedLearn(tid, type) {
   run('INSERT INTO learn (task_id, data, registered_by, registered_at, updated_at) VALUES (?, ?, 101, ?, ?)', tid, J({ book, bookScope: 1, bookOpt: [true, true, true], scope: 1 }), iso(-7 * DAY), now());
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many') }); // --many: 과제 120개 더
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number) }); // --many: 과제 120개 더 · --only=7: 그 과제만 더함

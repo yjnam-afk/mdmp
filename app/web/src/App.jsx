@@ -1,6 +1,6 @@
 // Routes:
 //   /login                      로그인 (pages/Login.jsx — 앱의 보통 로그인 화면 · 학생 · 교관 앱은 그 역할만)
-//   /                           첫 화면 (pages/Home.jsx — 학생장교: StudentHome prototype 내 과제 · 교관: 과제 현황)
+//   /                           첫 화면 (pages/Home.jsx — 학생장교: 내 과제 pages/student/Home.jsx · 교관: 과제 현황)
 //   /s/:taskId/:screen          학생장교 screens  (Main · Mission · COA · Wargame · Decision · Order · Overlay · TaskOrg · Library)
 //   /i/:taskId/:screen          교관 screens      (InstQueue · Instructor · InstLearn)
 //   /k/:taskId/:screen          교관 모범답안: the student screens on the task's 답안지 (same form the AI compares) — from 답안 평가
