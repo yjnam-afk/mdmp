@@ -50,16 +50,28 @@ export function checkBundle(raw) {
 }
 // 문제지 핵심 항목 from the order's 기본문 (node ids / slots of the planning tool): 1 상황 가 적군 · 나 우군 · 2 임무 ·
 // 3 실시 의도 · 작전개념 · 예하부대 과업 (each unit) · 협조지시
+// py/opord/body_paragraphs.py DEFAULT_NODE_TEXT 와 같은 기본 글자
+const STUB_TEXT = new Set(['적군', '적 가능성 높은 방책', '아군', '상급부대 의도', '아군 정보', '배속 및 파견', '가정', '지휘관 의도', '작전 목적', '최종상태', '작전개념', '예하부대 과업', '협조지시', '지휘', '통신']);
 export function briefOf(b) {
   const all = []; const walk = (ns) => { for (const n of ns || []) { all.push(n); walk(n.children); } }; walk(b.manual_opord?.nodes);
   const find = (...ks) => all.find((n) => ks.includes(n.id) || ks.includes(n.slot));
-  const text = (n) => { if (!n) return ''; const out = []; const go = (x, d) => { for (const c of x.children || []) { const t = String(c.body || c.title || '').trim(); if (t) out.push('  '.repeat(d) + t); go(c, d + 1); } }; go(n, 0); return out.join('\n').slice(0, 8000); };
+  // 원문에 없어 뼈대가 채운 빈 칸 (본문 = 기본 글자 「작전 목적」 「아군 정보」 …, 아래 없음) 은 핵심 항목에 넣지 않는다
+  const stub = (c) => !/^pdf/.test(c.id || '') && STUB_TEXT.has(String(c.body || '').trim()) && !(c.children || []).length;
+  const text = (n) => { if (!n) return ''; const out = []; const go = (x, d) => { for (const c of x.children || []) { if (stub(c)) continue; const t = String(c.body || c.title || '').trim(); if (t) out.push('  '.repeat(d) + t); go(c, d + 1); } }; go(n, 0); return out.join('\n').slice(0, 8000); };
   const own = (n) => String(n?.body || '').trim();
+  // 칸 본문 + 아래 글 — 본문 머리말 (「적군.」 「대대장의 의도.」) 은 빼고, 머리말뿐이면 아래 글만
+  const whole = (n, head) => { if (!n || stub(n)) return ''; const b = own(n).replace(head, '').trim(); return [b, text(n)].filter(Boolean).join('\n'); };
   const tasks = find('exec-tasks');
   const units = (tasks?.children || []).map((u) => ({ unit: String(u.body || u.title || '').trim(), text: text(u) })).filter((u) => u.unit).slice(0, 30);
+  // 의도 뒤에 형제로 적힌 「주요과업 · 핵심과업 · 최종상태 · 목적」 (미군식 3.a 의도 / 3.b 주요과업 / 3.c 최종상태) 도 의도
+  const intentN = find('exec-intent');
+  const execN = (b.manual_opord?.nodes || []).find((n) => (n.children || []).includes(intentN));
+  const extra = [];
+  if (execN) for (const s of execN.children.slice(execN.children.indexOf(intentN) + 1)) { if (s.slot) break; if (/^(?:주요\s*과업|핵심\s*과업|최종\s*상태|작전\s*목적|목적)/.test(own(s))) extra.push(whole(s, /^$/)); }
   return {
-    enemy: text(find('sit-enemy', 'enemy_situation')), friendly: text(find('sit-friendly')),
-    mission: own(find('mission')) || text(find('mission')), intent: [text(find('exec-intent')), text(find('exec-concept'))].filter(Boolean).join('\n\n'),
+    enemy: whole(find('sit-enemy', 'enemy_situation'), /^적\s*(?:군|상황)?\s*[.:]?\s*/), friendly: whole(find('sit-friendly'), /^(?:아군|우군)\s*[.:]?\s*/),
+    mission: own(find('mission')) || text(find('mission')),
+    intent: [whole(intentN, /^\S*\s*의도\s*[.:]?\s*/), ...extra, whole(find('exec-concept'), /^작전\s*개념\s*[.:]?\s*/)].filter(Boolean).join('\n\n'),
     coord: text(find('exec-coord')), units
   };
 }

@@ -27,6 +27,7 @@ from .pages import _BASE_ORDER_END_RE
 
 _SECTION_RE = re.compile(r"Contents/section(\d+)\.xml$", re.IGNORECASE)
 _SPACE_TAGS = {"tab", "fwSpace", "nbSpace", "hyphen", "lineBreak"}
+_ORDER_NAME_RE = re.compile(r"^(제\s*\d+\s*\S{0,12}?(?:여단|사단|연대|대대|군단))\s*(작전(?:계획|명령)(?:\s*\(명령\))?\s*\([^)]{1,60}\))\s*$")
 _ORDER_NO_RE = re.compile(r"(제\s*\d+\s*\S*?(?:여단|사단|연대|대대|군단)|\d+\S*?(?:여단|사단|연대|대대|군단))\s*(작전(?:계획|명령)\s*(?:\(명령\)\s*)?제\s*\d+(?:\s*-\s*\d+)?\s*호)")
 _MAP_REF_RE = re.compile(r"(?:참조\s*[:：]|인용문헌[^M]*?(?=MGRS)|\(a\)\s*(?=MGRS))\s*(.+?)(?:;|$)")
 # 참조 지도 범위: 참조 줄의 MGRS 모서리 좌표들 ('52S DG 32404 68498; 52S DG 63060 68439; …')
@@ -97,6 +98,12 @@ def hwpx_header(paras: list[str]) -> dict[str, str]:
         if m and "order_number" not in head:
             head["issuing_unit"] = re.sub(r"\s+", "", m.group(1))
             head["order_number"] = re.sub(r"\s+", " ", m.group(2)).strip()
+        # 미군식: 번호 대신 작전 이름 — 「제1대대 작전명령(강철 날개, Iron Wing)」 (번호 있는 것이 먼저)
+        n = None if m or "order_number" in head or "named" in head else _ORDER_NAME_RE.match(text.strip())
+        if n:
+            head["named"] = "1"
+            head["issuing_unit"] = re.sub(r"\s+", "", n.group(1))
+            head["order_number"] = re.sub(r"\s+", " ", n.group(2)).strip()[:80]
         r = _MAP_REF_RE.search(text)
         if r and "map_ref" not in head:
             head["map_ref"] = re.sub(r"\s+", " ", r.group(1)).strip()[:120]
@@ -108,6 +115,7 @@ def hwpx_header(paras: list[str]) -> dict[str, str]:
         corners = [c for c in _MAP_CORNER_RE.findall(tail[tail.find("MGRS") if "MGRS" in tail else 0:]) if re.search(r"\d{4}", c)]
         if len(corners) >= 3:
             head["map_corners"] = "; ".join(re.sub(r"\s+", " ", c).strip() for c in corners[:8])
+    head.pop("named", None)
     return head
 
 

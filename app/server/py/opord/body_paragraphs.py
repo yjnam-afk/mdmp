@@ -284,7 +284,8 @@ def parse_paragraphs(lines: Sequence[Line | Table]) -> list[Para]:
         if m and not m[2]:
             m = None
         # 앞 줄이 마침표 없이 한글로 끝났는데 「다.」 「라.」 로 시작 — 끊긴 말끝 (「…식별한↵다. 식별된 적 …」) 이지 항이 아니다
-        if m and m[0] == "가." and m[1] in (3, 4) and isinstance(prev, Line) and prev.text and "가" <= prev.text.rstrip()[-1:] <= "힣":
+        #   앞 줄 끝이 「…한 · …된 · …있」 처럼 「다」 가 붙는 말끝일 때만 (「…참조↵라. 우군.」 은 진짜 항)
+        if m and m[0] == "가." and m[1] in (3, 4) and isinstance(prev, Line) and prev.text and prev.text.rstrip()[-1:] in _VERB_TAIL:
             m = None
         para: Para | None = None
         if m:
@@ -365,7 +366,7 @@ SKELETON: tuple[_Slot, ...] = (
         _Slot("sit-enemy", "enemy_situation", r"^적", children=(
             _Slot("sit-mlcoa", "enemy_mlcoa", _MLCOA, last=True, in_text=True),
         )),
-        _Slot("sit-friendly", None, r"^아군", children=(
+        _Slot("sit-friendly", None, r"^(?:아군|우군)", children=(
             _Slot("sit-bde-intent", "friendly_higher", r"의도"),
             _Slot("sit-friendly-info", "adjacent", None),
         )),
@@ -460,6 +461,8 @@ def manual_draft(pdf_path: str) -> ManualDraft:
 # 과 같은 규칙: 최상위는 번호와 이름이 맞는 줄만 (1 상황 · 2 임무 · 3 실시 · 4 지속지원 · 5 지휘 및 통신) — 그 밖의 「N.」 은 (N),
 # a. → 가. · (1) → 1) · (a) → 가) · (i) → (1), 「(U)」 는 뺀다. 「2. (U) 임무. 제1보병여단은 …」 처럼 제목과 본문이 한 줄이면 둘로.
 _US_U = re.compile(r"\(\s*U\s*\)")
+# 「다.」 가 붙어 문장이 끝나는 말끝 (줄바꿈으로 「…식별한↵다.」 처럼 끊긴 것 가리기)
+_VERB_TAIL = set("한된있없었였했됐겠진킨린친운른하이니렸쳤졌냈갔왔줬춘")
 _US_TOP = {1: r"상황", 2: r"임무", 3: r"실시", 4: r"(?:작전\s*)?지속\s*지원", 5: r"지휘\s*및\s*통신|지휘\s*통제"}
 _US_ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
 _GA_US = "가나다라마바사아자차카타파하"
