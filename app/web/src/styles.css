@@ -1,6 +1,10 @@
 /* helmet styles shared by the prototype screens */
 /* 교내망 (인터넷 글꼴 없음) 에서도 한글 고딕 — 앱에 든 Pretendard (geo.css 와 같은 선언 · 같은 파일) */
 @font-face { font-family: 'Pretendard'; src: url('/fonts/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; font-style: normal; font-display: swap; }
+/* 시안의 'IBM Plex Mono' (시각 · 남은 시간 · 답안 코드) 는 앱에 없는 글꼴이라 교내망에서 단말 기본 고정폭 글꼴로 보였다
+   (사용자 2026-11-12 「제한 시간에는 폰트 적용 안 된 것 같은데」) — 같은 이름을 앱의 Pretendard 로 두고, 숫자는 같은 폭 (시계가 흔들리지 않게) */
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; font-style: normal; font-display: swap; }
+[style*="IBM Plex Mono"] { font-variant-numeric: tabular-nums; }
 body { margin: 0; background: #F7F8FA; font-family: Pretendard, 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; } /* 시안 화면과 같은 글꼴 — 바깥 틀 (문제지 칸 · 단계 칸) 이 브라우저 기본 명조로 떨어졌다 */
 a { color: #2272EB; }
 a:hover { color: #1B64DA; }

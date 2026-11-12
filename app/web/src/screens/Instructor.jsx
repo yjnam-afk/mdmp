@@ -37,6 +37,7 @@ import { OrderPreviewBody } from './Order.jsx';
 import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
 import { coasAll } from '../data/answer.js';
 import { Replay } from './instructor/Replay.jsx';
+import AnswerPicker from '../pages/inst/AnswerPicker.jsx';
 import { backupKey, writeJSON, load, DRAFT_MSG, change, save } from './instructor/grade.js';
 
 const TOOLS = [['펜', '#D22030', 'pen'], ['형광', '#FFCD80', 'hl'], ['메모 핀', '#194AA6', 'pin'], ['지우개', '#8B95A1', 'erase']];
@@ -206,6 +207,8 @@ function instructorOf(Gen, def) {
           case 'button:이전 답안': return { disabled: !loaded || pos.total < 2 };
           case 'button:다음 답안': return { disabled: !loaded || pos.total < 2 };
           case 'span#11': return { style: { display: 'none' } };
+          // 답안 이름 칸을 누르면 답안 고르기 서랍 (사용자 2026-11-12 「학생 지정 방식이 너무 빡빡해 · 200명이면」 — ‹ › 로 하나씩만 넘겼다)
+          case 'div#7': return { role: 'button', tabIndex: 0, title: '답안 고르기', className: 'hdr-btn', onClick: () => loaded && self.setState({ pick: true }), onKeyDown: (e) => { if (e.key === 'Enter' && loaded) self.setState({ pick: true }); }, style: { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '0 10px', borderRadius: 10, cursor: 'pointer' } };
           case 'span#8': return blind && loaded ? { title: '블라인드 채점 · 학생 이름 숨김' } : undefined;
           case 'div#36': return { style: { display: 'none' } };
           case 'svg#28': return { style: { display: 'none' } };
@@ -347,6 +350,8 @@ function instructorOf(Gen, def) {
               </span>
             );
           }
+          case 'span#10': return <span key="pickhint" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 600, color: '#4E5968', whiteSpace: 'nowrap' }}>답안 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>;
+          case 'section:답안 이동': return st.pick ? <AnswerPicker key="picker" taskId={task.id} curId={sub.id} blind={blind} onPick={(id) => { self.setState({ pick: false }); go(id); }} onClose={() => self.setState({ pick: false })} /> : null;
           case 'span#11':
             return <span style={{ fontSize: '12px', color: '#4E5968' }}>{!loaded ? '— / —' : pos.index < 0 ? `— / ${pos.total} · 제출 전 (버전 미고정)` : `${pos.index + 1} / ${pos.total} · 제출 버전 고정 ${hhmm(sub.submittedAt)}`}</span>;
           case 'div#36':
