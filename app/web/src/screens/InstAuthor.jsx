@@ -1,7 +1,7 @@
 // 교관 · 과제 출제 (InstAuthor prototype, ../참고/InstAuthor.dc.html) — 5 steps, each one screen without scrolling in both
 // orientations, wired to the task (자동 저장: PUT /tasks/:id 0.8 s after a change). The 모범답안 is written from 답안 평가.
 //   1 과제: 과제명 · 작전 유형 · 작전 부대 · 제한시간 · 대상 학생 (전체 · 학생 지정 → task.targets; the roster fills the rest)
-//   2 문제지: 훈련 시나리오명 + the student's 1단계 three buttons as tabs (pages/inst/ProblemSheet.jsx — 상급부대 계획 · 명령 /
+//   2 문제지: 훈련 시나리오명 + the student's 1단계 three buttons as tabs (pages/problem/ProblemSheet.jsx — 상급부대 계획 · 명령 /
 //     작전지역 지도 / 적 상황 · 정보) · 작전명령 문서 · 시나리오 보관함 fill them · the prototype's 첨부 · 지도 · 적 상황 rows are hidden
 //   3 산출물 · 4 채점 기준 (기본값이 있어 그대로 넘겨도 된다 — 바꾸면 단계에 노란 점):
 //     산출물: 요구 산출물 · 요구 도/서식 · 학생 공개 참고자료 → task.config (적 방책: 교관 제공 — always off) — 학생 화면의 작성 현황 · n/m · 미작성 경고
@@ -16,7 +16,8 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
 import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
-import ProblemSheet from '../pages/inst/ProblemSheet.jsx';
+import ProblemSheet from '../pages/problem/ProblemSheet.jsx';
+import { appUrl } from '../role.js';
 import { TaskRubric } from './instAuthor/TaskRubric.jsx';
 import { Targets } from './instAuthor/Targets.jsx';
 import { CloseAsk } from './instAuthor/CloseAsk.jsx';
@@ -215,7 +216,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 모범답안 단계: 단계 바 아래 칸 전체 = 학생과 같은 화면 (iframe · 이어 쓸 단계부터 — 그 안의 단계 바로 넘김)
       if (key === 'main#13' && keyStep) return (
         <div key="keyin" style={{ flex: 1, minHeight: 0, display: 'flex', background: '#F7F8FA' }}>
-          <iframe title="모범답안 — 학생과 같은 화면" src={`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`} style={{ flex: 1, width: '100%', border: 'none', display: 'block' }} />
+          <iframe title="모범답안 — 학생과 같은 화면" src={appUrl(`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`)} style={{ flex: 1, width: '100%', border: 'none', display: 'block' }} />
         </div>
       );
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
@@ -228,11 +229,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 머리 줄 맨 오른쪽 (시각 · 저장 상태 뒤): 닫기 — 결과 공개 전이면 「유지하고 닫기 · 과제 삭제」를 묻는다 (모두 자동 저장되어 있다)
       if (key === 'div#6') return (
         <span key="close" style={{ display: 'contents' }}>
-          <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign('/'); else self.setState({ closing: true }); }}
+          <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign(appUrl('/')); else self.setState({ closing: true }); }}
             style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
           </button>
-          {s.closing && <CloseAsk task={t} onKeep={() => window.location.assign('/')} onCancel={() => self.setState({ closing: false })} />}
+          {s.closing && <CloseAsk task={t} onKeep={() => window.location.assign(appUrl('/'))} onCancel={() => self.setState({ closing: false })} />}
         </span>
       );
       if (key === 'label#41') return <ProblemSheet key="pb" task={t} editable={editable} edit={c.edit} setTask={c.setTask} rerender={() => self.forceUpdate()} />;

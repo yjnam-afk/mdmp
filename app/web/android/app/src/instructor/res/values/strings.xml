@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- 교관 앱 이름 (build.gradle productFlavors instructor) -->
+<resources>
+    <string name="app_name">MDMP 교관</string>
+    <string name="title_activity_main">MDMP 교관</string>
+</resources>

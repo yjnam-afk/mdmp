@@ -3,6 +3,7 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { BASE } from './role.js';
 import './styles.css';
 
 // a service worker left by the previous app would keep serving the old screens — remove it
@@ -13,7 +14,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().the
 function fit() {
   const w = window.innerWidth, h = window.innerHeight;
   // 기준 화면을 1280 × 800 → 1160 × 700 (세로 800 → 720): 갤럭시 탭 S10+ 크롬 (가로 1400 × 770) 에서 글씨가 작았다 — 높이 770 이 800 보다 작아 전체가 0.96 배였다 (교관 2026-10-30 「태블릿에서 글씨가 작다」). 이제 1.1 배
-  let z = Math.max(0.6, Math.min(2.5, w >= h ? Math.min(w / 1160, h / 700) : w / 720));
+  // 사용자 2026-11-12 「10% 크게」: 기준에 맞춘 배율에 SCALE 을 곱한다 (앱 두 개 · 브라우저 같이). 앱은 가로 고정 (AndroidManifest sensorLandscape)
+  const SCALE = 1.1;
+  let z = Math.max(0.6, Math.min(2.5, (w >= h ? Math.min(w / 1160, h / 700) : w / 720) * SCALE));
   // 다른 화면 안의 칸 (과제 출제 › 모범답안 iframe): 칸이 작아 글씨가 0.7 배로 작았다 — 0.9 배 아래로는 줄이지 않는다 (넘치면 칸 안에서 스크롤)
   try { if (window.self !== window.top) z = Math.max(z, 0.9); } catch { /* 다른 출처 */ }
   const r = document.documentElement;
@@ -33,7 +36,7 @@ function BootSignal() {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BootSignal />
-    <BrowserRouter>
+    <BrowserRouter basename={BASE}>{/* 교관 브라우저 = /inst (src/role.js) */}
       <App />
     </BrowserRouter>
   </StrictMode>

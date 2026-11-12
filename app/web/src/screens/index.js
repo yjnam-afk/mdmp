@@ -10,6 +10,4 @@ import './Order.jsx';
 import './Overlay.jsx';
 import './TaskOrg.jsx';
 import './Library.jsx';
-import './InstQueue.jsx';
-import './Instructor.jsx';
-import './InstLearn.jsx';
+// 교관 화면 (InstQueue · Instructor · InstLearn) 은 app/instructor.jsx 가 등록한다 — 학생 앱에는 없음

@@ -11,7 +11,7 @@ import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
 import { C, pressed, HomeLink } from './common.jsx';
 import { layerData } from './maps.jsx';
-import { approvedCoa } from './InstQueue.jsx';
+import { approvedCoaOf as approvedCoa } from '../data/answer.js';
 import { api, mdhm } from '../data/api.js';
 import { RUBRIC_DEFAULT, GRADES, PASS_INDEX } from '../../../shared/mdmp.js';
 

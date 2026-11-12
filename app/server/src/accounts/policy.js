@@ -1,17 +1,20 @@
 // 로그인 · 로그아웃 정책 (사용자 2026-11-11 「로그인 로그아웃 정책 있어?」 → 권장안 그대로):
 //   잠금      — 비밀번호를 LOCK_MAX 번 틀리면 LOCK_MIN 분 잠김 (태블릿 · 관리자 웹 같은 계정 같은 횟수). 관리자 「잠금 해제」 · 비밀번호 초기화로 바로 풀림
-//   세션 만료 — 관리자 웹: 아무 요청 없이 WEB_IDLE 분 · 로그인 뒤 WEB_MAX 분 / 교관 태블릿: 아무 요청 없이 INST_IDLE 분 /
+//   세션 만료 — 관리자 웹: WEB_IDLE 분 (15) 동안 손대지 않으면 화면이 연장 팝업 → WEB_GRACE 분 (1) 안에 답이 없으면 로그아웃
+//              (사용자 2026-11-12 「15분 · 팝업 · 답 없으면 꺼짐」 — server/admin/admin.js 가 화면의 터치 · 키 입력으로 세고, 쓰는 동안
+//              30초에 한 번 서버에 알린다. 서버는 창을 닫은 경우를 위해 WEB_IDLE + WEB_GRACE + 1 분 요청이 없으면 끊는다) · 로그인 뒤 WEB_MAX 분 /
+//              교관 태블릿: 아무 요청 없이 INST_IDLE 분 /
 //              학생 태블릿: 오프라인 작성이 있어 쉬는 시간으로는 끊지 않고 로그인 뒤 STU_MAX 분 (끊겨도 단말의 보낼 답안 대기열은 남는다)
 //   비밀번호 변경 · 초기화 · 비활성화 — 다른 기기의 로그인을 모두 끊는다 (변경은 지금 기기만 남김)
 //   접속 기록 — 로그인 성공 · 실패 · 잠김 · 로그아웃 · 자동 로그아웃 (login_log, LOG_KEEP 일 보관) · 관리자 웹 「접속 기록」
-// 숫자는 환경 변수로 바꾼다 (분 단위): MDMP_LOCK_MAX · MDMP_LOCK_MIN · MDMP_WEB_IDLE · MDMP_WEB_MAX · MDMP_INST_IDLE · MDMP_STU_MAX · MDMP_LOG_KEEP (일)
+// 숫자는 환경 변수로 바꾼다 (분 단위): MDMP_LOCK_MAX · MDMP_LOCK_MIN · MDMP_WEB_IDLE · MDMP_WEB_GRACE · MDMP_WEB_MAX · MDMP_INST_IDLE · MDMP_STU_MAX · MDMP_LOG_KEEP (일)
 import crypto from 'node:crypto';
 import { one, all, run, now } from '../db.js';
 
 const num = (k, d) => { const v = Number(process.env[k]); return Number.isFinite(v) && v > 0 ? v : d; };
 export const POLICY = {
   lockMax: num('MDMP_LOCK_MAX', 5), lockMin: num('MDMP_LOCK_MIN', 10),
-  webIdle: num('MDMP_WEB_IDLE', 30), webMax: num('MDMP_WEB_MAX', 8 * 60),
+  webIdle: num('MDMP_WEB_IDLE', 15), webGrace: num('MDMP_WEB_GRACE', 1), webMax: num('MDMP_WEB_MAX', 8 * 60),
   instIdle: num('MDMP_INST_IDLE', 12 * 60), stuMax: num('MDMP_STU_MAX', 14 * 24 * 60),
   logKeep: num('MDMP_LOG_KEEP', 365)
 };
@@ -62,19 +65,20 @@ export function startSession(req, u, surface) {
   logLogin(req, { user: u, surface, result: 'ok' });
   return token;
 }
+export const webIdleMsg = () => `${POLICY.webIdle}분 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인하세요.`;
 // 만료면 이유, 아니면 '' — s: sessions 줄 (+ role)
 export function expiredWhy(s, role) {
   const t = Date.now(), made = Date.parse(s.created_at || 0), seen = Date.parse(s.last_seen || s.created_at || 0);
   if (s.surface === 'web') {
-    if (t - seen > POLICY.webIdle * MIN) return `${POLICY.webIdle}분 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인하세요.`;
+    if (t - seen > (POLICY.webIdle + POLICY.webGrace + 1) * MIN) return webIdleMsg();
     if (t - made > POLICY.webMax * MIN) return `로그인한 지 ${Math.round(POLICY.webMax / 60)}시간이 지나 로그아웃되었습니다. 다시 로그인하세요.`;
   } else if (role === 'instructor') {
     if (t - seen > POLICY.instIdle * MIN) return `${Math.round(POLICY.instIdle / 60)}시간 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인하세요.`;
   } else if (t - made > POLICY.stuMax * MIN) return `로그인한 지 ${Math.round(POLICY.stuMax / 1440)}일이 지나 로그아웃되었습니다. 다시 로그인하세요. 작성한 답안은 이 단말에 남아 있습니다.`;
   return '';
 }
-// 사용 중 표시 — 1분에 한 번만 쓴다
-export function touch(s) { if (Date.now() - Date.parse(s.last_seen || 0) > MIN) run('UPDATE sessions SET last_seen = ? WHERE token = ?', now(), s.token); }
+// 사용 중 표시 — 1분에 한 번만 쓴다 (관리자 웹은 15초: 화면이 30초마다 알리는 「사용 중」 이 서버 만료 계산에서 1분 넘게 밀리지 않게)
+export function touch(s) { if (Date.now() - Date.parse(s.last_seen || 0) > (s.surface === 'web' ? 15000 : MIN)) run('UPDATE sessions SET last_seen = ? WHERE token = ?', now(), s.token); }
 // 다른 기기 로그인 끊기 (keep = 남길 토큰)
 export const endOtherSessions = (uid, keep = '') => run('DELETE FROM sessions WHERE user_id = ? AND token != ?', uid, keep || '');
 export const tokenOf = (req) => (req.headers.authorization || '').replace(/^Bearer /, '');

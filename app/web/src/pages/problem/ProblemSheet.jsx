@@ -1,4 +1,4 @@
-// 과제 출제 › 문제지 — the three things a student opens in 1단계, one tab each, so what is written here is what they read:
+// 과제 출제 › 문제지 (교관 출제 · 학생 1단계 보기 전용이 같이 쓴다 — 그래서 pages/problem) — the three things a student opens in 1단계, one tab each, so what is written here is what they read:
 //   상급부대 계획 · 명령  the order itself in the 작전명령서 편집기 (표제 · 1. 상황 … 5. 지휘 및 통신 · 부록 — its 별지 투명도 are
 //                        도면 drawn on the map, 투명도 편집) + 우리 부대 (one of its 3.다 예하부대 과업). The 핵심 항목 students read
 //                        (임무 · 의도 · 작전개념 · 예하부대 과업 · 협조지시 · 적군) are taken from it by the server (task.brief).
@@ -16,12 +16,14 @@ import { hqBundle, enemySheets, useHqImages } from '../../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../../map/geo.jsx';
 import { field } from '../../dc/wire.js';
 import { C, ConfirmButton } from '../ui.jsx';
-import ScenarioShelf from './ScenarioShelf.jsx';
-import HqSheets from './HqSheets.jsx';
 import EnemyEval from '../EnemyEval.jsx';
+import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor } from '../../data/tacLayers.js';
 import TacMap from './TacMap.jsx';
 
+// 교관만 여는 창 (시나리오 보관함 · 적 상황 편집) — 학생 앱 빌드에는 들어가지 않는다 (src/role.js)
+const ScenarioShelf = ROLE === 'student' ? null : lazy(() => import('../inst/ScenarioShelf.jsx'));
+const HqSheets = ROLE === 'student' ? null : lazy(() => import('../inst/HqSheets.jsx'));
 const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
 // 문제지는 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보 셋 — 「아군 현황」 탭은 뺐다 (교관 2026-10-30 「아군현황이 왜 질문지에 들어간거지」 「아군현황 빼고」)
@@ -332,8 +334,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </div>
         </div>
       )}
-      {pop === 'shelf' && <ScenarioShelf task={task} onTask={(t) => { setTask(t); setEpoch((n) => n + 1); }} onClose={() => setPop(null)} />}
-      {pop?.only && <HqSheets task={task} only={pop.only} title={pop.label} oob={pop.label === '적 상황 편집' ? (brief.enemyOob || []) : null} onTask={setTask} onClose={() => setPop(null)} />}
+      {pop === 'shelf' && ScenarioShelf && <Suspense fallback={null}><ScenarioShelf task={task} onTask={(t) => { setTask(t); setEpoch((n) => n + 1); }} onClose={() => setPop(null)} /></Suspense>}
+      {pop?.only && HqSheets && <Suspense fallback={null}><HqSheets task={task} only={pop.only} title={pop.label} oob={pop.label === '적 상황 편집' ? (brief.enemyOob || []) : null} onTask={setTask} onClose={() => setPop(null)} /></Suspense>}
       {doc && <Suspense fallback={null}><OrderDoc bundle={doc} title={hq?.name} taskId={task.id} onClose={() => setDoc(null)} /></Suspense>}
     </div>
   );

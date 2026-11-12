@@ -53,19 +53,26 @@ async function renameRetry(a, b) {
     try { fs.renameSync(a, b); return; } catch (e) { if (i >= 9) throw e; await sleep(500); } // a tile or page being served can hold a file briefly
   }
 }
-async function buildWeb() {
-  const next = path.join(WEB, 'dist.new'), live = path.join(WEB, 'dist'), old = path.join(WEB, 'dist.old');
+// 화면 묶음 셋 (web/vite.config.js · server/src/index.js): 학생 (브라우저 / · 학생 앱 화면 업데이트) · 교관 앱 (화면 업데이트) · 교관 브라우저 (/inst)
+const TARGETS = [['student', 'dist-app/student'], ['instructor', 'dist-app/instructor'], ['instructor-web', 'dist-app/instructor-web']];
+async function buildOne(mode, out) {
+  const next = path.join(WEB, out + '.new'), live = path.join(WEB, out), old = path.join(WEB, out + '.old');
   fs.rmSync(next, { recursive: true, force: true });
-  let r = await sh('npx vite build --outDir dist.new --emptyOutDir', WEB);
-  if (r.code) { log('web build FAILED: ' + r.out.slice(-600)); return false; }
-  r = await sh('node tools/bundle-manifest.cjs dist.new', WEB);
-  if (r.code) { log('bundle manifest FAILED: ' + r.out.slice(-300)); return false; }
+  let r = await sh(`npx vite build --mode ${mode} --outDir ${out}.new --emptyOutDir`, WEB);
+  if (r.code) { log(`web build (${mode}) FAILED: ` + r.out.slice(-600)); return false; }
+  r = await sh(`node tools/bundle-manifest.cjs ${out}.new`, WEB);
+  if (r.code) { log(`bundle manifest (${mode}) FAILED: ` + r.out.slice(-300)); return false; }
   fs.rmSync(old, { recursive: true, force: true });
   if (fs.existsSync(live)) await renameRetry(live, old);
   try { await renameRetry(next, live); } catch (e) { await renameRetry(old, live); throw e; }
   fs.rmSync(old, { recursive: true, force: true });
-  log(r.out);
+  log(`${mode}: ${r.out}`);
   return true;
+}
+async function buildWeb() {
+  let ok = true;
+  for (const [mode, out] of TARGETS) if (!(await buildOne(mode, out))) ok = false;
+  return ok;
 }
 
 // ── one check

@@ -17,11 +17,7 @@ import { readBlind, writeBlind } from '../data/blind.js';
 import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
 import { C, mono, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 
-// 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1) — 다른 화면이 가져다 쓴다
-export function approvedCoa(steps = {}) {
-  const pick = (s) => { const m = String(s || '').match(/방책\s*(\d)/); return m ? m[1] : null; };
-  return pick(steps.dec?.decision) || pick(steps.dec?.recommend) || (steps.war?.coa ? String(steps.war.coa) : null) || '1';
-}
+// 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 
 const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
 const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['모범답안 대기', S2.sub], failed: ['실패', S2.red] };

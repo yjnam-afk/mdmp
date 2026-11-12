@@ -1,5 +1,7 @@
 // REST client (bearer token in localStorage) and small format helpers.
-const TOKEN = 'mdmp.token';
+import { ROLE } from '../role.js';
+// 로그인 토큰 — 교관은 따로 (같은 브라우저에서 학생 주소 / · 교관 주소 /inst 를 함께 열어도 섞이지 않게 · src/role.js)
+const TOKEN = ROLE === 'instructor' ? 'mdmp.token.inst' : 'mdmp.token';
 export const getToken = () => { try { return localStorage.getItem(TOKEN) || ''; } catch { return ''; } };
 export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN, t) : localStorage.removeItem(TOKEN); } catch { /* storage blocked */ } };
 

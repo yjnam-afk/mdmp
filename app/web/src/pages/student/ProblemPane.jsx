@@ -1,12 +1,12 @@
 // 문제지 칸 — 학생 1~7단계 (와 교관 답안지 모드) 의 왼쪽 자리 (세로면 위). 내용은 교관이 과제 출제 › 문제지에서 본 바로 그 화면
-//   (pages/inst/ProblemSheet.jsx, student 모드 = 보기 전용): 과제 요약 머리 줄 + 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보.
+//   (pages/problem/ProblemSheet.jsx, student 모드 = 보기 전용): 과제 요약 머리 줄 + 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보.
 //   한 규칙 (교관 2026-10-30 「한 화면이어야」 「UI 통일성」 → ㅇㅇ): 왼쪽 칸은 늘 짙은 머리줄 (편집기 머리줄과 같은 모양) ·
 //   경계는 얇은 선 하나 (PaneLine — 끌면 폭 · 세로면 높이, 모든 단계가 같은 값) · 1 · 2단계는 문제지가 늘 펼쳐져 있고 (접기 없음),
 //   3단계부터는 편집기 머리줄 「문제지」 로 같은 자리 · 같은 머리줄로 덮어 열고 「✕ 닫기」 (onClose) 로 닫는다 (App.jsx StudentPage).
 import { useEffect, useState } from 'react';
 import { C, Pre } from '../../screens/common.jsx';
 import { BriefView } from '../../screens/Main.jsx';
-import ProblemSheet from '../inst/ProblemSheet.jsx';
+import ProblemSheet from '../problem/ProblemSheet.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 
 const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];

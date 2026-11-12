@@ -48,7 +48,8 @@ app.use(['/tiles', '/fonts'], tileProxy);
 app.use(express.json({ limit: '4mb' }));
 app.get('/api/live', liveRoute);
 // the built web app's version (index.html time) — an open page that was loaded before a new build tells the user to reload
-app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
+//   ?app=inst 교관 브라우저 (/inst) · 그 밖 학생 (/) — pages/NewBuild.jsx
+app.get('/api/build', (req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist-app', req.query.app === 'inst' ? 'instructor-web' : 'student', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
 app.use('/api/admin', admin); // 관리자 웹 콘솔 (/admin)
 app.use('/api',
   accounts, taskList, answers, grading, rubrics, learn, find, // 로그인 · 과제 목록 · 답안 · 채점 · 루브릭 · 학습자료 · 아이디 · 비밀번호 찾기
@@ -57,12 +58,25 @@ app.use('/api',
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
 // 관리자 웹 콘솔 (PC) — 화면설계 ADM-01~08 · server/admin 의 정적 파일 (글꼴은 web 빌드의 /fonts/PretendardVariable.woff2)
 app.use('/admin', express.static(path.join(here, '..', 'admin'), { setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
-const dist = path.join(here, '..', '..', 'web', 'dist');
-if (fs.existsSync(dist)) {
-  app.use(express.static(dist, { index: false }));
-  // app routes get the page; a missing file (e.g. an old app's asset) is a 404, not the page
-  app.get('*', (req, res) => (/\.[a-z0-9]+$/i.test(req.path) ? res.status(404).end() : res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'))));
-}
+// 화면 묶음 (web/dist-app — tools/auto-update.mjs · web npm run build 가 만든다 · 사용자 2026-11-12 「학생 앱과 교관 앱을 분리」 「브라우저도」):
+//   /                학생 (학생 앱과 같은 묶음). 맨 위의 bundle.json 도 학생 것 — 앱을 나누기 전의 APK 는 화면 업데이트를 여기서 찾으므로
+//                    다시 설치하지 않아도 학생 앱 화면으로 바뀐다
+//   /inst/           교관 (브라우저 — 교관 앱과 같은 화면, 주소만 /inst 아래)
+//   /app/student · /app/instructor   앱의 화면 자동 업데이트 (android WebUpdater — bundle.json 과 그 파일들)
+const appDist = (name) => path.join(here, '..', '..', 'web', 'dist-app', name);
+for (const role of ['student', 'instructor']) app.use(`/app/${role}`, express.static(appDist(role), { index: false, setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
+// 나누기 전 주소 (교관 화면도 맨 위에 있었다 — 즐겨찾기 · 열린 탭): /i · /k · /v → /inst 아래로
+app.get(/^\/(i|k|v)\//, (req, res) => res.redirect(302, '/inst' + req.originalUrl));
+// 화면 주소는 그 묶음의 index.html · 없는 파일 (예: 예전 화면의 조각) 은 404
+const page = (dir) => (req, res) => {
+  if (/\.[a-z0-9]+$/i.test(req.path)) return res.status(404).end();
+  const f = path.join(dir, 'index.html');
+  if (!fs.existsSync(f)) return res.status(503).type('text/plain; charset=utf-8').send('화면을 아직 빌드하지 않았습니다 (app/web 에서 npm run build)');
+  res.set('Cache-Control', 'no-cache').sendFile(f);
+};
+app.use('/inst', express.static(appDist('instructor-web'), { index: false }), page(appDist('instructor-web')));
+app.use(express.static(appDist('student'), { index: false }));
+app.get('*', page(appDist('student')));
 app.use((err, _req, res, _next) => {
   const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
   if (status >= 500) console.error(err);

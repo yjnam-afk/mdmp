@@ -10,7 +10,7 @@ import { GRADES, COMMON, PASS_INDEX, STEPS } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
-import { approvedCoa } from '../../screens/InstQueue.jsx';
+import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
 import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading } from '../ui.jsx';
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)

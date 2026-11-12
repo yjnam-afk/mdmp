@@ -7,13 +7,27 @@ android {
         applicationId "kr.co.infiniq.mdmp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // 학생 앱 · 교관 앱 (사용자 2026-11-12 「학생 앱과 교관 앱을 분리」): 같은 코드 · 다른 앱 — 한 태블릿에 둘 다 설치할 수 있다.
+    //   학생 = 예전 앱 (kr.co.infiniq.mdmp) 을 이어받는다 (다시 설치하지 않아도 덮어 업데이트) · 교관 = 새 앱
+    //   앱 이름은 src/<student|instructor>/res/values/strings.xml · 넣는 화면 묶음은 web/tools/android.mjs 가 고른다 (학생 앱에는 교관 화면이 없다)
+    flavorDimensions = ["app"]
+    productFlavors {
+        student {
+            dimension "app"
+            applicationId "kr.co.infiniq.mdmp"
+        }
+        instructor {
+            dimension "app"
+            applicationId "kr.co.infiniq.mdmp.instructor"
         }
     }
     // 전용 서명: android/keystore.properties 가 있을 때만 (열쇠와 비밀번호는 저장소에 넣지 않는다)

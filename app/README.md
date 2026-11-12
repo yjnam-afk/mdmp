@@ -6,8 +6,8 @@
 ## 실행
 
 ```
-cd app/web && npm install && npm run build     # 화면 빌드 (web/dist)
-cd app/server && npm install && npm start      # http://localhost:8787 (API + 화면)
+cd app/web && npm install && npm run build     # 화면 빌드 (web/dist-app: 학생 · 교관 앱 · 교관 브라우저)
+cd app/server && npm install && npm start      # http://localhost:8787 학생 · http://localhost:8787/inst 교관 · /admin 관리자
 ```
 
 - 첫 실행 시 시연 데이터를 넣습니다. 다시 넣으려면 `npm run seed`(DB를 지우고 새로 만듦).
@@ -16,10 +16,15 @@ cd app/server && npm install && npm start      # http://localhost:8787 (API + �
   - 교관 `inst01` 홍길동(관리자) · `inst02` 김정훈 · `inst03` 박성민(비활성) · `inst04` 이신임(첫 로그인 전, 초기 비밀번호 `mdmp2026`)
   - 학생 `stu01`~`stu30` · `stu03` 시연 학생(진행 중 과제를 처음부터 씀) · `stu29` 비활성 · `stu30` 첫 로그인 전
   - 과제: `A-01` 결과 공개(학습자료 · 2차 채점 · AI 판정) · `A-02` 진행 중(모범답안 · 채점 상태 전부 · AI 완료/대기/실패 · 질문 읽음 상태 넷) · `D-01` 진행 중(상급부대 지도 · 모범답안 없음 → AI 모범답안 대기) · `D-02` 마감(결과 공개 직전) · `A-03` 공개 예정(대상 10명) · `D-03` 작성 중
-- 개발 중에는 `cd app/web && npx vite`(5173, `/api`는 8787로 전달).
+- 개발 중에는 `cd app/web && npx vite`(5173, `/api`는 8787로 전달 · 개발 서버는 학생 · 교관 둘 다 — `npx vite --mode student` 처럼 하나만도).
 - 환경 변수: `PORT`(8787), `MDMP_DATA_DIR`(DB 위치, 기본 `server/data`), `MDMP_DEMO_LOGIN=1`(작업용 빠른 로그인 버튼 켜기 — 기본 꺼짐, 개발 서버에서만).
-- 로그인 정책 (`server/src/accounts/policy.js`): 비밀번호 5번 틀리면 10분 잠김 (관리자 웹 「⋯ › 잠금 해제」 · 비밀번호 초기화로 풂) · 관리자 웹은 30분 동안 쓰지 않거나 로그인 8시간 뒤 로그아웃 (한 계정 한 기기) · 교관 태블릿은 12시간 동안 쓰지 않으면 로그아웃 · 학생 태블릿은 로그인 14일 뒤 로그아웃 (오프라인 작성 때문에 쉬는 시간으로는 끊지 않음 · 보내지 못한 답안은 단말에 남음) · 비밀번호를 바꾸면 다른 기기 로그아웃, 관리자가 초기화 · 비활성화하면 모든 기기 로그아웃 · 접속 기록 (성공 · 실패 · 잠김 · 로그아웃 · 자동 로그아웃) 은 관리자 웹 「접속 기록」 에서 365일 보관. 로그인 화면의 「아이디 찾기」 는 성명 + 구분으로 일부를 가린 아이디를 보이고, 「비밀번호 찾기」 는 아이디 + 성명으로 초기화 요청만 남깁니다 (학생 → 교관 설정 › 학생 명단 · 관리자 웹, 교관 → 관리자 웹 · 초기화하면 요청이 닫힘 · 같은 사람마다 10분에 5번, 단말 주소 전체 10분에 60번). 숫자는 `MDMP_LOCK_MAX` · `MDMP_LOCK_MIN` · `MDMP_WEB_IDLE` · `MDMP_WEB_MAX` · `MDMP_INST_IDLE` · `MDMP_STU_MAX` (분) · `MDMP_LOG_KEEP` (일) 로 바꿉니다.
+- 로그인 정책 (`server/src/accounts/policy.js`): 비밀번호 5번 틀리면 10분 잠김 (관리자 웹 「⋯ › 잠금 해제」 · 비밀번호 초기화로 풂) · 관리자 웹은 15분 동안 쓰지 않으면 연장 팝업 → 1분 안에 「계속 사용」 을 누르지 않으면 로그아웃 (접속 기록에 자동 로그아웃), 로그인 8시간 뒤에도 로그아웃 (한 계정 한 기기) · 교관 태블릿은 12시간 동안 쓰지 않으면 로그아웃 · 학생 태블릿은 로그인 14일 뒤 로그아웃 (오프라인 작성 때문에 쉬는 시간으로는 끊지 않음 · 보내지 못한 답안은 단말에 남음) · 비밀번호를 바꾸면 다른 기기 로그아웃, 관리자가 초기화 · 비활성화하면 모든 기기 로그아웃 · 접속 기록 (성공 · 실패 · 잠김 · 로그아웃 · 자동 로그아웃) 은 관리자 웹 「접속 기록」 에서 365일 보관. 로그인 화면의 「아이디 찾기」 는 성명 + 구분으로 일부를 가린 아이디를 보이고, 「비밀번호 찾기」 는 아이디 + 성명으로 초기화 요청만 남깁니다 (학생 → 교관 설정 › 학생 명단 · 관리자 웹, 교관 → 관리자 웹 · 초기화하면 요청이 닫힘 · 같은 사람마다 10분에 5번, 단말 주소 전체 10분에 60번). 숫자는 `MDMP_LOCK_MAX` · `MDMP_LOCK_MIN` · `MDMP_WEB_IDLE` · `MDMP_WEB_GRACE` · `MDMP_WEB_MAX` · `MDMP_INST_IDLE` · `MDMP_STU_MAX` (분) · `MDMP_LOG_KEEP` (일) 로 바꿉니다.
 - 테스트: `cd app/server && npm test`.
+- **학생 앱 · 교관 앱** (안드로이드, 같은 코드에서 둘): 「MDMP 학생」 (`kr.co.infiniq.mdmp` — 예전 앱을 이어받음) · 「MDMP 교관」 (`kr.co.infiniq.mdmp.instructor`). 한 태블릿에 둘 다 설치할 수 있습니다.
+  - 각 앱은 그 역할 계정만 로그인됩니다 (로그인 화면에 역할 고르기 없음 · 다른 역할 계정이면 「OO 앱에서 로그인하세요」). 학생 앱에는 교관 화면 · 채점 · 출제 코드가 들어가지 않습니다 (`web/vite.config.js` 의 `--mode student` · `@inst`).
+  - 브라우저도 주소로 나뉩니다: `http://<서버>:8787/` 학생 (학생 앱과 같은 화면 묶음 · 학생 로그인) · `http://<서버>:8787/inst` 교관 (교관 로그인). 같은 브라우저에서 둘을 함께 열어도 로그인이 섞이지 않습니다 (따로 보관). 나누기 전의 교관 주소 (`/i/…` · `/k/…` · `/v/…`) 는 `/inst` 아래로 넘어갑니다.
+  - APK 만들기: `cd app/web && npm run android` (둘 다 · `android:student` · `android:instructor`) → `web/android/app/build/outputs/apk/<student|instructor>/release/`. 서명은 `web/android/keystore.properties` 가 있을 때만.
+  - 화면 자동 업데이트: 서버의 자동 업데이트가 세 묶음 (`web/dist-app/student` 학생 · `instructor` 교관 앱 · `instructor-web` 교관 브라우저) 을 빌드하고, 앱은 `/app/<역할>/bundle.json` 에서 받습니다. 앱을 나누기 전의 APK 는 서버 맨 위 (`/bundle.json` = 학생 묶음) 에서 찾으므로 다시 설치하지 않아도 학생 앱 화면으로 바뀝니다 (이름은 APK 를 새로 깔 때 「MDMP 학생」 으로). 예전 `web/dist` 는 더 쓰지 않습니다.
 - 관리자 웹 콘솔 (PC, 화면설계 ADM-01~08): `http://<서버>:8787/admin` — 관리자 권한이 있는 교관이 같은 아이디 · 비밀번호로 로그인해 학생 · 교관 계정 (등록 · 수정 · 일괄 등록 · 비밀번호 초기화 · 비활성화 · 삭제) 과 데이터 (채점 학습 데이터 JSON · DB 백업) 를 관리합니다. 사용 중인 관리자가 없으면 서버가 시작할 때 `inst01` (없으면 첫 교관) 에게 권한을 줍니다. 관리자 웹 · 교관 설정에서 등록 · 초기화한 계정의 초기 비밀번호는 `MDMP_INIT_PW` (기본 `mdmp2026`) 이고, 태블릿 앱 첫 로그인 때 새 비밀번호를 정합니다 (그 전에는 다른 화면 · API 를 쓸 수 없음). 초기 비밀번호 상태로는 관리자 웹에 들어올 수 없습니다. 메뉴는 계정 관리 (학생 · 교관 계정 · 접속 기록) 와 데이터 관리 (채점 학습 데이터 · 전체 백업 · 도식 레이어) 이고, 데이터 화면마다 내보내는 기준을 먼저 보입니다. 서버는 하루 한 번 `data/backups` 에 DB 사본을 남기고 최근 `MDMP_BACKUP_KEEP`(기본 14) 개만 둡니다 (`MDMP_AUTO_BACKUP=0` 이면 끔). 소스는 `server/admin` (화면) · `server/src/admin/` (API).
 
 ## 지도 · 상급부대 계획
@@ -42,7 +47,7 @@ cd app/server && npm install && npm start      # http://localhost:8787 (API + �
 
 | 화면 | 주소 | 하는 일 |
 |---|---|---|
-| 로그인 | `/login` | Login 시안(`../참고/Login.dc.html`): 아이디 · 비밀번호, 역할은 계정으로 자동 판별. 빠른 로그인 켜짐이면 역할(시연용) 선택 → 시연 아이디가 채워지고 비밀번호 없이 들어감 |
+| 로그인 | `/login` | 앱의 보통 로그인 화면 (`web/src/pages/Login.jsx`): 아이디 · 비밀번호 (플레이스홀더 · 보기/숨기기 · Caps Lock 알림) · 아이디 저장 · 아이디 / 비밀번호 찾기. 학생 · 교관 앱 (주소) 은 「학생장교」 · 「교관」 한 단어로 표시하고 그 역할 계정만 받음. 빠른 로그인 켜짐이면 시연 계정 칩 → 비밀번호 없이 들어감 |
 | 첫 화면 | `/` | 학생: StudentHome 시안(`../참고/StudentHome.dc.html`) — 요약 · 진행 흐름 · 과제 카드 · 공지 / 교관: 과제 현황(채점 진행 · 다음 할 일 · 새 과제 출제) |
 | 교관 · 과제 출제 | `/i/new`, `/i/:id/Author` | 시나리오 · 상급부대 명령 · 적 상황 · 대상 학생 · 루브릭 · 공개/마감 시각 → 배포 |
 | 교관 · 마감 · 결과 공개 | `/i/:id/Release` | 작성 마감, 공개 항목 선택, 결과 공개 / 공개 취소 |
@@ -76,10 +81,11 @@ cd app/server && npm install && npm start      # http://localhost:8787 (API + �
 | 위치 | 내용 |
 |---|---|
 | `web/tools/dc2jsx.cjs` | 프로토타입 → React 화면 변환기. `npm run gen`으로 `src/screens/gen/*.jsx` 생성(직접 수정 금지). 다른 폴더의 시안은 경로로: `node tools/dc2jsx.cjs ../../../참고/Login.dc.html` |
-| `App.jsx` · `app/` | 주소 (라우트) · 로그인 상태 (`useSession`) · 학생 · 교관 단계 화면 틀 (`StudentPage` · `InstructorPage`) |
+| `App.jsx` · `app/` | 주소 (라우트) · 로그인 상태 (`useSession`) · 학생 · 교관 단계 화면 틀 (`StudentPage` · `InstructorPage`) · 교관 화면 묶음 `app/instructor.jsx` (학생 앱은 빈 `app/noInstructor.jsx`) |
+| `role.js` | 이 빌드가 어느 앱인지 (`ROLE` — 학생 · 교관 · 둘 다) |
 | `screens/gen/` | 변환된 화면(마크업 · 스타일 · 화면 로직 원본 그대로) + 요소 키 목록(`*.keys.txt`) |
 | `screens/<이름>.jsx` · `screens/<이름>/` | 화면 연결: 원본 화면을 상속해 실제 데이터 · 입력 · 동작을 끼움(마크업은 건드리지 않음). 긴 화면은 같은 이름의 소문자 폴더에 부품 |
-| `pages/` | 시안에 없는 화면 (`pages/inst/` 교관 · `pages/student/` 학생) · 공용 모양 `pages/ui.jsx` |
+| `pages/` | 시안에 없는 화면 (`pages/inst/` 교관 · `pages/student/` 학생 · `pages/problem/` 둘이 같이 쓰는 문제지) · 공용 모양 `pages/ui.jsx` |
 | `dc/` | 변환 화면 실행기(`DCLogic`), 연결 도구(`wire`, `field`) |
 | `data/` | API 클라이언트 · 날짜 표기 (`api.js`) · 답안 자동 저장(단말 보관 → 교내망 동기화, `answer.js`) · 상급부대 묶음 (`hq.js`) · 실시간 · 오프라인 |
 | `map/` | 지도 편집기(`@geo`)를 화면에 붙이는 부분 · 답안 글 위 교관 필기 펜 (`Strokes.jsx` · `pen.js` — 지도가 아닌 화면 좌표) |
@@ -90,11 +96,12 @@ cd app/server && npm install && npm start      # http://localhost:8787 (API + �
 
 1. **자리**: 새 API 는 그 기능의 서버 폴더에 `express.Router()` 파일로 만들고 `index.js` 에서 연결합니다. 화면은 시안이 있으면 `screens/`, 없으면 `pages/<역할>/` 에 둡니다. 기능 폴더가 맞지 않으면 새 폴더를 만들고 위 표에 한 줄 더합니다.
 2. **파일 하나에 일 하나**: 라우트 (HTTP) · 모양 (`model.js` — 줄 → 화면으로 보내는 모양, 권한 확인) · 순수 계산 (DB 없음) 을 나눕니다. 파일이 400줄쯤 넘거나 서로 관계없는 일을 둘 이상 하면 나눕니다. 화면은 `screens/<이름>/` · `pages/<역할>/<이름>/` 소문자 폴더에 부품을 두고 원래 파일은 같은 자리에 남깁니다 (다른 파일이 그 이름으로 불러옴). `wire()` 하나를 길이만 보고 쪼개지는 않습니다.
-3. **같은 코드를 두 번 쓰지 않기**: 두 번째로 쓰게 되면 함수로 빼서 공용 자리에 둡니다 — 서버는 그 기능의 `model.js` (여러 기능이 쓰면 `accounts/users.js` 처럼 그 데이터의 주인 폴더), 화면은 `data/`, 서버 · 화면이 같이 쓰는 규칙은 `shared/`. 일부러 다르게 둔 것은 그 자리에 까닭을 주석으로 적습니다 (예: 학생 명단의 이름 30자 · 관리자 웹 20자).
+3. **같은 코드를 두 번 쓰지 않기**: 두 번째로 쓰게 되면 함수로 빼서 공용 자리에 둡니다 — 서버는 그 기능의 `model.js` (여러 기능이 쓰면 `accounts/users.js` 처럼 그 데이터의 주인 폴더), 화면은 `data/`, 서버 · 화면이 같이 쓰는 규칙은 `shared/`. 일부러 다르게 둔 것은 그 자리에 까닭을 주석으로 적습니다 (예: 교관 설정의 학생 명단에는 관리자 웹과 달리 지우기 · 사용 중지가 없음 — 답안이 남는다).
 4. **불러오기만으로 DB 를 바꾸지 않기**: 서버를 켤 때 할 일 (기본값 넣기 · 예전 데이터 맞추기 · 주기 작업) 은 함수로 만들어 `index.js` 의 시작 순서에 넣습니다. (예외: `accounts/policy.js` 의 접속 기록 정리)
 5. **공통 도구를 거쳐서**: 오류는 `HttpError`, 로그인 확인은 `need(역할)`, Python 은 `runPython`, 과제 변경 알림은 `changed` · `changedTask`, 화면의 서버 요청은 `data/api.js` 의 `api` 로만 합니다.
 6. **손대지 않는 곳**: `screens/gen/` (변환 결과), `geo/` · `opord/` (옮겨 온 원본 — 고칠 땐 작게, 구조는 그대로). 관리자 웹 `server/admin/admin.js` 는 빌드가 없어 아이디 규칙을 따로 적어 두었으므로, 규칙을 바꾸면 두 곳을 같이 고칩니다 (`test/rules.test.js` 가 확인).
-7. **확인**: 서버를 고치면 `npm test`, 화면을 고치면 `npx vite build` 가 통과해야 합니다.
+7. **학생 앱에 교관 코드를 넣지 않기**: 교관 화면은 `pages/inst/` · `screens/Inst*` 에 두고 `app/instructor.jsx` 에서만 불러옵니다. 학생 화면 (`pages/student/` · 학생 단계 화면) 은 교관 파일을 불러오지 않습니다 — 둘이 같이 쓰는 것은 `data/` · `pages/problem/` 같은 공용 자리로. 공용 화면 안의 교관 전용 부분은 `ROLE === 'student' ? null : lazy(() => import(…))` 로 (`pages/problem/ProblemSheet.jsx`).
+8. **확인**: 서버를 고치면 `npm test`, 화면을 고치면 `npx vite build` 와 `npx vite build --mode student` 가 통과해야 합니다.
 
 ### 화면 연결 방식
 변환된 화면의 모든 요소 · 문구에는 연결 고리가 있습니다(`{...E(key)}`, `{A(key)}`, `{T(key, 문구)}`).

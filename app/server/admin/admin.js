@@ -30,7 +30,7 @@ async function api(method, url, body) {
 }
 /* 실패 알림 — 로그아웃 (401) 은 api() 가 이미 처리 */
 const fail = e => { if (e && e.status !== 401) toast(e.message || String(e)); };
-function signOut() { TOKEN = null; ME = null; ss.set(TOKEN_KEY, null); closeModal(); go('/login'); }
+function signOut() { TOKEN = null; ME = null; ss.set(TOKEN_KEY, null); closeModal(); const b = $('#idlebox'); if (b) b.remove(); go('/login'); }
 
 /* ---------- toast & modal (프로토타입 그대로) ---------- */
 function toast(msg) {
@@ -50,6 +50,48 @@ function confirmBox(title, msg, cb, okLabel) {
   $('#cfok').onclick = () => { closeModal(); cb(); };
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ---------- 미사용 자동 로그아웃 (사용자 2026-11-12 「15분 · 팝업 떠서 연장할지 묻고 답 없으면 꺼짐」) ----------
+   ME.idle.min 분 (15) 동안 터치 · 마우스 · 키 · 스크롤이 없으면 연장 팝업 → ME.idle.grace 분 (1) 안에 「계속 사용」 을 누르지 않으면 로그아웃.
+   쓰는 동안 30초에 한 번 서버에 알린다 (GET /me — 서버 세션의 마지막 사용 시각 · 서버는 창을 닫은 경우를 위해 15 + 1 + 1 분 뒤 끊는다).
+   시각으로 세므로 탭이 뒤에 있거나 PC 가 잠들었다 돌아와도 지난 시간만큼 바로 반영된다. 팝업이 떠 있는 동안의 다른 입력은 연장이 아니다 */
+let lastAct = Date.now(), lastPing = 0, LOGOUT_WHY = '';
+const idleCfg = () => ({ min: ME?.idle?.min || 15, grace: ME?.idle?.grace || 1 });
+function activity() {
+  if (!TOKEN || !ME || $('#idlebox')) return;
+  lastAct = Date.now();
+  if (lastAct - lastPing > 30000) { lastPing = lastAct; api('GET', '/me').catch(() => { }); }
+}
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, activity, { passive: true, capture: true }));
+let moveAt = 0;
+addEventListener('mousemove', () => { const t = Date.now(); if (t - moveAt > 5000) { moveAt = t; activity(); } }, { passive: true });
+function idleBox(left) {
+  let b = $('#idlebox');
+  if (!b) {
+    b = document.createElement('div'); b.className = 'modal'; b.id = 'idlebox'; b.style.zIndex = '95'; b.style.alignItems = 'center';
+    b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'idlet');
+    b.innerHTML = `<div class="mbox" style="max-width:420px"><h2 id="idlet">계속 사용하시겠습니까?</h2><div class="mbody"><p style="margin:0;line-height:1.6">${idleCfg().min}분 동안 사용하지 않았습니다.<br><b id="idleleft"></b> 뒤 자동으로 로그아웃됩니다.</p></div>
+      <div class="row mt12" style="justify-content:flex-end"><button class="btn" id="idleout">로그아웃</button><button class="btn pri" id="idlekeep">계속 사용</button></div></div>`;
+    document.body.appendChild(b);
+    $('#idlekeep').onclick = () => { b.remove(); lastAct = lastPing = Date.now(); api('GET', '/me').catch(() => { }); };
+    $('#idleout').onclick = async () => { b.remove(); await api('POST', '/logout').catch(() => { }); signOut(); };
+    $('#idlekeep').focus();
+  }
+  $('#idleleft').textContent = `${left}초`;
+}
+async function idleLogout() {
+  LOGOUT_WHY = ME?.idle?.msg || '사용하지 않아 로그아웃되었습니다. 다시 로그인하세요.';
+  const b = $('#idlebox'); if (b) b.remove();
+  await api('POST', '/logout', { idle: true }).catch(() => { });
+  signOut();
+}
+setInterval(() => {
+  if (!TOKEN || !ME) return;
+  const { min, grace } = idleCfg(), idle = Date.now() - lastAct;
+  if (idle < min * 60000) return;
+  const left = Math.ceil(((min + grace) * 60000 - idle) / 1000);
+  if (left <= 0) idleLogout(); else idleBox(left);
+}, 1000);
 function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function exportJSON(obj, name) { downloadBlob(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }), name + '.json'); }
 
@@ -136,12 +178,13 @@ function pageLogin() {
 function bindLogin() {
   const lid = $('#lid'), lpw = $('#lpw'), err = m => { $('#lerr').textContent = m; };
   snMask(lid); lid.focus();
+  if (LOGOUT_WHY) err(LOGOUT_WHY); // 미사용 자동 로그아웃의 까닭 — 다시 로그인할 때까지 보인다
   let busy = false;
   const doLogin = async () => {
     if (busy) return; busy = true; $('#lgo').disabled = true; $('#lgo').textContent = '로그인 중…'; err('');
     try {
       const d = await api('POST', '/login', { serial: lid.value.trim(), password: lpw.value });
-      TOKEN = d.token; ss.set(TOKEN_KEY, d.token); ME = d.me;
+      TOKEN = d.token; ss.set(TOKEN_KEY, d.token); ME = d.me; LOGOUT_WHY = ''; lastAct = lastPing = Date.now();
       go('/a/students');
     } catch (e) { err(e.message); }
     finally { busy = false; const b = $('#lgo'); if (b) { b.disabled = false; b.textContent = '로그인'; } }

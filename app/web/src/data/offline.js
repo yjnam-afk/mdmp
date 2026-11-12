@@ -3,6 +3,7 @@
 //  · 읽기 캐시: GET /api/* 는 서버 응답을 단말 DB (IndexedDB) 에 두고, 서버에 닿지 않으면 그것으로 답한다
 //  · 전송 대기열 (outbox): 답안 쓰기를 순서대로 담아 두었다가 data/answer.js 가 연결되면 보낸다
 // 웹 브라우저에서는 서버 주소 그대로 · 캐시 없음 (localStorage mdmp.offline=1 이면 시험용으로 켠다).
+import { ROLE } from '../role.js';
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 저장 불가 */ } };
@@ -50,13 +51,15 @@ function watchMapJob() {
   }, 2000);
 }
 
-// 화면 자동 업데이트 (android WebUpdater.java): 새 화면을 받아 두면 다음에 앱을 켤 때 적용된다
+// 화면 자동 업데이트 (android WebUpdater.java): 새 화면을 받아 두면 다음에 앱을 켤 때 적용된다.
+//   학생 앱 · 교관 앱은 서버의 자기 화면 묶음에서 받는다 (/app/student · /app/instructor — server/src/index.js)
 let updateReady = false;
 export const webUpdateReady = () => updateReady;
 export const notifyBooted = () => { if (NATIVE) window.fetch('/_offline/booted').catch(() => {}); };
 export const checkWebUpdate = () => {
   if (!NATIVE || updateReady) return;
-  window.fetch('/_offline/update?server=' + encodeURIComponent(serverBase())).then((r) => r.json()).then((j) => { if (j.state === 'ready') { updateReady = true; notify(); } }).catch(() => {});
+  const base = serverBase() + (ROLE ? '/app/' + ROLE : '');
+  window.fetch('/_offline/update?server=' + encodeURIComponent(base)).then((r) => r.json()).then((j) => { if (j.state === 'ready') { updateReady = true; notify(); } }).catch(() => {});
 };
 if (NATIVE) window.addEventListener('online', () => checkWebUpdate());
 

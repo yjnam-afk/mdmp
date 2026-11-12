@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { api } from '../../data/api.js';
+import { appUrl } from '../../role.js';
 
 // 닫기 물음: 이 과제를 유지하고 닫을까 · 지울까 — 학생에게 열리기 전 과제만 묻는다 (열린 과제는 지울 수 없어 그냥 닫는다)
 export function CloseAsk({ task, onKeep, onCancel }) {
   const [err, setErr] = useState('');
-  const del = () => api.delete(`/tasks/${task.id}`).then(() => window.location.assign('/')).catch((e) => setErr(e.message));
+  const del = () => api.delete(`/tasks/${task.id}`).then(() => window.location.assign(appUrl('/'))).catch((e) => setErr(e.message));
   const b = { height: 48, padding: '0 16px', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
   return (
     <div role="dialog" aria-modal="true" aria-label="닫기" onClick={onCancel} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>

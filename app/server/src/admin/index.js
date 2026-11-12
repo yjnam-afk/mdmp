@@ -9,7 +9,7 @@ import express from 'express';
 import { one, run } from '../db.js';
 import { HttpError } from '../http.js';
 import { idKey } from '../../../shared/account.js';
-import { POLICY, logLogin, lockGate, loginFail, startSession, tokenOf, loginLog } from '../accounts/policy.js';
+import { POLICY, logLogin, lockGate, loginFail, startSession, tokenOf, loginLog, webIdleMsg } from '../accounts/policy.js';
 import { checkPwOk, INIT_PW, changePassword } from '../accounts/password.js';
 import { userBySerial } from '../accounts/users.js';
 import { isAdmin, endSessions, needAdmin } from './guard.js';
@@ -23,6 +23,8 @@ export const admin = express.Router();
 
 const TEMP_MSG = '초기 비밀번호 상태입니다. 태블릿 앱에서 새 비밀번호를 정한 뒤 로그인하세요.';
 const meOut = (u) => ({ id: String(u.id), sn: u.serial, name: u.name });
+// 미사용 팝업 (분) — 화면 server/admin/admin.js 가 센다
+const idleOut = () => ({ min: POLICY.webIdle, grace: POLICY.webGrace, msg: webIdleMsg() });
 
 // ADM-01 로그인 — 검사 순서: 아이디 (미등록 · 사용 중지) → 학생 · 권한 → 비밀번호 빈칸 → 비밀번호 일치 → 초기 비밀번호 (태블릿에서 먼저)
 admin.post('/login', (req, res) => {
@@ -41,17 +43,19 @@ admin.post('/login', (req, res) => {
   if (u.pw_temp) { log('fail', '초기 비밀번호 상태'); fail(TEMP_MSG); }
   endSessions(u.id, 'web'); // 웹은 한 기기 — 앞서 로그인한 웹 콘솔은 다음 동작에서 로그아웃
   const token = startSession(req, u, 'web');
-  res.json({ token, me: meOut(u) });
+  res.json({ token, me: { ...meOut(u), idle: idleOut() } });
 });
+// { idle: true } = 화면의 미사용 팝업에 답이 없어 끊음 → 접속 기록에 「자동 로그아웃」
 admin.post('/logout', (req, res) => {
   const t = tokenOf(req), s = t && one("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.surface = 'web'", t);
   run("DELETE FROM sessions WHERE token = ? AND surface = 'web'", t);
-  if (s) logLogin(req, { user: s, surface: 'web', result: 'logout' });
+  if (s) logLogin(req, req.body?.idle ? { user: s, surface: 'web', result: 'expired', reason: `${POLICY.webIdle}분 동안 사용하지 않음 (연장 안 함)` } : { user: s, surface: 'web', result: 'logout' });
   res.json({ ok: true });
 });
 // 접속 기록 (로그인 정책): 성공 · 실패 · 잠김 · 로그아웃 · 자동 로그아웃 — 20줄씩
 admin.get('/logins', needAdmin(), (req, res) => res.json({ ...loginLog(req.query), policy: POLICY }));
-admin.get('/me', needAdmin(), (req, res) => res.json({ ...meOut(req.user), initPw: INIT_PW }));
+// 화면이 「사용 중」 을 알릴 때도 부른다 (needAdmin 이 세션 마지막 사용 시각을 갱신) · idle = 미사용 팝업 시각 (분)
+admin.get('/me', needAdmin(), (req, res) => res.json({ ...meOut(req.user), initPw: INIT_PW, idle: idleOut() }));
 
 // 비밀번호 변경 (상단 바 「비밀번호 변경」 창 — 현재 비밀번호 확인). 태블릿 계정과 같은 비밀번호
 admin.post('/password', needAdmin(), (req, res) => { changePassword(req.user, req.body, tokenOf(req)); res.json({ ok: true }); });

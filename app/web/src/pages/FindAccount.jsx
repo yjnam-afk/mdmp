@@ -5,10 +5,11 @@
 import { useState } from 'react';
 import { api } from '../data/api.js';
 import { idInput, idOk } from '../../../shared/account.js';
+import { ROLE } from '../role.js';
 
 const font = "Pretendard, 'Pretendard Variable', system-ui, 'Malgun Gothic', sans-serif";
 const S = {
-  page: { minHeight: '100dvh', background: '#F7F8FA', fontFamily: font, color: '#191F28', display: 'flex', flexDirection: 'column' },
+  page: { minHeight: 'calc(100dvh / var(--z, 1))', background: '#F7F8FA', fontFamily: font, color: '#191F28', display: 'flex', flexDirection: 'column' },
   head: { height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px', background: '#FFFFFF', borderBottom: '1px solid #E5E8EB' },
   back: { width: 48, height: 48, border: 'none', background: 'none', color: '#191F28', cursor: 'pointer', borderRadius: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, display: 'flex', justifyContent: 'center', padding: '40px 24px' },
@@ -45,7 +46,7 @@ export default function FindAccount({ kind, onKind, onLogin }) {
 }
 
 function FindId({ onLogin, onPw }) {
-  const [role, setRole] = useState('student');
+  const [role, setRole] = useState(ROLE || 'student'); // 학생 앱 · 교관 앱은 그 역할로 정해져 있다 (구분 칸 없음)
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,12 +74,12 @@ function FindId({ onLogin, onPw }) {
     <Shell title="아이디 찾기" onBack={() => onLogin()}>
       <h1 style={S.h1}>등록된 성명으로 아이디를 찾습니다</h1>
       <p style={S.lead}>계정에 등록된 성명을 그대로 입력하세요.</p>
-      <div style={S.field}>
+      {!ROLE && <div style={S.field}>
         <span style={S.label}>구분</span>
         <div style={S.seg} role="group" aria-label="구분">
           {[['student', '학생장교'], ['instructor', '교관']].map(([k, n]) => <button key={k} type="button" aria-pressed={role === k} onClick={() => { setRole(k); setErr(''); }} style={S.segBtn(role === k)}>{n}</button>)}
         </div>
-      </div>
+      </div>}
       <div style={S.field}>
         <label style={S.label} htmlFor="fi-name">성명</label>
         <input id="fi-name" autoFocus value={name} onChange={(e) => { setName(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} style={S.input(!!err)} />

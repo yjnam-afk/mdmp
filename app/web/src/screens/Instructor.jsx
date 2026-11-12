@@ -31,6 +31,7 @@ import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
 import { api, hhmm, getToken } from '../data/api.js';
 import { readBlind } from '../data/blind.js';
+import { appUrl } from '../role.js';
 import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
@@ -301,7 +302,7 @@ function instructorOf(Gen, def) {
             </span></div>,
           // 입력 화면: 지금 단계의 학생 화면 (읽기 전용 · /v/…?embed=1) 을 칸 안에 — 단계 탭을 바꾸면 그 단계 화면
           (st.view || 'input') === 'input' ? (
-            loaded ? <iframe key={`v${sub.id}.${tab}`} title="학생 답안 — 입력한 화면 그대로" className="g-asis" src={`/v/${task.id}/${sub.id}/${['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order'][tab] || 'Main'}?embed=1`} style={{ flex: '1 1 auto', width: '100%', minHeight: 0, border: 'none', display: 'block', background: '#F9FAFB' }} />
+            loaded ? <iframe key={`v${sub.id}.${tab}`} title="학생 답안 — 입력한 화면 그대로" className="g-asis" src={appUrl(`/v/${task.id}/${sub.id}/${['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order'][tab] || 'Main'}?embed=1`)} style={{ flex: '1 1 auto', width: '100%', minHeight: 0, border: 'none', display: 'block', background: '#F9FAFB' }} />
               : <div key="vload" style={{ padding: 24, color: C.sub, fontSize: 14 }}>{st.err ? '답안이 없습니다' : '불러오는 중…'}</div>
           ) : null];
           case 'span#40': return [

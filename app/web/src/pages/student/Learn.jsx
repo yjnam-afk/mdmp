@@ -10,7 +10,7 @@ import { GRADES, PASS_INDEX, RUBRIC_DEFAULT } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
-import { approvedCoa } from '../../screens/InstQueue.jsx';
+import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
 import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading } from '../ui.jsx';
 import { studentMenu } from './Result.jsx';
 

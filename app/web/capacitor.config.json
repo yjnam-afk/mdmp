@@ -1,7 +1,7 @@
 {
   "appId": "kr.co.infiniq.mdmp",
   "appName": "MDMP",
-  "webDir": "dist",
+  "webDir": "dist-app/student",
   "server": {
     "androidScheme": "http",
     "cleartext": true

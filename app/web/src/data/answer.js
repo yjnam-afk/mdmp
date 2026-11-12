@@ -19,6 +19,11 @@ export const totalPending = () => pendingSids().reduce((n, sid) => n + Object.ke
 // 답안의 방책 번호들 (3단계 steps.coa.coas · 없으면 1 · 2 · 3) — 도/서식 편집기 · 보관함 · 지도 칸 머리줄
 export const coasOf = (sub) => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
 // 방책 번호 전부: 3단계 방책 + 도/서식을 그린 방책 (공통 빼고), 차례대로 — 답안 평가 · 평가 결과의 방책 고르기
+// 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1) — 답안 목록 · 학습자료 · 학생 평가 결과 · 학습자료집
+export function approvedCoaOf(steps = {}) {
+  const pick = (s) => { const m = String(s || '').match(/방책\s*(\d)/); return m ? m[1] : null; };
+  return pick(steps.dec?.decision) || pick(steps.dec?.recommend) || (steps.war?.coa ? String(steps.war.coa) : null) || '1';
+}
 export const coasAll = (sub) => {
   const c = sub.steps?.coa?.coas;
   const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']);

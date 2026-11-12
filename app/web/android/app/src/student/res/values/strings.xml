@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- 학생 앱 이름 (build.gradle productFlavors student) -->
+<resources>
+    <string name="app_name">MDMP 학생</string>
+    <string name="title_activity_main">MDMP 학생</string>
+</resources>

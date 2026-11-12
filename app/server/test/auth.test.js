@@ -61,19 +61,29 @@ test('비밀번호를 바꾸면 다른 기기 로그인은 끊기고 지금 기�
   assert.equal((await call('GET', '/api/me', b)).status, 401);
 });
 
-test('세션 만료: 학생 14일 · 교관 12시간 쉬면 · 관리자 웹 30분 쉬면', async () => {
+test('세션 만료: 학생 14일 · 교관 12시간 쉬면 · 관리자 웹 15분 쉬면 (+ 팝업 1분 · 여유 1분)', async () => {
   const stu = (await tabletLogin('stu07')).body.token, inst = (await tabletLogin('inst02')).body.token, adm = await adminToken();
   const db = sqlite(), ago = (min) => new Date(Date.now() - min * 60000).toISOString();
   db.prepare('UPDATE sessions SET created_at = ?, last_seen = ? WHERE token = ?').run(ago(15 * 1440), ago(1), stu);
   db.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(ago(13 * 60), inst);
-  db.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(ago(31), adm);
+  db.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(ago(18), adm);
   db.close();
   const s = await call('GET', '/api/me', stu);
   assert.equal(s.status, 401); assert.match(s.body.error, /14일/);
   const i = await call('GET', '/api/me', inst);
   assert.equal(i.status, 401); assert.match(i.body.error, /12시간/);
   const w = await call('GET', '/api/admin/me', adm);
-  assert.equal(w.status, 401); assert.match(w.body.error, /30분/);
+  assert.equal(w.status, 401); assert.match(w.body.error, /15분/);
+  // 연장 팝업이 떠 있는 동안 (15 ~ 16분) 은 서버가 끊지 않는다 — 화면이 「계속 사용」 을 받으면 이어 쓴다
+  const adm2 = await adminToken();
+  const db3 = sqlite(); db3.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(ago(16), adm2); db3.close();
+  const me2 = await call('GET', '/api/admin/me', adm2);
+  assert.equal(me2.status, 200); assert.deepEqual([me2.body.idle.min, me2.body.idle.grace], [15, 1]);
+  // 팝업에 답이 없어 화면이 끊으면 접속 기록에 「자동 로그아웃」
+  assert.equal((await call('POST', '/api/admin/logout', adm2, { idle: true })).status, 200);
+  const adm3 = await adminToken();
+  const rows = (await call('GET', '/api/admin/logins?q=inst01', adm3)).body.rows;
+  assert.ok(rows.some((r) => r.result === 'expired' && /15분 동안 사용하지 않음/.test(r.reason)));
   // 쓰는 중이면 그대로 (학생은 오래 쉬어도 14일 안이면)
   const stu2 = (await tabletLogin('stu08')).body.token;
   const db2 = sqlite(); db2.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(ago(5 * 1440), stu2); db2.close();

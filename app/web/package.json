@@ -6,9 +6,12 @@
   "scripts": {
     "gen": "node tools/dc2jsx.cjs",
     "dev": "vite",
-    "build": "vite build && node tools/bundle-manifest.cjs",
+    "build": "npm run build:apps && vite build --mode instructor-web --outDir dist-app/instructor-web --emptyOutDir",
     "preview": "vite preview",
-    "android": "npm run build && cap sync android"
+    "android": "node tools/android.mjs",
+    "android:student": "node tools/android.mjs student",
+    "android:instructor": "node tools/android.mjs instructor",
+    "build:apps": "vite build --mode student --outDir dist-app/student --emptyOutDir && node tools/bundle-manifest.cjs dist-app/student && vite build --mode instructor --outDir dist-app/instructor --emptyOutDir && node tools/bundle-manifest.cjs dist-app/instructor"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",
