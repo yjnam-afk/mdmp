@@ -54,7 +54,7 @@ export function readOrderGeo(id, bundle, name) {
 
 // 가져오기 결과 (문제지 「명령서 읽기 결과」 창 — 사용자 2026-11-12 「업로드할 때 뭐가 더 필요한지 명확히 안내」): 항목마다
 //   { label, ok: 'ok' | 'warn' | 'no', value, fix (직접 넣는 곳), tab (문제지 탭 0 명령 · 1 작전지역 · 2 적 상황) }
-export function importReport(id, { figure = false } = {}) {
+export function importReport(id, { figure = false, fig = null } = {}) {
   const t = taskOf(id), b = P(t.hq_bundle, {}), br = P(t.brief, {});
   const h = b.header || {}, nodes = b.manual_opord?.nodes || [];
   const top = ['상황', '임무', '실시', '지속지원', '지휘'].filter((k) => nodes.some((n) => String(n.title || '').replace(/\s/g, '').includes(k)));
@@ -88,6 +88,10 @@ export function importReport(id, { figure = false } = {}) {
     row('관심지역', aoiS || !aoS ? 'ok' : 'no', '작전지역은 있으나 관심지역 미작성', '-', 1),
     row('별지 그림', imgs ? 'ok' : 'warn', '없음', '', null),
     row('투명도 보관함', lib ? 'ok' : 'warn', '해당 없음', '', null),
+    // 도식 판독 (끝난 뒤 — 가져오기 완료는 도식까지, 사용자 2026-11-12 「도식까지 완료되어야 완료 아냐? 따로 처리하지마」)
+    ...(fig?.state === 'failed' ? [row('도식', 'no', '지도에 맞추지 못함 (' + String(fig.error || '').slice(0, 60) + ')', '-', null)] : []),
+    ...(fig?.state === 'done' ? (fig.report || []).filter((r) => !r.ok).map((r) => row(String(r.title || '별지 그림'), 'no', r.why || '지도에 맞추지 못함', '-', null)) : []),
+    ...(fig?.state === 'done' && fig.taskOrg && !fig.taskOrg.ok ? [row('전투편성 그림', 'no', fig.taskOrg.why || '읽지 못함', '-', null)] : []),
   ];
 }
 

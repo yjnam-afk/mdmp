@@ -53,7 +53,7 @@ hq.post('/tasks/:id/hq/import', need('instructor'), express.raw({ type: () => tr
       // 별지 그림 판독 (사내 AI): 지도 맞춤 · 부대 부호 — 뒤에서 (1~2분), 끝나면 화면이 다시 받는다
       const fig = !!(figureEnabled && sheetImages);
       if (fig) figureJob(t.id);
-      return res.json({ ...taskRow(taskOf(t.id), true), importReport: { name, rows: importReport(t.id, { figure: fig }) } });
+      return res.json({ ...taskRow(taskOf(t.id), true), importReport: { name, figure: fig, rows: importReport(t.id, { figure: fig }) } });
     } else throw new HttpError(400, 'PDF · HWP · HWPX · DOC · DOCX · JSON 파일만 가져올 수 있습니다');
     res.json(taskRow(taskOf(t.id), true));
   } catch (e) { next(e); }
@@ -118,6 +118,11 @@ hq.post('/tasks/:id/hq/figures', need('instructor'), (req, res) => {
   res.json(figJobs.get(t.id));
 });
 hq.get('/tasks/:id/hq/figures', need('instructor'), (req, res) => res.json(figJobs.get(taskOf(req.params.id).id) || { state: 'none' }));
+// 가져오기 결과 (도식 판독이 끝난 뒤 다시 — 문제지 「작전명령서 입력 완료」 창)
+hq.get('/tasks/:id/hq/report', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  res.json({ name: P(t.hq_meta, {}).name || '', rows: importReport(t.id, { fig: figJobs.get(t.id) }) });
+});
 // 적 부대 배치 고치기 (적 상황 편집 — 표): { units: [{ id?, unit, lnglat, estimated }] } — the 적 부호 on the 적 sheets (적 작전예상도)
 // become these: listed ones keep their 부호 (이름 · 위치 · 추정 바뀜), missing ones are removed, new ones (no id) are added as
 // 부호 (u.sidc — 병과, 없으면 적 보병 중대) on the first 적 sheet. 적 부대 배치 is read back from the drawing (saveHq).

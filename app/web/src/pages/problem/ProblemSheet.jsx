@@ -79,39 +79,6 @@ function ImportReport({ report, onClose }) {
   );
 }
 
-// 도식 → 지도 결과 카드 (사내 AI 가 별지 그림 속 지명을 명령서 좌표와 맞춰 그림을 지도에 겹치고 부대 부호를 찾는다 — server figureRead)
-//   요약 한 줄 (겹친 그림 n/m · 찾은 부호 · 대대 구역) → 그림마다 한 줄 (✓ 겹침 / ✗ 못 겹침 — 까닭) → 전투편성 그림 줄. ✕ 로 닫는다
-function FigResult({ fig, onClose }) {
-  const box = { display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#FFFFFF', fontSize: 13, color: C.ink };
-  const x = <button type="button" aria-label="결과 닫기" onClick={onClose} style={{ marginLeft: 'auto', width: 32, height: 32, border: 'none', borderRadius: 8, background: 'transparent', color: C.sub, fontSize: 16, cursor: 'pointer' }}>✕</button>;
-  if (fig.state === 'running') return <div role="status" style={{ ...box, flexDirection: 'row', alignItems: 'center' }}><b>도식을 지도에 겹치는 중…</b><span style={{ color: C.sub }}>사내 AI · 1~2분 걸립니다</span></div>;
-  if (fig.state === 'failed') return <div role="alert" style={{ ...box, borderColor: '#FEAFB4' }}><div style={{ display: 'flex', alignItems: 'center' }}><b style={{ color: C.red }}>도식을 지도에 겹치지 못했습니다</b>{x}</div><span style={{ color: C.sub }}>{fig.error}</span></div>;
-  const rep = fig.report || [], ok = rep.filter((r) => r.ok).length;
-  const red = rep.reduce((a, r) => a + (r.red || 0), 0), blue = rep.reduce((a, r) => a + (r.blue || 0), 0);
-  const chip = (t, col) => <span style={{ padding: '3px 10px', borderRadius: 999, background: '#F2F4F6', fontWeight: 600, color: col || C.ink, whiteSpace: 'nowrap' }}>{t}</span>;
-  return (
-    <div role="status" style={box}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <b style={{ fontSize: 14 }}>도식 → 지도 결과</b>
-        {chip(`지도에 겹침 ${ok} / ${rep.length}장`, ok === rep.length ? '#027648' : ok ? '#B25E00' : C.red)}
-        {fig.library ? chip('투명도: 보관함 (사람이 그린 것)') : chip(`적 부호 ${red} · 아군 부호 ${blue}`)}
-        {fig.sectors?.length > 0 && chip(`대대 구역 ${fig.sectors.join(' · ')}`)}
-        {x}
-      </div>
-      {rep.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {rep.map((r, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 8, lineHeight: 1.5 }}>
-            <span style={{ flex: 'none', fontWeight: 700, color: r.ok ? '#027648' : C.red }}>{r.ok ? '✓' : '✗'}</span>
-            <span style={{ flex: 'none', fontWeight: 600 }}>{r.title}</span>
-            <span style={{ color: C.sub }}>{r.ok ? `지도에 겹침${r.red || r.blue ? ` · 부호 ${(r.red || 0) + (r.blue || 0)}개` : ''}` : r.why}</span>
-          </div>
-        ))}
-      </div>}
-      {fig.taskOrg && <span style={{ color: C.sub }}>전투편성 그림: {fig.taskOrg.ok ? `전투편성표로 읽음 (${fig.taskOrg.kind === 'chart' ? '편성도' : '표'} · 부호 ${fig.taskOrg.units ?? '?'}개) — 원문과 맞는지 확인하세요` : `읽지 못함 (${fig.taskOrg.why})`}</span>}
-    </div>
-  );
-}
-
 // student: 학생 문제지 반쪽 (pages/student/ProblemPane.jsx) 이 이 같은 화면을 보기 전용으로 쓴다 — 교관이 출제에서 본 그대로 (교관 2026-10-29
 //   「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」). 머리 줄은 시나리오명 입력 · 문서 메뉴 대신 과제 요약 (유형 · 시나리오명 ·
 //   작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간 — 1단계 답안지의 요약 카드가 이리로) + 「접기」 (onFold). 편집 단추 · 입력은 글로.
@@ -147,7 +114,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     if (!f) return;
     run(async () => {
       const { importReport, ...t } = await api.upload(`/tasks/${task.id}/hq/import?name=${encodeURIComponent(f.name)}`, f);
-      if (importReport) { setReport(importReport); setReportOpen(todoRows(importReport).length > 0); }
+      // 도식 판독이 뒤에서 도는 문서: 끝날 때까지 「도식 읽는 중…」, 끝나면 도식 결과까지 합친 창 하나 (waitFig)
+      if (importReport?.figure) { setReport(null); waitFig.current = true; }
+      else if (importReport) { setReport(importReport); setReportOpen(todoRows(importReport).length > 0); }
       return t;
     }, true);
   };
@@ -158,22 +127,26 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   // the order (editor) reloaded when it is done
   const [fig, setFig] = useState(null);
   const [figKick, setFigKick] = useState(0);
+  const waitFig = useRef(false);
   useEffect(() => {
     let dead = false, t = 0;
     const poll = async (was) => {
       const f = await api.get(`/tasks/${task.id}/hq/figures`).catch(() => null);
       if (dead || !f) return;
       setFig(f);
-      if (was === 'running' && f.state !== 'running') { setTask(await api.get(`/tasks/${task.id}`)); setEpoch((n) => n + 1); }
+      // (판독이 아주 빨리 끝나 running 을 못 본 경우도 — waitFig 가 서 있으면)
+      if ((was === 'running' || waitFig.current) && f.state !== 'running') {
+        if (was === 'running') { setTask(await api.get(`/tasks/${task.id}`)); setEpoch((n) => n + 1); }
+        if (waitFig.current) { waitFig.current = false; const r = await api.get(`/tasks/${task.id}/hq/report`).catch(() => null); if (r) { setReport(r); setReportOpen(todoRows(r).length > 0); } }
+      }
       if (f.state === 'running') t = setTimeout(() => poll('running'), 3000);
     };
     if (hq && editable) poll(fig?.state);
     return () => { dead = true; clearTimeout(t); };
   }, [task.id, hq?.savedAt, busy, figKick]);
-  const readFigs = () => api.post(`/tasks/${task.id}/hq/figures`, {}).then((f) => { setFig(f); setFigKick((n) => n + 1); }).catch((e) => setErr(e.message));
-  // 도식 → 지도 결과: 한 줄에 다 이어 붙이면 못 읽는다 (사용자 2026-11-12 「결과 메시지 저렇게 나오면 알아보냐」) → 결과 카드 (FigResult)
-  const [figHide, setFigHide] = useState(false);
-  useEffect(() => { if (fig?.state === 'running') setFigHide(false); }, [fig?.state]);
+  const readFigs = () => api.post(`/tasks/${task.id}/hq/figures`, {}).then((f) => { waitFig.current = true; setFig(f); setFigKick((n) => n + 1); }).catch((e) => setErr(e.message));
+  // 도식 결과는 따로 띄우지 않는다 (사용자 2026-11-12 「도식까지 완료되어야 완료 · 따로 처리하지마」) — 입력 완료 창에 못 맞춘 그림만
+  const figRunning = fig?.state === 'running';
   const saveOrder = async (b) => setTask(await api.put(`/tasks/${task.id}/hq`, { bundle: b, name: hq?.name || '직접 작성 · 상급부대 작전명령', keep: 'drawing' }));
   const viewDoc = async () => { try { setDoc((await api.get(`/tasks/${task.id}/hq`)).bundle); } catch (e) { setErr(e.message); } };
   const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(brief.enemy) || enemyIds.length > 0, filled(task.currentEval)];
@@ -264,7 +237,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         <input ref={fileRef} type="file" accept=".hwpx,.pdf,.doc,.docx,.hwp,.odt,.rtf,.json" disabled={busy} onChange={pick} style={{ display: 'none' }} />
         {/* 문서: 가져오기 · 보관함 · 원문 · 빼기 in one menu */}
         {!student && <div style={{ position: 'relative', flex: 'none' }}>
-          <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ ...btn(!hq && editable), minWidth: 120, justifyContent: 'center' }}>{busy ? '문서 읽는 중…' : hq ? '문서 ▾' : '문서 가져오기 ▾'}</button>
+          <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ ...btn(!hq && editable), minWidth: 120, justifyContent: 'center' }}>{busy || figRunning ? '문서 읽는 중…' : hq ? '문서 ▾' : '문서 가져오기 ▾'}</button>
           {menu && <>
             <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
             <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 260, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6, display: 'flex', flexDirection: 'column' }}>
@@ -295,7 +268,6 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       </div>
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
-      {fig && fig.state !== 'none' && !figHide && <FigResult fig={fig} onClose={() => setFigHide(true)} />}
       {reportOpen && report && <ImportReport report={report} onClose={() => setReportOpen(false)} />}
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
