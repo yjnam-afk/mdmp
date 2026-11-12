@@ -2,14 +2,16 @@
 //   교관 (과제 현황) — no prototype wired yet, so it follows the prototypes' design language (pages/ui.jsx): per task — submissions / grading, and the next action: 출제 중 → 출제 계속 · 진행 중 → 채점 ·
 //     마감 → 결과 공개 · 결과 공개 → 공개 설정 · 학습자료; 질문 답변 everywhere; 「+ 새 과제 출제」; 결과 공개 전이면 「삭제」 (학생
 //     답안이 있으면 몇 건인지 묻는다)
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 
-// 머리줄 = 학생 메인 (screens/StudentHome) 과 같은 모양: 왼쪽 모드 · 이름 / 제목 · 오른쪽 시각 · 「알림」 · 로그아웃 (교관 2026-10-30 「학생꺼에 맞춰봐」)
-function Header({ user, onLogout, title, sub, nav, qOpen = 0 }) {
+// 상단 바 (사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
+//   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
+//   (비밀번호 찾기 요청 숫자) / 로그아웃. 바깥을 누르거나 Esc 로 닫힌다. 스크롤 칸 안에 붙어 (sticky) 아래 카드와 좌우 끝이 같다
+function Header({ user, onLogout, title, nav, qOpen = 0 }) {
   // 설정 숫자 = 학생의 비밀번호 찾기 요청 (태블릿 로그인 화면 — 설정 › 학생 명단에서 초기화하면 줄어든다) · 새 요청은 실시간 알림으로 다시 읽는다
   const [pwReq, setPwReq] = useState(0);
   useEffect(() => {
@@ -19,25 +21,54 @@ function Header({ user, onLogout, title, sub, nav, qOpen = 0 }) {
     load(); window.addEventListener('mdmp:change', on);
     return () => window.removeEventListener('mdmp:change', on);
   }, [user.role]);
-  // 오른쪽 정렬 (사용자 2026-11-12 「질문 답변 · 설정 · 이름 · 로그아웃 정렬이 별로」): 도구 단추 둘 (같은 회색 채움 · 같은 높이) | 계정 묶음
-  //   (이름 첫 글자 동그라미 · 이름 · 교관 · 로그아웃) — 모두 높이 40 · 가운데 맞춤 · 간격 8
-  const tool = { height: 40, padding: '0 14px', boxSizing: 'border-box', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' };
-  const badge = (n) => n > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{n}</b>;
+  const [menu, setMenu] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const out = (e) => { if (box.current && !box.current.contains(e.target)) setMenu(false); };
+    const esc = (e) => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('pointerdown', out); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc); };
+  }, [menu]);
+  const badge = (n) => n > 0 && <b style={{ minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: 999, background: '#F57800', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{n}</b>;
+  const ghost = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: 'transparent', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' };
+  const item = { width: '100%', height: 48, padding: '0 16px', boxSizing: 'border-box', border: 'none', background: 'transparent', color: '#191F28', fontSize: 15, fontFamily: font, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 };
+  const go = (to) => { setMenu(false); nav(to); };
+  const ic = (d) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   return (
-    <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
-      {/* 왼쪽 = 화면 제목만 (사용자 2026-11-11 「홍길동 교관 이렇게만 · 위치는 애매」 — 계정은 오른쪽 끝 묶음) */}
+    <header style={{ position: 'sticky', top: 0, zIndex: 30, borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', gap: 4 }}>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3182F6" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', marginRight: 10 }}>
+        <path d="M12 3 L21 8 L12 13 L3 8 Z" /><path d="M3 12 L12 17 L21 12" /><path d="M3 16 L12 21 L21 16" />
+      </svg>
       <span style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700 }}>{title}</span>
       {/* 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」) — 숫자 = 답변 대기 */}
-      <button type="button" onClick={() => nav('/i/questions')} style={tool}>질문 답변{badge(qOpen)}</button>
-      {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 — 숫자 = 학생 비밀번호 찾기 요청 (학생 명단에서 초기화하면 줄어든다) */}
-      <button type="button" onClick={() => nav(pwReq ? '/i/settings/students' : '/i/settings')} title={pwReq ? `학생 비밀번호 찾기 요청 ${pwReq}건` : undefined} style={tool}>설정{badge(pwReq)}</button>
-      {/* 시각 · 알림 없음 (교관 2026-11-01 · 사용자 2026-11-11) — 답변 대기는 「질문 답변」 숫자, 미채점 · 2차 채점은 과제 카드 숫자 */}
-      <span aria-hidden="true" style={{ width: 1, height: 24, background: '#E5E8EB', margin: '0 8px' }} />
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-        <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: '50%', background: '#E8F3FF', color: '#1B64DA', fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{String(user.name || '').slice(0, 1)}</span>
-        <span style={{ fontSize: 15, fontWeight: 600, color: '#191F28' }}>{user.name}<span style={{ marginLeft: 4, fontSize: 13, fontWeight: 500, color: '#8B95A1' }}>교관</span></span>
-      </span>
-      <button type="button" onClick={onLogout} style={{ ...tool, background: '#FFFFFF', border: '1px solid #E5E8EB', color: '#4E5968', fontWeight: 500, marginLeft: 4 }}>로그아웃</button>
+      <button type="button" onClick={() => nav('/i/questions')} style={ghost} className="hdr-btn">
+        {ic(<path d="M4 5h16v11H9l-5 4z" />)}질문 답변{badge(qOpen)}
+      </button>
+      <div ref={box} style={{ position: 'relative' }}>
+        <button type="button" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((x) => !x)} style={{ ...ghost, paddingLeft: 6 }} className="hdr-btn">
+          <span aria-hidden="true" style={{ position: 'relative', width: 32, height: 32, borderRadius: '50%', background: '#E8F3FF', color: '#1B64DA', fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            {String(user.name || '').slice(0, 1)}
+            {pwReq > 0 && <i style={{ position: 'absolute', top: -1, right: -1, width: 10, height: 10, borderRadius: '50%', background: '#F57800', border: '2px solid #FFFFFF' }} />}
+          </span>
+          <span>{user.name}<span style={{ marginLeft: 4, fontSize: 13, fontWeight: 500, color: '#8B95A1' }}>교관</span></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ transform: menu ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        {menu && (
+          <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 240, background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 14, boxShadow: '0 12px 32px rgba(0,0,0,.12)', overflow: 'hidden' }}>
+            <div style={{ padding: '14px 16px', borderBottom: '1px solid #F2F4F6' }}>
+              <b style={{ display: 'block', fontSize: 16 }}>{user.name} 교관</b>
+              <span style={{ fontSize: 13, color: '#8B95A1', fontFamily: mono }}>{user.serial}</span>
+            </div>
+            {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 */}
+            <button type="button" role="menuitem" onClick={() => go('/i/settings')} style={item} className="hdr-item">{ic(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>)}설정</button>
+            {/* 학생 명단 — 숫자 = 학생 비밀번호 찾기 요청 (명단에서 초기화하면 줄어든다) */}
+            <button type="button" role="menuitem" onClick={() => go('/i/settings/students')} style={item} className="hdr-item">{ic(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.5 3.6 5.4" /></>)}<span style={{ flex: 1 }}>학생 명단</span>{pwReq > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: '#F57800' }}>비밀번호 요청 {pwReq}</span>}</button>
+            <div style={{ height: 1, background: '#F2F4F6' }} />
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); onLogout(); }} style={{ ...item, color: '#E5484D' }} className="hdr-item">{ic(<><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></>)}로그아웃</button>
+          </div>
+        )}
+      </div>
     </header>
   );
 }
@@ -276,9 +307,10 @@ export function InstructorHome({ user, onLogout }) {
   const now = all.filter((t) => t.status in rank)
     .sort((a, b) => rank[a.status] - rank[b.status] || String(a.closeAt || '').localeCompare(String(b.closeAt || '')) || b.id - a.id);
   return (
-    <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
-      <Header user={user} onLogout={onLogout} title="과제 현황" sub={`교관 모드 · ${user.name} · ${user.serial}`} nav={nav} qOpen={all.reduce((n, t) => n + (t.questions?.open || 0), 0)} />
-      <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    // 상단 바는 스크롤 칸 안에 붙여 둔다 (sticky) — 오른쪽 스크롤 막대 폭만큼 상단 바만 넓어 아래 카드와 오른쪽 끝이 어긋났다
+    <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', overflowY: 'auto', background: C.bg, color: C.ink, fontFamily: font }}>
+      <Header user={user} onLogout={onLogout} title="과제 현황" nav={nav} qOpen={all.reduce((n, t) => n + (t.questions?.open || 0), 0)} />
+      <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ fontWeight: 500, color: S2.sub }}>{now.length}</span></h2>
           <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>

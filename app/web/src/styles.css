@@ -514,3 +514,7 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
   .screen.l2 main.g-grade > section:not([aria-label]) { flex: 0 0 58% !important; }
   .screen.l2 main.g-grade > section[aria-label="루브릭"] { flex: 1 1 0 !important; }
 }
+
+/* 교관 첫 화면 상단 바 (pages/inst/Home.jsx Header) — 단추 · 메뉴 줄에 손을 대면 옅은 회색 */
+.hdr-btn:hover, .hdr-btn[aria-expanded="true"] { background: #F2F4F6 !important; }
+.hdr-item:hover { background: #F7F8FA !important; }
