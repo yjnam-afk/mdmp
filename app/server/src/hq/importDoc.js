@@ -14,7 +14,7 @@ import { drawArea } from './area.js';
 
 // 명령서 좌표 → 그 명령서의 별지 투명도 (orderGeo): what an earlier reading put there (ids auto-…) is replaced, what was drawn
 // by hand stays · 적 편제 (문제지 › 적 상황 · 학생 1단계 IPB 3). 적 부대 배치 follows the 적 작전예상도 (saveHq).
-export const GEO_REV = 13;
+export const GEO_REV = 14; // 14: 별지에 없는 보관함 층 (시연 추가) 뺌
 export function readOrderGeo(id, bundle, name) {
   const geo = orderGeo(bundle, bundle.geoText || []);
   // 투명도 보관함에 사람이 그린 이 명령의 투명도가 있으면 그것 (명령서 좌표로 찍는 계선 · 좌표표 대신)

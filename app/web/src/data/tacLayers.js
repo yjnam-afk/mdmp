@@ -15,6 +15,8 @@ export function tacLayersFor(hq, which, enemyIds = []) {
 // 적 상황 지도에 까는 그림 [{ key, url, corners, opacity }]
 export function enemyImagesFor(bundle, images, enemyIds = []) {
   if (!bundle?.sheetGeo) return [];
-  return enemyIds.map((lid) => lid.replace(/^sheet_/, '')).filter((sid) => bundle.sheetGeo[sid]?.corners && images?.[sid])
+  // 보관함에 사람이 그린 부호가 있는 시트는 그림을 깔지 않는다 — 같은 내용을 AI 가 맞춘 그림이 어긋나 한 번 더 보였다 (사용자 2026-11-12)
+  const drawn = new Set((bundle.drawing?.shapes || []).filter((x) => /^auto-lib-/.test(String(x.id || ''))).map((x) => x.layer));
+  return enemyIds.filter((lid) => !drawn.has(lid)).map((lid) => lid.replace(/^sheet_/, '')).filter((sid) => bundle.sheetGeo[sid]?.corners && images?.[sid])
     .map((sid) => ({ key: sid, url: images[sid], corners: bundle.sheetGeo[sid].corners, opacity: bundle.sheetGeo[sid].opacity ?? 0.75 }));
 }

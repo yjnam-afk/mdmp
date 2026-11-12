@@ -29,6 +29,9 @@ export function libraryDrawing(lib, bundle) {
   const idOf = new Map(), layers = [];
   for (const l of lib.layers || []) {
     const sh = leaves.find((x) => key(x.title) === key(l.name));
+    // 명령서 별지에 없는 보관함 층 (「시연 추가(NAI·결심지점)」 — aetem 시연용으로 덧그린 것) 은 가져오지 않는다 (사용자 2026-11-12 「지도 위에 이상하게 뭐가 올라가」)
+    //   — 별지 목록을 못 읽은 문서 (leaves 없음) 는 예전처럼 다
+    if (!sh && leaves.length) continue;
     const id = sh ? 'sheet_' + sh.id : 'lib_' + l.id;
     idOf.set(l.id, id);
     layers.push({ ...l, id, name: sh ? String(sh.title).trim() : l.name, visible: true });
