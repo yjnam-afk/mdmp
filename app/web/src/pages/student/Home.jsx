@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 const WEEK = 7 * 86400000;
@@ -137,49 +137,52 @@ function NowCard({ t, v, nav }) {
   );
 }
 
-// 전체 과제 목록 — 교관 목록과 같은 표 모양: 과제 · 상태 · 결과 · 질문 · › (줄을 누르면 그 과제의 다음 할 일 — 줄마다 있던 단추는 뺐다, 「너무 빡빡해」)
-const LIST_COLS = 'minmax(0, 1fr) 150px 170px 110px 20px';
+// 과제 목록 — 교관 「최근 과제」 와 같은 모양 (사용자 2026-11-12 「아직 학생, 교관 메인 스타일이 일치하지 않는데」):
+//   최근 과제 5개 + 「전체 과제 n개 보기 ›」 (누르면 이 자리에서 전체 · 찾기 · 10줄씩) · 칸 = 과제 · 상태 · 기간 · 결과 · 질문 (교관은 결과 대신 제출)
+//   줄을 누르면 그 과제의 다음 할 일 (작성 · 답안 보기 · 평가 결과 · 공개 전이면 교관에게 질문)
+const LIST_COLS = 'minmax(0, 1fr) 140px 190px 130px 120px 44px';
 function TaskList({ rows, nav }) {
+  const [all, setAll] = useState(false);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const qq = q.trim().toLowerCase();
-  const list = rows.filter(({ t }) => (!qq || `${t.code} ${t.title}`.toLowerCase().includes(qq)))
+  const list = rows.filter(({ t }) => !all || !qq || `${t.code} ${t.title}`.toLowerCase().includes(qq))
     .sort((a, b) => String(b.t.openAt || '').localeCompare(String(a.t.openAt || '')) || b.t.id - a.t.id);
-  const PER = 10, pages = Math.max(1, Math.ceil(list.length / PER)), pg = Math.min(page, pages - 1);
+  const PER = all ? 10 : 5, pages = Math.max(1, Math.ceil(list.length / PER)), pg = all ? Math.min(page, pages - 1) : 0;
   const shown = list.slice(pg * PER, pg * PER + PER);
   return (
-    <section aria-label="전체 과제" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: '0 6px 0 2px', fontSize: 18, fontWeight: 700 }}>전체 과제 <span style={{ fontWeight: 500, color: S2.sub }}>{rows.length}</span></h2>
-        {/* 상태로 거르기는 위 단계 막대가 한다 — 여기는 찾기만 (교관 「최근 과제」 와 같은 머리줄) */}
-        <span style={{ flex: 1 }} />
-        <input aria-label="과제 검색" placeholder="번호 · 제목 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ height: 40, width: 200, padding: '0 12px', boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 15, fontFamily: font }} />
+    <section aria-label={all ? '전체 과제' : '최근 과제'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>{all ? '전체 과제' : '최근 과제'}</h2>
+        {all && <input aria-label="과제 검색" placeholder="번호 · 제목 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ height: 36, width: 200, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 14, fontFamily: font }} />}
+        <button type="button" style={linkBtn} onClick={() => { setAll(!all); setPage(0); setQ(''); }}>{all ? '최근 과제만 보기' : `전체 과제 ${rows.length}개 보기 ›`}</button>
       </div>
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-          <span>과제</span><span>상태</span><span>결과</span><span style={{ textAlign: 'right' }}>질문</span><span />
+          <span>과제</span><span>상태</span><span>기간</span><span>결과</span><span style={{ textAlign: 'right' }}>질문</span><span />
         </div>
         {shown.map(({ t, v }, i) => {
           const [tl, tbg, tfg] = TYPE[t.type] || TYPE.atk, g = t.grade, qn = t.questions || {};
           const go = () => nav(v.primary ? v.primary[1] : v.path('QnA'));
           return (
-            <div key={t.id} role="row" onClick={go} className="hdr-item" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none', cursor: 'pointer' }}>
-              <button type="button" onClick={(e) => { e.stopPropagation(); go(); }} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
+            <div key={t.id} role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+              <button type="button" onClick={go} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
                 <span style={S2.tag(tbg, tfg)}>{tl}</span>
                 <span style={{ fontFamily: mono, fontSize: 13, color: S2.sub, flex: 'none' }}>{t.code}</span>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
               </button>
               <StateLabel s={v.state} size={14} align="left" />
+              <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
               <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{v.status === '평가 완료' && g ? <><b>{g.grade}</b> <span style={{ color: S2.sub }}>{g.total}점 · </span><span style={{ color: g.pass ? S2.green : S2.red, fontWeight: 600 }}>{g.pass ? '합격' : '불합격'}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
-              <span style={{ fontSize: 14, textAlign: 'right' }}>{qn.total ? <button type="button" onClick={(e) => { e.stopPropagation(); nav(v.path('QnA')); }} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
-              <span aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 18, textAlign: 'right' }}>›</span>
+              <span style={{ fontSize: 14, textAlign: 'right' }}>{qn.total ? <button type="button" onClick={() => nav(v.path('QnA'))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              <span />
             </div>
           );
         })}
         {!shown.length && <div style={{ padding: '32px 20px', textAlign: 'center', color: S2.sub, fontSize: 15 }}>{rows.length ? '조건에 맞는 과제가 없습니다' : '배정된 과제가 없습니다'}</div>}
       </div>
-      {pages > 1 && <span style={{ fontSize: 13, color: S2.sub, textAlign: 'center' }}>{list.length}개 중 {pg * PER + 1}–{Math.min(list.length, pg * PER + PER)}</span>}
-      <Pager page={pg} pages={pages} onPage={setPage} />
+      {all && pages > 1 && <span style={{ fontSize: 13, color: S2.sub, textAlign: 'center' }}>{list.length}개 중 {pg * PER + 1}–{Math.min(list.length, pg * PER + PER)}</span>}
+      {all && <Pager page={pg} pages={pages} onPage={setPage} />}
     </section>
   );
 }

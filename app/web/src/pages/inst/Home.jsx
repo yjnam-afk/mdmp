@@ -244,9 +244,10 @@ function CardMenu({ title, ask, onDelete, style, items = [] }) {
 
 // 교관 첫 화면 (과제 현황) — pages/Home.jsx 가 교관 계정에 보인다
 //   단계 막대 (지금 할 일 | 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료, 숫자 = 과제 수) → 고른 단계의 카드 → 최근 과제 목록
-//   지금 할 일 = 출제 중 · 공개 예정 · 진행 중 · 채점 전부 + 최근 7일 안에 결과 공개한 과제 — 단계 순서, 같은 단계에서는 급한 순
+//   지금 할 일 = 교관이 손댈 것이 있는 과제만 (사용자 2026-11-12 「교관은 계속 할 일이 있을 것 같은데 저런 식이면」 — 상태만으로 넣어 늘 차 있었다):
+//     출제 중 (마저 출제) · 채점할 답안이 있음 (미채점 · 채점 중 · 2차 — 진행 중이어도) · 마감했는데 결과 공개 전 · 답변 대기 질문이 있음
+//     빠지는 것: 공개 예정 · 진행 중인데 채점할 답안이 없음 · 결과 공개 (질문이 없으면) — 단계 막대로 고르면 다 보인다. 단계 순서, 같은 단계에서는 급한 순
 //   (출제 중 = 최근 것 · 공개 예정 = 공개 가까운 순 · 진행 중 · 채점 = 마감 가까운 순 · 결과 공개 = 최근 공개)
-const WEEK = 7 * 86400000;
 const within = (t) => (t.status === 'draft' ? -t.id : t.status === 'scheduled' ? Date.parse(t.openAt || 0) : t.status === 'released' ? -Date.parse(t.releasedAt || 0) : Date.parse(t.closeAt || 0)) || 0;
 export function InstructorHome({ user, onLogout }) {
   const nav = useNavigate();
@@ -258,7 +259,8 @@ export function InstructorHome({ user, onLogout }) {
   // 실시간: 제출 · 채점 · 상태 변경 · 질문 · 답변이 오면 목록을 다시 받음
   useLive(() => { clearTimeout(InstructorHome.t); InstructorHome.t = setTimeout(load, 300); });
   const all = tasks || [];
-  const nowList = all.filter((t) => t.status !== 'released' || Date.now() - Date.parse(t.releasedAt || 0) < WEEK);
+  const needs = (t) => { const c = t.counts || {}; return t.status === 'draft' || t.status === 'closed' || (t.questions?.open || 0) > 0 || (t.status === 'open' && (c.ungraded || 0) + (c.grading || 0) + (c.second || 0) > 0); };
+  const nowList = all.filter(needs);
   const sorted = (stage ? all.filter((t) => t.status === stage) : nowList).sort((a, b) => stageOf(a) - stageOf(b) || within(a) - within(b) || b.id - a.id);
   // 결과 공개는 쌓인다 — 단계로 고르면 최근 6개 + 「모두 보기」 (전체 과제 · 결과 공개)
   const shown = stage === 'released' ? sorted.slice(0, 6) : sorted;
@@ -276,7 +278,7 @@ export function InstructorHome({ user, onLogout }) {
         {err && <Notice kind="error">{err}</Notice>}
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{stage ? `${STAGES.find(([k]) => k === stage)[1]} 단계의 과제가 없습니다` : '지금 할 일이 없습니다 — 출제 중 · 공개 예정 · 진행 중 · 채점 중인 과제가 없습니다'}</span></section>)}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{stage ? `${STAGES.find(([k]) => k === stage)[1]} 단계의 과제가 없습니다` : '지금 할 일이 없습니다 — 출제 · 채점 · 결과 공개 · 답변할 질문이 없습니다'}</span></section>)}
         {sorted.length > shown.length && <button type="button" style={{ ...linkBtn, alignSelf: 'center' }} onClick={() => nav('/i/tasks?status=released')}>완료 과제 {sorted.length}개 모두 보기 ›</button>}
         {/* 최근 과제 5개 — 전체 (100개 넘어도) 는 「전체 과제 n개 보기 ›」 → /i/tasks */}
         {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={all} nav={nav} onDeleted={load} compact /></div>}
