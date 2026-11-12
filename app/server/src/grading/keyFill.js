@@ -19,7 +19,9 @@ const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육
 
 // AI 값 → 글: 목록 · 객체로 와도 줄로 잇고, 앞에 붙인 칸 이름 (「1. 상황 가. 적군:」 「최종상태:」 「준비명령 —」) 은 뗀다
 const HEAD = /^\s*(?:\d+\.\s*)?(?:\d?\.?[가-하]\.?\s*(?:\(\d\)\s*)?)?(?:상황\s*)?(?:[가-하]\.\s*)?(?:적군|아군|우군|배속\s*및\s*(?:파견|지원)|임무|지휘관\s*의도(?:\s*[—-]\s*목적)?|목적|핵심과업|주요과업|최종상태|작전개념|예하부대\s*과업|협조지시|지속지원|지휘\s*및\s*통신|준비명령(?:\s*[—-]\s*예상\s*임무[^:—-]*)?)\s*[:：—-]\s*/;
-const s_ = (x) => (typeof x === 'string' ? x.trim().replace(HEAD, '').trim()
+// 칸 이름만 있는 첫 줄 (「3.나 예하부대 과업」↵1중대: …) 도 뗀다 — 7단계 명령서에 「3.나 예하부대 과업」 이라는 부대가 생겼다
+const HEAD_LINE = /^[^\n]{0,12}(?:예하부대\s*과업|작전개념|협조지시|지속지원|지휘\s*및\s*통신|상황|적군|아군)[.:：]?\s*\n/;
+const s_ = (x) => (typeof x === 'string' ? x.trim().replace(HEAD_LINE, '').replace(HEAD, '').trim()
   : Array.isArray(x) ? x.map(s_).filter(Boolean).join('\n')
     : x && typeof x === 'object' ? Object.values(x).map(s_).filter(Boolean).join('\n') : x == null ? '' : String(x));
 const lines = (x) => (Array.isArray(x) ? x.map(s_).filter(Boolean) : s_(x).split(/\n+/).map((v) => v.replace(/^[-·•]\s*/, '').trim()).filter(Boolean));
