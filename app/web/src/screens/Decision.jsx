@@ -93,17 +93,22 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const open = self.state.src;
     const have = new Set(crit.map((r) => (r.name || '').trim()));
     const picker = open !== undefined && open !== null && SRC[open] ? (
-      <Panel title={`${SRC[open][0]}에서 평가요소 추가`} onClose={() => self.setState({ src: null })}>
+      // 고른 출처의 제안: 회색 상자 안 파란 테두리 버튼 · 넣은 것은 회색 ✓ — 출처 버튼과 구분 (사용자 2026-11-12 「버튼 누르면 또 추가 버튼이 나오는데 컬러 차이가 없어서 이상함」)
+      <div style={{ background: '#F2F4F6', borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{SRC[open][0]} — 눌러서 평가요소로 넣기</span>
+          <button type="button" onClick={() => self.setState({ src: null })} style={{ height: 32, padding: '0 12px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: 12 }}>접기</button>
+        </div>
         {open === 0 && !SRC[0][1].length && <span style={{ fontSize: 12, color: C.warn }}>1단계 지휘관 최초 계획지침 · 2단계 계획지침이 비어 있습니다 — 직접 입력하세요</span>}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {SRC[open][1].map((x) => {
             const name = `${SRC[open][0]} — ${x}`;
             const on = have.has(name);
-            return <button key={x} disabled={on || readOnly} onClick={() => addCrit(name)} style={{ ...chipBtn, ...(on ? { background: C.greenL, border: `1px solid ${C.green}`, color: '#2272EB' } : {}) }}>{on ? '✓ ' : '+ '}{x}</button>;
+            return <button key={x} disabled={on || readOnly} onClick={() => addCrit(name)} style={{ ...chipBtn, borderRadius: 8, fontSize: 13, ...(on ? { background: '#E5E8EB', border: '1px solid #E5E8EB', color: '#8B95A1' } : { background: '#FFFFFF', border: '1px solid #3182F6', color: '#1B64DA', fontWeight: 600 }) }}>{on ? '✓ ' : '+ '}{x}</button>;
           })}
-          <button disabled={readOnly} onClick={() => addCrit(`${SRC[open][0]} — `)} style={{ ...chipBtn, borderStyle: 'dashed' }}>직접 입력</button>
+          <button disabled={readOnly} onClick={() => addCrit(`${SRC[open][0]} — `)} style={{ ...chipBtn, borderRadius: 8, fontSize: 13, borderStyle: 'dashed', background: 'transparent', color: '#4E5968' }}>직접 입력</button>
         </div>
-      </Panel>
+      </div>
     ) : null;
 
     // 승인 방책
@@ -168,7 +173,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
-          case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? C.green : '#D1D6DB'}`, background: open === i ? C.greenL : '#FFFFFF', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
+          case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? '#191F28' : '#D1D6DB'}`, background: open === i ? '#191F28' : '#FFFFFF', color: open === i ? '#FFFFFF' : '#191F28', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
           case 'div#28': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', position: 'relative' } };
           case 'div#22': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', fontSize: '12px', fontWeight: '600', color: '#4E5968' } };
           case 'div#29': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', borderTop: '2px solid #191F28', paddingTop: '8px' } };

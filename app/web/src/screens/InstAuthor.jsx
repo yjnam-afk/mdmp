@@ -193,6 +193,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'section:평가 루브릭': { hidden: true },
       // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
       'section:배포 설정': { hidden: adv === 'eval' }, 'section:출제 점검': { hidden: adv === 'eval' },
+      // 배포 설정 · 출제 점검 줄: 남은 높이에 끼워 줄이면 (flex 1 · minHeight 0) 출제 점검의 끝 줄 · 상태 줄이 카드 밖으로 나왔다 (사용자 2026-11-12 「배포 화면도 깨졌다」) — 내용만큼 늘고 화면이 스크롤
+      'div#114': { style: { flex: '1 0 auto', display: 'flex', gap: '10px', alignItems: 'stretch' } },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
       'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요? (가중치 · 치명적 오류 · 영역 설명 · 등급 기준 · AI 항목 가중치)')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
