@@ -525,3 +525,5 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .msn-limits > label > textarea { grid-column: 1 / -1; min-height: 96px; align-self: stretch; height: auto !important; }
 @container ans (max-width: 520px) { .screen.split .split-main main .msn-limits { grid-template-columns: 1fr !important; } }
 .msn-limits > label > textarea { field-sizing: content; }
+/* 2단계 임무진술 5W: 원본처럼 다섯 칸 한 줄 (사용자 2026-11-12 「임무진술 다시」) — 칸 위 이름 · 아래 글칸 */
+.screen.split .split-main main .msn-w5, .screen main .msn-w5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; align-items: start; }

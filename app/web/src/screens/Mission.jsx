@@ -268,7 +268,7 @@ function missionOf(Gen, def) {
     const wta = (k, ph) => (
       <div key={'wta-' + k} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
         <textarea aria-label={ph} placeholder={ph} rows={1} {...field(m[k], (x) => save({ [k]: x }), ro)}
-          style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 15, lineHeight: 1.45, fontFamily: 'inherit', color: '#191F28', resize: 'none', fieldSizing: 'content', minHeight: 46, background: ro ? '#F9FAFB' : '#FFFFFF' }} />
+          style={{ width: '100%', boxSizing: 'border-box', padding: '10px 10px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 14, lineHeight: 1.4, fontFamily: 'inherit', color: '#191F28', resize: 'none', fieldSizing: 'content', minHeight: 44, background: ro ? '#F9FAFB' : '#FFFFFF' }} />
         {!ro && !String(m[k] || '').trim() && sugg[k]?.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{[...new Set(sugg[k])].slice(0, 2).map((x) => <button key={x} type="button" onClick={() => save({ [k]: x })} title="이 글로 채우기" style={{ maxWidth: '100%', minHeight: 32, padding: '4px 10px', borderRadius: 8, border: '1px dashed #B0B8C1', background: '#FFFFFF', fontSize: 13, color: '#4E5968', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>제안: {x}</button>)}</div>}
       </div>
     );
@@ -336,6 +336,8 @@ function missionOf(Gen, def) {
           case 'span#57': return nW === 5 ? { style: { fontSize: '13px', color: '#2272EB', fontWeight: '600' } } : undefined;
           // 문제규정 · 5W: 한 줄 입력칸이라 긴 글이 칸 밖으로 넘쳤다 (사용자 2026-11-12 「임무진술도 다 삐져나오네」) — 숨기고  의 여러 줄 칸 (내용만큼 늘어남)
           case 'input:해결해야 할 핵심 문제를 한 문장으로': case 'input:부대': case 'input:H시 기준': case 'input:방어 준비 시한': case 'input:목표 · 지역': case 'input:방어 지역 · 지형': case 'input:필수과업': case 'input:목적': return { hidden: true };
+          // 5W: 원본처럼 다섯 칸 한 줄 (styles.css .msn-w5 — 좁은 칸에서 두 줄로 쪼개던 것을 뺌, 사용자 2026-11-12 「임무진술 다시」) · 긴 글은 칸 안에서 줄바꿈
+          case 'div#59': return { className: 'msn-w5' };
           case 'div#65': return nW === 5 ? { style: { ...S_STYLE.div65, color: C.ink } } : undefined;
           case 'textarea:목적 · 핵심과업 · 최종상태': return field(m.intent, (x) => save({ intent: x }), ro);
           case 'textarea:방책수립 방향': return field(m.guide2, (x) => save({ guide2: x }), ro);
