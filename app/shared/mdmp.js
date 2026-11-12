@@ -140,9 +140,11 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
   };
 }
 // [{n, name, have, req}] per MDMP step
-export function progress(steps, overlays, orgs, need = null) {
+// key = 모범답안: KEY_SKIP 산출물은 세지 않는다
+export function progress(steps, overlays, orgs, need = null, key = false) {
   const out = stepOutputs(steps, overlays, orgs, need);
-  return STEPS.map((s) => ({ n: s.n, name: s.name, have: out[s.n].filter((x) => x.done).length, req: out[s.n].length }));
+  const keep = (x) => !key || !KEY_SKIP.has(x.name);
+  return STEPS.map((s) => ({ n: s.n, name: s.name, have: out[s.n].filter((x) => x.done && keep(x)).length, req: out[s.n].filter(keep).length }));
 }
 // the item names per step (교관 요구 산출물 list = what the student steps count)
 export const OUTPUT_NAMES = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, allOutputs({}, [], [])[n].map((x) => x.name)]));
@@ -344,7 +346,12 @@ for (const type of ['atk', 'def']) RUBRIC_DEFAULT[type].areas.forEach((a, i) => 
 export const VERDICT_SCORE = { '일치': 1, '부분': 0.5, '누락': 0, '상이': 0 };
 // 방책마다 · 사건마다 같은 항목 (coa.concept.1 · war.rows.2.0) 은 한 이름 (coa.concept · war.rows)
 export const itemBase = (key) => String(key || '').replace(/(\.\d+)+$/, '');
+// 모범답안에 쓰지 않아도 되는 산출물 (채점에 안 씀 — 사용자 2026-11-12 「모범답안은 모두 기입 필요하냐」): 1단계 체크 셋 · 4단계 결과물 표 셋
+export const KEY_SKIP = new Set(['현행작전평가', '최초 상황평가', '참모 · 주요직위자 현상황 고지', '통합전투력운용도표', '통합화력운용도표', '통합지속지원도표']);
+// 가중치 0 = 등급에 안 넣고 AI 비교도 하지 않는다: 체크 여부뿐 · 칸 수만 세는 표 · 계산값 · 번호뿐인 항목
+export const ITEM_WEIGHT_ZERO = ['rcv.brief', 'rcv.assess', 'rcv.initial', 'rcv.plan', 'rcv.wnoAct', 'war.sync', 'war.fire', 'war.sust', 'war.etc', 'dec.total', 'dec.approved', 'ord.annex'];
 export const ITEM_WEIGHT_DEFAULT = {
+  ...Object.fromEntries(ITEM_WEIGHT_ZERO.map((k) => [k, 0])),
   'rcv.guide': 2, 'rcv.time': 2, 'rcv.wno': 2,
   'msn.essential': 3, 'msn.specified': 2, 'msn.mission': 3, 'msn.intent': 2, 'msn.must': 2, 'msn.mustNot': 2,
   'coa.concept': 3, 'coa.cells': 2, 'draw.friendly': 2, 'draw.fire': 2,

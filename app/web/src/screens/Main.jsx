@@ -193,7 +193,8 @@ function mainOf(Gen, def) {
           case 'section#7': return ctx.split ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
-          case 'section:주요 활동': return { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', alignItems: 'center', gap: '4px 12px', padding: '8px 16px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px' } };
+          // 모범답안: 주요 활동 체크는 채점에 쓰지 않아 숨김
+          case 'section:주요 활동': return ctx.keyMode ? { hidden: true } : { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', alignItems: 'center', gap: '4px 12px', padding: '8px 16px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px' } };
           case 'button#25': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
           case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 우리 글로
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);

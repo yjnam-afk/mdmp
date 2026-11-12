@@ -103,7 +103,7 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
     // 7단계: the 답안지 문서's order text stands for every item when the form has nothing for it
     const list = stu.filter((x) => x.tab === tab)
       .map((x) => ({ label: x.label, key: x.key, w: itemWeight(rubric, x.key), stu: x.text, ref: keyBy.get(x.label) || (tab === 5 && keyText ? '(답안지 문서 전문 참조) ' + keyText : '') }))
-      .filter((x) => x.stu || x.ref);
+      .filter((x) => (x.stu || x.ref) && x.w > 0); // 가중치 0 (체크 여부 · 칸 수만 세는 표 · 계산값 …) 은 묻지 않는다
     if (!list.some((x) => x.ref)) { skipped.push(tab); return; }
     try {
       const j = parseJSON(await chat(SYSTEM, userPrompt({ ...ctx, area: rubric.areas[tab] }, tab, list)));

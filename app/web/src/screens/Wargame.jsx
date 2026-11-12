@@ -310,7 +310,8 @@ function wargameOf(Gen, def) {
           case 'section#26': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'div#39': return { style: { display: 'flex', flexDirection: 'column', gap: '10px' } };
           case 'h2#40': return { style: { margin: 0, fontSize: '16px' } };
-          case 'section#38': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
+          // 모범답안: 결과물 표 셋 (통합전투력 · 통합화력 · 통합지속지원) 은 채점에 쓰지 않아 숨김 (사용자 2026-11-12 「모범답안은 모두 기입 필요하냐」)
+          case 'section#38': return ctx.keyMode ? { hidden: true } : secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'section#52': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'div#53': return { style: { display: 'flex', flexDirection: 'column', gap: '2px' } };
           case 'h2#54': return { style: { margin: 0, fontSize: '16px' } };

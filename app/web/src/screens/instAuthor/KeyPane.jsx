@@ -21,11 +21,12 @@ export function KeyPane({ taskId, src, empty, onFilled }) {
   };
   const start = () => api.post(`/tasks/${taskId}/keysub/ai`, {}).then((j) => { setJob(j); poll('running'); }).catch((e) => setJob({ state: 'failed', error: e.message }));
   useEffect(() => {
-    poll();
-    // 비어 있는 모범답안: 처음 한 번 저절로
-    let tried = false;
-    try { tried = !!localStorage.getItem('mdmp.keyAi.' + taskId); } catch { /* 비공개 창 */ }
-    if (empty && !tried) { try { localStorage.setItem('mdmp.keyAi.' + taskId, '1'); } catch { /* 비공개 창 */ } start(); }
+    // 비어 있는 모범답안: 돌고 있는 작업이 없으면 저절로 (한 번만 표시는 두지 않는다 — 서버를 다시 켜 작업이 끊기면 그대로 멈췄다)
+    api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
+      setJob(j);
+      if (j.state === 'running') poll('running');
+      else if (empty && j.state !== 'failed') start();
+    }).catch(() => {});
     return () => clearTimeout(timer.current);
   }, [taskId, empty]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = job?.state === 'running';

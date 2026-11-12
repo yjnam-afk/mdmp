@@ -17,7 +17,7 @@ export function subRow(s, opts = {}) {
   return {
     id: s.id, taskId: s.task_id, code: s.code, status: s.status, steps, stepTimes: P(s.step_times, {}), history: opts.history ? P(s.history, []) : undefined,
     startedAt: s.started_at, updatedAt: s.updated_at, submittedAt: s.submitted_at, minutes: minutesOf(s),
-    progress: progress(steps, ov, og, req), outputs: stepOutputs(steps, ov, og, req),
+    progress: progress(steps, ov, og, req, !!s.is_key), outputs: stepOutputs(steps, ov, og, req),
     overlays: opts.full ? ov : undefined, orgs: opts.full ? og : undefined,
     student: opts.blind ? null : stu
   };
