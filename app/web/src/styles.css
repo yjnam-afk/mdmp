@@ -136,6 +136,8 @@ input, textarea, button, select { font-family: inherit; }
   .screen.split .split-main main > :first-child { column-span: all; }
   /* 3단계 방책수립: 큰 방책도 지도가 2열 흐름 (column-count) 안에서는 캔버스가 만들어지지 않는다 — 넓어도 한 열 */
   .screen.split.split-COA .split-main main { column-count: 1; }
+  /* 1 · 2단계: 카드가 적거나 높이가 제각각이라 두 단이면 아래가 비었다 (사용자 2026-11-12 「빈공간이 너무 많잖아」) — 한 단 */
+  .screen.split.split-Main .split-main main, .screen.split.split-DefMain .split-main main, .screen.split.split-Mission .split-main main, .screen.split.split-DefMission .split-main main { column-count: 1; }
 }
 /* 지도 칸 (3 · 4단계 — App.jsx MAP_SCREENS · pages/student/MapPane.jsx): 문제지와 같은 자리 (왼쪽 · 세로면 위) 를 번갈아 쓴다 — 경계의 「문제지」 「지도」 단추.
    안은 도/서식 편집기 화면 그대로 (.screen.scr-Overlay) 를 칸 크기에 맞춘 것 (aetem 「전술지도」 칸 — 교관 2026-10-30 「지도 영역과 서식 영역이 확실히 구분된 채로 단계 진행」) */

@@ -76,7 +76,7 @@ export function importReport(id, { figure = false, fig = null } = {}) {
     row('지휘관 의도', filled(br.intent) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     row('예하부대 과업', (br.units || []).length ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     row('적군', filled(br.enemy) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
-    row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', '예하부대 중 선택 필요', '-', 0),
+    row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', '작전지역 지도 탭에서 선택 필요', '-', 0),
     row('적 부대 배치', placed ? 'ok' : 'no', '지도에 표시된 적 부대 없음', '-', 2),
     row('작전지역', !aoS ? 'no' : az.guess ? 'warn' : 'ok', aoS ? aoHow + ', 조정 필요' : '지경선, 작전지역 좌표 없음', '-', 1),
     // 관심지역은 작전지역을 넓혀 자동 — 작전지역이 있는데 없을 때만 알린다

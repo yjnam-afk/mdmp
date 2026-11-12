@@ -239,7 +239,7 @@ function missionOf(Gen, def) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 12, background: '#F9FAFB', border: `1px solid ${C.line}` }}>
             <span style={{ fontSize: 13, color: C.sub }}><b style={{ fontSize: 14, color: C.ink }}>우리 부대 과업</b>{oursUnit ? ` · ${oursUnit}` : ''}{oursSub && !ro ? ' — 문장을 누르면 명시과업으로 넣습니다' : ''}</span>
             {oursSub ? <div style={{ fontSize: 14, lineHeight: 1.8, color: C.ink }}>{units(oursSub.units, 'o')}</div>
-              : <span style={{ fontSize: 14, color: C.sub }}>{oursUnit ? `상급부대 명령에서 「${oursUnit}」 과업을 찾지 못했습니다.` : '우리 부대가 정해지지 않았습니다 (출제 › 문제지 › 상급부대 계획 · 명령 위 「우리 부대」).'}</span>}
+              : <span style={{ fontSize: 14, color: C.sub }}>{oursUnit ? `상급부대 명령에서 「${oursUnit}」 과업을 찾지 못했습니다.` : '우리 부대가 정해지지 않았습니다 (출제 › 문제지 › 작전지역 지도 「우리 부대」).'}</span>}
           </div>
         )}
         {/* 필수과업 = 명시 · 추정에서 고른 것 — 맨 위 번호 목록 (교관 2026-10-29 「필수과업은 위로 빼야」), 임무진술의 「무엇을」 로 이어진다 */}
