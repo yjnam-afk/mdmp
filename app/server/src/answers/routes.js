@@ -8,6 +8,7 @@ import { MAP_LAYERS, coaAddSteps, coaDeleteSteps } from '../../../shared/mdmp.js
 import { need } from '../accounts/session.js';
 import { taskRow, taskOf, forStudent } from '../tasks/model.js';
 import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo } from './model.js';
+import { startKeyFill, keyFillJobs } from '../grading/keyFill.js';
 
 export const answers = express.Router();
 
@@ -45,6 +46,9 @@ answers.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
   }
   res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }) });
 });
+// 모범답안 AI 채우기 (grading/keyFill.js): 시작 · 상태 — 빈 칸만 채운다
+answers.post('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json(startKeyFill(req.params.id)));
+answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json(keyFillJobs.get(taskOf(req.params.id).id) || { state: 'none' }));
 
 // student: save one step's inputs (merged); minutes adds to that step's time log; history keeps a light edit log
 answers.put('/submissions/:id/steps', need(), (req, res) => {

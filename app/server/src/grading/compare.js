@@ -41,14 +41,14 @@ function userPrompt(ctx, tab, items) {
     + `출력 형식 (JSON만):\n{"items":[{"item":"항목 이름(위 [ ] 안 그대로)","verdict":"일치|부분|누락|상이","note":"빠진 것 · 다른 것 (120자 이내, 일치면 \\"\\")"}],`
     + `"summary":"이 영역 답안의 잘된 점 · 부족한 점 한 줄 (80자 이내)"}\n항목 ${items.length}개 모두 포함한다.`;
 }
-async function chat(system, user) {
+export async function chat(system, user, maxTokens = 2500) {
   const r = await fetch(LLM + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
-    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: 2500, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
   if (!r.ok) throw new Error('사내 AI 응답 오류 (' + r.status + ')');
   return (await r.json()).choices?.[0]?.message?.content || '';
 }
 // the model's text → the JSON object in it (code fences · leading prose tolerated)
-function parseJSON(t) {
+export function parseJSON(t) {
   const s = String(t).replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('AI 응답을 읽을 수 없습니다');

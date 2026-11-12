@@ -21,6 +21,7 @@ import { appUrl } from '../role.js';
 import { TaskRubric } from './instAuthor/TaskRubric.jsx';
 import { Targets } from './instAuthor/Targets.jsx';
 import { CloseAsk } from './instAuthor/CloseAsk.jsx';
+import { KeyPane } from './instAuthor/KeyPane.jsx';
 import { FrameTitle, HDR } from './common.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -219,11 +220,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
         null
       ];
       // 모범답안 단계: 단계 바 아래 칸 전체 = 학생과 같은 화면 (iframe · 이어 쓸 단계부터 — 그 안의 단계 바로 넘김)
-      if (key === 'main#13' && keyStep) return (
-        <div key="keyin" style={{ flex: 1, minHeight: 0, display: 'flex', background: '#F7F8FA' }}>
-          <iframe title="모범답안 — 학생과 같은 화면" src={appUrl(`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`)} style={{ flex: 1, width: '100%', border: 'none', display: 'block' }} />
-        </div>
-      );
+      if (key === 'main#13' && keyStep) return <KeyPane key="keyin" taskId={t.id} src={appUrl(`/k/${t.id}/${c.keyOpen || keyNext?.screen || 'Main'}?embed=1`)} empty={!!c.keyProg && keyHave === 0} onFilled={() => c.reloadKey?.()} />;
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
       if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
