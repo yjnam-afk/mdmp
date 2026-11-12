@@ -36,11 +36,13 @@ export const S2 = {
   tag: (bg, fg) => ({ height: 24, padding: '0 8px', borderRadius: 6, fontSize: 12, fontWeight: 700, background: bg, color: fg, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' })
 };
 // 질문 수 (사용자 2026-11-12 「각 과제에서도 질문 답변 전체와 확인 숫자」 — 과제 카드 · 과제 목록 · 답안 목록 위 단추가 같이 쓴다):
-//   전체 n · 답변 대기 m (주황, 있을 때만) — 숫자는 서버 GET /tasks 의 questions { total, open } 이나 GET /tasks/:id/questions 에서
+//   전체 n · 대기 m — 늘 같은 모양 (대기 0 = 회색 · 있으면 주황) · 숫자 칸 폭 고정 (사용자 2026-11-12 「버튼 내 가변 텍스트로 크기 왔다리갔다리」 —
+//   대기가 있을 때만 「· 대기 m」 을 붙여 카드마다 단추 폭이 달랐다). 숫자는 서버 GET /tasks 의 questions { total, open } 이나 GET /tasks/:id/questions 에서
+const qNum = { display: 'inline-block', minWidth: '1ch', textAlign: 'left', fontVariantNumeric: 'tabular-nums', fontWeight: 700 };
 export const QCount = ({ total = 0, open = 0 }) => (
   <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, marginLeft: 6, whiteSpace: 'nowrap' }}>
-    <b style={{ fontWeight: 700, color: '#4E5968' }}>{total}</b>
-    {open > 0 && <b style={{ fontWeight: 700, color: S2.orange }}>· 대기 {open}</b>}
+    <b style={{ ...qNum, color: '#4E5968' }}>{total}</b>
+    <span style={{ fontWeight: 700, color: open > 0 ? S2.orange : '#B0B8C1' }}>· 대기 <b style={qNum}>{open}</b></span>
   </span>
 );
 export const STAGE_NAMES = ['과제 전반', '1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5 방책비교', '6 방책승인', '7 명령완성'];
@@ -48,16 +50,26 @@ export const STAGE_NAMES = ['과제 전반', '1 계획·명령수령', '2 임무
 // page frame: dark header (like the 단계 바 / 교관 화면 header) with a way back to the 첫 화면, then the body
 //   menu: [[label, path]] buttons on the right of the header (current one highlighted)
 // fill: 가로에서 두 단 흐름 (columns) 대신 두 칸 격자 — 카드가 화면 높이를 채운다 (교관 결과 공개 · 질문 답변 — 아래가 비었다)
-export function Frame({ title, sub, menu, current, right, children, footer, fill = false }) {
+export function Frame({ title, sub, task, menu, current, right, children, footer, fill = false }) {
   const nav = useNavigate();
   return (
     <div className="l2f" style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
       <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
         {/* 나가기는 오른쪽 「✕ 닫기」 하나 — 단계 화면과 같은 자리 (모바일 검수 2026-10-30: 같은 자리가 로그아웃이라 잘못 눌렀다) */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-          <span style={{ fontSize: 12, color: '#6B7684', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
-          <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
-        </div>
+        {/* task 가 있으면 한 줄: 화면 제목 | 타입 태그 · [번호] 과제명 (사용자 2026-11-12 「메뉴 제목과 답안지명 위치 정리」 — 작은 회색 윗줄 + 제목 두 줄이었다) */}
+        {task ? (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+            <span style={{ fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap', flex: 'none' }}>{title}</span>
+            <span aria-hidden="true" style={{ width: 1, height: 20, background: '#D1D6DB', flex: 'none' }} />
+            {TYPE[task.type] && <span style={{ ...S2.tag(TYPE[task.type][1], TYPE[task.type][2]), flex: 'none' }}>{TYPE[task.type][0]}</span>}
+            <span style={{ fontSize: 16, fontWeight: 600, color: '#333D4B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>[{task.code}] {task.title}</span>
+          </div>
+        ) : (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+            <span style={{ fontSize: 12, color: '#6B7684', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
+            <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
+          </div>
+        )}
         {(menu || []).map(([l, to]) => (
           <button key={l} onClick={() => nav(to)} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', background: current === l ? '#E8F3FF' : 'transparent', color: current === l ? '#1B64DA' : '#191F28', fontSize: 13, fontWeight: current === l ? 700 : 500, cursor: 'pointer' }}>{l}</button>
         ))}

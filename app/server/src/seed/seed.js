@@ -12,7 +12,10 @@
 //   4 D-02 방어 · 마감        전원 제출 · 미채점 몇 건 남음 (결과 공개 직전)
 //   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개
 //   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
+//   8 D-04 방어 · 결과 공개   어제 공개 — 학생 첫 화면 「지금 할 일」 의 평가 결과 카드 · 학습자료
 //   7 A-04 공격 · 마감        제출한 답안 모두 채점함 (교관 첫 화면 「모두 채점함 · 결과 공개」 카드 — 사용자 2026-11-12 「채점 완료도 샘플 하나」)
+// 시연 학생 stu03 의 학생 화면 (사용자 2026-11-12 「학생장교쪽에도 샘플데이터」): D-01 2단계 임무분석 작성 중 (시작 50분 전) · D-04 결과 (어제) ·
+//   질문 넷 (답변 완료 · 학생 안 읽음 / 답변 대기 / 결과 과제에 답변 완료 · 읽음 / 공개 예정 과제에 답변 대기). A-02 는 처음부터 쓰는 시연용으로 비워 둔다 (test/api.test.js 도 stu03 의 A-02 를 처음부터 쓴다)
 // 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
 import { db, run, one, now, J, tx } from '../db.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
@@ -227,7 +230,9 @@ export function seedDemo(opts = {}) {
       { id: 5, code: 'A-03', title: '대대 공격 작전명령 (3차)', type: 'atk', status: 'scheduled', open: 2 * DAY, close: 2 * DAY + 180, key: true, targets: active.slice(0, 10), students: [] },
       { id: 6, code: 'D-03', title: '대대 방어 작전명령 (3차)', type: 'def', status: 'draft', draft: true, students: [] },
       { id: 7, code: 'A-04', title: '대대 공격 작전명령 (4차)', type: 'atk', status: 'closed', open: -6 * DAY, close: -3 * DAY, key: true, students: active,
-        plan: (k) => ({ quality: k % 7 === 6 ? 'weak' : 'full', grade: 'done' }) }
+        plan: (k) => ({ quality: k % 7 === 6 ? 'weak' : 'full', grade: 'done' }) },
+      { id: 8, code: 'D-04', title: '대대 방어 작전명령 (4차)', type: 'def', status: 'released', open: -3 * DAY, close: -3 * DAY + 180, released: -DAY, key: true, students: active,
+        plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) }
     ];
     // --many: 과제가 100개 넘게 쌓인 화면 확인용 — 지난 2년의 결과 공개 과제 120개. 껍데기가 아니라 본 샘플과 같은 경로
     //   (모범답안 · 답안 6건 · 교관 채점 완료 · AI 판정 · 학습자료) — 답안 없는 과제를 열면 「모범답안 없음」 이 떴다 (2026-11-11)
@@ -308,13 +313,33 @@ export function seedDemo(opts = {}) {
       [1, 2, 2, '최초 지휘관 의도의 최종상태는 목표 확보까지만 쓰면 되나요?', '역습 대비까지 포함하세요. 최종상태는 작전 종료 시 아군 · 적 · 지형의 상태입니다.', -9 * DAY, -9 * DAY + 60],
       [3, 8, 0, '상급부대 투명도의 EA 1 위치가 명령서와 조금 달라 보입니다. 어느 것을 따르나요?', null, null, null]
     ];
-    if (!only) for (const [task, stu, stage, text, answer, seen, aSeen] of Q) {
+    const addQ = ([task, stu, stage, text, answer, seen, aSeen]) => {
       const at = iso(-300 + stu);
       run('INSERT INTO questions (task_id, student_id, stage, text, answer, answered_by, created_at, answered_at, seen_at, answer_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         task, stu, stage, text, answer, answer ? 101 : null, at, answer ? iso((seen ?? -100) + 10) : null, answer || seen != null ? iso(seen ?? -100) : null, aSeen != null ? iso(aSeen) : null);
-    }
+    };
+    if (!only) Q.forEach(addQ);
+    if (!only || opts.student) seedStudent(addQ);
   });
-  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 7 (결과 공개 · 진행 중 2 · 마감 2 · 공개 예정 · 작성 중)');
+  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 8 (결과 공개 2 · 진행 중 2 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
+}
+
+// 시연 학생 stu03 (위 머리말) — 이미 있는 것은 건너뛴다 (쓰던 DB 에 더할 때: node src/seed/seed.js --student)
+function seedStudent(addQ) {
+  const S = 3;
+  if (one('SELECT id FROM tasks WHERE id = 3') && !one('SELECT id FROM submissions WHERE task_id = 3 AND student_id = ?', S)) {
+    const start = -50; // 50분 전에 시작 → 남은 시간 2시간 10분쯤
+    const r = run("INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at) VALUES (3, ?, 'D-030', 'draft', ?, ?, '[]', ?, ?)",
+      S, J(stepsFor('def', 30, 'draft')), J({ rcv: 8, msn: 30 }), iso(start), iso(-5));
+    addDrawings(r.lastInsertRowid, 'def', 30, 'draft', (i) => iso(start + 10 + i * 3));
+  }
+  const has = (task, text) => one('SELECT id FROM questions WHERE task_id = ? AND student_id = ? AND text = ?', task, S, text);
+  for (const q of [
+    [3, S, 2, '임무분석에서 명시과업과 추정과업을 한 표에 써도 되나요?', '한 표에 쓰되 구분 칸을 두세요. 필수과업은 둘 중에서 고릅니다.', -40, null],
+    [3, S, 3, '방책은 최소 몇 개를 만들어야 하나요?', null, null, null],
+    [8, S, 6, '예비대 투입 결심 조건은 명령의 어느 항에 쓰나요?', '3항 실시의 작전개념에 쓰고, 세부는 협조지시에 둡니다.', -2 * DAY, -2 * DAY + 30],
+    [5, S, 0, '공개 전에 상급부대 명령을 미리 볼 수 있나요?', null, null, null]
+  ]) if (one('SELECT id FROM tasks WHERE id = ?', q[0]) && !has(q[0], q[3])) addQ(q);
 }
 
 // 결과 공개 과제의 학습 자료집: 우수 사례 (치명적 오류 없는 최고점) · 전형적 오류 (치명적 오류가 있는 최저점)
@@ -335,4 +360,5 @@ function seedLearn(tid, type) {
   run('INSERT INTO learn (task_id, data, registered_by, registered_at, updated_at) VALUES (?, ?, 101, ?, ?)', tid, J({ book, bookScope: 1, bookOpt: [true, true, true], scope: 1 }), iso(-7 * DAY), now());
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number) }); // --many: 과제 120개 더 · --only=7: 그 과제만 더함
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: process.argv.includes('--student') ? [8] : (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number), student: process.argv.includes('--student') });
+// --many: 과제 120개 더 · --only=7: 그 과제만 더함 · --student: 시연 학생 stu03 샘플만 더함 (D-04 · 작성 중 답안 · 질문)

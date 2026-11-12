@@ -1,6 +1,6 @@
 // 답안 목록 (InstQueue / DefInstQueue) — 교관. 사용자 2026-11-11 「답안 목록 화면 좀 정리 좀 해주라」: 시안 (gen) 위에 덧칠하던 화면을
 //   질문 답변 (pages/inst/QnA.jsx) 과 같은 틀로 다시 씀 — 상단 바 한 줄 → 탭 한 줄 → 넓은 목록 (시안 부품 S2)
-//   상단 바: 답안 목록 · [code] title · 오른쪽 학습자료 · 루브릭 (읽기 전용 — 채점 중 고치지 않음) · 모범답안 n/m · 다음 미채점 답안
+//   상단 바: 답안 채점 | 타입 · [code] title (한 줄) · 오른쪽 학습자료 · 루브릭 (읽기 전용 — 채점 중 고치지 않음) · 모범답안 n/m · 다음 미채점 답안
 //   (사용자 2026-11-11 「답안 목록에 없어도 되는 것들」 · 「다시 한번 검수」: 학습자료 · 루브릭 (답안 평가 화면에 있다) · 다음 미채점 답안 (줄마다 「평가」 ·
 //    미채점 필터 · 답안 평가의 이전/다음과 겹침) · 모범답안 단추 · 학습자료 후보 필터 · 소요 · 제출 시각 칸 · 미리보기 요약 칸 (줄과 같은 내용) 은 뺐다.
 //    상단 바 = 마감 (진행 중 「지금 마감하기」 · 마감 뒤 「결과 공개」) 과 닫기만 · 모범답안이 없으면 안내 한 줄)
@@ -15,7 +15,7 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api } from '../data/api.js';
 import { readBlind, writeBlind } from '../data/blind.js';
 import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
-import { C, mono, TYPE, Frame, Notice, Loading, S2, QCount } from '../pages/ui.jsx';
+import { C, mono, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 
 // 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 
@@ -56,7 +56,6 @@ function Queue() {
   const ctx = useContext(ScreenCtx);
   const task = ctx?.task;
   const [q, setQ] = useState(null);
-  const [qn, setQn] = useState(null); // 이 과제의 질문 { total, open } — 위 「질문 답변」 단추
   const [err, setErr] = useState('');
   const [f, setF] = useState('전체');
   const [blind, setBlind] = useState(readBlind);
@@ -69,7 +68,6 @@ function Queue() {
       const r = await api.get(`/tasks/${task.id}/queue`);
       if (!alive.current) return;
       setQ(r); setErr('');
-      api.get(`/tasks/${task.id}/questions`).then((L) => alive.current && setQn({ total: L.length, open: L.filter((x) => !x.answer).length })).catch(() => {});
       // 처음엔 목록 맨 위 답안을 미리보기 (사용자 2026-11-11 「제일 위 답안에 포커싱」) — 이미 고른 답안이 있으면 그대로
       setSelId((cur) => { const id = r.rows.some((x) => x.id === cur) ? cur : r.rows[0]?.id ?? null; detail(id); return id; });
       // 2차 채점 일치도: 2차 요청 답안의 1 · 2차 영역 등급
@@ -82,7 +80,8 @@ function Queue() {
     return () => { alive.current = false; clearInterval(t); };
   }, [task?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ctx || ctx.role !== 'instructor' || !task) return null;
-  const head = { title: '답안 목록', sub: `교관 모드 · [${task.code}] ${task.title} · ${TYPE[task.type]?.[0] || ''}` };
+  // 머리줄 한 줄: 답안 채점 | 타입 · [번호] 과제명 (Frame task) — 제목은 첫 화면 단추 「답안 채점」 과 같은 말
+  const head = { title: '답안 채점', task };
   if (!q) return <Frame {...head}>{err ? <Notice kind="error">{err}</Notice> : <Loading />}</Frame>;
 
   const rows = q.rows, c = q.counts;
@@ -101,8 +100,7 @@ function Queue() {
   const pick = (r) => { setSelId(r.id); detail(r.id); };
   return (
     <Frame {...head} right={<>
-      {/* 이 과제의 질문 (사용자 2026-11-12 「각 과제에서도 질문 답변 전체와 확인 숫자」) */}
-      <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('QnA')}>질문 답변{qn && <QCount total={qn.total} open={qn.open} />}</button>
+      {/* 질문 답변 단추 없음 (사용자 2026-11-12 「답안 채점하는데 상단에 질문 답변 버튼이 있어야 해?」) — 질문은 첫 화면 과제 카드 · 상단 「질문 답변」 에서 */}
       {/* 마감은 제출 현황을 보면서 정한다 — 진행 중: 「지금 마감하기」 (마감 시각 전에 끝낼 때) · 마감 뒤: 「결과 공개」 */}
       {q.task?.status === 'open' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>지금 마감하기</button>}
       {q.task?.status === 'closed' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>결과 공개</button>}
