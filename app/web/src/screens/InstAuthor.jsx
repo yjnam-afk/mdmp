@@ -177,7 +177,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
       'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
       'input#20': { ...field(t.title, (x) => c.edit({ title: x }), !editable), 'aria-label': '과제명' },
-      'input#42': { ...field(t.scenario, (x) => c.edit({ scenario: x }), !editable), 'aria-label': '훈련 시나리오명' },
+      // 훈련 시나리오명 칸 없음 — 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) · 적어 둔 값은 DB 에 남는다
+      'label#41': { hidden: true },
       'textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준': field(t.note, (x) => c.edit({ note: x })),
       'input#120': { ...field(openAt, (x) => self.setState({ openEdit: x }), !editable), placeholder: '비우면 즉시 공개 · MM-DD HH:MM' },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
@@ -240,7 +241,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
           {s.closing && <CloseAsk task={t} onKeep={() => window.location.assign(appUrl('/'))} onCancel={() => self.setState({ closing: false })} />}
         </span>
       );
-      if (key === 'div#3') return <FrameTitle key="title" title="과제 출제" task={t} />;
+      // 출제 중 (초안) 에는 제목만 — 쓰는 중인 과제명이 자동 저장마다 머리줄에 따라 붙었다 (사용자 2026-11-12 「과제 출제 중에 과제명이 탑바에 붙어? 아직 저장도 안 했는데」)
+      if (key === 'div#3') return <FrameTitle key="title" title="과제 출제" task={t.status === 'draft' || !t.id ? null : t} />;
       if (key === 'label#41') return <ProblemSheet key="pb" task={t} editable={editable} edit={c.edit} setTask={c.setTask} rerender={() => self.forceUpdate()} />;
       return null;
     }

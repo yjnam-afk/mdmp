@@ -190,6 +190,7 @@ function instructorOf(Gen, def) {
       toggleCand: () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })),
       toggleSec: () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq })),
       $t: texts({
+        '답안 목록': '답안 채점', // 머리줄 단추 = 그 화면 이름 (답안 채점 · 사용자 2026-11-12 「메뉴명 일관성」)
         '· 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)': '· 영역별 A+~F · 단계 가중 합산',
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 720 > label.length * 9 + 40 ? `${label} · ${b.m}분` : label]; }))
       }),

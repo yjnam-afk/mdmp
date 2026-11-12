@@ -162,7 +162,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           <div className="pb-scn pb-sum" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: task.type === 'def' ? '#C9E2FF' : '#FFD4D6', color: task.type === 'def' ? '#194AA6' : '#A51926' }}>{task.type === 'def' ? '방어' : '공격'}</span>
-              <b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.scenario || task.title}</b>
+              {/* 과제명 (시나리오명은 과제명과 하나로 — 사용자 2026-11-12) */}
+              <b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>[{task.code}] {task.title}</b>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', fontSize: 12, color: C.sub }}>
               {[['작전 부대', task.unit], ['우리 부대 (명령서의)', brief.oursUnit], ['상급부대 계획 · 명령', task.hqOrderNo], ['작전 지역', task.area], ['제한시간', task.minutes ? (task.minutes % 60 ? `${Math.floor(task.minutes / 60)}시간 ${task.minutes % 60}분` : `${task.minutes / 60}시간`) : '']]
@@ -170,8 +171,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
             </div>
           </div>
         ) : (
-        <input {...field(task.scenario, (x) => edit({ scenario: x }), !editable)} aria-label="훈련 시나리오명" placeholder="훈련 시나리오명"
-          className="pb-scn" style={{ ...box, minWidth: 0, height: 44, padding: '0 12px', fontSize: 15 }} />
+        // 교관: 훈련 시나리오명 입력 칸 없음 — 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ).
+        //   자리는 비워 두어 「문서 ▾」 · 탭이 같은 줄 오른쪽에 그대로 (과제명은 위 머리줄에 있다)
+        <span className="pb-scn" style={{ minWidth: 0 }} />
         )}
         {student && onFold && <button type="button" className="pb-fold pp-fold" onClick={onFold} title="문제지 접기 — 답안지를 넓게" style={{ ...btn(false), height: 36, padding: '0 10px', fontSize: 13, flex: 'none' }}>접기 ▴</button>}
         <input ref={fileRef} type="file" accept=".hwpx,.pdf,.doc,.docx,.hwp,.odt,.rtf,.json" disabled={busy} onChange={pick} style={{ display: 'none' }} />
