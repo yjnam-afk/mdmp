@@ -44,22 +44,22 @@ export function RubricMatrix({ rubric, type }) {
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 13 }}>
-        <b>치명적 오류</b><span style={{ color: C.red, fontSize: 12 }}>· 붙으면 최고 B-</span>
-        {(rubric?.fatal || []).length ? rubric.fatal.map((t) => <span key={t} style={chip(C.redBg, C.red)}>{t}</span>) : <span style={{ color: C.sub }}>없음</span>}
-      </div>
-      {/* 공통 지표 — 원본 답안 평가 화면의 「공통 지표」 (가중치 없음 · 교관 판정 참고, 답안마다 양호 / 보완) — 루브릭에 빠져 있었다 (사용자 2026-11-12) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 13 }}>
-        <b>공통 지표</b><span style={{ color: C.sub, fontSize: 12 }}>· 가중치 없음 · 답안마다 양호 / 보완으로 판정 참고</span>
-        {COMMON.map((t) => <span key={t} style={chip('#F2F4F6', C.ink)}>{t}</span>)}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <b>AI 비교 항목 가중치</b>
-          <span style={{ color: C.sub, fontSize: 12 }}>· 핵심 3 — {n(3)}개 · 2 — {n(2)}개 · 1 — {n(1)}개{n(0) ? ` · 제외 ${n(0)}개` : ''}{changed ? ` · 기본값에서 ${changed}개 바꿈` : ' · 기본값'}</span>
-          <button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>
-        </div>
-        {iw && AREA_NAMES.map((an, tab) => {
+      {/* 치명적 오류 · 공통 지표 · AI 비교 항목 가중치: 칩 · 덧말이 흩어져 복잡했다 (사용자 2026-11-12) → 표 아래 같은 테두리의 세 줄 (이름 | 내용 | 설명) */}
+      <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF', fontSize: 14 }}>
+        {[
+          ['치명적 오류', (rubric?.fatal || []).length ? rubric.fatal.join(' · ') : '없음', '하나라도 붙으면 최고 B-', C.red],
+          // 공통 지표 — 원본 답안 평가 화면의 「공통 지표」 (답안마다 양호 / 보완)
+          ['공통 지표', COMMON.join(' · '), '가중치 없음 · 판정 참고', C.ink],
+          ['AI 비교 가중치', `핵심(3) ${n(3)}개 · 2점 ${n(2)}개 · 1점 ${n(1)}개${n(0) ? ` · 제외 ${n(0)}개` : ''}`, changed ? `기본값에서 ${changed}개 바꿈` : '기본값', C.ink]
+        ].map(([name, body, note, col], i) => (
+          <div key={name} style={{ display: 'grid', gridTemplateColumns: '130px 1fr auto', alignItems: 'center', gap: 12, padding: '10px 14px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+            <b style={{ color: C.ink }}>{name}</b>
+            <span style={{ color: col, lineHeight: 1.5 }}>{body}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub, whiteSpace: 'nowrap' }}>{note}
+              {i === 2 && <button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>}</span>
+          </div>
+        ))}
+        {iw && <div style={{ padding: '0 14px 8px', fontSize: 13 }}>{AREA_NAMES.map((an, tab) => {
           const L = items.filter((x) => x.tab === tab);
           if (!L.length) return null;
           return (
@@ -70,7 +70,7 @@ export function RubricMatrix({ rubric, type }) {
               </span>
             </div>
           );
-        })}
+        })}</div>}
       </div>
     </div>
   );
