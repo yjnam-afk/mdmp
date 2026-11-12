@@ -117,13 +117,15 @@ function mainOf(Gen, def) {
     // 막대는 「가용 시간 (H시 − 수령) 의 1/3 · 2/3」 — 가용 시간을 같이 보여 주고, 비현실적으로 짧으면 (3시간 미만) 확인하라고 알린다 (교관 2026-10-29 「8분 · 16분이 이해가 안 가」)
     const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 날 · 시각으로 골라 주세요'
       : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다'
-      : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다 (수령 ${d.tRecv} → H시 ${d.tH}) — 보통 수령은 D-1, H시는 D일입니다. 두 시각을 확인하세요`
+      : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다. 두 시각을 확인하세요`
       : '';
     // 시안대로 두 칸 (수령 · H시) — 원칙 1/3 – 2/3 은 두 시각에서 계산해 글로 (사용자 2026-11-12 「원래는 수령과 작전개시만」 — 하달 칸 뺌)
     const third = avail >= 180 ? r + Math.floor(avail / 3) : null;
     const note2 = timeNote;
-    // 막대 대신 글 한 줄: 원칙 (1/3–2/3) 을 시간으로 (교관 2026-10-29 「바가 계속 헷갈리게 한다」 — 막대 없음)
-    const ruleLine = avail >= 180 ? `원칙 1/3 – 2/3: 대대 계획수립 ${fmtDur(avail / 3)} (작전명령 하달 ${fmtDT(third)}까지) · 예하 중대 준비 ${fmtDur(avail * 2 / 3)}` : '';
+    // 막대 아래 한 줄: 가용 시간과 작전명령 하달 마감만 (1/3 · 2/3 시간은 막대 안에) — 같은 셈이 세 군데 흩어져 있었다 (사용자 2026-11-12)
+    const ruleLine = avail >= 180 ? `가용 시간 ${fmtDur(avail)} · 작전명령 하달 ${fmtDT(third)}까지` : '';
+    // H시는 수령보다 앞설 수 없다 — 수령 날보다 앞선 날은 고르지 못하게
+    const hDays = (def ? DAYS_H_DEF : DAYS_H_ATK).filter((x) => r === null || x >= Math.floor(r / 1440));
     const timeWarn = avail !== null && (avail <= 0 || avail < 180 || r === null || h === null);
 
     const hq = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
@@ -174,9 +176,9 @@ function mainOf(Gen, def) {
         '[도엽 · 축척]': task.area,
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
-        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙',
-        '대대 계획수립 1/3': avail >= 180 ? `원칙 1/3 · 대대 ${fmtDur(avail / 3)}` : undefined,
-        '예하 중대 준비 2/3': avail >= 180 ? `원칙 2/3 · 예하 중대 ${fmtDur(avail * 2 / 3)}` : undefined,
+        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': '1/3 – 2/3 원칙',
+        '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 ${fmtDur(avail / 3)}` : undefined,
+        '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
@@ -237,7 +239,7 @@ function mainOf(Gen, def) {
         // (교관 2026-10-29 「다섯째 아냐? 5개잖아」). 시안의 세 카드 앞에 체크 줄 + 카드 둘
         // 고지 · 현행작전평가 · 최초 상황평가는 체크 목록으로만 (카드 없음 — 시안 캡처대로, 교관 2026-10-30)
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
-        if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={def ? DAYS_H_DEF : DAYS_H_ATK} />;
+        if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={hDays.length ? hDays : (def ? DAYS_H_DEF : DAYS_H_ATK)} />;
         if (key === 'div#40' && (ruleLine || note2)) return (
           <div key="tnote" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {ruleLine && <span style={{ fontSize: 13, color: '#191F28' }}>{ruleLine}</span>}
