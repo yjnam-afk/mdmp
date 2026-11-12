@@ -5,6 +5,7 @@ import { syncOrderText } from './store.js';
 import { GEO_REV, readOrderGeo } from './importDoc.js';
 import { figureEnabled } from './figureRead.js';
 import { figureJob } from './figures.js';
+import { enemySheetsOf, enemyFromDrawing } from './orderGeo.js';
 
 export function runHqStartupFixes() {
   // tasks that got their 상급부대 계획 before the 문제지 핵심 항목 existed: fill them once from the order
@@ -16,6 +17,20 @@ export function runHqStartupFixes() {
   for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle IS NOT NULL AND (status IN ('draft', 'scheduled') OR TRIM(hq_order) = '')")) {
     const b = P(t.hq_bundle, null);
     if (b?.manual_opord?.nodes?.length) syncOrderText(t.id, b);
+  }
+  // 적 부대 표 (brief.enemyUnits) 가 비었는데 적 시트에 적 부호가 있는 과제 — 보관함 복사 · 샘플이 묶음을 UPDATE 로만 넣어 표가 비었다
+  //   (문제지 검수 2026-11-12 A1) · 한 번 채운다 (빈 경우만)
+  for (const t of all('SELECT id, hq_bundle, brief FROM tasks WHERE hq_bundle IS NOT NULL')) {
+    const b = P(t.hq_bundle, null), br = P(t.brief, {});
+    if (!b?.drawing || (br.enemyUnits || []).length) continue;
+    const ids = new Set((b.drawing.layers || []).map((l) => l.id));
+    const marked = (br.enemySheets || []).filter((x) => ids.has(x));
+    const sheets = marked.length ? marked : enemySheetsOf(b);
+    const units = enemyFromDrawing(b.drawing, sheets);
+    if (!units.length) continue;
+    br.enemyUnits = [...units, ...(Array.isArray(br.enemyUnplaced) ? br.enemyUnplaced : [])];
+    if (!marked.length) br.enemySheets = sheets;
+    run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
   }
   // 그림에서 읽은 전투편성표의 작업 표지 제목 「전투편성표(판독 — 확인 필요)」 → 「전투편성표」 (한 번: 제목이 그런 표만)
   for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle LIKE '%판독 — 확인 필요%'")) {

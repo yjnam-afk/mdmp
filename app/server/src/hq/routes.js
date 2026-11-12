@@ -96,10 +96,14 @@ hq.post('/tasks/:id/hq/from/:src', need('instructor'), (req, res) => {
   // the 별지 그림 come along (their own copy — the source task may change its document later)
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
   if (fs.existsSync(imgDir(s.id))) fs.cpSync(imgDir(s.id), imgDir(t.id), { recursive: true });
-  run('UPDATE tasks SET hq_bundle = ?, hq_meta = ?, hq_show = ?, scenario = ?, hq_order_no = ?, area = ? WHERE id = ?',
-    s.hq_bundle, s.hq_meta, s.hq_show, t.scenario.trim() ? t.scenario : s.scenario, s.hq_order_no || t.hq_order_no, s.area || t.area, t.id);
-  run('UPDATE tasks SET brief = ? WHERE id = ?', J(mergeBrief(P(t.brief, {}), P(s.brief, {}))), t.id);
-  changedTask(t);
+  run('UPDATE tasks SET scenario = ?, hq_order_no = ?, area = ? WHERE id = ?', t.scenario.trim() ? t.scenario : s.scenario, s.hq_order_no || t.hq_order_no, s.area || t.area, t.id);
+  // 문서에서 다시 못 만드는 것 (적 편제 · 미배치 적 부대 · 작전지역 · 관심지역 · 깊이 · 우리 부대 · 적 시트) 은 원본에서 그대로, 나머지는
+  //   saveHq 가 다시 만든다 — 묶음을 UPDATE 로만 옮겨 적 부대 표 (enemyUnits) · 명령 본문 (hq_order · 임무 · 의도) 이 비었다
+  //   (문제지 검수 2026-11-12 A1: 「지도 위 15개」 → 「0개」, 사본 배포가 「상급부대 임무 누락」 으로 막힘)
+  const sb = P(s.brief, {}), br = mergeBrief(P(t.brief, {}), sb);
+  for (const k of ['enemyOob', 'enemyUnplaced', 'aoManual', 'aoiManual', 'zoneDepths', 'aoiKm', 'oursUnit', 'enemySheets']) if (sb[k] !== undefined) br[k] = sb[k];
+  run('UPDATE tasks SET brief = ?, hq_bundle = NULL WHERE id = ?', J(br), t.id);
+  saveHq(taskOf(t.id), P(s.hq_bundle, null), P(s.hq_meta, {}).name, false);
   res.json(taskRow(taskOf(t.id), true));
 });
 hq.post('/tasks/:id/hq/figures', need('instructor'), (req, res) => {
