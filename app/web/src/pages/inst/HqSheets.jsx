@@ -1,6 +1,6 @@
 // 문제지 › 작전지역 편집 · 적 상황 편집: the planning tool's geo editor on some of the task's 상급부대 sheets (only — 작전지역 ·
 // 관심지역 (ipb_ao) or the 적 sheets; the order's own 투명도 are edited in its 부록 도면), full screen with 닫기 — autosave (1.2 s after an edit, and on 닫기) → PUT /tasks/:id/hq (the order text, if any, is kept; a task without one gets a
-// bundle with the drawing only; keep: order — the order text edited meanwhile stays). New sheets with something drawn start out shown to students (server rule).
+// images = 지도에 맞춘 별지 그림 (적 상황판 등 — 도식이 크게 편집에서 안 보였다, 사용자 2026-11-12) · bundle with the drawing only; keep: order — the order text edited meanwhile stays). New sheets with something drawn start out shown to students (server rule).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { C, font, FrameTitle } from '../ui.jsx';
@@ -46,7 +46,7 @@ function EnemyOobPanel({ oob, placed, pick, onArm, onLocate, ro }) {
   );
 }
 
-export default function HqSheets({ task, onTask, onClose, only, title = '투명도 편집', oob = null }) {
+export default function HqSheets({ task, onTask, onClose, only, title = '투명도 편집', oob = null, images = [] }) {
   const handle = useRef(null);
   const mapRef = useRef(null);
   const [pick, setPick] = useState(null);
@@ -101,7 +101,7 @@ export default function HqSheets({ task, onTask, onClose, only, title = '투명�
       <div style={{ flex: 1, minHeight: 0 }}>
         {bundle === undefined ? <span style={{ display: 'block', padding: 20, color: C.sub }}>불러오는 중…</span> : (
           <Suspense fallback={<span style={{ display: 'block', padding: 20, color: C.sub }}>편집기 여는 중…</span>}>
-            <GeoEditor docKey={'hqsheets' + task.id} memoryKey={'hq' + task.id} value={d?.layers?.length ? { shapes: d.shapes, layers: d.layers, name: '투명도' } : { shapes: [], layers: IPB_SHEETS, name: '투명도' }}
+            <GeoEditor images={images} docKey={'hqsheets' + task.id} memoryKey={'hq' + task.id} value={d?.layers?.length ? { shapes: d.shapes, layers: d.layers, name: '투명도' } : { shapes: [], layers: IPB_SHEETS, name: '투명도' }}
               area={area} height="100%" hideSave onSave={save} onChange={change} style={{ height: '100%' }} defaultUnitSide="red"
               handleRef={handle} onMap={(m) => { mapRef.current = m; }}
               orbatPanel={oob ? <EnemyOobPanel oob={oob} placed={placed} pick={pick} onArm={arm} onLocate={(id) => handle.current?.locateOob(id)} ro={false} /> : undefined} />

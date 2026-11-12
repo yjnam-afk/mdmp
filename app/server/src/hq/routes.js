@@ -120,8 +120,8 @@ const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대�
 hq.put('/tasks/:id/hq/enemy', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);
-  const b = P(t.hq_bundle, null);
-  if (!b) throw new HttpError(404, '상급부대 계획이 없습니다');
+  // 명령서가 없어도 적 부대를 넣을 수 있게 — 빈 문제지 묶음을 새로 (전에는 404 「상급부대 계획이 없습니다」, 사용자 2026-11-12 「적 부대 추가하는 거 뭐가 잘 안 되는데」)
+  const b = P(t.hq_bundle, null) || { format: 'oplan-bundle/1', kind: 'higher', manual_opord: { nodes: [] }, drawing: { shapes: [], layers: [] } };
   const list = Array.isArray(req.body?.units) ? req.body.units.slice(0, 200) : null;
   if (!list || !list.every((u) => u?.lnglat == null || okLL(u.lnglat))) throw new HttpError(400, '적 부대 위치가 올바르지 않습니다');
   let sheets = enemySheetsOf(b).length ? enemySheetsOf(b) : P(t.brief, {}).enemySheets || [];
