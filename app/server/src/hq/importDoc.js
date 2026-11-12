@@ -34,6 +34,13 @@ export function readOrderGeo(id, bundle, name) {
   const used = new Set(shapes.map((x) => x.layer));
   const layers = (d.layers || []).filter((l) => used.has(l.id) || !(l.auto || /^auto_/.test(l.id) || /^lib_/.test(l.id)));
   for (const l of put.layers) { const i = layers.findIndex((x) => x.id === l.id); if (i < 0) layers.push(l); else if (lib) layers[i] = { ...layers[i], ...l }; }
+  // 별지마다 빈 시트라도 (sheet_<별지 id> · 별지 이름) — 시트는 그 위에 무엇이 그려져야 생겼다. 보관함 · 좌표가 없는 문서 (실물 ①)는
+  //   적 작전예상도 시트가 아예 없어 적 상황 편집 저장이 409 「적 작전예상도 (적 시트)가 없습니다」 로 막혔다 (사용자 2026-11-12 「적상황도 고장」)
+  //   · 그림 칸 (kind picture — 전투편성표 같은 표 그림) 은 지도 시트가 아니라 뺀다
+  const leaves = [];
+  const walkS = (l, depth) => { for (const x of l || []) { if (depth && !(x.sheets || []).length && x.kind !== 'picture') leaves.push(x); walkS(x.sheets, depth + 1); } };
+  walkS(bundle.manual_opord?.annexes, 0);
+  for (const s of leaves) if (!layers.some((l) => l.id === 'sheet_' + s.id)) layers.push({ id: 'sheet_' + s.id, name: String(s.title || '별지').trim(), opacity: 1, visible: true });
   const br = P(taskOf(id).brief, {});
   // 적 편제: 문서를 새로 가져왔을 때 (name) 와 비어 있을 때만 — 다시 읽기 (geoRev 보충) 가 교관이 고친 나무를 덮지 않게
   if (name || !(br.enemyOob?.length)) br.enemyOob = geo.enemy.oob;

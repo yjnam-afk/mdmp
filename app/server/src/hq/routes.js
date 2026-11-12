@@ -120,8 +120,17 @@ hq.put('/tasks/:id/hq/enemy', need('instructor'), (req, res) => {
   if (!b) throw new HttpError(404, '상급부대 계획이 없습니다');
   const list = Array.isArray(req.body?.units) ? req.body.units.slice(0, 200) : null;
   if (!list || !list.every((u) => u?.lnglat == null || okLL(u.lnglat))) throw new HttpError(400, '적 부대 위치가 올바르지 않습니다');
-  const sheets = enemySheetsOf(b).length ? enemySheetsOf(b) : P(t.brief, {}).enemySheets || [];
-  if (!sheets.length) throw new HttpError(409, '적 작전예상도 (적 시트)가 없습니다');
+  let sheets = enemySheetsOf(b).length ? enemySheetsOf(b) : P(t.brief, {}).enemySheets || [];
+  // 적 시트가 없으면 (예전에 가져온 문서 · 별지 시트를 만들기 전) 지금 만든다 — 부록 정보의 첫 별지 (그림 칸 빼고), 없으면 「적 작전예상도」
+  //   (사용자 2026-11-12 「적상황도 고장」: 저장이 409 로 막혔다)
+  if (!sheets.length) {
+    const ax = (b.manual_opord?.annexes || []).find((a) => a.id === 'anx-b' || /정보/.test(a.title || ''));
+    const leaf = (ax?.sheets || []).find((x) => x.kind !== 'picture') || ax?.sheets?.[0];
+    const id = leaf ? 'sheet_' + leaf.id : 'sheet_enemy';
+    b.drawing = b.drawing || { shapes: [], layers: [] };
+    if (!(b.drawing.layers || []).some((l) => l.id === id)) b.drawing.layers = [...(b.drawing.layers || []), { id, name: String(leaf?.title || '적 작전예상도').trim(), opacity: 1, visible: true }];
+    sheets = [id];
+  }
   const on = new Set(sheets);
   const isRed = (x) => on.has(x.layer) && x.type === 'unit' && (x.side === 'red' || String(x.sidc || '')[3] === '6');
   const isPend = (u) => /^pend-/.test(String(u.id || ''));
