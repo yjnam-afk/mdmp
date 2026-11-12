@@ -68,10 +68,10 @@ GRID = re.compile(r"(?<![A-Za-z])[A-HJ-NP-Z]{2}\s?\d{4,10}")
 def pdf_extras(pdf: Path, body_pages: list[int]) -> dict:
     """PDF → { header, annexDoc, annexes, images, geoText } (hwpx_draft 와 같은 이름 · 모양). 못 읽은 것은 뺀다."""
     from opord.body_paragraphs import _read_lines
-    from opord.hwpx_body import hwpx_header, _jpeg_b64
+    from opord.hwpx_body import hwpx_header, _jpeg_b64, _annex_id, _opara
     from opord.pages import classify_pages, render_pages
     from opord.page_kinds import classify_page_kinds
-    from opord.annex_doc import annex_draft, annex_id, FIGURE_KINDS
+    from opord.annex_doc import annex_draft, FIGURE_KINDS
     import pypdfium2 as pdfium
     out: dict = {}
     doc = pdfium.PdfDocument(str(pdf))
@@ -95,35 +95,93 @@ def pdf_extras(pdf: Path, body_pages: list[int]) -> dict:
     if geo:
         out["geoText"] = geo
     # 부록 서식 (부록 글 · 별지 목록 · 도면 자리) + 별지 그림 (지도 · 편성표 그림 쪽 → JPEG)
+    #   그림 쪽의 소속 (부록 · 별지) 은 쪽 머리를 직접 읽는다 — 실물 명령서 (D:\mdmp-sample, 2026-11-12): 우리 군 서식
+    #   「…, 부록“나”(정보), 별지“1”(적 작전예상도)」 (따옴표 “ ”) 은 page_kinds 가 별지 번호를 못 읽고, 미군식 「부록 B. 정보 /
+    #   세부부록 1. 적 방책 / 별지 1. 작전투명도 / d. 적 상황판」 은 부록 자체를 못 읽어 그림이 한 장도 안 올라갔다
     annex_doc, _ = annex_draft(str(pdf))
-    if annex_doc:
-        out["annexDoc"] = annex_doc
+    kinds = classify_page_kinds(classify_pages(str(pdf)))
+    figs = []                  # [(page, 부록 글자, 별지 번호 | None, 부록 제목, 별지 제목, 그림 설명, 편성표?)]
+    state = {"letter": None, "atitle": "", "n": None, "stitle": "", "cap": ""}
+    titles: dict[str, str] = {}
+    for k, lines in zip(kinds, texts):
+        head = " ".join(lines[:4])
+        m = _KR_HEAD.search(head)
+        if m:  # 우리 군 서식: 쪽 머리에 부록 · 별지가 다 있다
+            state.update(letter=m.group(1), atitle=m.group(2).strip(), n=int(m.group(3)) if m.group(3) else None, stitle=(m.group(4) or "").strip(), cap="")
+        for t in lines:  # 미군식: 줄 머리 「부록 B. 정보」 · 「별지 1. 작전투명도」 · 「세부부록 1. 적 방책」 · 짧은 그림 설명 「d. 적 상황판」
+            a = _US_ANNEX.match(t)
+            if a:
+                state.update(letter=a.group(1), atitle=a.group(2).strip(), n=None, stitle="", cap="")
+                continue
+            s = _US_SHEET.match(t)
+            if s and state["letter"]:
+                state.update(n=int(s.group(1)), stitle=s.group(2).strip(), cap="")
+                continue
+            c = _CAPTION.match(t)
+            if c and state["letter"] and k.kind in FIGURE_KINDS:
+                state["cap"] = c.group(1).strip()
+        if state["letter"]:
+            titles.setdefault(state["letter"], state["atitle"])
+        if k.kind in FIGURE_KINDS and state["letter"]:
+            figs.append((k.page, state["letter"], state["n"], state["atitle"], state["stitle"], state["cap"], k.kind == "편성표 그림"))
+    sheets: list[tuple] = []   # [(부록 글자, 별지 id, 제목, 그림?)]
+    images: dict[str, str] = {}
+    if figs:
+        raws = render_pages(str(pdf), [f[0] for f in figs], dpi=150)
+        for (page, letter, n, atitle, stitle, cap, chart), raw in zip(figs, raws):
+            aid = _annex_id(letter)
+            base = f"{aid}{n if n is not None else 0}"
+            sid, j = base, 1
+            while sid in images:   # 별지 하나에 그림 쪽이 여럿 (적 상황판 · 임무 및 목적 …) — hwpx 와 같은 이름 <별지 id>p2 …
+                j += 1
+                sid = f"{base}p{j}"
+            b = _jpeg_b64(raw)
+            if not b:
+                continue
+            images[sid] = b
+            title = " · ".join(x for x in [stitle or (atitle if n is None else f"별지 {n}"), cap] if x)
+            sheets.append((letter, sid, title, chart))
+    # 부록 서식 문서: annex_doc (부록 글 · 별지 제목) 이 있으면 거기에 그림 자리를 끼우고, 없으면 (미군식) 그림 자리로만 만든다
+    content = list((annex_doc or {}).get("content") or [])
+    have = {(n.get("attrs") or {}).get("sheetId") for n in content if n.get("type") == "odrawing"}
+    pids = [(n.get("attrs") or {}).get("pid") for n in content]
+    for letter, sid, title, chart in sheets:
+        if sid in have:
+            continue
+        node = {"type": "odrawing", "attrs": {"sheetId": sid, "title": title, **({"kind": "picture"} if chart else {})}}
+        aid = _annex_id(letter)
+        if aid not in pids:   # 부록 제목 단락이 없으면 끝에 새로
+            content.append(_opara(aid, 0, titles.get(letter, ""), False)); pids.append(aid)
+        # 그 부록 블록의 끝 (다음 부록 제목 앞) 에 끼운다
+        at = pids.index(aid) + 1
+        while at < len(pids) and not re.fullmatch(r"anx-[a-z]", str(pids[at] or "")):
+            at += 1
+        content.insert(at, node); pids.insert(at, None)
+    if content:
+        out["annexDoc"] = {"type": "doc", "content": content}
         # 부록 목록 [{id, title, sheets: [{id, title}]}] (hwpx_annexes 와 같은 모양): 부록 제목 단락 (anx-x) · 그 아래 도면 자리 (odrawing)
         annexes, cur = [], None
-        for node in annex_doc.get("content", []):
+        for node in content:
             a = node.get("attrs") or {}
             title = "".join(c.get("text", "") for c in node.get("content") or [] if c.get("type") == "text")
             if node.get("type") == "opara" and not a.get("body") and re.fullmatch(r"anx-[a-z]", str(a.get("pid") or "")):
                 cur = {"id": a["pid"], "title": title, "sheets": []}
                 annexes.append(cur)
             elif node.get("type") == "odrawing" and cur is not None:
-                cur["sheets"].append({"id": a.get("sheetId"), "title": a.get("title") or title, "sheets": []})
+                cur["sheets"].append({"id": a.get("sheetId"), "title": a.get("title") or title, "sheets": [], **({"kind": "picture"} if a.get("kind") == "picture" else {})})
         out["annexes"] = annexes
-        want = {s["id"] for a in annexes for s in a["sheets"]}
-        figs = [k for k in classify_page_kinds(classify_pages(str(pdf))) if k.kind in FIGURE_KINDS and k.annex and k.sheet is not None]
-        figs = [k for k in figs if f"{annex_id(k.annex)}{k.sheet}" in want]
-        images: dict[str, str] = {}
-        if figs:
-            for k, raw in zip(figs, render_pages(str(pdf), [k.page for k in figs], dpi=150)):
-                sid = f"{annex_id(k.annex)}{k.sheet}"
-                if sid in images:
-                    continue  # 별지 하나에 그림 쪽이 여럿이면 첫 쪽 (도면 자리는 하나)
-                b = _jpeg_b64(raw)
-                if b:
-                    images[sid] = b
-        if images:
-            out["images"] = images
+    if images:
+        out["images"] = images
     return out
+
+
+# 그림 쪽 머리 — 우리 군 서식 「작전계획 제1호, 부록“나”(정보), 별지“1”(적 작전예상도)」 (따옴표 있거나 없거나 · 공백은 _read_lines 가 지운다)
+_Q = "\"'“”‘’"
+_KR_HEAD = re.compile(rf"부록\s*[{_Q}]?\s*([가-하])\s*[{_Q}]?\s*\(([^)]{{1,30}})\)(?:\s*,\s*별지\s*[{_Q}]?\s*(\d{{1,2}})\s*[{_Q}]?\s*\(([^)]{{1,30}})\))?")
+# 미군식 (FM 6-0 번역) 줄 머리 — 「부록 B. 정보」 · 「별지 1. 작전투명도」 · 「세부부록 1. 적 방책」 · 그림 설명 「d. 적 상황판」 「e. 임무 및 목적」
+_US_ANNEX = re.compile(r"^부록\s*([A-Z가-하])\s*[.．]\s*(\S.{0,30})$")
+_US_SHEET = re.compile(r"^(?:별지|세부\s*부록)\s*(\d{1,2})\s*[.．]\s*(\S.{0,30})$")
+_CAPTION = re.compile(r"^[a-z가-하]\s*[.．]\s*(?:\(U\)\s*)?(\S.{0,16})$")
 
 
 def main() -> int:
