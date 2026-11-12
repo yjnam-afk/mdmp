@@ -365,6 +365,13 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                 <div style={{ ...panel, flex: 1, minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
                   <b style={{ fontSize: 15 }}>적 상황</b>
+                  {/* 적군 글 (명령서 1. 상황 가.) — 원본 2단계 「가. 적 [적 상황 본문]」 · 학생이 적 방책을 그릴 재료. 보기만 (고치는 곳은 명령서) */}
+                  {filled(brief.enemy) ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: C.sub }}>적군 (명령서 1. 상황 가.)</span>
+                      <div style={{ maxHeight: 140, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(brief.enemy).trim()}</div>
+                    </div>
+                  ) : !student && <span style={{ fontSize: 13, color: C.sub }}>적군 글 없음 (명령서 1. 상황 가. 에서 읽지 못함)</span>}
                   <EnemyEval brief={brief} editable={editable} style={{ flex: 1 }}
                     onPick={(label, got) => setMapPick({ label, onPick: (ll) => { setMapPick(null); got(ll); }, onCancel: () => setMapPick(null) })}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })}
