@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { C, mono, card, btn, chip, textarea, h2, STAGE_NAMES, Frame, Notice, Loading, S2 } from '../ui.jsx';
-import { studentMenu } from './Result.jsx';
 
 const MAX = 2000;
 
@@ -53,7 +52,9 @@ export default function Page() {
   };
 
   const t = task;
-  const head = { title: '교관에게 질문', sub: t ? `[${t.code}] ${t.title}` : '교관에게 질문', menu: studentMenu(id, t?.status), current: '교관에게 질문' };
+  // 상단 바 = 제목 한 줄 (교관에게 질문 | 타입 · [번호] 과제명) · 「✕ 닫기」 만 (사용자 2026-11-12 「교관, 학생 모두 질문답변 팝업 상단에 닫기 버튼 외에는 삭제」 —
+  //   평가 결과 · 학습자료 · 교관에게 질문 탭을 뺐다. 평가 결과로 가는 길은 아래 막대에 그대로)
+  const head = { title: '교관에게 질문', task: t || undefined };
   const len = text.trim().length;
   const answered = (list || []).filter((q) => q.answer).length;
   // 아래 막대: 이동 단추는 왼쪽 · 주 동작 「질문 보내기」 는 오른쪽 (모바일 검수 2026-10-30)

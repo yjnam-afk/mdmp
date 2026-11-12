@@ -2,7 +2,7 @@
 // 공격 · 방어 filter, 가져오기 → POST /tasks/:id/hq/from/:src (order · 투명도 · 학생 공개 choice) and closes.
 import { useEffect, useState } from 'react';
 import { api } from '../../data/api.js';
-import { C, font, mono, btn, smallBtn, Notice } from '../ui.jsx';
+import { C, font, mono, btn, smallBtn, Notice, FrameTitle } from '../ui.jsx';
 
 const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
 
@@ -19,8 +19,8 @@ export default function ScenarioShelf({ task, onTask, onClose }) {
   const shown = (list || []).filter((s) => f === '전체' || TYPE[s.type][0] === f);
   return (
     <div role="dialog" aria-label="시나리오 보관함" style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
-        <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>시나리오 보관함</span>
+      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
+        <FrameTitle title="시나리오 보관함" />
         {['전체', '공격', '방어'].map((x) => (
           <button key={x} onClick={() => setF(x)} aria-pressed={f === x} style={{ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, border: '1px solid #D1D6DB', background: f === x ? '#E8F3FF' : 'transparent', color: f === x ? '#1B64DA' : '#191F28', fontWeight: f === x ? 700 : 500 }}>{x}</button>
         ))}

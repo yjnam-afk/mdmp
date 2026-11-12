@@ -15,7 +15,7 @@ import { api } from '../../data/api.js';
 import { hqBundle, enemySheets, useHqImages } from '../../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../../map/geo.jsx';
 import { field } from '../../dc/wire.js';
-import { C, ConfirmButton } from '../ui.jsx';
+import { C, ConfirmButton, FrameTitle } from '../ui.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor } from '../../data/tacLayers.js';
@@ -306,8 +306,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       {/* 작전지역 편집 · 관심지역 편집: 전체 화면 전술 지도에서 (aetem 작전지역 편집) */}
       {aoEdit && bundle && (aoEdit === 'ao' ? aoShape : aoiShape) && (
         <div role="dialog" aria-label={aoEdit === 'ao' ? '작전지역 편집' : '관심지역 편집'} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column' }}>
-          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
-            <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{aoEdit === 'ao' ? '작전지역 편집' : '관심지역 편집'}</span>
+          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
+            <FrameTitle title={aoEdit === 'ao' ? '작전지역 편집' : '관심지역 편집'} />
             <button onClick={() => setAoEdit(null)} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
               <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>편집 종료
             </button>
@@ -322,8 +322,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       )}
       {big && (
         <div role="dialog" aria-label={big.label} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column' }}>
-          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
-            <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{big.label}</span>
+          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
+            <FrameTitle title={big.label} />
             <button onClick={() => setBig(null)} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
               <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
             </button>

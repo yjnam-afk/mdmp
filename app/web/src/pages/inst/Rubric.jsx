@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIC_DEFAULT, LEVELS, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
 import { api } from '../../data/api.js';
-import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE } from '../ui.jsx';
+import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE, FrameTitle } from '../ui.jsx';
 
 const cell = { padding: '8px 10px', borderTop: `1px solid ${C.line}`, fontSize: 13, lineHeight: 1.45, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' };
 const LV_BG = { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' };
@@ -75,11 +75,9 @@ export function RubricMatrix({ rubric, type }) {
 export function RubricViewer({ title, sub, rubric, type, onClose }) {
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 90, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, background: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontSize: 12, color: '#6B7684' }}>{sub}</span>
-          <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
-        </div>
+      <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, boxSizing: 'border-box', background: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 12, padding: '0 24px' }}>
+        {/* 제목 한 줄 · 설명은 오른쪽 회색 (사용자 2026-11-12 「탑바 … 일관성있게」 — 작은 윗줄 + 제목 두 줄이었다) */}
+        <FrameTitle title={title} sub={sub} />
         <button type="button" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
       </header>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px' }}>
@@ -119,11 +117,9 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
   // body 로 (portal) — 부른 화면의 겹침 순서 · 「.screen main」 규칙에 갇히지 않게
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: 'calc(100dvh / var(--z, 1))', zIndex: 90, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontSize: 12, color: '#6B7684' }}>{sub}</span>
-          <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
-        </div>
+      <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, boxSizing: 'border-box', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 12, padding: '0 24px' }}>
+        {/* 제목 한 줄 · 설명은 오른쪽 회색 (사용자 2026-11-12 「탑바 … 일관성있게」 — 작은 윗줄 + 제목 두 줄이었다) */}
+        <FrameTitle title={title} sub={sub} />
         <span style={{ fontFamily: mono, fontWeight: 700, color: sum === 100 ? '#C9E2FF' : '#FEAFB4' }}>합계 {sum} / 100</span>
         <button type="button" onClick={() => !busy && onClose()} aria-label="취소 · 닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>

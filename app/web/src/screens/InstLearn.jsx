@@ -9,7 +9,7 @@ import { register } from './registry.jsx';
 import GenInstLearn from './gen/InstLearn.jsx';
 import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
-import { C, pressed, HomeLink } from './common.jsx';
+import { C, pressed, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../data/answer.js';
 import { api, mdhm } from '../data/api.js';
@@ -55,20 +55,23 @@ function learnOf(Gen, def) {
     if (!ctx || ctx.role !== 'instructor') return {};
     const { task } = ctx;
     const s = self.state;
-    const head = `교관 모드 · 과제 [${task.code}] ${task.title}`;
     const menu = {
+      // 머리줄 한 줄: 학습자료 (첫 화면 카드 단추와 같은 말) | 타입 · [번호] 과제명 — 아래 $after div#3 (사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」:
+      //   「교관 모드 · 과제 …」 윗줄 + 「학습자료 큐레이션」 두 줄이었다) · 이동 단추는 Frame 메뉴와 같은 S2.soft (지금 화면 = 연한 파랑)
+      'header#2': { style: HDR }, 'div#3': { hidden: true },
       // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
-      'a:답안 목록': { onClick: nav(ctx, 'InstQueue') },
-      'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined) },
-      'a:학습자료': { onClick: nav(ctx, 'InstLearn') }
+      'a:답안 목록': { onClick: nav(ctx, 'InstQueue'), style: HDR_BTN },
+      'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined), style: HDR_BTN },
+      'a:학습자료': { onClick: nav(ctx, 'InstLearn'), 'aria-current': 'page', style: { ...HDR_BTN, background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } }
     };
-    const titleText = { '교관 모드 · 과제 [A-03] 대대 공격': head, '교관 모드 · 과제 [D-02] 대대 방어': head };
+    const head = (k) => (k === 'div#3' ? [<FrameTitle key="title" title="학습자료" task={task} />, <HomeLink key="home" />] : undefined);
     const L = s.L;
     if (!L) {
       return {
         cards: [], count: 0, a: { code: '—', score: '—' }, b: { code: '—', score: '—' },
         bars: v.bars.map((r) => ({ ...r, a: '', b: '', aw: '0%', bw: '0%' })),
-        $t: (k) => titleText[k] ?? (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.' ? (s.err || '후보 답안을 불러오는 중…') : undefined),
+        $t: (k) => (k ==='학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.' ? (s.err || '후보 답안을 불러오는 중…') : undefined),
+        $after: head,
         $el: (k) => menu[k] || (k === 'dc-import#30' || k === 'dc-import#34' ? { data: {} } : k.startsWith('input:') || k.startsWith('textarea:') ? field('', () => {}, true) : undefined)
       };
     }
@@ -134,7 +137,6 @@ function learnOf(Gen, def) {
       opts: OPTS.map((n, i) => ({ name: n, on: opt[i], box: opt[i] ? '#3182F6' : '#FFFFFF', pick: () => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); } })),
       scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#191F28' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#191F28', fw: scope === i ? '700' : '500' })),
       $t: (k) => {
-        if (titleText[k]) return titleText[k];
         // 아래 두 줄 안내 없음 — 등록 상태만 한 줄 (모바일 검수 2026-10-30)
         if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') return s.msg || (L.registeredAt ? `자료집 등록 ${mdhm(L.registeredAt)} · ${(d.book || []).length}건${dirty ? ' · 바뀐 내용 있음' : ''}` : '');
         if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
@@ -178,7 +180,7 @@ function learnOf(Gen, def) {
         }
       },
       $after: (k, idx) => {
-        if (k === 'div#3') return <HomeLink key="home" />;
+        if (k === 'div#3') return head(k);
         if (k === 'div#14') {
           const c = shown[idx[0]];
           if (!c || s.cur !== c.id || s.open !== c.id) return null;

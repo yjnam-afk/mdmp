@@ -87,7 +87,8 @@ export default function Page() {
   const data = useMemo(() => (sub ? layerData(sub.overlays, curCoa) : {}), [sub, curCoa]);
 
   const t = task;
-  const head = { title: '평가 결과 · 피드백', sub: t ? `[${t.code}] ${t.title}` : '평가 결과', menu: studentMenu(id, t?.status), current: '평가 결과' };
+  // 상단 바 한 줄: 평가 결과 (탭 이름과 같은 말) | 타입 · [번호] 과제명 (사용자 2026-11-12 「탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」)
+  const head = { title: '평가 결과', task: t || undefined, menu: studentMenu(id, t?.status), current: '평가 결과' };
   if (err) {
     const why = err.status === 403 ? '결과 공개 전'
       : err.status === 404 ? (t ? '제출한 답안 없음' : '과제 없음') : err.message;

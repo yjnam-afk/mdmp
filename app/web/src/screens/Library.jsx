@@ -271,6 +271,7 @@ function libraryOf(Gen, def) {
         switch (key) {
           case 'section#10': return { hidden: true }; // 시안의 카드 격자 — 대신 $after 의 방책별 목록
           case 'div#8': return { hidden: true }; // 유형 필터 칩 — 묶음 목록에는 필요 없다
+          case 'div#4': return { hidden: true }; // 본문 제목 「도/서식 보관함 공격작전」 — 상단 바 제목 (Rail FrameTitle) 과 같은 말 (사용자 2026-11-12 「탑바 … 일관성있게」)
           case 'div#12': {
             if (!c) return undefined;
             const open = { onClick: () => self.setState({ view: c.key }), role: 'button', 'aria-label': `${c.name} 크게 보기`, title: '크게 보기' };

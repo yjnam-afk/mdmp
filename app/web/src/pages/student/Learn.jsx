@@ -108,7 +108,8 @@ export default function Page() {
   }, [res]);
 
   const t = task;
-  const head = { title: '학습자료', sub: t ? `[${t.code}] ${t.title}` : '학습자료', menu: studentMenu(id, t?.status), current: '학습자료' };
+  // 상단 바 한 줄: 학습자료 | 타입 · [번호] 과제명 (사용자 2026-11-12 「탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」)
+  const head = { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status), current: '학습자료' };
   if (err) {
     const why = err.status === 403 ? '학습자료 공개 전'
       : err.status === 404 ? (t ? '공개된 학습 자료집 없음' : '과제 없음') : err.message;

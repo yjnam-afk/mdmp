@@ -5,6 +5,7 @@ import GenRail from './gen/Rail.jsx';
 import GenDefRail from './gen/DefRail.jsx';
 import { wire, texts, els } from '../dc/wire.js';
 import { remaining } from '../data/api.js';
+import { FrameTitle } from './common.jsx';
 
 const SAVE = {
   saved: ['자동 저장됨', '#15C47E'],
@@ -27,17 +28,24 @@ function railOf(Gen, title) {
       return { ...s, bg: 'transparent', dotBg: 'transparent', dotFg: '#6B7684', dotBorder: '#D1D6DB' };
     });
     const save = SAVE[sub.status === 'submitted' ? 'submitted' : ctx.save] || SAVE.saved;
+    // 머리 한 줄 = 화면 이름 | 타입 · [번호] 과제명 (pages/ui FrameTitle — 사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」:
+    //   「보병학교 · 학생장교 · 과제 [A-02]」 작은 회색 + 과제명이었다). 이름 = 연 단추의 말: 내 과제 「작성 시작 · 이어서 작성」 → 답안 작성 ·
+    //   「제출 답안 보기」 → 제출 답안 · 「작성한 답안 보기」 (미제출 마감) → 작성한 답안 · 교관 「모범답안 쓰기」 → 모범답안 · 답안 평가에서 연 학생 화면 → 학생 답안 ·
+    //   3단계 「보관함에서 불러오기」 → 도/서식 보관함
+    const name = ctx.screen === 'Library' ? '도/서식 보관함' : ctx.keyMode ? '모범답안' : ctx.viewMode ? '학생 답안' : sub.status === 'submitted' ? '제출 답안' : task.status !== 'open' ? '작성한 답안' : '답안 작성';
     return {
       steps,
       $t: texts({
-        [`보병학교 · 학생장교 · 과제 [A-03]`]: ctx.keyMode ? `교관 · 모범답안 (학생 비공개) · 과제 [${task.code}]` : `${task.school} · 학생장교 · 과제 [${task.code}]`,
-        [title]: task.title,
         '02:31:40': ctx.keyMode ? '' : sub.status === 'submitted' ? '00:00:00' : remaining(sub.startedAt, task.minutes),
         '자동 저장됨': save[0]
       }),
       $el: els({
+        // 머리 줄: 다른 화면 상단 바와 같은 64px · 좌우 24px (styles.css 반 가르기도 같은 값) — 시안 제목 두 칸 (div#2) 대신 아래 $after 의 FrameTitle
+        'div#1': { style: { height: '64px', flex: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '12px', padding: '0 24px', borderBottom: '1px solid #E5E8EB' } },
+        'div#2': { hidden: true },
         // 남은 시간 · 저장 상태를 한 줄로 나란히 (시안은 위아래 두 줄 — 2026-11-11)
-        'div#10': { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' } },
+        'div#10': { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px', flex: 'none' } },
+        'span#11': { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '15px' } },
         'span#12': { style: { fontSize: '12px', color: '#6B7684', display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' } },
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
         // 도/서식 보관함 단추는 단계 바에 없다 — 편집기 꼬리줄에서 연다 (교관 2026-10-29 「여기엔 왜 있니」)
@@ -50,7 +58,7 @@ function railOf(Gen, title) {
       }),
       // 닫기 (오른쪽 끝): 남은 입력을 보내고 내 과제로 (모범답안: 답안 평가로)
       // 과제 출제 › 모범답안 전체 화면 (iframe, embed=1): 닫기 = 출제 화면에 알림 (postMessage) — 출제 모범답안 단계로
-      $after: (key) => key === 'div#10' && ctx.embed ? [
+      $after: (key) => key === 'div#2' ? <FrameTitle key="title" title={name} task={task} /> : key === 'div#10' && ctx.embed ? [
         <button key="close" type="button" aria-label="닫기 · 과제 출제" onClick={async () => { await ctx.store?.flush?.(); window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin); }}
           style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기

@@ -8,7 +8,7 @@ import { GeoEditorMap, GeoMap, hqOverlays } from '../map/geo.jsx';
 import { drawMilitarySymbol } from '@geo/lib/editor/symbols';
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
 import { amplifiersFromFields } from '@geo/lib/overlay/designation';
-import { C, font } from './ui.jsx';
+import { C, font, FrameTitle } from './ui.jsx';
 import { useHqImages } from '../data/hq.js';
 import { ECH_WORD, BR_WORD } from '../data/unitWords.js';
 
@@ -282,11 +282,9 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
   return (
     <div role={inline ? 'region' : 'dialog'} aria-label="상급부대 작전명령" style={inline ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink } : { position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.5)', display: 'flex', justifyContent: 'center', fontFamily: font, color: C.ink }}>
       <div style={{ width: inline ? '100%' : 'min(960px, 100%)', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 10 : 0, overflow: 'hidden' }}>
-        <header style={{ borderBottom: '1px solid #E5E8EB', height: inline ? 40 : 64, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 16px' }}>
-          <div style={{ flex: 1, minWidth: 0, display: inline ? 'none' : 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 12, color: '#6B7684' }}>상급부대 계획 · 명령{bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}</span>
-            <span style={{ fontSize: 18, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title || '작전명령'}</span>
-          </div>
+        <header style={{ borderBottom: '1px solid #E5E8EB', height: inline ? 40 : 64, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 24px' }}>
+          {/* 제목 한 줄 · 설명은 오른쪽 회색 (사용자 2026-11-12 「탑바 … 일관성있게」 — 작은 윗줄 + 제목 두 줄이었다) */}
+          {!inline && <FrameTitle title={title || '작전명령'} sub={`상급부대 계획 · 명령${bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}`} />}
           {TABS.map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${tab === t ? '#E8F3FF' : '#D1D6DB'}`, background: tab === t ? '#E8F3FF' : 'transparent', color: tab === t ? '#1B64DA' : '#191F28', fontSize: 14, fontWeight: tab === t ? 700 : 500, cursor: 'pointer' }}>{t}{t === '투명도' ? ` ${ov.length}` : ''}</button>)}
           {inline && <span style={{ flex: 1 }} />}
           <button onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, cursor: 'pointer' }}>닫기</button>

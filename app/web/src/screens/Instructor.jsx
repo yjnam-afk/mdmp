@@ -22,7 +22,7 @@ import { register } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, HomeLink } from './common.jsx';
+import { C, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { hqBundle } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
@@ -191,14 +191,17 @@ function instructorOf(Gen, def) {
       toggleSec: () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq })),
       $t: texts({
         '· 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)': '· 영역별 A+~F · 단계 가중 합산',
-        '교관 모드 · 과제 [A-03] 대대 공격': `교관 모드 · 과제 [${task.code}] ${String(task.title || '').replace(/\s*작전명령$/, '')}`,
-        '교관 모드 · 과제 [D-02] 대대 방어': `교관 모드 · 과제 [${task.code}] ${String(task.title || '').replace(/\s*작전명령$/, '')}`,
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 720 > label.length * 9 + 40 ? `${label} · ${b.m}분` : label]; }))
       }),
       $el: (key, idx) => {
         if (key === 'main#6') return { className: 'g-grade' }; // 가로: 답안 | 루브릭 두 칸이 같은 높이로 화면을 채움 (styles.css — 두 단 흐름은 왼쪽 아래가 비었다)
         switch (key) {
           // 머리줄: 「답안 목록」 (돌아가기) · 닫기만 — 「답안 평가」 는 지금 화면, 「학습자료」 는 채점 뒤의 일 (사용자 2026-11-11 검수)
+          // 제목 두 줄 (「교관 모드 · 과제 [A-02] …」 + 「답안 평가」) 대신 한 줄 FrameTitle (아래 $after div#3 — 답안 채점 · 통계와 같은 모양,
+          //   사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」) · 단추는 S2.soft
+          case 'header#2': return { style: HDR };
+          case 'div#3': return { hidden: true };
+          case 'a:답안 목록': return { style: HDR_BTN };
           case 'a:답안 평가': return { hidden: true };
           case 'a:학습자료': return { hidden: true };
           case 'span#40': return { hidden: true }; // 「학생 답안 · 읽기 전용 — 펜으로…」 — 보기 방식 줄이 같은 말을 한다
@@ -288,7 +291,7 @@ function instructorOf(Gen, def) {
         switch (key) {
           // AI 가 짚은 치명적 오류의 근거 (칩만으로는 왜인지 모른다 · 태블릿은 마우스 올림이 없다)
           case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8A1420', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
-          case 'div#3': return <HomeLink key="home" />;
+          case 'div#3': return [<FrameTitle key="title" title="답안 평가" task={task} />, <HomeLink key="home" />];
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
           // 루브릭 매트릭스의 이 영역 줄 (등급 수준 A · B · C · D·F — 교관이 루브릭에 쓴 것만) 을 답안 위에
           //   기본은 접힘 — 펼쳐 둔 수준 4칸이 학생 답안을 아래로 밀었다 (사용자 2026-11-11 「학생 답안 안 보고 평가 가능해???」). 한 줄 「루브릭 수준 보기 ▾」 로 연다

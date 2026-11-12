@@ -21,6 +21,7 @@ import { appUrl } from '../role.js';
 import { TaskRubric } from './instAuthor/TaskRubric.jsx';
 import { Targets } from './instAuthor/Targets.jsx';
 import { CloseAsk } from './instAuthor/CloseAsk.jsx';
+import { FrameTitle, HDR } from './common.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
 // the steps — 3 산출물 · 4 채점 기준 show the prototype's 'out' · 'eval' sections (which prototype sections each shows is in $el below)
@@ -163,6 +164,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     $el: els({
       // 출제 중에는 다른 화면으로 가는 메뉴 (과제 현황 · 과제 출제 · 답안 평가) 대신 「닫기」 하나 (아래 $after)
       'a:과제 현황': { hidden: true },
+      // 제목 두 줄 (「교관 모드 · 과제 출제 · 초안 [D-03]」 + 과제명) 대신 한 줄: 과제 출제 | 타입 · [번호] 과제명 (아래 $after div#3 —
+      //   사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」. 첫 화면 「출제 계속」 · 「공개 설정」 · 「+ 새 과제 출제」 가 여는 화면)
+      'header#2': { style: HDR }, 'div#3': { hidden: true },
       'a:과제 출제': { hidden: true },
       'a:답안 평가': { hidden: true },
       // 단계 (과제 · 문제지 · 산출물 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
@@ -236,6 +240,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
           {s.closing && <CloseAsk task={t} onKeep={() => window.location.assign(appUrl('/'))} onCancel={() => self.setState({ closing: false })} />}
         </span>
       );
+      if (key === 'div#3') return <FrameTitle key="title" title="과제 출제" task={t} />;
       if (key === 'label#41') return <ProblemSheet key="pb" task={t} editable={editable} edit={c.edit} setTask={c.setTask} rerender={() => self.forceUpdate()} />;
       return null;
     }

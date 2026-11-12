@@ -100,7 +100,7 @@ export default function Page() {
     api.get(`/tasks/${taskId}/questions`).then(setQs).catch((e) => { setErr(e.message); setQs([]); });
   }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (err && !every && !task) return <Frame title="질문 답변" sub="보병학교 · 교관 모드"><Notice kind="error">{err}</Notice></Frame>;
+  if (err && !every && !task) return <Frame title="질문 답변"><Notice kind="error">{err}</Notice></Frame>;
   if ((!every && !task) || !qs) return <Loading />;
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (q) => [q.task && `[${q.task.code}] ${q.task.code} ${q.task.title}`, q.text, q.answer, q.code, STAGE_NAMES[q.stage], !blind && q.student && `${q.student.name} ${q.student.serial}`].filter(Boolean).join(' ').toLowerCase();
@@ -110,8 +110,8 @@ export default function Page() {
   const cur = openId;
   const tabs = [['all', '전체', inTask.length], ['open', '답변 대기', waiting], ['done', '답변 완료', inTask.length - waiting]];
   return (
-    <Frame title="질문 답변" sub={every ? '교관 모드 · 모든 과제' : `교관 모드 · [${task.code}] ${task.title} · ${TYPE[task.type][0]}`} current="질문 답변"
-      right={every ? null : <button type="button" style={S2.soft({ height: 44 })} onClick={() => nav(`/i/${task.id}/InstQueue`)}>답안 목록</button>}>
+    // 상단 바 = 제목 한 줄 · 「✕ 닫기」 만 (사용자 2026-11-12 「교관, 학생 모두 질문답변 팝업 상단에 닫기 버튼 외에는 삭제」 — 「답안 목록」 단추를 뺐다)
+    <Frame title="질문 답변" sub={every ? '모든 과제' : undefined} task={every ? undefined : task}>
       {/* 한 덩어리로 — Frame 본문은 가로에서 두 단으로 흐르는데 (styles.css .l2f > main column-count), 첫 자식은 전체 폭 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {err && <Notice kind="error">{err}</Notice>}

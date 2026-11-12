@@ -3,7 +3,7 @@
 // bundle with the drawing only; keep: order — the order text edited meanwhile stays). New sheets with something drawn start out shown to students (server rule).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
-import { C, font } from '../ui.jsx';
+import { C, font, FrameTitle } from '../ui.jsx';
 import { boundsArea } from '../../map/geo.jsx';
 import { sidcOf, Sym } from '../EnemyEval.jsx';
 
@@ -90,11 +90,9 @@ export default function HqSheets({ task, onTask, onClose, only, title = '투명�
   const area = d?.shapes?.length ? boundsArea([d.shapes]) || DEFAULT_AREA : DEFAULT_AREA;
   return (
     <div role="dialog" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
-      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
-        <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 12, color: '#6B7684' }}>문제지 · 학생 1단계 「작전지역 지도」「적 상황 · 정보」</span>
-          <span style={{ fontSize: 18, fontWeight: 700 }}>{title}</span>
-        </span>
+      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
+        {/* 제목 한 줄 · 어디에 보이는지는 오른쪽 회색 (사용자 2026-11-12 「탑바 … 일관성있게」) */}
+        <FrameTitle title={title} sub="문제지 · 학생 1단계 「작전지역 지도」「적 상황 · 정보」" />
         <span role="status" style={{ fontSize: 12, color: err ? '#D22030' : '#6B7684' }}>{err || (state === 'saving' ? '저장 중…' : state === 'saved' ? '자동 저장됨' : '')}</span>
         <button onClick={close} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기

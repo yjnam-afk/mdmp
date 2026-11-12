@@ -94,13 +94,9 @@ input, textarea, button, select { font-family: inherit; }
 /* 태블릿 반 가르기: 내용 아닌 띠 (단계 바 · 탭 줄 · 제목 · 요약 카드 · 꼬리) 를 납작하게 — 답안 칸이 화면의 대부분 (교관 2026-10-29
    「컨텐츠영역보다 다른 영역의 비율이 큰거 같아」). 단계 바 140 → 84px: 머리 40px · 단계는 번호 ∘ 이름 한 줄 44px */
 .screen.split > nav[aria-label="MDMP 단계"] { height: auto !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child { height: 40px !important; padding: 0 12px !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child span { font-size: 12px !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child > div:first-child { flex-direction: row !important; align-items: baseline; gap: 8px !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child > div:first-child > span:last-child { font-size: 14px !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child a, .screen.split > nav[aria-label="MDMP 단계"] > div:first-child > a[aria-label] { height: 32px !important; min-width: 0 !important; padding: 0 10px !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child > div:last-child { flex-direction: row !important; align-items: center; gap: 8px !important; }
-.screen.split > nav[aria-label="MDMP 단계"] > div:first-child > div:last-child > span:first-child { font-size: 15px !important; }
+/* 머리 (제목 줄) 는 다른 화면 상단 바와 같은 64px · 좌우 24px · 한 줄 제목 (screens/Rail.jsx FrameTitle) — 사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과
+   그 외 (제목 등)의 정리를 일관성있게」 (40px · 작은 글씨였다). 남은 시간 · 저장 상태 · 닫기 크기는 Rail.jsx 가 정한다 */
+.screen.split > nav[aria-label="MDMP 단계"] > div:first-child { height: 64px !important; padding: 0 24px !important; }
 .screen.split > nav[aria-label="MDMP 단계"] > div:last-child { flex: none !important; padding: 4px 8px !important; }
 .screen.split > nav[aria-label="MDMP 단계"] > div:last-child > a { flex-direction: row !important; gap: 6px !important; height: 36px; }
 .screen.split > nav[aria-label="MDMP 단계"] > div:last-child > a > span:first-child { width: 22px !important; height: 22px !important; font-size: 12px !important; }
@@ -420,13 +416,7 @@ input, textarea, button, select { font-family: inherit; }
 
 /* 보관함 머리줄 = 단계 화면과 같은 한 줄 머리 · 작은 단계 바 (모바일 검수 2026-10-30 — 두 줄 제목 · 큰 원형 단계였다) */
 .screen.scr-Library nav[aria-label="MDMP 단계"] { height: auto !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child { height: 40px !important; padding: 0 12px !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child span { font-size: 12px !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:first-child { flex-direction: row !important; align-items: baseline; gap: 8px !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:first-child > span:last-child { font-size: 14px !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child a, .screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > a[aria-label] { height: 32px !important; min-width: 0 !important; padding: 0 10px !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:last-child { flex-direction: row !important; align-items: center; gap: 8px !important; }
-.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child > div:last-child > span:first-child { font-size: 15px !important; }
+.screen.scr-Library nav[aria-label="MDMP 단계"] > div:first-child { height: 64px !important; padding: 0 24px !important; } /* 머리 = 다른 상단 바와 같은 64px 한 줄 제목 (사용자 2026-11-12) */
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child { flex: none !important; padding: 4px 8px !important; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a { flex-direction: row !important; gap: 6px !important; height: 36px; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:first-child { width: 22px !important; height: 22px !important; font-size: 12px !important; }
@@ -434,7 +424,7 @@ input, textarea, button, select { font-family: inherit; }
 /* 교관 머리줄 (이동 단추 여섯 + 닫기 — 교관 2026-10-30 「학생꺼에 맞춰봐」): 세로 화면은 제목 한 줄 · 단추 다음 줄 (제목이 「답안」 으로 잘렸다) */
 @media (orientation: portrait) {
   .screen header:has(> a[aria-label="닫기 · 과제 현황"]), .l2f > header:has(> button:nth-of-type(7)) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 8px; justify-content: flex-end; }
-  .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; }
+  .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > .ft, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; } /* .ft = 한 줄 제목 (FrameTitle — 시안 제목 칸은 숨김) */
 }
 /* 과제 출제 › 모범답안: 1 ~ 7단계 카드가 화면 높이를 채운다 — 가로 4열 (2줄) · 세로 2열 (4줄) */
 .screen .key-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }

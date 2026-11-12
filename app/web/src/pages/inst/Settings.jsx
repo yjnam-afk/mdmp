@@ -92,7 +92,7 @@ export default function Settings() {
   const { tab = 'rubrics' } = useParams();
   const cur = TABS.find(([k]) => k === tab) || TABS[0];
   return (
-    <Frame title="설정" sub="교관 모드 · 루브릭 · 시나리오 · 문서 보관함 · 학생 명단" menu={TABS.map(([k, l]) => [l, `/i/settings/${k}`])} current={cur[1]}>
+    <Frame title="설정" menu={TABS.map(([k, l]) => [l, `/i/settings/${k}`])} current={cur[1]}>
       {cur[0] === 'rubrics' && <RubricsPanel />}
       {cur[0] === 'scenarios' && <ScenariosPanel />}
       {cur[0] === 'students' && <StudentsPanel />}

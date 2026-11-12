@@ -51,7 +51,7 @@ export default function Page() {
   const load = useCallback(() => api.get(`/tasks/${taskId}/release`).then(take).catch((e) => setErr(e.message)), [taskId, take]);
   useEffect(() => { load(); }, [load]);
 
-  if (err && !data) return <Frame title="마감 · 결과 공개" sub="보병학교 · 교관 모드"><Notice kind="error">{err}</Notice></Frame>;
+  if (err && !data) return <Frame title="결과 공개"><Notice kind="error">{err}</Notice></Frame>;
   if (!data) return <Loading />;
   const { task, state: s } = data;
   const id = task.id;
