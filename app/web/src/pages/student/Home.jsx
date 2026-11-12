@@ -12,10 +12,9 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, dateOf, StageDots, StageBar } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
-const STATUSES = ['진행 중', '공개 예정', '평가 대기', '평가 완료', '미제출'];
 const WEEK = 7 * 86400000;
 
 // 과제 하나를 학생 쪽에서: 상태 · 상태 글자 · 다음 단계 · 주 단추
@@ -27,13 +26,13 @@ function view(t) {
   const next = prog.findIndex((p) => p.have < p.req);
   const step = STEPS[next < 0 ? 6 : next];
   const path = (screen) => `/s/${t.id}/${screen}`;
-  const dleft = st === 'open' && t.closeAt ? Math.ceil((Date.parse(t.closeAt) - Date.now()) / 86400000) : null;
+  const dleft = st === 'open' && t.closeAt ? daysLeft(t.closeAt) : null;
   // 상태 글자 (교관 화면과 같은 규칙): 진행 중은 「마감 D-n」 (가까우면 주황 · 빨강) · 아래 작은 날짜 = 그 상태의 날
   const tip = [t.openAt && `시작 ${mdhm(t.openAt)}`, t.closeAt && `마감 ${mdhm(t.closeAt)}`, t.releasedAt && `결과 공개 ${mdhm(t.releasedAt)}`].filter(Boolean).join(' · ');
   const state = status === '진행 중' ? [dleft == null ? '진행 중' : dleft > 0 ? `마감 D-${dleft}` : '오늘 마감', dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue, tip, dateOf(t.closeAt)]
     : status === '공개 예정' ? ['공개 예정', S2.blue, tip, dateOf(t.openAt)]
-    : status === '평가 대기' ? ['평가 대기', S2.blue, tip, dateOf(m.submittedAt)]
-    : status === '평가 완료' ? ['평가 완료', S2.green, tip, dateOf(t.releasedAt)]
+    : status === '평가 대기' ? ['제출 완료', S2.blue, tip, dateOf(m.submittedAt)] // 학생에게 「평가 대기 · 평가 완료」 대신 제출 · 결과 (위 단계와 같은 말)
+    : status === '평가 완료' ? ['결과 공개', S2.green, tip, dateOf(t.releasedAt)]
     : ['미제출', S2.red, tip, dateOf(t.closeAt)];
   const primary = status === '진행 중' ? (m ? [`이어서 작성 · ${step.n}단계`, path(step.screen)] : ['작성 시작', path('Main')])
     : status === '평가 완료' ? ['평가 결과 · 피드백', path('Result')]
@@ -89,9 +88,12 @@ function Bell({ list, seen, now }) {
   );
 }
 
-// 학생 단계 (교관 첫 화면과 같은 틀 — 사용자 2026-11-12 「학생 메인과 교관 메인 스타일이 약간 다른데」): 단계 막대 · 카드의 작은 단계 표시
-const STU_STAGES = ['공개 예정', '진행 중', '평가 대기', '평가 완료'];
-const stageOf = (v) => (v.status === '미제출' ? 1 : STU_STAGES.indexOf(v.status)); // 미제출 = 진행 중에서 멈춤
+// 학생 단계는 셋 (사용자 2026-11-12 「학생이 평가 대기 · 평가 완료 스텝을 다 알아야 해? 출제됐고, 풀었고, 결과 나왔네 — 이게 끝」):
+//   작성 (공개 예정 · 진행 중) › 제출 (결과 공개 전) › 결과 — 단계 막대 · 카드의 작은 단계 표시 (교관 첫 화면과 같은 틀). 미제출은 막대 끝 따로
+const STU_STAGES = [['작성', ['공개 예정', '진행 중']], ['제출', ['평가 대기']], ['결과', ['평가 완료']]];
+const STU_NAMES = STU_STAGES.map(([n]) => n);
+const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
+const stageOf = (v) => Math.max(0, STU_STAGES.findIndex(([, sts]) => sts.includes(v.status))); // 미제출 = 작성에서 멈춤
 
 // 과제 카드 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 → (막대) → 아래 도구 줄
 //   공개 예정 n일 뒤 공개 · (단추 없음)              진행 중  지금 단계 (n단계 이름) · 작성 시작 / 이어서 작성 · 산출물 막대
@@ -102,7 +104,7 @@ function NowCard({ t, v, nav }) {
   const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
   let hero, caption, bar = null;
   if (st === '공개 예정') {
-    const dd = t.openAt ? Math.ceil((Date.parse(t.openAt) - Date.now()) / 86400000) : null;
+    const dd = t.openAt ? daysLeft(t.openAt) : null;
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
     caption = [fig('공개', mdhm(t.openAt)), fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   } else if (st === '진행 중') {
@@ -123,7 +125,7 @@ function NowCard({ t, v, nav }) {
   const strong = st === '진행 중' || st === '평가 완료';
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_STAGES} /><StateLabel s={v.state} /></span>} />
+      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_NAMES} /><StateLabel s={v.state} /></span>} />
       <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
@@ -203,10 +205,10 @@ export default function StudentHome({ user, onLogout }) {
     ...rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9'))),
     ...rows.filter((x) => x.v.status === '평가 완료' && x.t.releasedAt && now - Date.parse(x.t.releasedAt) < WEEK).sort((a, b) => String(b.t.releasedAt).localeCompare(String(a.t.releasedAt)))
   ];
-  // 단계로 고르면 그 단계 과제 전부 (평가 완료는 쌓이니 최근 6개 — 나머지는 아래 전체 과제에서)
-  const picked = stage ? rows.filter((x) => x.v.status === stage).sort((a, b) => String(b.t.openAt || '').localeCompare(String(a.t.openAt || ''))) : todo;
-  const cards = stage === '평가 완료' ? picked.slice(0, 6) : picked;
-  const cnt = (k) => rows.filter((x) => x.v.status === k).length;
+  // 단계로 고르면 그 단계 과제 전부 (결과는 쌓이니 최근 6개 — 나머지는 아래 전체 과제에서)
+  const picked = stage ? rows.filter((x) => groupOf(stage).includes(x.v.status)).sort((a, b) => String(b.t.openAt || '').localeCompare(String(a.t.openAt || ''))) : todo;
+  const cards = stage === '결과' ? picked.slice(0, 6) : picked;
+  const cnt = (k) => rows.filter((x) => groupOf(k).includes(x.v.status)).length;
   const missed = cnt('미제출');
   return (
     // 상단 바는 스크롤 칸 안에 붙여 둔다 (sticky) — 교관 첫 화면과 같이 아래 카드와 좌우 끝이 같다
@@ -220,7 +222,7 @@ export default function StudentHome({ user, onLogout }) {
       </header>
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
-          <StageBar now={todo.length} stages={STU_STAGES.map((k) => [k, k, cnt(k)])} stage={stage} onPick={setStage}
+          <StageBar now={todo.length} stages={STU_NAMES.map((k) => [k, k, cnt(k)])} stage={stage} onPick={setStage}
             extra={missed > 0 && <button type="button" aria-pressed={stage === '미제출'} style={S2.pill(stage === '미제출', { height: 40, padding: '0 14px', marginLeft: 10 })} onClick={() => setStage(stage === '미제출' ? '' : '미제출')}>미제출<span style={{ opacity: 0.55, fontWeight: 500 }}>{missed}</span></button>} />
         </div>
         {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}

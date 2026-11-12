@@ -7,7 +7,7 @@ import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
@@ -39,7 +39,7 @@ function Header({ user, onLogout, title, nav, qOpen = 0 }) {
 // 상태 글자 (카드 · 목록 같은 규칙): 진행 중은 「마감 D-n」 이 곧 상태 (가까우면 주황 · 빨강) — [글자, 색, 날짜 풀이]
 export function taskState(t) {
   const st = t.status;
-  const dleft = st === 'open' && t.closeAt ? Math.ceil((Date.parse(t.closeAt) - Date.now()) / 86400000) : null;
+  const dleft = st === 'open' && t.closeAt ? daysLeft(t.closeAt) : null;
   const [txt, col] = st === 'open' ? [dleft == null ? '진행 중' : dleft > 0 ? `마감 D-${dleft}` : '오늘 마감', dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue]
     : st === 'closed' ? ['마감', S2.orange] : st === 'released' ? ['완료', S2.green] : st === 'scheduled' ? ['공개 예정', S2.blue] : ['출제 중', S2.sub];
   const tip = [t.openAt && `시작 ${mdhm(t.openAt)}`, t.closeAt && `마감 ${mdhm(t.closeAt)}`, t.releasedAt && `결과 공개 ${mdhm(t.releasedAt)}`].filter(Boolean).join(' · ');
@@ -81,7 +81,7 @@ function NowCard({ t, nav, onDeleted }) {
     caption = [limit, target, fig('학생', '비공개')];
     primary = ['Author', '출제 계속'];
   } else if (st === 'scheduled') {
-    const dd = t.openAt ? Math.ceil((Date.parse(t.openAt) - Date.now()) / 86400000) : null;
+    const dd = t.openAt ? daysLeft(t.openAt) : null;
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
     caption = [fig('공개', dateOf(t.openAt) || '—'), limit, target];
     primary = ['Author', '공개 설정'];

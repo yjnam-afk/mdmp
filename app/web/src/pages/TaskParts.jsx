@@ -91,3 +91,6 @@ export function StageBar({ now, stages, stage, onPick, extra }) {
     </nav>
   );
 }
+
+// 남은 날 (달력 기준): 오늘 = 0 · 내일 = 1 — 시간으로 올림하면 오늘 저녁 마감이 「D-1」 로 보였다 (2026-11-12)
+export const daysLeft = (iso) => { const d = new Date(iso), n = new Date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000); };

@@ -13,6 +13,8 @@
 //   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개
 //   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
 //   8 D-04 방어 · 결과 공개   어제 공개 — 학생 첫 화면 「지금 할 일」 의 평가 결과 카드 · 학습자료
+//   9 A-05 공격 · 진행 중     오늘 마감 (5시간 뒤) — stu03 은 절반쯤 쓰다 멈춤 (학생 「지금 할 일」 · 사용자 2026-11-12 「내 할 일에 샘플 더」)
+//  10 D-05 방어 · 결과 공개   2시간 전 공개 — stu03 은 산출물이 빠져 불합격 (학생 「지금 할 일」 의 불합격 결과 카드)
 //   7 A-04 공격 · 마감        제출한 답안 모두 채점함 (교관 첫 화면 「모두 채점함 · 결과 공개」 카드 — 사용자 2026-11-12 「채점 완료도 샘플 하나」)
 // 시연 학생 stu03 의 학생 화면 (사용자 2026-11-12 「학생장교쪽에도 샘플데이터」): D-01 2단계 임무분석 작성 중 (시작 50분 전) · D-04 결과 (어제) ·
 //   질문 넷 (답변 완료 · 학생 안 읽음 / 답변 대기 / 결과 과제에 답변 완료 · 읽음 / 공개 예정 과제에 답변 대기). A-02 는 처음부터 쓰는 시연용으로 비워 둔다 (test/api.test.js 도 stu03 의 A-02 를 처음부터 쓴다)
@@ -232,7 +234,11 @@ export function seedDemo(opts = {}) {
       { id: 7, code: 'A-04', title: '대대 공격 작전명령 (4차)', type: 'atk', status: 'closed', open: -6 * DAY, close: -3 * DAY, key: true, students: active,
         plan: (k) => ({ quality: k % 7 === 6 ? 'weak' : 'full', grade: 'done' }) },
       { id: 8, code: 'D-04', title: '대대 방어 작전명령 (4차)', type: 'def', status: 'released', open: -3 * DAY, close: -3 * DAY + 180, released: -DAY, key: true, students: active,
-        plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) }
+        plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) },
+      { id: 9, code: 'A-05', title: '대대 공격 작전명령 (5차)', type: 'atk', status: 'open', open: -2 * DAY, close: 300, key: true, students: active,
+        plan: (k) => (k === 3 ? { quality: 'weak', unsubmitted: true } : k > 20 ? { quality: k > 24 ? 'none' : 'draft' } : { quality: k % 4 === 3 ? 'weak' : 'full', grade: k <= 10 ? 'done' : 'none', ai: 'done' }) },
+      { id: 10, code: 'D-05', title: '대대 방어 작전명령 (5차)', type: 'def', status: 'released', open: -DAY, close: -DAY + 180, released: -120, key: true, students: active,
+        plan: (k) => ({ quality: k === 3 || k % 6 === 5 ? 'weak' : 'full', grade: 'done' }) }
     ];
     // --many: 과제가 100개 넘게 쌓인 화면 확인용 — 지난 2년의 결과 공개 과제 120개. 껍데기가 아니라 본 샘플과 같은 경로
     //   (모범답안 · 답안 6건 · 교관 채점 완료 · AI 판정 · 학습자료) — 답안 없는 과제를 열면 「모범답안 없음」 이 떴다 (2026-11-11)
@@ -266,8 +272,8 @@ export function seedDemo(opts = {}) {
         k += 1;
         const p = P0.plan(k);
         if (p.quality === 'none') continue; // 아직 시작 안 함
-        const mins = 70 + Math.floor(rnd() * 60), start = P0.open + k * 2, end = start + mins;
-        const submitted = p.quality !== 'draft';
+        const mins = 70 + Math.floor(rnd() * 60), start = p.unsubmitted ? -60 : P0.open + k * 2, end = start + mins; // 쓰다 멈춘 답안 = 1시간 전 시작 (남은 시간이 보이게)
+        const submitted = p.quality !== 'draft' && !p.unsubmitted; // unsubmitted: 많이 썼지만 아직 안 냄
         const code = `${P0.code[0]}-${String(k).padStart(3, '0')}`;
         const steps = stepsFor(type, k, p.quality);
         const times = { rcv: 8, msn: Math.round(mins * 0.25), coa: Math.round(mins * 0.22), war: Math.round(mins * 0.18), dec: 8, ord: Math.max(5, mins - 16 - Math.round(mins * 0.65)) };
@@ -321,7 +327,7 @@ export function seedDemo(opts = {}) {
     if (!only) Q.forEach(addQ);
     if (!only || opts.student) seedStudent(addQ);
   });
-  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 8 (결과 공개 2 · 진행 중 2 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
+  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 10 (결과 공개 3 · 진행 중 3 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
 }
 
 // 시연 학생 stu03 (위 머리말) — 이미 있는 것은 건너뛴다 (쓰던 DB 에 더할 때: node src/seed/seed.js --student)
@@ -360,5 +366,5 @@ function seedLearn(tid, type) {
   run('INSERT INTO learn (task_id, data, registered_by, registered_at, updated_at) VALUES (?, ?, 101, ?, ?)', tid, J({ book, bookScope: 1, bookOpt: [true, true, true], scope: 1 }), iso(-7 * DAY), now());
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: process.argv.includes('--student') ? [8] : (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number), student: process.argv.includes('--student') });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: process.argv.includes('--student') ? [8, 9, 10] : (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number), student: process.argv.includes('--student') });
 // --many: 과제 120개 더 · --only=7: 그 과제만 더함 · --student: 시연 학생 stu03 샘플만 더함 (D-04 · 작성 중 답안 · 질문)
