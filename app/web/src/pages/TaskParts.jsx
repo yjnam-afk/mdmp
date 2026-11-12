@@ -66,3 +66,28 @@ export function Pager({ page, pages, onPage }) {
   out.push(btn(page + 1, '›', page >= pages - 1));
   return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}>{out}</div>;
 }
+
+// 카드 제목 줄 오른쪽 작은 단계 표시 (교관 · 학생 같은 모양): 지난 단계 = 연한 파랑 · 지금 단계 = 파랑 · 남은 단계 = 회색
+export function StageDots({ i, names }) {
+  return (
+    <span title={names.map((n, j) => (j === i ? `[${n}]` : n)).join(' › ')} aria-label={`단계 ${i + 1}/${names.length} ${names[i] || ''}`} style={{ display: 'inline-flex', gap: 3, flex: 'none' }}>
+      {names.map((n, j) => <i key={n} style={{ width: 10, height: 4, borderRadius: 2, background: j < i ? '#90C2FF' : j === i ? S2.blue : '#E5E8EB' }} />)}
+    </span>
+  );
+}
+// 단계 막대 (첫 화면 위): 지금 할 일 | 단계 › 단계 … (숫자 = 과제 수, 누르면 그 단계만 · 한 번 더 누르면 지금 할 일)
+export function StageBar({ now, stages, stage, onPick, extra }) {
+  const pill = (on) => S2.pill(on, { height: 40, padding: '0 14px' });
+  const n = (x) => <span style={{ opacity: 0.55, fontWeight: 500 }}>{x}</span>;
+  return (
+    <nav aria-label="과제 단계" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <button type="button" aria-pressed={!stage} style={pill(!stage)} onClick={() => onPick('')}>지금 할 일{n(now)}</button>
+      <span aria-hidden="true" style={{ width: 1, height: 24, background: '#D1D6DB', margin: '0 6px' }} />
+      {stages.map(([k, name, count], j) => <span key={k} style={{ display: 'contents' }}>
+        {j > 0 && <span aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 15 }}>›</span>}
+        <button type="button" aria-pressed={stage === k} style={pill(stage === k)} onClick={() => onPick(stage === k ? '' : k)}>{name}{n(count)}</button>
+      </span>)}
+      {extra}
+    </nav>
+  );
+}

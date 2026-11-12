@@ -116,7 +116,8 @@ export default function Page() {
 
   return (
     <Frame {...head} footer={footer}>
-      {!d.graded && <Notice kind="warn">채점 중</Notice>}
+      {/* 미채점 답안 처리 (교관 결과 공개 화면): 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 중 (채점이 끝나면 보인다) */}
+      {!d.graded && <Notice kind="warn">{d.excluded ? '평가 결과 없음 — 이번 결과 공개에서 빠진 답안입니다. 교관에게 문의하세요' : '채점 중 — 채점이 끝나면 결과가 보입니다'}</Notice>}
       {hidden.length > 0 && <Notice>교관이 공개하지 않은 항목: {hidden.map((k) => ITEM_NAMES[k]).join(' · ')}</Notice>}
 
       {/* 최종 등급 */}

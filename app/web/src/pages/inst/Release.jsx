@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
-import { C, mono, card, btn, chip, h2, TYPE, STATUS, Frame, Notice, ConfirmButton, Loading } from '../ui.jsx';
+import { C, mono, card, btn, chip, h2, TYPE, STATUS, Frame, Notice, ConfirmButton, Loading, S2 } from '../ui.jsx';
 
 const ITEMS = [
   ['grade', '등급 · 총점', '총점 · 최종 등급 · 치명적 오류 · 학급 점수 분포'],
@@ -83,7 +83,9 @@ export default function Page() {
   const live = st === 'closed' || st === 'released';
 
   return (
-    <Frame fill title="마감 · 결과 공개" sub={`${task.school || '보병학교'} · 교관 모드 · [${task.code}] ${task.title}`} current="결과 공개"
+    // 머리줄 한 줄 (답안 채점 · 통계와 같은 모양) · 오른쪽 「통계」 — 공개 전에 점수 분포를 보고 정한다 (첫 화면 카드 아래 줄에서는 뺐다, 사용자 2026-11-12)
+    <Frame fill title={st === 'open' ? '작성 마감' : '결과 공개'} task={task} current="결과 공개"
+      right={(st === 'closed' || st === 'released') && <button type="button" style={S2.soft({ height: 44 })} onClick={() => nav(`/i/${task.id}/Stats`)}>통계</button>}
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
@@ -97,11 +99,7 @@ export default function Page() {
           {(st === 'draft' || st === 'scheduled') && <button style={btn(true)} onClick={() => nav(`/i/${id}/Author`)}>과제 출제로</button>}
         </>
       }>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={chip(TYPE[task.type][1], TYPE[task.type][2])}>{TYPE[task.type][0]}</span>
-        <h2 style={{ margin: 0, fontSize: 18, flex: 1 }}>[{task.code}] {task.title}</h2>
-        <span style={chip(sbg, sfg)}>{sl}</span>
-      </div>
+      {/* 과제 제목 줄은 뺐다 — 머리줄에 이미 있다 (사용자 2026-11-12 「결과 공개 화면에 제목이 두 군데」) · 상태는 아래 줄 (마감 · 결과 공개 시각) */}
       {msg && <Notice kind={msg[0]}>{msg[1]}</Notice>}
 
       {(st === 'draft' || st === 'scheduled') && (
@@ -111,10 +109,11 @@ export default function Page() {
       {st !== 'draft' && st !== 'scheduled' && (
         <section style={card}>
           <h2 style={h2}>현황</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(max-content, 1.3fr) repeat(5, minmax(0, 1fr))', gap: 8 }}>{/* 제출 n / m 칸은 숫자 폭만큼 (잘렸다) */}
+          {/* 3칸 두 줄 — 반쪽 폭에 6칸 한 줄이라 「채점 완료」 가 줄바꿈되었다 (사용자 2026-11-12 「현황은 줄이 깨진다」) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             {tiles.map(([k, v, col]) => (
-              <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
+              <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>{k}</span>
                 <span style={{ fontFamily: mono, fontSize: 18, fontWeight: 600, color: col, whiteSpace: 'nowrap', letterSpacing: -0.5 }}>{v}</span>
               </div>
             ))}
@@ -123,22 +122,46 @@ export default function Page() {
             <span style={{ color: C.sub }}>학습 자료집</span>
             <span>{s.learnRegistered ? `등록 ${mdhm(s.learnRegistered)}` : '미등록'}</span>
             <span style={{ flex: 1 }} />
-            <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue`)}>답안 목록</button>
+            {/* 같은 화면 이름 하나: 공개 전 = 답안 채점 · 공개 뒤 = 답안 확인 (읽기 전용) */}
+            <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue${st === 'released' ? '?view=1' : ''}`)}>{st === 'released' ? '답안 확인' : '답안 채점'}</button>
           </div>
         </section>
       )}
 
-      {st === 'open' && (
-        <section style={card}>
-          <h2 style={h2}>작성 마감</h2>
-          <span style={{ fontSize: 14 }}>
-            제출 <b style={{ fontFamily: mono }}>{s.submitted}</b>명 · 미제출 <b style={{ fontFamily: mono, color: s.notSubmitted ? C.red : C.ink }}>{s.notSubmitted}</b>명
-          </span>
-          <span style={{ fontSize: 13, color: C.sub }}>
-            {task.closeAt ? `자동 마감 ${mdhm(task.closeAt)}` : '자동 마감 없음'}
-          </span>
-        </section>
-      )}
+      {/* 진행 중 — 지금 마감할지 정하는 데 필요한 것 (사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
+          자동 마감까지 남은 때 · 아직 안 낸 학생 (작성 중 = 산출물 진행 · 마지막 저장 / 시작 안 함) · 마감하면 일어나는 일 */}
+      {st === 'open' && (() => {
+        const P0 = data.pending || [];
+        const drafts = P0.filter((p) => p.state === 'draft').sort((a, b) => b.have / (b.req || 1) - a.have / (a.req || 1));
+        const none = P0.filter((p) => p.state === 'none');
+        const left = task.closeAt ? Date.parse(task.closeAt) - Date.now() : null;
+        const leftTxt = left == null ? '' : left <= 0 ? '곧 자동 마감' : left < 3600000 ? `${Math.ceil(left / 60000)}분 남음` : left < 86400000 ? `${Math.floor(left / 3600000)}시간 남음` : `${Math.ceil(left / 86400000)}일 남음`;
+        return (
+          <section style={card}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <h2 style={{ ...h2, flex: 1 }}>아직 안 낸 학생 <span style={{ color: P0.length ? C.red : C.sub }}>{P0.length}명</span></h2>
+              <span style={{ fontSize: 13, color: C.sub }}>{task.closeAt ? <>자동 마감 <b style={{ color: C.ink }}>{mdhm(task.closeAt)}</b> · {leftTxt}</> : '자동 마감 없음'}</span>
+            </div>
+            {!P0.length && <span style={{ fontSize: 14, color: C.greenD, fontWeight: 600 }}>대상 학생이 모두 제출했습니다</span>}
+            {drafts.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: C.sub, padding: '4px 0' }}>작성 중 {drafts.length}명</span>
+              {drafts.map((p) => (
+                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 140px 56px 96px', gap: 12, alignItems: 'center', minHeight: 40, borderTop: `1px solid ${C.line}`, fontSize: 14 }}>
+                  <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{p.name}</b> <span style={{ fontFamily: mono, fontSize: 12, color: C.sub }}>{p.serial}</span></span>
+                  <span style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><span style={{ display: 'block', width: `${p.req ? Math.round((p.have / p.req) * 100) : 0}%`, height: '100%', background: S2.blue }} /></span>
+                  <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.have}<span style={{ color: C.sub }}>/{p.req}</span></span>
+                  <span style={{ textAlign: 'right', fontSize: 12, color: C.sub }}>저장 {mdhm(p.updatedAt).slice(6)}</span>
+                </div>
+              ))}
+            </div>}
+            {none.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: C.sub }}>시작 안 함 {none.length}명</span>
+              <span style={{ fontSize: 14, lineHeight: 1.6 }}>{none.map((p) => p.name).join(' · ')}</span>
+            </div>}
+            <Notice kind="warn">마감하면 학생은 더 쓸 수 없습니다 — 작성 중인 답안은 제출되지 않은 채로 남습니다 (미제출)</Notice>
+          </section>
+        );
+      })()}
 
       {live && (
         <>

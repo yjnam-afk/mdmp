@@ -53,7 +53,8 @@ export default function Stats() {
   const passIdx = grades.findIndex((g) => g.name === 'B-'); // B- 이상 합격 (shared PASS_INDEX)
   const right = <>
     {task.status === 'closed' && !left && <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => go('Release')}>결과 공개</button>}
-    <button type="button" style={S2.soft({ height: 44 })} onClick={() => go('InstQueue')}>답안 채점</button>
+    {/* 통계에서는 답안 확인만 (읽기 전용) — 채점은 첫 화면 카드 · 답안 채점 화면에서 */}
+    <button type="button" style={S2.soft({ height: 44 })} onClick={() => go('InstQueue', { view: '1' })}>답안 확인</button>
   </>;
   return (
     <Frame title="통계" task={task} right={right}>
@@ -109,10 +110,10 @@ export default function Stats() {
                   {ai.areaAgree != null && <span>영역 등급 같음 <b style={{ fontSize: 17, color: S2.ink }}>{ai.areaAgree}</b>%</span>}
                 </div>
                 {ai.gaps.length ? <>
-                  <span style={note}>차이가 큰 답안 — 눌러서 다시 보기</span>
+                  <span style={note}>차이가 큰 답안 — 눌러서 답안 보기 (읽기 전용)</span>
                   <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
                     {ai.gaps.map((g, i) => (
-                      <button key={g.id} type="button" onClick={() => go('Instructor', { sub: g.id })} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
+                      <button key={g.id} type="button" onClick={() => nav(`/v/${task.id}/${g.id}/Main`)} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
                         <span style={{ fontFamily: mono, fontWeight: 700 }}>답안 {g.code}</span>
                         <span>교관 <b>{g.total}</b> <span style={{ color: S2.sub }}>{g.grade}</span></span>
                         <span>AI <b>{g.ai}</b> <span style={{ color: S2.sub }}>{g.aiGrade}</span></span>

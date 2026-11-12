@@ -6,7 +6,7 @@ import { one, all, run, now, J, P } from '../db.js';
 import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
-import { overlaysOf, orgsOf } from '../answers/model.js';
+import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf } from '../grading/model.js';
 import { taskRow, taskOf, changed } from './model.js';
 
@@ -25,14 +25,30 @@ function releaseState(t) {
   const L = one('SELECT registered_at FROM learn WHERE task_id = ?', t.id);
   return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, learnRegistered: L?.registered_at || null };
 }
-release.get('/tasks/:id/release', need('instructor'), (req, res) => { const t = taskOf(req.params.id); res.json({ task: taskRow(t, true), state: releaseState(t) }); });
+// 아직 안 낸 학생 (진행 중 — 작성 마감 화면, 사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
+//   대상 학생 (지정이 없으면 사용 중인 학생 전원) 중 제출 안 한 사람 — 작성 중 (산출물 n/m · 마지막 저장) · 시작 안 함
+function pendingOf(t) {
+  const targets = P(t.targets, []);
+  const users = all("SELECT id, serial, name FROM users WHERE role = 'student' AND active = 1 ORDER BY serial").filter((u) => !targets.length || targets.includes(u.id));
+  const subs = new Map(all('SELECT * FROM submissions WHERE task_id = ? AND is_key = 0', t.id).map((s) => [s.student_id, s]));
+  return users.filter((u) => subs.get(u.id)?.status !== 'submitted').map((u) => {
+    const s = subs.get(u.id);
+    if (!s) return { ...u, state: 'none' };
+    const p = subRow(s).progress;
+    return { ...u, state: 'draft', have: p.reduce((a, x) => a + x.have, 0), req: p.reduce((a, x) => a + x.req, 0), updatedAt: s.updated_at };
+  });
+}
+release.get('/tasks/:id/release', need('instructor'), (req, res) => { const t = taskOf(req.params.id); res.json({ task: taskRow(t, true), state: releaseState(t), pending: t.status === 'open' ? pendingOf(t) : undefined }); });
 release.post('/tasks/:id/release', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (!['closed', 'released'].includes(t.status)) throw new HttpError(409, '작성을 마감한 뒤에 결과를 공개합니다');
   const b = req.body || {};
   const items = Object.fromEntries(ITEMS.map((k) => [k, b.items?.[k] !== false]));
   const missing = b.missing === 'wait' ? 'wait' : 'exclude';
-  run("UPDATE tasks SET status = 'released', release = ?, released_at = COALESCE(released_at, ?) WHERE id = ?", J({ items, missing }), now(), t.id);
+  // 공개에서 제외: 지금 1차 채점을 마치지 않은 답안을 적어 둔다 — 그 학생은 「평가 결과 없음」 (나중에 채점해도, 공개 설정을 다시 저장할 때까지)
+  //   공개 보류 (wait): 적지 않는다 — 채점을 마치는 대로 결과가 보인다 (사용자 2026-11-12 「공개항목은 학생과 연동 잘 되어 있는거 맞지?」 — 둘이 같게 동작했다)
+  const excluded = missing === 'exclude' ? all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id).filter((x) => !gradeOf(x.id)?.done).map((x) => x.id) : [];
+  run("UPDATE tasks SET status = 'released', release = ?, released_at = COALESCE(released_at, ?) WHERE id = ?", J({ items, missing, excluded }), now(), t.id);
   changed(t.id);
   res.json({ task: taskRow(taskOf(t.id), true), state: releaseState(t) });
 });
@@ -52,14 +68,15 @@ release.get('/tasks/:id/result', need('student'), (req, res) => {
   if (!s || s.status !== 'submitted') throw new HttpError(404, '제출한 답안이 없습니다');
   const rel = P(t.release, {}), items = rel.items || {};
   const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const excluded = (P(t.release, {}).excluded || []).includes(s.id); // 공개에서 제외된 답안 (위 POST)
   const g = gradeOf(s.id);
-  const graded = g && g.done;
+  const graded = !excluded && g && g.done;
   const r = graded ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
   // class distribution of finished grades (for 「내 위치」)
   const totals = all("SELECT s.id FROM submissions s WHERE s.task_id = ? AND s.is_key = 0 AND s.status = 'submitted'", t.id).map((x) => gradeOf(x.id)).filter((x) => x && x.done).map((x) => computeGrade(P(x.scores, {}), P(x.tags, []), rubric.areas).total);
   res.json({
     task: taskRow(t), releasedAt: t.released_at, items,
-    graded: !!graded,
+    graded: !!graded, excluded, missing: P(t.release, {}).missing || 'exclude',
     result: graded && items.grade ? r : null,
     areas: graded && items.areas ? rubric.areas.map((a, i) => { const gi = P(g.scores, {})[i]; return { ...a, grade: gi != null ? GRADES[gi][0] : null, points: gi != null ? GRADES[gi][1] : null }; }) : null,
     tags: graded && items.grade ? P(g.tags, []) : null,

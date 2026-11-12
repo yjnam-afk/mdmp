@@ -1,13 +1,13 @@
 // 교관 첫 화면 (과제 현황) · 전체 과제 (/i/tasks) — 학생 첫 화면은 pages/student/Home.jsx (같은 틀), 고르는 것은 pages/Home.jsx
 //   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
 //     (출제 계속 · 공개 설정 · 답안 채점 → 결과 공개 · 통계 (pages/inst/Stats.jsx)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
@@ -53,14 +53,7 @@ const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 // 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
 export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '완료']]; // 마지막 단계 = 완료 (결과를 공개한 과제) — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
 const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
-// 카드 제목 줄 오른쪽 작은 5칸: 지난 단계 = 연한 파랑 · 지금 단계 = 파랑 · 남은 단계 = 회색
-function StageDots({ i }) {
-  return (
-    <span title={STAGES.map(([, n], j) => (j === i ? `[${n}]` : n)).join(' › ')} aria-label={`단계 ${i + 1}/5 ${STAGES[i]?.[1] || ''}`} style={{ display: 'inline-flex', gap: 3, flex: 'none' }}>
-      {STAGES.map(([k], j) => <i key={k} style={{ width: 10, height: 4, borderRadius: 2, background: j < i ? '#90C2FF' : j === i ? S2.blue : '#E5E8EB' }} />)}
-    </span>
-  );
-}
+const StageDotsI = ({ i }) => <StageDots i={i} names={STAGES.map(([, n]) => n)} />;
 
 // 과제 카드 — 모든 단계가 같은 틀 (사용자 2026-11-11 「카드 크기도 안맞네」 · 「옵션은 왜 위치도 다르냐」):
 //   제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 하나 → (막대) → 아래 도구 줄 (왼쪽 도구 · 오른쪽 끝 「⋯」, 모든 카드 같은 자리).
@@ -111,19 +104,18 @@ function NowCard({ t, nav, onDeleted }) {
     caption = sc ? [fig('합격', of(sc.pass, stat.n)), fig('최고', sc.max), fig('최저', sc.min)] : [fig('제출', of(sub, total))];
     primary = ['Stats', '통계'];
   }
-  // 아래 도구: 질문 답변 (출제 중 빼고) · 학습자료 (진행 중부터) · 통계 (채점 — 채점한 답안이 있으면) · 답안 목록 (주 단추가 답안 목록이 아닐 때)
+  // 아래 도구 = 모든 카드 같은 두 개: 질문 답변 (출제 중 빼고) · 학습자료 (진행 중부터) — 통계 · 답안 목록은 뺐다 (사용자 2026-11-12 「통계랑 답안목록은 왜 아래에」:
+  //   카드마다 아래 줄이 달랐다. 답안 목록 = 답안 채점 화면 · 통계 = 완료 카드 주 단추 · 결과 공개 화면 오른쪽 위)
   const tools = [
     st !== 'draft' && <button key="q" type="button" style={linkBtn} onClick={() => go('QnA')}>질문 답변<QCount total={q.total || 0} open={q.open || 0} /></button>,
-    i >= 2 && <button key="l" type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button>,
-    st === 'closed' && done > 0 && <button key="s" type="button" style={linkBtn} onClick={() => go('Stats')}>통계</button>,
-    i >= 3 && primary[0] !== 'InstQueue' && <button key="a" type="button" style={linkBtn} onClick={() => go('InstQueue')}>답안 목록</button>
+    i >= 2 && <button key="l" type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button>
   ].filter(Boolean);
   // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 진행 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
   const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.` }
     : st === 'open' ? { items: [['지금 마감하기 (마감 시각 전에 끝내기)', () => go('Release')]] } : null;
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={i} /><StateText t={t} /></span>} />
+      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDotsI i={i} /><StateText t={t} /></span>} />
       <HeroRow hero={hero} caption={caption} action={<button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
@@ -271,21 +263,13 @@ export function InstructorHome({ user, onLogout }) {
   // 결과 공개는 쌓인다 — 단계로 고르면 최근 6개 + 「모두 보기」 (전체 과제 · 결과 공개)
   const shown = stage === 'released' ? sorted.slice(0, 6) : sorted;
   const count = (k) => all.filter((t) => t.status === k).length;
-  const pill = (on) => S2.pill(on, { height: 40, padding: '0 14px' });
   return (
     // 상단 바는 스크롤 칸 안에 붙여 둔다 (sticky) — 오른쪽 스크롤 막대 폭만큼 상단 바만 넓어 아래 카드와 오른쪽 끝이 어긋났다
     <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', overflowY: 'auto', background: C.bg, color: C.ink, fontFamily: font }}>
       <Header user={user} onLogout={onLogout} title="과제 현황" nav={nav} qOpen={all.reduce((n, t) => n + (t.questions?.open || 0), 0)} />
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <nav aria-label="과제 단계" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <button type="button" aria-pressed={!stage} style={pill(!stage)} onClick={() => setStage('')}>지금 할 일<span style={{ opacity: 0.55, fontWeight: 500 }}>{nowList.length}</span></button>
-            <span aria-hidden="true" style={{ width: 1, height: 24, background: '#D1D6DB', margin: '0 6px' }} />
-            {STAGES.map(([k, n], j) => <Fragment key={k}>
-              {j > 0 && <span aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 15 }}>›</span>}
-              <button type="button" aria-pressed={stage === k} style={pill(stage === k)} onClick={() => setStage(stage === k ? '' : k)}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{count(k)}</span></button>
-            </Fragment>)}
-          </nav>
+          <StageBar now={nowList.length} stages={STAGES.map(([k, n]) => [k, n, count(k)])} stage={stage} onPick={setStage} />
           <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>
         </div>
         {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}

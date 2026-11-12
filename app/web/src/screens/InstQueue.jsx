@@ -10,9 +10,10 @@
 //   (점수 분포 막대는 뺐다 — 평균은 탭 줄 요약에)
 //   GET /tasks/:id/queue (30초마다) · 2차 채점 일치도는 2차 요청 답안의 상세 (GET /submissions/:id) 로 영역 등급 비교
 import { useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { register } from './registry.jsx';
 import { ScreenCtx } from '../data/ctx.js';
-import { api } from '../data/api.js';
+import { api, mdhm } from '../data/api.js';
 import { readBlind, writeBlind } from '../data/blind.js';
 import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
 import { C, mono, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
@@ -54,6 +55,10 @@ const FILTERS = [
 
 function Queue() {
   const ctx = useContext(ScreenCtx);
+  const navTo = useNavigate();
+  // ?view=1 = 답안 확인 (통계 화면에서 — 사용자 2026-11-12 「답안 채점이 아니라 답안 확인, 답안 확인만 가능해야」): 제목 「답안 확인」 ·
+  //   마감 · 결과 공개 단추 없음 · 오른쪽 단추 「답안 보기」 = 학생 답안 읽기 전용 화면 (/v — 답안 평가의 「학생 원본 보기」 와 같은 화면)
+  const view = ctx?.params?.view === '1';
   const task = ctx?.task;
   const [q, setQ] = useState(null);
   const [err, setErr] = useState('');
@@ -81,7 +86,7 @@ function Queue() {
   }, [task?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ctx || ctx.role !== 'instructor' || !task) return null;
   // 머리줄 한 줄: 답안 채점 | 타입 · [번호] 과제명 (Frame task) — 제목은 첫 화면 단추 「답안 채점」 과 같은 말
-  const head = { title: '답안 채점', task };
+  const head = { title: view ? '답안 확인' : '답안 채점', task };
   if (!q) return <Frame {...head}>{err ? <Notice kind="error">{err}</Notice> : <Loading />}</Frame>;
 
   const rows = q.rows, c = q.counts;
@@ -102,8 +107,8 @@ function Queue() {
     <Frame {...head} right={<>
       {/* 질문 답변 단추 없음 (사용자 2026-11-12 「답안 채점하는데 상단에 질문 답변 버튼이 있어야 해?」) — 질문은 첫 화면 과제 카드 · 상단 「질문 답변」 에서 */}
       {/* 마감은 제출 현황을 보면서 정한다 — 진행 중: 「지금 마감하기」 (마감 시각 전에 끝낼 때) · 마감 뒤: 「결과 공개」 */}
-      {q.task?.status === 'open' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>지금 마감하기</button>}
-      {q.task?.status === 'closed' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>결과 공개</button>}
+      {!view && q.task?.status === 'open' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>지금 마감하기</button>}
+      {!view && q.task?.status === 'closed' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>결과 공개</button>}
     </>}>
       {/* 한 덩어리 — Frame 본문은 가로에서 두 단으로 흐른다 (styles.css .l2f > main), 첫 자식은 전체 폭 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -129,6 +134,8 @@ function Queue() {
               <b style={{ flex: 1, fontSize: 17, fontFamily: blind ? mono : 'inherit' }}>{nameOf(sel)}</b>
               <span style={{ fontSize: 14, fontWeight: 700, color: ST_COLOR[sel.status] || S2.sub }}>{sel.status}</span>
             </div>
+            {/* 제출 · 소요 (사용자 2026-11-12 「제출일/소요시간 왜 빠졌지」 — 11-11 목록 칸에서 뺐던 것을 미리보기 한 줄로) */}
+            <span style={{ fontSize: 13, color: S2.sub, marginTop: -8 }}>제출 <b style={{ color: S2.ink, fontWeight: 600 }}>{sel.submittedAt ? mdhm(sel.submittedAt) : '—'}</b> · 소요 <b style={{ color: S2.ink, fontWeight: 600 }}>{sel.minutes != null ? `${sel.minutes}분` : '—'}</b></span>
             {/* 미리보기는 세 줄만 (사용자 2026-11-12 「오른쪽 영역이 너무 복작복작」 — AI 영역 등급 표 · 빠진 산출물 이름 목록을 뺐다, 그건 평가 화면에서):
                 점수 한 줄 (교관 채점 크게 · AI 예상 작고 연하게 — AI 숫자를 크게 두었더니 「미채점인데 점수가 있다」 로 보였다, 2026-11-11) → 산출물 한 줄 → 평가 단추 */}
             {(() => {
@@ -168,7 +175,9 @@ function Queue() {
                 </div>
               );
             })()}
-            <button type="button" style={S2.tint({ height: 48, fontSize: 16 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>이 답안 평가하기</button>
+            {view
+              ? <button type="button" style={S2.soft({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => navTo(`/v/${task.id}/${sel.id}/Main`)}>답안 보기</button>
+              : <button type="button" style={S2.tint({ height: 48, fontSize: 16 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>이 답안 평가하기</button>}
           </aside>
         )}
         {shown.length ? (

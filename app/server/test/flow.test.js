@@ -52,6 +52,27 @@ test('출제: draft hidden from students, checks block publish, publish → open
   assert.equal(r.comment, null, 'comment not released');
   assert.equal(r.areas.length, 6);
   assert.equal((await call('POST', `/tasks/${t.id}/unrelease`, I)).body.task.status, 'closed');
+  // 공개 항목을 끄면 학생에게 그 항목이 오지 않는다
+  await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: false, areas: false, common: false, ann: false, learn: false } });
+  const r2 = (await call('GET', `/tasks/${t.id}/result`, S)).body;
+  for (const k of ['result', 'areas', 'common', 'annotations', 'stats', 'tags']) assert.equal(r2[k], null, `${k} not released`);
+  assert.equal(r2.learn, false);
+  assert.equal(r2.comment, '잘함');
+  await call('POST', `/tasks/${t.id}/unrelease`, I);
+});
+
+test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 끝나면 보임', async () => {
+  const I = await demo('inst01'), U = await demo('stu25'); // D-02 (마감) — stu25 답안은 미채점
+  await call('POST', '/tasks/4/release', I, { missing: 'exclude' });
+  let r = (await call('GET', '/tasks/4/result', U)).body;
+  assert.equal(r.graded, false); assert.equal(r.excluded, true);
+  const sid = r.submission.id;
+  await call('PUT', `/submissions/${sid}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, done: true });
+  assert.equal((await call('GET', '/tasks/4/result', U)).body.graded, false, '제외는 나중에 채점해도 그대로');
+  await call('POST', '/tasks/4/release', I, { missing: 'wait' });
+  r = (await call('GET', '/tasks/4/result', U)).body;
+  assert.equal(r.excluded, false); assert.equal(r.graded, true);
+  await call('POST', '/tasks/4/unrelease', I);
 });
 
 test('질문: student asks, instructor answers, students only see their own', async () => {
