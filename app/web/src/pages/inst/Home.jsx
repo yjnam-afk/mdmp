@@ -79,7 +79,9 @@ function NowCard({ t, nav, onDeleted }) {
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
       <TitleRow t={t} right={<StateText t={t} />} />
-      <HeroRow hero={hero} caption={caption} action={<button type="button" style={S2.tint({ height: 48, fontSize: 16 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
+      {/* 주 단추 두 단계 (사용자 2026-11-12 「답안 채점과 출제 계속은 같은 레벨의 버튼이 아니다」): 지금 처리할 일이 쌓인 것 (답안 채점 · 결과 공개) = 연한 파랑 ·
+          출제 계속 · 채점할 답안 없는 답안 목록 = 회색 — 크기 · 자리는 같게 */}
+      <HeroRow hero={hero} caption={caption} action={<button type="button" style={(busy || primary[0] === 'Release' ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
       {!draft && <div title={`채점 완료 ${done} / 제출 ${sub}`} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
