@@ -243,7 +243,16 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         ) : (
         // 교관: 훈련 시나리오명 입력 칸 없음 — 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ).
         //   자리는 비워 두어 「문서 ▾」 · 탭이 같은 줄 오른쪽에 그대로 (과제명은 위 머리줄에 있다)
-        <span className="pb-scn" style={{ minWidth: 0 }} />
+        // 우리 부대 (예하부대 과업 중 하나 — 학생 과업 · 작전지역 기준): 명령서 머리에 붙이던 칸이 편집기에 안 그려져 작전지역 탭에만 있었다
+        //   (사용자 2026-11-12 「우리부대 (예하부대과업)이 어디야」) → 문제지 맨 위 줄, 어느 탭에서나
+        <span className="pb-scn" style={{ minWidth: 0, display: 'flex', alignItems: 'center' }}>
+          {units.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: C.ink, minWidth: 0 }}>우리 부대
+            <select value={brief.oursUnit || ''} disabled={!editable} onChange={(e) => edit({ brief: { ...brief, oursUnit: e.target.value } })} aria-label="우리 부대 (예하부대 과업)"
+              style={{ height: 44, minWidth: 160, maxWidth: 260, padding: '0 10px', borderRadius: 10, border: `1.5px solid ${brief.oursUnit ? C.green : '#FFB74D'}`, background: brief.oursUnit ? C.greenL : '#FFF8EC', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>
+              <option value="">고르기 (예하부대 과업)</option>
+              {unitOpts}
+            </select></label>}
+        </span>
         )}
         {student && onFold && <button type="button" className="pb-fold pp-fold" onClick={onFold} title="문제지 접기 — 답안지를 넓게" style={{ ...btn(false), height: 36, padding: '0 10px', fontSize: 13, flex: 'none' }}>접기 ▴</button>}
         <input ref={fileRef} type="file" accept=".hwpx,.pdf,.doc,.docx,.hwp,.odt,.rtf,.json" disabled={busy} onChange={pick} style={{ display: 'none' }} />
