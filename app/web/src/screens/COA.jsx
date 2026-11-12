@@ -149,6 +149,11 @@ function coaOf(Gen, def) {
         // 아군 · 적 · 평가 · 작전의 틀 칸: 한 줄 칸이라 글이 잘렸다 (사용자 2026-11-12 「필드에 텍스트가 다 안들어가네」) — 글만큼 늘어나는 칸 ($after)
         if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') return { hidden: true };
         switch (key) {
+          // 상대적 전투력 비교: 다섯 열은 좁아 글이 여러 줄로 접혀 칸이 들쭉날쭉했다 (사용자 2026-11-12 「칸이 엉망이야」) —
+          //   구분마다 묶음: 윗줄 「기동 · 아군 : 적 [1] : [3]」, 아래 「아군 | 글」 「적 | 글」 「평가 | 글」 (styles.css .cp-row)
+          case 'div#11': return { hidden: true };
+          case 'div#17': return { className: 'cp-row' };
+          case 'span#18': return { className: 'cp-name' };
           // 모범답안은 방책 하나 (승인 방책) — 방책 추가 없음 (교관 2026-11-01 「방책 1·2·3 을 다 써야 하나」)
           case 'button:+ 방책 추가': return ctx.keyMode ? { hidden: true } : { onClick: addCoa, title: coas.length >= MAX_COA ? `최대 ${MAX_COA}개` : undefined };
           case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return { hidden: true };
@@ -172,7 +177,8 @@ function coaOf(Gen, def) {
       $after: (key, idx) => {
         if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') {
           const f = CP_FIELDS[key.slice(6)], r = idx[0];
-          return <textarea key={f} className="grow-ta cp-ta" rows={1} aria-label={key.slice(6)} placeholder={{ own: '가용 전투력', enemy: '예상 전투력', eval: '영향 · 시사점' }[f]} {...field(cp[r]?.[f], (x) => setCp(r, f, x), ro)} />;
+          return [<span key={f + '-l'} className="cp-lab">{{ own: '아군', enemy: '적', eval: '평가' }[f]}</span>,
+            <textarea key={f} className="grow-ta cp-ta" rows={1} aria-label={key.slice(6)} placeholder={{ own: '가용 전투력', enemy: '예상 전투력', eval: '우세 · 대등 · 열세 — 영향 · 시사점' }[f]} {...field(cp[r]?.[f], (x) => setCp(r, f, x), ro)} />];
         }
         if (key === 'input:목표 · 부대 · 과업' || key === 'input:진지 · 부대 · 과업')
           return <textarea key="cell" className="grow-ta" rows={1} placeholder={key.slice(6)} {...field(cells[idx[0]], (x) => setCell(idx[0], x), ro)} />;
@@ -182,6 +188,7 @@ function coaOf(Gen, def) {
           const num = { flex: '1 1 0', width: 'auto', minWidth: 0, height: 40, boxSizing: 'border-box', padding: '0 4px', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 14, color: '#191F28', fontFamily: 'inherit', background: '#FFFFFF', textAlign: 'center' };
           return (
             <div key="ratio" className="cp-ratio" style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: 4, minWidth: 0 }}>
+              <span style={{ flex: 'none', marginRight: 6, fontSize: 13, fontWeight: 600, color: '#4E5968' }}>전투력비 (아군 : 적)</span>
               <input type="number" inputMode="decimal" min={0} step="any" className="cp-num" aria-label="전투력비 아군" placeholder="1" value={a} readOnly={ro} onChange={(e) => set(e.target.value, b)} style={num} />
               <span style={{ fontSize: 14, fontWeight: 700, flex: 'none' }}>:</span>
               <input type="number" inputMode="decimal" min={0} step="any" className="cp-num" aria-label="전투력비 적" placeholder="3" value={b} readOnly={ro} onChange={(e) => set(a, e.target.value)} style={num} />
