@@ -302,7 +302,7 @@ function missionOf(Gen, def) {
         '펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.': ro ? '제출한 답안입니다 · 읽기 전용입니다.' : '문장을 누르면 형광 표시되고 아래 명시과업으로 옮겨집니다. 다시 누르면 표시와 과업이 함께 지워집니다.',
         '과업 카드를 끌어와 지정': '카드의 「필수」 를 누르거나 끌어와 지정',
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
-        '1) 준수사항': '준수사항', '2) 금지사항': '금지사항', '3) 사실 및 가정': '사실 및 가정', // 카드 제목 번호 없음 (교관 2026-10-30)
+        '문제규정 (Problem Statement)': '문제규정', '1) 준수사항': '준수사항', '2) 금지사항': '금지사항', '3) 사실 및 가정': '사실 및 가정', // 카드 제목 번호 없음 (교관 2026-10-30)
         '5W 요소 0 / 5': `5W 요소 ${nW} / 5`,
         '[누가]은(는) [언제] [어디서] [무엇을] 하여 [왜] 한다.': sentence
       }),
@@ -338,6 +338,10 @@ function missionOf(Gen, def) {
           case 'input:해결해야 할 핵심 문제를 한 문장으로': case 'input:부대': case 'input:H시 기준': case 'input:방어 준비 시한': case 'input:목표 · 지역': case 'input:방어 지역 · 지형': case 'input:필수과업': case 'input:목적': return { hidden: true };
           // 5W: 원본처럼 다섯 칸 한 줄 (styles.css .msn-w5 — 좁은 칸에서 두 줄로 쪼개던 것을 뺌, 사용자 2026-11-12 「임무진술 다시」) · 긴 글은 칸 안에서 줄바꿈
           case 'div#59': return { className: 'msn-w5' };
+          // 임무진술 카드 한 열 정렬 (사용자 2026-11-12 「열도 안 맞고 빡빡해」): 문제규정 · 5W · 의도 · 계획지침 · CCIR 모두 「이름 | 글칸」 한 줄씩, 이름 열 같은 폭
+          case 'label#58': case 'label#67': case 'label#69': case 'label#71': return { className: 'msn-row' };
+          case 'div#66': return { className: 'msn-3' };
+          case 'span#68': case 'span#70': case 'span#72': return { hidden: true }; // 영어 부제 — 줄이 빡빡했다
           case 'div#65': return nW === 5 ? { style: { ...S_STYLE.div65, color: C.ink } } : undefined;
           case 'textarea:목적 · 핵심과업 · 최종상태': return field(m.intent, (x) => save({ intent: x }), ro);
           case 'textarea:방책수립 방향': return field(m.guide2, (x) => save({ guide2: x }), ro);

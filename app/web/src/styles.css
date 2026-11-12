@@ -526,4 +526,11 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 @container ans (max-width: 520px) { .screen.split .split-main main .msn-limits { grid-template-columns: 1fr !important; } }
 .msn-limits > label > textarea { field-sizing: content; }
 /* 2단계 임무진술 5W: 원본처럼 다섯 칸 한 줄 (사용자 2026-11-12 「임무진술 다시」) — 칸 위 이름 · 아래 글칸 */
-.screen.split .split-main main .msn-w5, .screen main .msn-w5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; align-items: start; }
+/* → 한 줄에 하나씩 (이름 | 글칸) — 사용자 2026-11-12 「누가 언제 어디서 무엇을 왜를 한 줄씩」 */
+.screen.split .split-main main .msn-w5, .screen main .msn-w5 { grid-template-columns: 1fr !important; gap: 6px !important; }
+/* 임무진술 카드: 문제규정 · 5W · 의도 · 계획지침 · CCIR 모두 「이름 | 글칸」 · 이름 열 128px 로 같게 · 줄 간격 10px */
+.msn-w5 > label, label.msn-row { display: grid !important; grid-template-columns: 128px minmax(0, 1fr); align-items: center; column-gap: 12px; font-size: 14px !important; font-weight: 600; color: #191F28 !important; }
+.screen.split .split-main main .msn-w5, .screen main .msn-w5 { gap: 10px !important; }
+.screen.split .split-main main .msn-3, .screen main .msn-3 { grid-template-columns: 1fr !important; gap: 10px !important; }
+label.msn-row > textarea, label.msn-row > input { field-sizing: content; min-height: 46px; height: auto !important; font-weight: 400; }
+label.msn-row > textarea { min-height: 72px; }
