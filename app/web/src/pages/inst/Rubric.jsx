@@ -7,7 +7,7 @@
 // 과제 출제 › 채점 기준 은 과제 루브릭을 표로 보여 주고 「다른 루브릭 고르기」 (템플릿 → 과제에 복사) · 「이 과제만 고치기」 (편집 창).
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RUBRIC_DEFAULT, LEVELS, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, LEVELS, COMMON, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
 import { api } from '../../data/api.js';
 import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE, FrameTitle } from '../ui.jsx';
 
@@ -47,6 +47,11 @@ export function RubricMatrix({ rubric, type }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 13 }}>
         <b>치명적 오류</b><span style={{ color: C.red, fontSize: 12 }}>· 붙으면 최고 B-</span>
         {(rubric?.fatal || []).length ? rubric.fatal.map((t) => <span key={t} style={chip(C.redBg, C.red)}>{t}</span>) : <span style={{ color: C.sub }}>없음</span>}
+      </div>
+      {/* 공통 지표 — 원본 답안 평가 화면의 「공통 지표」 (가중치 없음 · 교관 판정 참고, 답안마다 양호 / 보완) — 루브릭에 빠져 있었다 (사용자 2026-11-12) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 13 }}>
+        <b>공통 지표</b><span style={{ color: C.sub, fontSize: 12 }}>· 가중치 없음 · 답안마다 양호 / 보완으로 판정 참고</span>
+        {COMMON.map((t) => <span key={t} style={chip('#F2F4F6', C.ink)}>{t}</span>)}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
