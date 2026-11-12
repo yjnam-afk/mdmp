@@ -279,6 +279,13 @@ def parse_paragraphs(lines: Sequence[Line | Table]) -> list[Para]:
                 stack[-1].tables.append(ln)
             continue
         m = _marker(ln.text)
+        # 번호 뒤에 글이 없으면 번호가 아니다 — 줄 끝에서 끊긴 말끝 「…추적하↵라.」 「…격멸한↵다.」 가 「라.」 「다.」 항으로 읽혀
+        #   예하부대 과업이 제1대대 하나만 남았다 (실물 KDEX · KCTC PDF, 2026-11-12)
+        if m and not m[2]:
+            m = None
+        # 앞 줄이 마침표 없이 한글로 끝났는데 「다.」 「라.」 로 시작 — 끊긴 말끝 (「…식별한↵다. 식별된 적 …」) 이지 항이 아니다
+        if m and m[0] == "가." and m[1] in (3, 4) and isinstance(prev, Line) and prev.text and "가" <= prev.text.rstrip()[-1:] <= "힣":
+            m = None
         para: Para | None = None
         if m:
             kind, k, rest = m
@@ -440,5 +447,61 @@ def manual_draft(pdf_path: str) -> ManualDraft:
     """명령서 PDF → 직접 작성 본문 초안. 본문 단락을 못 찾으면 nodes 가 기본 골격뿐이다(paragraphs 0)."""
     body, _appendix = split_body(classify_pages(pdf_path))
     page_nos = [c.page_no for c in body if c.has_text]
-    paras = parse_paragraphs(body_lines(drop_running_lines(_read_lines(pdf_path, page_nos))))
+    lines = body_lines(drop_running_lines(_read_lines(pdf_path, page_nos)))
+    if sum(1 for ln in lines if isinstance(ln, Line) and _US_U.search(ln.text)) >= 3:
+        lines = us_lines(lines)
+    paras = parse_paragraphs(lines)
     return ManualDraft(nodes=to_manual_nodes(paras), pages=page_nos, paragraphs=_count(paras))
+
+
+# ── 미군식 (FM 6-0 번역) 명령서 PDF → 우리 군 번호 (MDMP 2026-11-12, 실물 lnLex/old 「여단 · 대대 방어작전 계획(명령)」) ──
+# 「1. (U) 상황 / a. (U) 관심지역 / (1) (U) 지형 / (a) (U) 제55군단 / 1. (U) 임무 / 2. (U) 의도」 를 그대로 읽으면 안쪽의
+# 「2. (U) 의도」 가 최상위 2항이 되고 「(U) 상황」 이 골격과 안 맞아 1~5항이 두 번 생겼다 (문제지 검수 A2). HWPX 쪽 (hwpx_body)
+# 과 같은 규칙: 최상위는 번호와 이름이 맞는 줄만 (1 상황 · 2 임무 · 3 실시 · 4 지속지원 · 5 지휘 및 통신) — 그 밖의 「N.」 은 (N),
+# a. → 가. · (1) → 1) · (a) → 가) · (i) → (1), 「(U)」 는 뺀다. 「2. (U) 임무. 제1보병여단은 …」 처럼 제목과 본문이 한 줄이면 둘로.
+_US_U = re.compile(r"\(\s*U\s*\)")
+_US_TOP = {1: r"상황", 2: r"임무", 3: r"실시", 4: r"(?:작전\s*)?지속\s*지원", 5: r"지휘\s*및\s*통신|지휘\s*통제"}
+_US_ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
+_GA_US = "가나다라마바사아자차카타파하"
+
+
+def _us_line(text: str) -> list[str]:
+    s = text.strip()
+    m = re.match(r"^(\d{1,2})\.\s*(?:\(\s*U\s*\)\s*)?(.*)$", s)
+    if m:
+        n, rest = int(m.group(1)), m.group(2).strip()
+        top = _US_TOP.get(n)
+        t = re.match(rf"^({top})\s*[.:：]?\s*(.*)$", rest) if top else None
+        if t:   # 최상위 항 — 제목 줄과 본문 줄로
+            body = _US_U.sub("", t.group(2)).strip()
+            return [f"{n}. {t.group(1)}"] + ([body] if body else [])
+        return [f"({n}) {_US_U.sub('', rest).strip()}"]
+    m = re.match(r"^([a-z])\.\s*(?:\(\s*U\s*\)\s*)?(.*)$", s)
+    if m and ord(m.group(1)) - 97 < len(_GA_US):
+        return [f"{_GA_US[ord(m.group(1)) - 97]}. {_US_U.sub('', m.group(2)).strip()}"]
+    m = re.match(r"^\((\d{1,2})\)\s*(?:\(\s*U\s*\)\s*)?(.*)$", s)
+    if m:
+        return [f"{m.group(1)}) {_US_U.sub('', m.group(2)).strip()}"]
+    m = re.match(r"^\(([ivx]{1,4})\)\s*(?:\(\s*U\s*\)\s*)?(.*)$", s)
+    if m and m.group(1) in _US_ROMAN:
+        return [f"({_US_ROMAN[m.group(1)]}) {_US_U.sub('', m.group(2)).strip()}"]
+    m = re.match(r"^\(([a-z])\)\s*(?:\(\s*U\s*\)\s*)?(.*)$", s)
+    if m and ord(m.group(1)) - 97 < len(_GA_US):
+        return [f"{_GA_US[ord(m.group(1)) - 97]}) {_US_U.sub('', m.group(2)).strip()}"]
+    return [_US_U.sub("", s).strip()]
+
+
+def us_lines(lines: Sequence[Line | Table]) -> list[Line | Table]:
+    out: list[Line | Table] = []
+    for ln in lines:
+        if not isinstance(ln, Line):
+            out.append(ln)
+            continue
+        parts = [p for p in _us_line(ln.text) if p]
+        for i, p in enumerate(parts):
+            out.append(replace(ln, text=p, space_end=ln.space_end if i == len(parts) - 1 else True))
+        # 미군식 본문 끝 = 「확인(Acknowledge)」 — 그 뒤 (서명 · 부록) 는 본문이 아니다
+        if re.match(r"^확인\s*(?:\(\s*Acknowledge\s*\))?\s*[:：]", ln.text.strip()):
+            out.pop()
+            break
+    return out
