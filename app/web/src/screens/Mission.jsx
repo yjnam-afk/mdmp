@@ -51,6 +51,7 @@ const S_STYLE = {
   // 준수 · 금지 · 사실 및 가정 카드: 제목을 다른 카드 제목 (h2 16px 굵게) 과 같게 (사용자 2026-11-12 「폰트 크기 정리」)
   lab3: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 14px 12px', fontSize: '16px', fontWeight: '700' }
 };
+const filledT = (x) => !!String(x || '').trim();
 const smallBtn = { height: 32, padding: '0 6px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
 // 전술임무과업 (교리 목록 — 전술적 임무과업 28개를 대상별 세 묶음으로; 공격 · 방어 · 지연 같은 작전 형태는 과업이 아니라 뺀다, 교관 2026-10-29 「저렇게 많았어?」)
 //   카드 안에서 고른다 (msn.tasks[i].tmtName) · 옛 답안의 tmt (예시 칩 번호) 도 읽는다
@@ -146,14 +147,14 @@ function missionOf(Gen, def) {
         </div>
         {/* 이름표 붙은 두 칸: 전술임무과업 (무엇을) · 목적 (왜) — 교관 2026-10-29 「항목들 정돈」 */}
         <div style={{ display: 'flex', gap: 8, paddingLeft: 22, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
-          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>전술임무과업 (무엇을)
+          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>전술임무과업 (무엇을)
             <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
               <option value="">고르기</option>
               {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
               {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
             </select>
           </label>
-          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>목적 (왜)
+          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>목적 (왜)
             <input aria-label="과업 목적" placeholder="예: 사단 주공의 측방 보호" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)} style={selStyle} />
           </label>
         </div>
@@ -198,29 +199,32 @@ function missionOf(Gen, def) {
     const tbtn = (on, label, onClick, extra = {}) => (
       <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={ro} aria-pressed={on} style={{ height: 36, padding: '0 10px', borderRadius: 10, border: `1.5px solid ${on ? C.green : C.input}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: ro ? 'default' : 'pointer', flex: 'none', whiteSpace: 'nowrap', ...extra }}>{label}</button>
     );
+    // 카드 정리 (사용자 2026-11-12 「임무분석 화면 어지럽다」): 한 줄 (명시/추정 · 문장 · ★ · ×) — 전술임무과업 · 목적 칸은 고른 카드만 펼치고,
+    //   다른 카드는 채운 값만 작은 글로. 주황 배경 대신 왼쪽 색 띠
     const row = (t, i) => (
-      <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: t.kind === '명시' ? '#FFF3E0' : '#F2F4F6', border: `1.5px solid ${sel === i ? C.green : 'transparent'}` }}>
+      <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: '#FFFFFF', border: `1.5px solid ${sel === i ? '#3182F6' : C.line}`, borderLeft: `4px solid ${t.kind === '명시' ? '#FFB74D' : '#B0B8C1'}` }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
           <button type="button" title={t.kind === '명시' ? '추정과업으로 옮기기' : '명시과업으로 옮기기'} disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
             style={{ height: 36, padding: '0 8px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: t.kind === '명시' ? '#C24700' : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
-          <textarea aria-label={`${t.kind}과업`} placeholder="과업 문장 — 무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 28)))} autoFocus={st.focus === i} onFocus={() => select(i)}
+          <textarea aria-label={`${t.kind}과업`} placeholder="과업 문장 — 무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 60)))} autoFocus={st.focus === i} onFocus={() => select(i)}
             {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
             style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF', fontSize: 14, lineHeight: 1.4, color: C.ink, resize: 'none', fontFamily: 'inherit' }} />
           {tbtn(!!t.essential, t.essential ? '★ 필수' : '☆ 필수', () => updateTask(i, { essential: !t.essential }))}
           {!ro && <button type="button" aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 36, height: 36, borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 17, color: C.sub, padding: 0, cursor: 'pointer' }}>×</button>}
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} onClick={(e) => e.stopPropagation()}>
-          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>전술임무과업 (무엇을)
+        {sel !== i ? ((tmtOf(t) || filledT(t.purpose)) && <span style={{ fontSize: 13, color: C.sub, paddingLeft: 52 }}>{[tmtOf(t), filledT(t.purpose) && `목적: ${t.purpose.trim()}`].filter(Boolean).join(' · ')}</span>)
+        : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingLeft: 52 }} onClick={(e) => e.stopPropagation()}>
+          <label style={{ flex: '0 0 170px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>전술임무과업 (무엇을)
             <select aria-label="전술임무과업" value={tmtOf(t)} disabled={ro} onChange={(e) => { select(i); updateTask(i, { tmtName: e.target.value, tmt: null }); }} style={{ ...selStyle, fontWeight: tmtOf(t) ? 600 : 400 }}>
               <option value="">고르기</option>
               {tmtGroups.map((g) => <optgroup key={g} label={g}>{TMT_LIST[g].map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>)}
               {tmtOf(t) && !Object.values(TMT_LIST).flat().includes(tmtOf(t)) && <option value={tmtOf(t)}>{tmtOf(t)}</option>}
             </select>
           </label>
-          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: C.sub }}>목적 (왜)
+          <label style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: C.sub }}>목적 (왜)
             <input aria-label="과업 목적" placeholder="예: 사단 주공의 측방 보호" {...field(t.purpose, (x) => updateTask(i, { purpose: x }), ro)} onFocus={() => select(i)} style={selStyle} />
           </label>
-        </div>
+        </div>}
       </div>
     );
     const taskList = (
@@ -232,7 +236,7 @@ function missionOf(Gen, def) {
             <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 10, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
               <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#3182F6', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: C.ink, whiteSpace: 'pre-wrap' }}>{(t.text || '').trim() || '(내용 없음)'}</span>
-              <span style={{ flex: 'none', fontSize: 12, color: C.sub }}>{t.kind} · {tmtOf(t) || '과업 동사 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
+              {tmtOf(t) && <span style={{ flex: 'none', fontSize: 13, color: C.sub }}>{tmtOf(t)}</span>}
             </button>
           )) : null}
         </div>
