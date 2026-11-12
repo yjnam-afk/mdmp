@@ -264,7 +264,19 @@ export function enemyFromDrawing(drawing, sheetIds) {
     if (kept.some((k) => k.sidc === x.sidc && near(k.points[0], x.points[0]))) continue;
     kept.push(x);
   }
+  // 이름이 없고 aetem 내부 번호 (unit_code 「RTP01」) 만 있는 부호: 부호의 병과 · 제대로 「적 보병소대 1」 (사용자 2026-11-12 「적상황은 저게 맞아?」)
+  const BRANCH = { 1211: '보병', 1205: '전차', 1204: '대전차', 1213: '정찰', 1217: '특수작전', 1303: '포병', 1308: '박격포', 1301: '방공', 1407: '공병', 1401: '화생방', 1110: '통신' };
+  const seq = {};
+  const nameOf = (x) => {
+    const own = String(x.designation || x.label?.text || x.left_text || '').trim();
+    if (own) return own;
+    const code = String(x.unit_code || '').trim();
+    if (code && !/^[A-Z]{2,4}\d+$/.test(code)) return code;
+    const s = String(x.sidc || ''), kind = `${BRANCH[s.slice(10, 14)] || ''}${ECHELON_NAME[s.slice(8, 10)] || '부대'}`;
+    seq[kind] = (seq[kind] || 0) + 1;
+    return `적 ${kind} ${seq[kind]}`;
+  };
   return kept
-    .slice(0, 200).map((x) => ({ id: x.id, unit: String(x.designation || x.label?.text || x.left_text || x.unit_code || '적 부대').slice(0, 120) + (x.note ? ` · ${x.note}` : ''),
+    .slice(0, 200).map((x) => ({ id: x.id, unit: nameOf(x).slice(0, 120) + (x.note ? ` · ${x.note}` : ''),
       echelon: ECHELON_NAME[String(x.sidc || '').slice(8, 10)] || '', lnglat: x.points[0].map(Number), estimated: String(x.sidc || '')[6] === '1', sidc: String(x.sidc || '') }));
 }

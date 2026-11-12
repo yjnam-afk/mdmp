@@ -42,6 +42,15 @@ export function runHqStartupFixes() {
     if (o) br.oursUnit = o[1].trim();
     run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
   }
+  // 적 부대 이름이 aetem 내부 번호 (「RTP01」) 인 과제: 부호의 병과 · 제대 이름으로 한 번 다시 (orderGeo.enemyFromDrawing)
+  for (const t of all("SELECT id, hq_bundle, brief FROM tasks WHERE hq_bundle IS NOT NULL AND brief LIKE '%\"unit\":\"RTP%'")) {
+    const b = P(t.hq_bundle, null), br = P(t.brief, {});
+    if (!b?.drawing) continue;
+    const ids = new Set((b.drawing.layers || []).map((l) => l.id));
+    const marked = (br.enemySheets || []).filter((x) => ids.has(x));
+    br.enemyUnits = [...enemyFromDrawing(b.drawing, marked.length ? marked : enemySheetsOf(b)), ...(Array.isArray(br.enemyUnplaced) ? br.enemyUnplaced : [])];
+    run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
+  }
   // 그림에서 읽은 전투편성표의 작업 표지 제목 「전투편성표(판독 — 확인 필요)」 → 「전투편성표」 (한 번: 제목이 그런 표만)
   for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle LIKE '%판독 — 확인 필요%'")) {
     const b = P(t.hq_bundle, null);

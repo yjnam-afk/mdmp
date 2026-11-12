@@ -24,10 +24,18 @@ export function wire(Gen, fn, init) {
 }
 
 // element props for a text field bound to a value: <input> / <textarea> (controlled, prototype placeholder kept)
+// 글 칸 (textarea) 은 내용만큼 늘어난다 — 칸 크기로는 답 (AI 가 채운 모범답안 · 긴 답안) 이 다 안 보였다 (사용자 2026-11-12).
+//   줄어들지는 않는다 (칸이 흔들리지 않게) · 600px 넘으면 스크롤
+const grow = (el) => {
+  if (!el || el.tagName !== 'TEXTAREA') return;
+  if (el.scrollHeight > el.clientHeight + 1) { el.style.height = Math.min(el.scrollHeight + 2, 600) + 'px'; el.style.overflowY = el.scrollHeight > 600 ? 'auto' : 'hidden'; }
+};
 export const field = (value, onChange, ro) => ({
   value: value ?? '',
   defaultValue: undefined,
   readOnly: !!ro,
+  ref: (el) => { if (el) requestAnimationFrame(() => grow(el)); },
+  onInput: (e) => grow(e.target),
   onChange: (e) => { if (!ro) onChange(e.target.value); }
 });
 // $el from a plain map of key → props (functions get the loop index array)

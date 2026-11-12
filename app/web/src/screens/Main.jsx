@@ -55,9 +55,9 @@ export function BriefView({ brief, skip = [], onDoc }) {
 
 // D일 기준 시각 선택기: 「D-1 08:00」 ↔ (날 D-3…D+3, 시각 HH:MM) — 글로 치지 않는다 (교관 2026-10-29); 빈 시각이면 빈 값
 // 날 선택지: 수령은 D-3 ~ D일 · 작전 개시 (H시) 는 정의상 D일 하나 · 방어 준비 완료는 D-1 · D일 (교관 2026-10-29 「H시 D+3 이게 맞다고?」)
-const DAYS = [-3, -2, -1, 0];
-// 작전 개시: D일이 기본, 2제대 · 후속 대대는 D+1 · D+2 (교관 2026-10-29 「작전개시 D일로 하는 것도 맞아?」) · 방어 준비 완료: D-1 · D일
-const DAYS_H_ATK = [0, 1, 2], DAYS_H_DEF = [-1, 0];
+const DAYS = [-7, -6, -5, -4, -3, -2, -1, 0]; // 수령 (사용자 2026-11-12 「방어준비완료가 왜 d-1이랑 d밖에 없어」 — 범위 넓힘)
+// 작전 개시: D-1 ~ D+2 (2제대 · 후속 대대는 D+1 · D+2) · 방어 준비 완료: D-5 ~ D+1 (방어 준비는 공격 며칠 전에 끝나기도 한다)
+const DAYS_H_ATK = [-1, 0, 1, 2], DAYS_H_DEF = [-5, -4, -3, -2, -1, 0, 1];
 const dayText = (n) => (n === 0 ? 'D일' : n < 0 ? `D${n}` : `D+${n}`);
 // 분 (D일 00:00 = 0) → 「D-1 15:20」 — 1/3–2/3 원칙으로 셈한 작전명령 하달 마감 시각 표시용 (학생 입력 아님)
 const fmtDT = (m) => { const day = Math.floor(m / 1440); const rest = m - day * 1440; return `${dayText(day)} ${String(Math.floor(rest / 60)).padStart(2, '0')}:${String(Math.round(rest % 60)).padStart(2, '0')}`; };

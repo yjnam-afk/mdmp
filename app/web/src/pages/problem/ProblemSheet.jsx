@@ -55,23 +55,35 @@ const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>�
 // 명령서 읽기 결과 창 (가져오기 뒤): 「작전명령서 입력 완료 / 아래 항목은 직접 입력해주세요. / 항목 : 사유」 — 사용자 2026-11-12 문구 그대로.
 //   교관이 할 일만 (fix 가 있는 못 읽은 줄) · 바로가기 버튼 없음 · 할 일이 없으면 창을 안 띄운다 (todoRows)
 const todoRows = (report) => (report?.rows || []).filter((r) => r.ok !== 'ok' && r.fix);
+// 읽기 좋게 (사용자 2026-11-12 「가독성 있게」): 넣는 곳 (탭) 마다 묶고, 줄은 항목 | 사유 두 칸 · 글자 15px
+const REPORT_GROUPS = [[0, '상급부대 계획 · 명령'], [1, '작전지역 지도'], [2, '적 상황 · 정보'], [null, '기타']];
 function ImportReport({ report, onClose }) {
   const rows = todoRows(report);
+  const groups = REPORT_GROUPS.map(([tab, name]) => [name, rows.filter((r) => (r.tab ?? null) === tab)]).filter(([, l]) => l.length);
   return (
     <div role="dialog" aria-label="작전명령서 입력 완료" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(520px, 100%)', maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.25)', overflow: 'hidden' }}>
-        <div style={{ padding: '20px 20px 8px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <b style={{ fontSize: 17 }}>작전명령서 입력 완료</b>
-          <span style={{ fontSize: 14, color: C.ink }}>아래 항목은 직접 입력해주세요.</span>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(560px, 100%)', maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.25)', overflow: 'hidden' }}>
+        <div style={{ padding: '22px 24px 14px', display: 'flex', flexDirection: 'column', gap: 6, borderBottom: `1px solid ${C.line}` }}>
+          <b style={{ fontSize: 19 }}>작전명령서 입력 완료</b>
+          <span style={{ fontSize: 15, color: C.ink }}>아래 항목은 직접 입력해주세요. <b style={{ color: '#D22030' }}>{rows.length}건</b></span>
+          {report.name && <span style={{ fontSize: 13, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.name}</span>}
         </div>
-        <ul style={{ listStyle: 'none', margin: 0, overflowY: 'auto', padding: '4px 20px 12px', display: 'flex', flexDirection: 'column' }}>
-          {rows.map((r, i) => (
-            <li key={r.label} style={{ padding: '9px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14, color: C.ink }}>
-              <b>{r.label}</b> <span style={{ color: C.sub }}>: {r.value}</span>
-            </li>
+        <div style={{ overflowY: 'auto', padding: '8px 24px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {groups.map(([name, l]) => (
+            <section key={name} style={{ display: 'flex', flexDirection: 'column' }}>
+              <b style={{ fontSize: 13, color: C.sub, padding: '8px 0 6px' }}>{name}</b>
+              <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
+                {l.map((r, i) => (
+                  <div key={r.label} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 12, padding: '12px 14px', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 15, lineHeight: 1.5, background: i % 2 ? '#FAFBFC' : '#FFFFFF' }}>
+                    <b style={{ color: C.ink }}>{r.label}</b>
+                    <span style={{ color: '#4E5968' }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
           ))}
-        </ul>
-        <div style={{ padding: 12, borderTop: `1px solid ${C.line}`, display: 'flex', justifyContent: 'flex-end' }}>
+        </div>
+        <div style={{ padding: '12px 24px', borderTop: `1px solid ${C.line}`, display: 'flex', justifyContent: 'flex-end' }}>
           <button type="button" onClick={onClose} style={{ ...btn(true), minWidth: 120, justifyContent: 'center' }}>확인</button>
         </div>
       </div>
