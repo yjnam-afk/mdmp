@@ -75,9 +75,10 @@ function prompt2(ctx, a) {
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석 결과:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 필수과업: ${lines(a.essential).join(' · ')}\n- 지휘관 의도: ${s_(a.intent)}\n\n`
     + `3단계(방책수립)와 4단계(방책분석)의 모범답안을 방책 하나(승인될 방책)로 쓴다.\n작전의 틀 종류 (fw 번호): ${fw.map((f, i) => `${i} = ${f[0]} (${f[1].join(' · ')})`).join(' / ')}\n`
     // 상대적 전투력 비교 (원본 COA: 구분 기동 · 화력 · 정보 · 방호 · 지속지원 | 아군 가용 전투력 | 적 예상 전투력 | 전투력비 1 : n | 평가 우세 · 대등 · 열세)
-    + '1. 상대적 전투력 비교 (방책 공통) — 네 줄 기동 · 화력 · 정보 · 방호 · 지속지원. own = 우리 대대(배속 포함)의 가용 전투력을 부대 종류 · 수량으로 '
-    + '(예: 「보병 3개 중대 · 전차 1개 소대(배속) · 81밀리 박격포 1개 소대」), enemy = 우리 대대 정면에 올 적의 예상 전투력을 부대 종류 · 수량으로 '
-    + '(예: 「보병 2개 대대 · 전차 1개 중대」), ratio = 아군 : 적 = 「1 : n」 (같은 단위로 환산한 비, 소수 한 자리), eval = 「우세」 「대등」 「열세」 중 하나로 시작하고 시사점 한 줄. '
+    + '1. 상대적 전투력 비교 (방책 공통) — 네 줄 기동 · 화력 · 정보 · 방호 · 지속지원. own = 우리 대대의 가용 전투력 = 대대 편제 + 배속 + 상급부대가 주는 지원 '
+    + '(문제지의 배속 및 전속 · 직접지원 포병 · 근접항공지원 · 공격헬기 · 전투력 수준 % 를 그 줄의 기능에 맞게 그대로 옮긴다; 화력 줄에 대대 박격포만 쓰지 말 것), '
+    + '부대 종류 · 수량으로 (예: 기동 「보병 3개 중대 (전투력 96%) · 전차 1개 소대(배속)」, 화력 「81밀리 박격포 1개 소대 · 제100포병대대(여단 직접지원) 화력 할당 · CAS(요청 시)」), enemy = 우리 대대 정면에 올 적의 예상 전투력을 부대 종류 · 수량으로 '
+    + '(예: 「보병 2개 대대 · 전차 1개 중대」), ratio = 아군 : 적 = 「1 : n」 (같은 단위로 환산한 비, 소수 한 자리), eval = 「우세」 「대등」 「열세」 중 하나로 시작하고 시사점 한 줄 — 전투력비와 맞게 (1 : n 에서 n 이 1 보다 크면 적이 많다; 방어는 1 : 3 까지 대등으로 볼 수 있다). '
     + '부대 이름만 늘어놓지 말 것. 문제지에 수량이 없으면 편제 기준으로 「가정:」.\n'
     + '2. 작전의 틀: fw 번호를 고르고 cells 는 그 틀의 세 구성요소 순서대로. 3. 작전개념도 같은 틀의 구성요소 이름으로 (다른 틀 · 공격 용어를 섞지 말 것).\n'
     + '출력 형식 (JSON만):\n{"cp":[{"fn":"기동","own":"보병 3개 중대 · …","enemy":"보병 2개 대대 · …","ratio":"1 : 2.5","eval":"열세 — 시사점"},{"fn":"화력",…},{"fn":"정보",…},{"fn":"방호 · 지속지원",…}],'
@@ -135,7 +136,15 @@ async function runFill(taskId) {
     const have = curT.map((x) => nrm(x.text));
     st.msn.tasks = [...tasks.filter((x) => { const k = nrm(x.text); return !have.some((h) => h.includes(k) || k.includes(h)); }), ...curT];
   }
-  const cp = (Array.isArray(b.cp) ? b.cp : []).slice(0, 4).map((x) => ({ own: s_(x?.own), enemy: s_(x?.enemy), ratio: s_(x?.ratio), eval: s_(x?.eval) }));
+  // 평가 첫 말 (우세 · 대등 · 열세) 은 전투력비에서 — 「1 : 2.0 · 우세」 처럼 어긋나게 쓴다. 아군 : 적 = 1 : n,
+  // 방어 n ≤ 0.67 우세 · ≤ 3 대등 · 그 위 열세 / 공격 n ≤ 0.34 (3 : 1) 우세 · ≤ 1 대등 · 그 위 열세
+  const evalOf = (ratio, ev) => {
+    const m = String(ratio).match(/([\d.]+)\s*[:：]\s*([\d.]+)/), n = m && Number(m[1]) > 0 ? Number(m[2]) / Number(m[1]) : NaN;
+    if (!Number.isFinite(n)) return ev;
+    const w = n <= (def ? 0.67 : 0.34) ? '우세' : n <= (def ? 3 : 1) ? '대등' : '열세';
+    return `${w} — ${String(ev).replace(/^\s*(우세|대등|열세)\s*[—.:,·-]?\s*/, '')}`.replace(/ — $/, '');
+  };
+  const cp = (Array.isArray(b.cp) ? b.cp : []).slice(0, 4).map((x) => ({ own: s_(x?.own), enemy: s_(x?.enemy), ratio: s_(x?.ratio), eval: evalOf(s_(x?.ratio), s_(x?.eval)) }));
   const fwN = Number.isInteger(b.fw) && b.fw >= 0 && b.fw <= 2 ? b.fw : 0;
   const cc = cur.coa || {};
   st.coa = { ...cc, coas: Array.isArray(cc.coas) && cc.coas.length ? cc.coas : ['1'],
