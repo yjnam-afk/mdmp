@@ -53,35 +53,34 @@ const MenuHead = ({ children }) => <span style={{ padding: '8px 12px 2px', fontS
 const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>불러오는 중…</div>;
 
 // 명령서 읽기 결과 창 (가져오기 뒤 — 사용자 2026-11-12 「업로드할 때 뭐가 더 필요한지 명확히 안내 · 그 외는 직접 입력」):
-//   직접 넣을 것 (✕) → 확인할 것 (!) → 읽은 것 (✓) 차례 · 줄마다 넣는 곳 + 그 탭으로 가기
-const MARK = { ok: ['✓', '#0E8A55', '#E3F6EC'], warn: ['!', '#C24700', '#FFF1E0'], no: ['✕', '#D22030', '#FDE8EA'] };
+//   교관이 해야 하는 것만 (사용자 2026-11-12 「안된거만. 이거는 니가 해줘야 한다 하는거만」): 못 읽은 것 (✕) · 고쳐야 할 것 (!) 중
+//   넣는 곳이 있는 줄 — 읽은 것 · 알림뿐인 줄 (보관함 · 그림 겹치는 중) 은 안 보인다. 그런 줄이 없으면 창을 안 띄운다 (todoRows)
+const MARK = { warn: ['!', '#C24700', '#FFF1E0'], no: ['✕', '#D22030', '#FDE8EA'] };
+const todoRows = (report) => (report?.rows || []).filter((r) => r.ok !== 'ok' && r.fix).sort((a, b) => (a.ok === 'no' ? 0 : 1) - (b.ok === 'no' ? 0 : 1));
 function ImportReport({ report, onClose, onGo }) {
-  const rows = report.rows || [];
-  const groups = [['no', '직접 넣어야 할 것'], ['warn', '확인할 것'], ['ok', '읽은 것']].map(([k, n]) => [k, n, rows.filter((r) => r.ok === k)]).filter(([, , l]) => l.length);
-  const cnt = (k) => rows.filter((r) => r.ok === k).length;
+  const rows = todoRows(report);
+  const groups = [['all', '', rows]];
   return (
     <div role="dialog" aria-label="명령서 읽기 결과" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(620px, 100%)', maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.25)', overflow: 'hidden' }}>
         <div style={{ padding: '16px 18px 12px', borderBottom: `1px solid ${C.line}`, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <b style={{ fontSize: 17 }}>명령서 읽기 결과</b>
-          <span style={{ fontSize: 13, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.name}</span>
-          <span style={{ fontSize: 14, color: C.ink }}>읽음 <b style={{ color: MARK.ok[1] }}>{cnt('ok')}</b> · 확인 <b style={{ color: MARK.warn[1] }}>{cnt('warn')}</b> · 직접 입력 <b style={{ color: MARK.no[1] }}>{cnt('no')}</b></span>
+          <b style={{ fontSize: 17 }}>직접 넣어야 할 것 {rows.length}</b>
+          <span style={{ fontSize: 13, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.name} — 나머지는 읽었습니다</span>
         </div>
         <div style={{ overflowY: 'auto', padding: '6px 18px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {groups.map(([k, n, l]) => (
-            <div key={k} style={{ display: 'flex', flexDirection: 'column' }}>
-              <b style={{ fontSize: 13, color: MARK[k][1], margin: '10px 0 4px' }}>{n} {l.length}</b>
-              {l.map((r) => (
-                <div key={r.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 0', borderTop: `1px solid ${C.line}` }}>
+          {groups.map(([g, , l]) => (
+            <div key={g} style={{ display: 'flex', flexDirection: 'column' }}>
+              {l.map((r, i) => { const k = r.ok; return (
+                <div key={r.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 0', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
                   <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: MARK[k][2], color: MARK[k][1], fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{MARK[k][0]}</span>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{r.label}</span>
                     <span style={{ fontSize: 13, color: C.sub, overflowWrap: 'anywhere' }}>{r.value}</span>
-                    {k !== 'ok' && r.fix && <span style={{ fontSize: 12, color: C.ink }}>넣는 곳: {r.fix}</span>}
+                    <span style={{ fontSize: 12, color: C.ink }}>넣는 곳: {r.fix}</span>
                   </div>
-                  {k !== 'ok' && r.tab != null && <button type="button" onClick={() => onGo(r.tab)} style={{ ...btn(false), flex: 'none', height: 34, fontSize: 13, padding: '0 10px' }}>{TABS[r.tab]} ›</button>}
+                  {r.tab != null && <button type="button" onClick={() => onGo(r.tab)} style={{ ...btn(false), flex: 'none', height: 34, fontSize: 13, padding: '0 10px' }}>{TABS[r.tab]} ›</button>}
                 </div>
-              ))}
+              ); })}
             </div>
           ))}
         </div>
@@ -161,7 +160,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     if (!f) return;
     run(async () => {
       const { importReport, ...t } = await api.upload(`/tasks/${task.id}/hq/import?name=${encodeURIComponent(f.name)}`, f);
-      if (importReport) { setReport(importReport); setReportOpen(true); }
+      if (importReport) { setReport(importReport); setReportOpen(todoRows(importReport).length > 0); }
       return t;
     }, true);
   };
@@ -287,7 +286,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               {editable && <MenuItem icon="shelf" onClick={() => { setMenu(false); setPop('shelf'); }} sub="다른 과제에서 쓴 명령 · 투명도">보관함에서 가져오기</MenuItem>}
               {hq && <MenuHead>이 문서{hq.name ? ` · ${hq.name}` : ''}</MenuHead>}
               {hq && hq.hasOrder !== false && <MenuItem icon="view" onClick={() => { setMenu(false); viewDoc(); }} sub="가져온 명령서를 읽기 전용으로">원문 보기</MenuItem>}
-              {hq && report && <MenuItem icon="view" onClick={() => { setMenu(false); setReportOpen(true); }} sub="읽은 것 · 직접 넣어야 할 것">읽기 결과</MenuItem>}
+              {hq && todoRows(report).length > 0 && <MenuItem icon="view" onClick={() => { setMenu(false); setReportOpen(true); }} sub="못 읽어 직접 넣어야 할 것">직접 넣어야 할 것 {todoRows(report).length}</MenuItem>}
               {editable && bundle?.sheetImages && <MenuItem icon="map" onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림 속 지명으로 지도에 겹치고 부대 부호 찾기 (사내 AI)">도식을 지도에 겹치기</MenuItem>}
               {editable && hq && <>
                 <span aria-hidden="true" style={{ height: 1, background: C.line, margin: '4px 6px' }} />
