@@ -76,7 +76,8 @@ function NowCard({ t, nav, onDeleted }) {
   const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
   let hero, caption, primary, strong = false, bar = null;
   if (st === 'draft') {
-    const miss = [['시나리오', t.scenario], ['상급부대 명령', t.hqOrderNo || t.hqOrder], ['작전 부대', t.unit]].filter(([, v]) => !v).map(([k]) => k);
+    // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
+    const miss = [['상급부대 명령', t.hqOrderNo || t.hqOrder], ['작전 부대', t.unit]].filter(([, v]) => !v).map(([k]) => k);
     hero = [null, miss.length ? `${miss.join(' · ')} 미입력` : '공개할 준비 완료', miss.length ? S2.orange : S2.green];
     caption = [limit, target, fig('학생', '비공개')];
     primary = ['Author', '출제 계속'];
@@ -211,7 +212,7 @@ export function InstTasks() {
   const load = () => api.get('/tasks').then(setTasks).catch((e) => { setErr(e.message); setTasks([]); });
   useEffect(() => { load(); }, []);
   return (
-    <Frame title="전체 과제" sub="교관 모드 · 과제 현황 ›" right={<button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>}>
+    <Frame title="전체 과제" right={<button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {err && <Notice kind="error">{err}</Notice>}
         {tasks === null ? <span style={{ color: C.sub }}>불러오는 중…</span> : <TaskList tasks={tasks} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
