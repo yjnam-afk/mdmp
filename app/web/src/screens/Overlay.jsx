@@ -6,7 +6,8 @@
 //   own map tools. 함께 보이기 → other layers' latest drawings + 상급부대 투명도 as locked reference layers.
 //   자동 저장: every change is kept on this device at once and saved to the server a moment later as the open 자동 저장
 //   version (POST overlays {format:'geo', auto:true}); 「방책 n에 저장」 fixes it as the COA's 도/서식 (a numbered version; the next change starts a new one).
-//   적 방책: given by the instructor (상급부대 투명도 · 정보 부록) — shown read-only, nothing to draw.
+//   적 방책 (최유력): the student draws it (시안 — 「적 방책도는 학생이 2단계에서 직접 작성」), one sheet for every 방책 (common) · the
+//   상급부대 적 상황 투명도 (정보 부록) lies under it as 참고 (사용자 2026-11-12 「원본에 적방책 교관이 그린다는 말 없는데」).
 import { register } from './registry.jsx';
 import GenOverlay from './gen/Overlay.jsx';
 import GenDefOverlay from './gen/DefOverlay.jsx';
@@ -100,7 +101,8 @@ function overlayOf(Gen, def) {
     const ed = self.ed;
     const { task, sub, nav } = ctx;
     const s = self.state;
-    const given = s.type === 'enemy'; // 적 상황 — the instructor's, read-only
+    const isEnemy = s.type === 'enemy'; // 적 방책 (최유력) — 학생이 그린다, 모든 방책 공통
+    const given = false; // (예전: 적 방책 = 교관 제공 보기 전용)
     const ro = ctx.readOnly || given;
     const coas = coasOf(sub);
     const versions = versionsOf(sub.overlays, s.type, s.coa);
@@ -126,7 +128,7 @@ function overlayOf(Gen, def) {
     const refAll = layerData(sub.overlays, s.coa);
     // 편제는 한 번 놓으면 그 방책의 모든 층에서 쓴다 (교관 2026-10-29): 기동 방책도의 편제 부대 (oobId) 를 다른 층에 참조로 늘 얹는다
     const orbatRef = (() => {
-      if (given || s.type === 'friendly') return [];
+      if (isEnemy || s.type === 'friendly') return [];
       const f = loadDoc(ctx, 'friendly', s.coa).value;
       const units = (f?.shapes || []).filter((sh) => sh && sh.type === 'unit' && sh.oobId);
       return units.length ? [{ key: `orbat:${s.coa}:${units.length}`, label: `편제 (${coaLabel(s.coa)} 기동 방책도)`, color: LAYER_COLOR.friendly, shapes: units, layers: f.layers || [], opacity: 1 }] : [];
@@ -137,8 +139,8 @@ function overlayOf(Gen, def) {
       ...orbatRef,
       // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
       // 방책도 밑에는 작전지역 · 관심지역 경계만 (교관 2026-10-30 「작전지역, 관심지역만 확인하면 되는거 아녔나」) — 칸의 「작전지역」 칩으로 켜고 끈다 (처음엔 켬) · 적 방책 탭은 상급부대 적 상황 그대로
-      ...(bundle && (given || s.vis.hq !== false) ? hqOverlays(bundle, given ? enemyIds : aoIds).map((o) => ({ ...o, label: given ? `상급부대 · ${o.label}` : '작전지역 · 관심지역', opacity: given ? 1 : 0.8 })) : []),
-      ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && k !== 'enemy' && s.vis[k] && refAll[k]?.shapes?.length)
+      ...(bundle && s.vis.hq !== false ? hqOverlays(bundle, isEnemy ? [...enemyIds, ...aoIds] : aoIds).map((o) => ({ ...o, label: isEnemy && enemyIds.includes(o.id) ? `상급부대 적 상황 (참고) · ${o.label}` : '작전지역 · 관심지역', opacity: isEnemy && enemyIds.includes(o.id) ? 0.55 : 0.8 })) : []),
+      ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && s.vis[k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${TAB_NAME[k]} (${coaLabel(refAll[k].coa)})`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
     ];
     const chip = given ? ['교관 제공', '#F2F4F6', '#333D4B']
@@ -155,9 +157,9 @@ function overlayOf(Gen, def) {
               : tool === 'symbol' ? '부대 설정에서 피아 · 제대 · 병과를 고르고 위치를 누르기'
                 : `${item ? `「${item}」 ` : ''}점을 차례로 찍고 마지막 점을 두 번 누르기`;
     const coaBtn = (c, first) => {
-      const on = s.coa === c, ok = !given && (c === 'common' || coas.includes(c));
+      const on = s.coa === c, ok = isEnemy ? c === 'common' : (c === 'common' || coas.includes(c));
       return {
-        onClick: () => { if (ok) switchDoc(self, s.type, c); }, 'aria-pressed': on, disabled: !ok, title: ok ? undefined : given ? '적 상황은 방책과 관계없습니다' : '방책수립에서 만들지 않은 방책입니다',
+        onClick: () => { if (ok) switchDoc(self, s.type, c); }, 'aria-pressed': on, disabled: !ok, title: ok ? undefined : isEnemy ? '적 방책은 모든 방책 공통입니다' : '방책수립에서 만들지 않은 방책입니다',
         style: { height: '44px', padding: '0 12px', border: 'none', ...(first ? {} : { borderLeft: '1px solid #D1D6DB' }), fontSize: '14px', background: on && !given ? '#3182F6' : '#FFFFFF', color: on && !given ? '#FFFFFF' : '#191F28', fontWeight: on ? '600' : '400', opacity: ok ? 1 : 0.4 }
       };
     };
@@ -199,9 +201,9 @@ function overlayOf(Gen, def) {
     const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
-    const title = <div className="ed-bar-ti">{given ? <><b>적 방책</b><span> · 교관 제공</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
+    const title = <div className="ed-bar-ti">{isEnemy ? <><b>적 방책</b><span> · 최유력 (모든 방책 공통){s.msg ? ` · ${s.msg}` : ''}</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
     // 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 여기 하나 · 오른쪽 서식도 따라 바뀐다) · 「+」 = 방책 추가 (3단계)
-    const picker = embedded && !given ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.filter((k) => k !== ctx.mapPane?.pendingDel).map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} {...longPress(() => ctx.mapPane?.menu?.(k), () => (ctx.mapPane.select || ctx.mapPane.setCoa)(k))}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 (최대 5개)">+</button> : null}{ctx.mapPane?.menu ? <button type="button" className="ed-coa-more" onClick={() => ctx.mapPane.menu(s.coa)} aria-label={`${coaLabel(s.coa)} 메뉴`}>⋯</button> : null}</div> : null;
+    const picker = embedded && !isEnemy ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.filter((k) => k !== ctx.mapPane?.pendingDel).map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} {...longPress(() => ctx.mapPane?.menu?.(k), () => (ctx.mapPane.select || ctx.mapPane.setCoa)(k))}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 (최대 5개)">+</button> : null}{ctx.mapPane?.menu ? <button type="button" className="ed-coa-more" onClick={() => ctx.mapPane.menu(s.coa)} aria-label={`${coaLabel(s.coa)} 메뉴`}>⋯</button> : null}</div> : null;
     // 칸 (보기만): 층 줄 = 투명도 켜기 · 끄기 칩 — 누르면 켜지고 다시 누르면 꺼진다 (여러 개 · 그린 것이 없는 층은 흐리게) · 상급부대 투명도 칩
     const toggleVis = (k) => self.setState({ vis: { ...s.vis, [k]: !(s.vis[k] !== false) } });
     const hasAo = aoIds.length > 0 && hqOverlays(bundle, aoIds).length > 0;
@@ -256,7 +258,7 @@ function overlayOf(Gen, def) {
       }),
       visRows: v.visRows.map((r, i) => {
         const k = MAP_LAYERS[i];
-        return { ...r, note: k === s.type ? (given ? '교관 제공' : '편집 중') : k === 'enemy' ? (enemyIds.length ? '상급부대' : '없음') : refAll[k]?.shapes?.length ? '참고' : '미작성' };
+        return { ...r, note: k === s.type ? (given ? '교관 제공' : '편집 중') : refAll[k]?.shapes?.length ? '참고' : '미작성' };
       }),
       history: versions.map((o) => ({ label: `v${o.version}${o.auto ? ' (자동)' : ''} · ${when(o.createdAt)} · 객체 ${isGeo(o) ? (o.shapes || []).length : (o.strokes || []).length}${isGeo(o) ? '' : ' · 이전 형식'}` })),
       undo: () => ed.handle.current?.undo(),

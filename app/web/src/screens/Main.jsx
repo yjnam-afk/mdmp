@@ -177,7 +177,7 @@ function mainOf(Gen, def) {
         '1/3 – 2/3 원칙 · 포함요소: 추후 확정': avail >= 180 ? `가용 ${fmtDur(avail)} (수령 → H시) 의 1/3 – 2/3 원칙` : '1/3 – 2/3 원칙',
         '대대 계획수립 1/3': avail >= 180 ? `원칙 1/3 · 대대 ${fmtDur(avail / 3)}` : undefined,
         '예하 중대 준비 2/3': avail >= 180 ? `원칙 2/3 · 예하 중대 ${fmtDur(avail * 2 / 3)}` : undefined,
-        '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종 · 적 상황은 교관 제공`,
+        '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
       }),
@@ -212,7 +212,7 @@ function mainOf(Gen, def) {
           // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed
           case 'div#59': { const k = LAYERS[idx[0]]?.key; return k !== 'enemy' && !need.some((l) => l.key === k) ? { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '30px', fontSize: '13px', opacity: 0.4 }, title: '이 과제에서 요구하지 않음' } : undefined; }
           // saved 도/서식 → filled dot (the prototype's "done" green)
-          case 'span#60': { const k = LAYERS[idx[0]]?.key; if (k === 'enemy') return { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #8B95A1', background: '#D1D6DB' }, title: '교관 제공' }; return kinds.has(k) ? { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #3182F6', background: '#3182F6' }, title: '저장됨' } : undefined; }
+          case 'span#60': { const k = LAYERS[idx[0]]?.key; return kinds.has(k) ? { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #3182F6', background: '#3182F6' }, title: '저장됨' } : undefined; }
           default: return undefined;
         }
       },

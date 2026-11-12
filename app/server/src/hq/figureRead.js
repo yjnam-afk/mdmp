@@ -176,7 +176,7 @@ export async function readFigures(bundle, dir, units, { shapes: withShapes = tru
   const fits = {};
   for (const sid of sids) {
     const file = path.join(dir, sid + '.jpg');
-    fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0).catch((e) => ({ error: e.message })) : { error: `본문에 좌표가 있는 지명 ${gaz.size}개` };
+    fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0).catch((e) => ({ error: e.message })) : { error: `명령서에 좌표가 적힌 지명이 ${gaz.size}개뿐 (지도에 맞추려면 ${MIN_IN}개 이상 필요)` };
     if (!fits[sid].fwd) {
       // 같은 바탕의, 이미 지도에 맞춘 그림
       const twin = await twinOf(file, others);

@@ -99,7 +99,7 @@ function coaOf(Gen, def) {
     const SHEETS = [['org', '전투편성'], ['friendly', '기동 (방책도)'], ['fire', '화력'], ['intel', '정보'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
     const Map = def ? DefMap : AtkMap;
     // 층을 누르면: 지도 칸이 있으면 칸이 그 층으로 (편집기 창을 띄우지 않는다 — aetem 틀) · 전투편성은 따로 창 · 지도 칸이 없으면 (옛 틀) 편집기 창
-    const openSheet = (key) => (key === 'org' ? nav('TaskOrg', { coa: k }) : ctx.mapPane ? ctx.mapPane.setLayer(key) : key === 'enemy' ? nav('Overlay', { layer: 'enemy' }) : nav('Overlay', { layer: key, coa: k }));
+    const openSheet = (key) => (key === 'org' ? nav('TaskOrg', { coa: k }) : ctx.mapPane ? ctx.mapPane.setLayer(key) : key === 'enemy' ? nav('Overlay', { layer: 'enemy', coa: 'common' }) : nav('Overlay', { layer: key, coa: k }));
     const stateOf = (key) => {
       const o = savedOf(key);
       if (!o) return null;
@@ -108,7 +108,7 @@ function coaOf(Gen, def) {
       return `${cnt}개${o.coa === 'common' ? ' · 공통' : ''}`;
     };
     const rowBtn = (key, name, st) => (
-      <button key={key} type="button" onClick={() => openSheet(key)} title={key === 'enemy' ? '적 방책 — 교관 제공 (보기)' : `${name} 열기`}
+      <button key={key} type="button" onClick={() => openSheet(key)} title={`${name} 열기`}
         style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.line}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: st === null ? '#FFBD51' : '#15C47E', flex: 'none' }} />
         <span style={{ fontWeight: 600 }}>{name}</span>
@@ -131,8 +131,8 @@ function coaOf(Gen, def) {
         const o = savedOf(key);
         return {
           ...t,
-          status: key === 'enemy' ? '교관 제공 · 보기' : o ? `저장됨 v${o.version}${o.coa === 'common' ? ' · 공통' : ''}` : '미작성 · 작성',
-          sc2: key === 'enemy' || o ? '#2272EB' : '#E45600', bd: key === 'enemy' || o ? '#E5E8EB' : '#FFBD51', bg: key === 'enemy' || o ? '#FFFFFF' : '#F9FAFB',
+          status: o ? `저장됨 v${o.version}${o.coa === 'common' ? ' · 공통' : ''}` : '미작성 · 작성',
+          sc2: o ? '#2272EB' : '#E45600', bd: o ? '#E5E8EB' : '#FFBD51', bg: o ? '#FFFFFF' : '#F9FAFB',
           href: key === 'org' ? `TaskOrg.dc.html?coa=${k}` : `Overlay.dc.html?layer=${key}&coa=${k}`
         };
       }),
@@ -141,7 +141,7 @@ function coaOf(Gen, def) {
         // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
         '2. 작전의 틀 · 3. 작전개념': '작전의 틀', '1. 상대적 전투력 비교 결과': '상대적 전투력 비교 결과', '4. 방책 도/서식': '방책 도/서식', // 카드 제목 번호 없음 (교관 2026-10-30)
         '전투력비': '아군 : 적', // 칸이 좁아 머리가 두 줄로 접혔다 (태블릿 점검) — 카드 제목이 전투력 비교
-        '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 적 상황은 교관 제공 · 방책 진술문은 작성하지 않습니다.`
+        '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 방책 진술문은 작성하지 않습니다.`
       }),
       $el: (key, idx) => {
         // 전투력비는 「아군 : 적」 두 숫자 ($after) — 글 칸은 숨긴다 (교관 2026-10-30 「전투력비는 몇 대 몇 맞지? 근데 그냥 텍스트였네」)

@@ -4,7 +4,7 @@
 //   2 문제지: 훈련 시나리오명 + the student's 1단계 three buttons as tabs (pages/problem/ProblemSheet.jsx — 상급부대 계획 · 명령 /
 //     작전지역 지도 / 적 상황 · 정보) · 작전명령 문서 · 시나리오 보관함 fill them · the prototype's 첨부 · 지도 · 적 상황 rows are hidden
 //   3 산출물 · 4 채점 기준 (기본값이 있어 그대로 넘겨도 된다 — 바꾸면 단계에 노란 점):
-//     산출물: 요구 산출물 · 요구 도/서식 · 학생 공개 참고자료 → task.config (적 방책: 교관 제공 — always off) — 학생 화면의 작성 현황 · n/m · 미작성 경고
+//     산출물: 요구 산출물 · 요구 도/서식 · 학생 공개 참고자료 → task.config — 학생 화면의 작성 현황 · n/m · 미작성 경고
 //     채점 기준: 교관 전용 · 출제 의도 (task.note) + 루브릭 매트릭스 (보기 · 다른 루브릭 고르기 · 이 과제만 고치기 — pages/inst/Rubric)
 //   5 배포: 배포 설정 (공개 시각 'MM-DD HH:MM' · 비우면 즉시 · 옵션 · 2차 채점 표본 → config) · 출제 점검 (GET /tasks/:id/checks + 루브릭)
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
@@ -41,7 +41,7 @@ function fromMDHM(s) {
 const DEFAULT_CONFIG = () => {
   const outputs = {};
   Object.values(OUTPUT_NAMES).forEach((names, si) => names.forEach((_, i) => { outputs[si + '-' + i] = true; }));
-  return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [false, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
+  return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [true, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
 };
 
 const Wired = wire(GenInstAuthor, (self, v) => {
@@ -140,9 +140,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     allOn: () => { const o = {}; Object.entries(OUTPUT_NAMES).forEach(([n, names]) => names.forEach((_, i) => { o[(n - 1) + '-' + i] = true; })); setCfg({ outputs: o }); },
     refs: v.refs.map((r, i) => { const on = !!cfg.refs[i]; return { ...r, on, pick: () => setCfg({ refs: { ...cfg.refs, [i]: !on } }), bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB', dot: on ? '#3182F6' : '#FFFFFF' }; }),
     layers: v.layers.map((l, i) => {
-      if (i === 0) return { ...l, name: '적 방책 · 교관 제공', on: false, pick: () => {}, bg: '#F2F4F6', bd: '#E5E8EB' };
-      const on = !!cfg.layers[i];
-      return { ...l, on, pick: () => { const a = cfg.layers.slice(); a[i] = !on; setCfg({ layers: a }); }, bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB' };
+      // 적 방책: 예전엔 교관 제공이라 늘 false 로 저장됐다 — 새로 고른 적 (enemyLayer) 이 없으면 켠 것으로 (server needOf 와 같다)
+      const on = i === 0 && !cfg.enemyLayer ? true : !!cfg.layers[i];
+      return { ...l, on, pick: () => { const a = cfg.layers.slice(); a[i] = !on; setCfg({ layers: a, ...(i === 0 ? { enemyLayer: true } : {}) }); }, bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB' };
     }),
     layerOn,
     rubric: rub.areas.map((r, i) => ({ name: r.name, desc: r.desc, w: w[i], down: () => setW(i, -5), up: () => setW(i, 5) })),

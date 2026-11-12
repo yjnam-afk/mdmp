@@ -2,7 +2,7 @@
 import { TAB_NAME } from '../../map/layers.js';
 import { coasOf } from '../../data/answer.js';
 
-export const TITLE = { enemy: '적 상황 (교관 제공)', friendly: '기동 방책도', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제' };
+export const TITLE = { enemy: '적 방책 (최유력)', friendly: '기동 방책도', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제' };
 export const coaLabel = (c) => (c === 'common' ? '공통' : `방책 ${c}`);
 export const defaultName = (layer, coa) => (layer === 'enemy' ? TITLE.enemy : `${TITLE[layer]} (${coaLabel(coa)})`);
 export const versionsOf = (overlays, layer, coa) => (overlays || []).filter((o) => o.layer === layer && String(o.coa) === String(coa)).sort((a, b) => b.version - a.version || b.id - a.id);
@@ -22,7 +22,7 @@ export function loadDoc(ctx, layer, coa) {
   const { sub, readOnly } = ctx;
   const latest = versionsOf(sub.overlays, layer, coa)[0] || null;
   const base = isGeo(latest) ? { shapes: latest.shapes || [], layers: latest.layers || [], name: latest.name || '' } : { shapes: [], layers: [], name: '' };
-  const d = readOnly || layer === 'enemy' ? null : readDraft(sub.id, layer, coa);
+  const d = readOnly ? null : readDraft(sub.id, layer, coa);
   if (d && (!sameGeo(d, base) || (d.name || '') !== (base.name || ''))) return { value: { shapes: d.shapes, layers: d.layers || [], name: d.name || '' }, name: d.name || '', count: d.shapes.length, pending: true };
   if (d) dropDraft(sub.id, layer, coa);
   return { value: base, name: base.name, count: base.shapes.length, pending: false };

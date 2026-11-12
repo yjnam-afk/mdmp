@@ -30,8 +30,8 @@ export const LAYERS = [
   { key: 'enemy', name: '적 방책' }, { key: 'org', name: '전투편성' }, { key: 'intel', name: '정보' }, { key: 'friendly', name: '기동 (방책도)' },
   { key: 'fire', name: '화력' }, { key: 'obstacle', name: '방호' }, { key: 'sustain', name: '지속지원' }, { key: 'c2', name: '지휘통제' }
 ];
-// what the student draws: everything but 적 방책 — the enemy situation is given by the instructor (상급부대 투명도)
-export const STUDENT_LAYERS = LAYERS.filter((l) => l.key !== 'enemy');
+// what the student draws: all 8 — 적 방책 (최유력) 도 학생이 그린다 (시안 · 사용자 2026-11-12). 상급부대 적 상황 투명도는 그 밑의 참고
+export const STUDENT_LAYERS = LAYERS;
 export const MAP_LAYERS = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
 // 부록 7종 (7단계) ↔ 도/서식
 export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2']]; // 시안의 부록 7종 (부록 8 「동시통합도 · 결심지원형판」 은 뺌 — 교관 2026-10-30 ㅇㅇ)

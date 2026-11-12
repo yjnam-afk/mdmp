@@ -127,7 +127,8 @@ answers.post('/submissions/:id/overlays', need(), (req, res) => {
   const s = writable(req);
   const { layer, coa = 'common', name = '', strokes = [], format = 'svg', shapes = [], layers = [], auto = false } = req.body || {};
   if (!MAP_LAYERS.includes(layer)) throw new HttpError(400, '도/서식 유형이 올바르지 않습니다');
-  if (layer === 'enemy') throw new HttpError(403, '적 상황은 교관이 제공합니다');
+  // 적 방책은 모든 방책 공통 한 장
+  if (layer === 'enemy' && String(coa) !== 'common') throw new HttpError(400, '적 방책은 모든 방책 공통입니다');
   if (!/^(common|[1-9])$/.test(String(coa))) throw new HttpError(400, '연결 방책이 올바르지 않습니다');
   const geo = format === 'geo';
   if (geo) checkGeo(shapes, layers);

@@ -63,11 +63,11 @@ function wargameOf(Gen, def) {
     // 참조 도/서식
     const lo = latestOverlays(sub.overlays || [], coa);
     const fr = lo.friendly;
-    // the enemy is the instructor's 상급부대 투명도 (the map draws it); the student's 기동 of this COA on top
+    // 적 방책 (최유력) = 학생이 그린 적 방책 (모든 방책 공통) · 그 위에 이 방책의 기동 …
     // 저장된 층 (적 방책 빼고) 의 이름 · 판 — 「기동 v7」 만이 아니라 겹친 층 모두 (교관 2026-10-30 「왜 기동?」)
-    const savedLayers = LAYERS.filter((l) => l.key !== 'enemy' && l.key !== 'org' && lo[l.key]).map((l) => `${l.name.replace(' (방책도)', '')} v${lo[l.key].version}`);
+    const savedLayers = LAYERS.filter((l) => l.key !== 'org' && lo[l.key]).map((l) => `${l.name.replace(' (방책도)', '')} v${lo[l.key].version}`);
     const refNote = savedLayers.length
-      ? `상급부대 투명도(적 상황) 위에 ${coaLabel(coa)}의 저장된 층 (${savedLayers.join(' · ')}) 을 겹쳐 봅니다. 보기만 — 수정은 3단계 방책수립.`
+      ? `${coaLabel(coa)}의 저장된 층 (${savedLayers.join(' · ')}) 을 겹쳐 봅니다. 보기만 — 수정은 3단계 방책수립.`
       : `${coaLabel(coa)}에 저장된 층이 없습니다. 3단계 방책수립에서 그립니다.`;
 
     // 행동–대응–역대응

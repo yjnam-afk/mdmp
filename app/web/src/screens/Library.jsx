@@ -39,8 +39,7 @@ function buildCards(sub) {
       for (const c of cs) { const o = per[c]; cards.push({ key: `org:${c}`, kind: 'org', coa: c, o, name: `전투편성 (${coaLabel(c)})`, meta: `${coaLabel(c)} · v${o.version} · 부대 ${(o.units || []).length}` }); }
       continue;
     }
-    // 적 상황: the instructor's 상급부대 투명도 — one view-only card, nothing to write
-    if (k === 'enemy') { cards.push({ key: 'enemy:given', kind: 'enemy', coa: 'common', given: true, name: '적 상황 (교관 제공)', meta: '상급부대 투명도 · 보기 전용' }); continue; }
+    // 적 방책 (최유력): 학생이 그린 한 장 (모든 방책 공통) — 다른 층과 같은 카드 (사용자 2026-11-12, 시안)
     const cset = new Set((sub.overlays || []).filter((o) => o.layer === k).map((o) => String(o.coa)));
     for (const c of ['common', ...coas]) if (readDraft(sub.id, k, c)) cset.add(c);
     const cs = [...cset].sort(ord);
