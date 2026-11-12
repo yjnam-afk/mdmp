@@ -91,6 +91,20 @@ function ImportReport({ report, onClose }) {
   );
 }
 
+// 현행작전평가 글칸 (문제지 첫 탭 아래): 손을 떼면 저장
+function CurrentEval({ value, editable, onSave }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return (
+    <label style={{ flex: 'none', display: 'grid', gridTemplateColumns: '128px minmax(0, 1fr)', alignItems: 'start', columnGap: 12, fontSize: 14, fontWeight: 600, color: C.ink }}>
+      <span style={{ paddingTop: 10 }}>현행작전평가</span>
+      <textarea value={v} readOnly={!editable} onChange={(e) => setV(e.target.value)} onBlur={() => { if (editable && v !== value) onSave(v); }}
+        placeholder={editable ? '아군 전투력 · 진행 중인 작전 · 가용 자산 — 학생 2단계 「현행작전평가 결과」 에 나옵니다' : ''}
+        style={{ ...box, fontWeight: 400, minHeight: 64, maxHeight: 160, resize: 'vertical', fieldSizing: 'content' }} />
+    </label>
+  );
+}
+
 // student: 학생 문제지 반쪽 (pages/student/ProblemPane.jsx) 이 이 같은 화면을 보기 전용으로 쓴다 — 교관이 출제에서 본 그대로 (교관 2026-10-29
 //   「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」). 머리 줄은 시나리오명 입력 · 문서 메뉴 대신 과제 요약 (유형 · 시나리오명 ·
 //   작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간 — 1단계 답안지의 요약 카드가 이리로) + 「접기」 (onFold). 편집 단추 · 입력은 글로.
@@ -305,6 +319,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               </Suspense>
             ) : wait}
           </div>
+          {/* 현행작전평가: 2단계 주요 활용자료 셋째 (원본 Mission) — 교관이 쓰고 학생은 2단계에서 본다 (사용자 2026-11-12 「3개 다 살려」) */}
+          {/* 학생 문제지에는 안 보인다 (교관 2026-10-30 「아군현황이 왜 질문지에」) — 2단계 주요 활용자료로만 */}
+          {!student && <CurrentEval value={task.currentEval || ''} editable={editable} onSave={(v) => edit({ currentEval: v })} />}
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
         {(tab === 1 || tab === 2) && (
