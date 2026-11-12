@@ -102,6 +102,11 @@ export async function drawArea(id) {
       : !String(br.oursUnit || '').trim()
         ? b.sectors.map((x, i) => ({ id: 'auto-fig-cand' + i, type: 'polygon', layer: 'ipb_ao', points: x.ao, style: { stroke: '#6b7280', stroke_width: 2, stroke_dasharray: '6 4', fill_opacity: 0 }, label: lb(`${x.unit} 구역 (그림 판독 — 우리 부대를 고르세요)`, '#4b5563') }))
         : [];
+  } else if (br.aoManual?.length >= 3) {
+    // 경계선 (작전투명도 선 · 그림 판독 구역) 이 없고 작전지역 꼭짓점만 있을 때 — 명령서 글 「작전지역은 …을 연하는」 (importDoc · aoFromText) 이나
+    //   교관의 「작전지역 편집」: 작전지역과 그 둘레 관심지역만 (구역 넷은 전단선 · 경계선이 있어야 나눈다) — 사용자 2026-11-12 「작전지역 해결 방법」
+    area = [{ id: 'auto-t-aoi', type: 'polygon', layer: 'ipb_ao', points: br.aoiManual?.length >= 3 ? br.aoiManual : aoiOf(br.aoManual, km || 0.01), style: AOI_ST, label: lb(`${unit} 관심지역 (AOI)`, '#8a6620') },
+      { id: 'auto-t-ao', type: 'polygon', layer: 'ipb_ao', points: br.aoManual, style: AO_ST, label: lb(`${unit} 작전지역 (AO)`, '#2b6da8') }];
   }
   const d = b.drawing || { shapes: [], layers: [] };
   d.shapes = [...(d.shapes || []).filter((x) => !(['ipb_ao', 'ipb_zones'].includes(x.layer) && /^auto-/.test(x.id))), ...area, ...zones];

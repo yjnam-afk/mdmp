@@ -7,7 +7,7 @@ import { run, J, P } from '../db.js';
 import { HttpError } from '../http.js';
 import { runPython } from '../python.js';
 import { taskOf } from '../tasks/model.js';
-import { orderGeo } from './orderGeo.js';
+import { orderGeo, aoFromText } from './orderGeo.js';
 import { libraryFor, libraryDrawing } from './library.js';
 import { saveHq } from './store.js';
 import { drawArea } from './area.js';
@@ -37,6 +37,9 @@ export function readOrderGeo(id, bundle, name) {
   const br = P(taskOf(id).brief, {});
   // 적 편제: 문서를 새로 가져왔을 때 (name) 와 비어 있을 때만 — 다시 읽기 (geoRev 보충) 가 교관이 고친 나무를 덮지 않게
   if (name || !(br.enemyOob?.length)) br.enemyOob = geo.enemy.oob;
+  // 작전지역: 명령서 글의 「작전지역은 …을 연하는」 꼭짓점 (orderGeo.aoFromText) — 새 문서를 가져올 때와 비어 있을 때만 (교관이 「작전지역 편집」 으로 고친 것은 두기)
+  //   → 아래 drawArea 가 이 고리로 구역 · 관심지역을 나눈다 (보관함 투명도가 있으면 그것이 먼저)
+  if (!lib?.areas?.length && (name || !(br.aoManual?.length >= 3))) { const ao = aoFromText(bundle, bundle.geoText || []); if (ao) br.aoManual = ao; }
   run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), id);
   saveHq(taskOf(id), { ...bundle, drawing: { ...d, shapes, layers }, geoRev: GEO_REV }, name, false);
   drawArea(id);

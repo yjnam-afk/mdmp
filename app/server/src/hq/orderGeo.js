@@ -102,6 +102,18 @@ const PRESET = [[/관측|첩보|감시/, 'op'], [/지휘소/, 'strongpoint'], [/
 const LINE = [[/보급로/, 'route'], [/계선|전초|저지|통제선|선을/, 'pl']];
 const COLOR = { enemy: '#dc2626', fire: '#b45309', obst: '#7c3aed', ops: '#1d4ed8' };
 
+// 작전지역 (명령서 글): 「작전지역은 52SDG 256988~279987(지레이)~289949(웃버덩)~260957(996고지서측)을 연하는 …」 — 적힌 꼭짓점을
+//   적힌 차례로 이은 고리 [[lng, lat] …] (3개 이상) · 없으면 null. aetem approach_plan._exact_ao 와 같은 규칙 (공백 지운 글 · 6자리 좌표만 —
+//   앞 칸 글자 DG 를 뒤 좌표가 물려받는다). 사용자 2026-11-12 「작전지역 · 적 상황 해결 방법」: 그림 속 경계선은 선으로 읽히지 않아
+//   보관함에 사람이 그린 투명도가 없는 새 문서는 작전지역이 비었다
+export function aoFromText(bundle, extra) {
+  const flat = textsOf(bundle, extra).map((x) => x.text).join('\n').replace(/\s+/g, '');
+  const m = flat.match(/작전지역(?:은|:)(?:52S)?D([GH])(.{6,160}?)연하는/);
+  if (!m) return null;
+  const pts = (m[2].match(/(?<!\d)\d{6}(?!\d)/g) || []).map((t) => mgrsLngLat('D' + m[1], t)).filter(Boolean);
+  return pts.length >= 3 ? pts : null;
+}
+
 export function orderGeo(bundle, extra) {
   const points = new Map(), lines = [], seen = new Set();
   const addPt = (kind, name, ll, ctx, hint = '', table = false) => {
