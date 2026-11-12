@@ -11,6 +11,11 @@ export function Targets({ task, students, editable, edit }) {
   const [pick, setPick] = useState(ids.length > 0);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  // 전체로 바꾸면 명단은 비우되 (서버: [] = 전체) 기억해 두었다가 학생 지정으로 돌아오면 되살린다 — 이 단말에 과제별로
+  //   (사용자 2026-11-12 「왜 다시 학생 지정으로 오면 리셋되는 거야」)
+  const KEPT = `mdmp.targets.kept.${task.id}`;
+  const keep = (list) => { try { localStorage.setItem(KEPT, JSON.stringify(list)); } catch { /* storage blocked */ } };
+  const kept = () => { try { const v = JSON.parse(localStorage.getItem(KEPT) || '[]'); return Array.isArray(v) ? v.filter((id) => students.some((x) => x.id === id)) : []; } catch { return []; } };
   const on = new Set(ids);
   const toggle = (id) => edit({ targets: on.has(id) ? ids.filter((x) => x !== id) : [...ids, id] }, true);
   const needle = q.trim().toLowerCase();
@@ -23,8 +28,8 @@ export function Targets({ task, students, editable, edit }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div role="group" aria-label="대상 학생" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, background: '#F2F4F6', maxWidth: 420 }}>
-        <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) edit({ targets: [] }, true); }} style={seg(!pick)}>전체 학생 · {students.length}명</button>
-        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => setPick(true)} style={seg(pick)}>학생 지정</button>{/* 창은 「학생 고르기」 로만 (사용자 2026-11-12 「학생 지정 누르면 무조건 팝업이 뜨네?」) */}
+        <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) { keep(ids); edit({ targets: [] }, true); } }} style={seg(!pick)}>전체 학생 · {students.length}명</button>
+        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => { setPick(true); const k = !ids.length ? kept() : []; if (k.length) edit({ targets: k }, true); }} style={seg(pick)}>학생 지정</button>{/* 창은 「학생 고르기」 로만 (사용자 2026-11-12 「학생 지정 누르면 무조건 팝업이 뜨네?」) */}
       </div>
       {pick && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '6px 6px 6px 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF' }}>
