@@ -113,9 +113,10 @@ export function authorChecks(t) {
     ['상급부대 계획 · 명령 번호', !!t.hq_order_no.trim()], ['작전 지역', !!t.area.trim()],
     ['상급부대 임무', !!String(P(t.brief, {}).mission || '').trim() || t.hq_order.trim().length >= 20], ['적 상황', !!String(P(t.brief, {}).enemy || '').trim() || !!t.hq_bundle || t.enemy_info.trim().length >= 10],
     // with an imported order the student's unit must be picked from its 예하부대 과업
-    ...(P(t.brief, {}).units?.length ? [['우리 부대 (예하부대 과업)', P(t.brief, {}).units.some((u) => u.unit && u.unit === P(t.brief, {}).oursUnit)]] : []),
+    //   (이름이 「우리 부대 (예하부대 과업)」 이라 명령서에서 과업이 빠진 것처럼 읽혔다 — 사용자 2026-11-12) → 「우리 부대 선택」 · 고르지 않음 / 고른 부대
+    ...(P(t.brief, {}).units?.length ? [['우리 부대 선택', P(t.brief, {}).units.some((u) => u.unit && u.unit === P(t.brief, {}).oursUnit), P(t.brief, {}).oursUnit || '고르지 않음 · 문제지 맨 위']] : []),
     ['제한시간', t.minutes >= 30]
-  ].map(([name, ok]) => ({ name, ok }));
+  ].map(([name, ok, note]) => ({ name, ok, ...(note ? { note } : {}) }));
 }
 author.get('/tasks/:id/checks', need('instructor'), (req, res) => res.json(authorChecks(taskOf(req.params.id))));
 author.post('/tasks/:id/publish', need('instructor'), (req, res) => {

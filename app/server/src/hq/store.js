@@ -64,6 +64,13 @@ export function saveHq(t, raw, name, mergeDrawn = true, keep = null) {
   if (no) run('UPDATE tasks SET hq_order_no = ? WHERE id = ?', no.slice(0, 60), t.id);
   if (h.map_ref) run('UPDATE tasks SET area = ? WHERE id = ?', h.map_ref.slice(0, 80), t.id);
   const br = b.manual_opord.nodes.length ? briefFromOrder(P(t.brief, {}), briefOf(b)) : mergeBrief(P(t.brief, {}), briefOf(b));
+  // 우리 부대를 안 골랐으면: 과제의 작전 부대 (「제1대대」 「1대대」) 와 같은 예하부대가 있으면 그것 (사용자 2026-11-12 배포 점검 「미입력」)
+  if (!String(br.oursUnit || '').trim() && Array.isArray(br.units)) {
+    const k = (s) => String(s || '').replace(/\s/g, '').replace(/^제/, '');
+    const mine = k(t.unit);
+    const hit = mine && br.units.find((u) => k(u.unit) === mine);
+    if (hit) br.oursUnit = hit.unit;
+  }
   // 적 상황분석 (적 부대 배치) = the 적 부호 on the 적 작전예상도 (적상황도) — the sheets the instructor marked, or the ones named 적…
   const ids = new Set(b.drawing.layers.map((l) => l.id));
   const marked = (br.enemySheets || []).filter((x) => ids.has(x));

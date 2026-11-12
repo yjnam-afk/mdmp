@@ -31,7 +31,7 @@ const LAST = STEPS.length - 1;
 const VIEW_STEP = { key: 2, eval: 3 };
 const KEY_STEP = 2; // 모범답안 (답안지) — 학생과 같은 1 ~ 7단계 화면 (답안지 모드) 으로 한 번에 쓴다 (교관 2026-10-30 「학생과 동일한 UI · 한방에」)
 // server check → step
-const CHECK_STEP = (name) => (/과제명|부대|제한시간/.test(name) ? 0 : 1);
+const CHECK_STEP = (name) => (/^우리 부대/.test(name) ? 1 : /과제명|부대|제한시간/.test(name) ? 0 : 1); // 우리 부대 선택 = 문제지
 // 'MM-DD HH:MM' (표시는 data/api.js mdhm) (this year) → ISO · '' → now
 // 공개 시각 고르기 (datetime-local) ↔ 'MM-DD HH:MM'
 const p2 = (n) => String(n).padStart(2, '0');
@@ -75,7 +75,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const outOn = outAllReal; // 요구 산출물은 모두 — 고르는 기능 없앰 (교관 2026-11-01 「없애」 · 옛 config.outputs 무시, 서버 needOf 와 같다)
   const layerOn = cfg.layers.filter(Boolean).length;
   const checks = [
-    ...(c.checks || []).map((k) => [k.name, k.ok, k.ok ? '입력됨' : '미입력', CHECK_STEP(k.name)]),
+    ...(c.checks || []).map((k) => [k.name, k.ok, k.note || (k.ok ? '입력됨' : '미입력'), CHECK_STEP(k.name)]),
     ['루브릭 가중치', wSum === 100, wSum === 100 ? '합계 100%' : '합계 ' + wSum + '% → 100% 필요', 'eval'],
     ['치명적 오류 기준', (rub.fatal || []).length > 0, (rub.fatal || []).length + '개 선택', 'eval'],
     // 답안지 (모범답안) — AI 비교의 기준. 배포 뒤에도 쓸 수 있어 배포를 막지는 않는다 (soft)
