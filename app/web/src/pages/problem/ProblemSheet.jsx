@@ -204,8 +204,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               {editable && bundle?.sheetImages && <MenuItem icon="map" onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림을 지도에 맞추고 부대 부호 찾기 (사내 AI)">그림을 지도에 맞추기</MenuItem>}
               {editable && hq && <>
                 <span aria-hidden="true" style={{ height: 1, background: C.line, margin: '4px 6px' }} />
-                <ConfirmButton style={MI} className="hdr-item" disabled={busy} ask="작전명령과 투명도를 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>
-                  <MenuBody icon="trash" danger sub="명령서 · 투명도 · 별지 그림을 이 과제에서 뺍니다">문서 빼기</MenuBody>
+                <ConfirmButton style={MI} className="hdr-item" disabled={busy} ask="명령서와 그 문서로 만든 투명도 · 적 편제 · 작전지역을 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>
+                  <MenuBody icon="trash" danger sub="명령서 · 투명도 · 별지 그림 · 적 편제 · 작전지역을 이 과제에서 뺍니다">문서 빼기</MenuBody>
                 </ConfirmButton>
               </>}
             </div>

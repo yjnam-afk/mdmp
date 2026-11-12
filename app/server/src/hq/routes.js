@@ -58,7 +58,11 @@ hq.post('/tasks/:id/hq/import', need('instructor'), express.raw({ type: () => tr
 hq.delete('/tasks/:id/hq', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);
-  run("UPDATE tasks SET hq_bundle = NULL, hq_meta = NULL, hq_show = '[]' WHERE id = ?", t.id);
+  // 그 문서에서 읽었거나 그 지도 위에 정한 것도 같이 — 적 편제 · 미배치 적 부대 · 작전지역 · 관심지역 · 우리 부대 · 적 시트
+  //   (사용자 2026-11-12 「아무것도 안 넣은 상태에서 적 상황 편제 4개는 뭐지?」 — 뺀 문서의 적 편제가 남아 있었다) · 깊이 · 관심지역 폭 같은 설정은 둔다
+  const br = P(t.brief, {});
+  for (const k of ['enemyOob', 'enemyUnplaced', 'aoManual', 'aoiManual', 'oursUnit', 'enemySheets']) delete br[k];
+  run("UPDATE tasks SET hq_bundle = NULL, hq_meta = NULL, hq_show = '[]', brief = ? WHERE id = ?", J(br), t.id);
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
   changedTask(t);
   res.json(taskRow(taskOf(t.id), true));
