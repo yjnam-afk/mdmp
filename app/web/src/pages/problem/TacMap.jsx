@@ -71,8 +71,8 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
       </div>}
       {editing && (
         <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,31,40,0.9)', color: '#E5E8EB', fontSize: 13 }}>
-          <span style={{ flex: 1 }}>{editing.label} 편집 모드입니다. 지도에서 경계선의 정점을 끌어 범위를 조정하세요 (변 가운데 점: 정점 추가 · 정점 두 번: 삭제).</span>
-          <button type="button" onClick={editing.onDone} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: 'none', background: '#1957c2', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>{editing.label} 편집 종료</button>
+          {/* 종료는 화면 머리줄의 「편집 종료」 하나만 (사용자 2026-11-12 「편집 종료 버튼이 왜 두 개」) */}
+          <span style={{ flex: 1 }}>꼭짓점을 끌어 조정 · 변 가운데 점을 끌면 꼭짓점 추가 · 꼭짓점을 두 번 누르면 삭제</span>
         </div>
       )}
       {pick && (
