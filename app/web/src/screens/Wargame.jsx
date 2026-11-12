@@ -142,9 +142,9 @@ function wargameOf(Gen, def) {
     const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
     const syncGrid = (
       <div key="sync-grid" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: `100px repeat(${COLS.length}, minmax(0, 1fr))` /* 96px 로 시작하면 반 가르기 CSS 가 시안의 4열로 덮어쓴다 */, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
-          <span style={{ fontSize: 12, color: C.sub }}>기능</span>{COLS.map((c) => <span key={c.key} style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
-          {SYNC_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sync[`${r}-${c.key}`] || ''} readOnly={readOnly} onChange={(e) => putSync({ ...sync, [`${r}-${c.key}`]: e.target.value })} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' }} />)])}
+        <div style={{ display: 'grid', gridTemplateColumns: `100px repeat(${COLS.length}, minmax(0, 1fr))` /* 96px 로 시작하면 반 가르기 CSS 가 시안의 4열로 덮어쓴다 */, gap: 6, alignItems: 'stretch', overflowX: 'auto' }}>
+          <span style={{ fontSize: 12, color: C.sub, alignSelf: 'end' }}>기능</span>{COLS.map((c) => <span key={c.key} style={{ fontSize: 12, color: C.sub, lineHeight: 1.3, alignSelf: 'end', wordBreak: 'keep-all' }} title={c.label}>{c.label}</span>)}
+          {SYNC_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13, alignSelf: 'center' }}>{fn}</b>, ...COLS.map((c) => <textarea rows={1} key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sync[`${r}-${c.key}`] || ''} readOnly={readOnly} onChange={(e) => putSync({ ...sync, [`${r}-${c.key}`]: e.target.value })} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' }} />)])}
         </div>
       </div>
     );
@@ -156,21 +156,21 @@ function wargameOf(Gen, def) {
     // minmax(0, 1fr): 칸이 글 길이만큼 늘어 카드 밖으로 밀리지 않게 · 삭제 칸은 작은 회색 ✕ (교관 2026-10-30 「삭제 버튼 이게 뭐냐」)
     const matCols = '28px repeat(4, minmax(0, 1fr)) 52px'; // 줄 삭제는 따로 칸 없이 첫 칸 (시간 · 사건) 안 오른쪽 × — 5단계 평가요소와 같은 모양 (교관 2026-10-30)
     const evIn = (enemy) => ({ gridColumn: wide ? 'auto' : '1 / -1', width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
-    const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 8px', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
+    const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
     // 작성 창의 본문 — 표적 찍기는 창 안이 아니라 칩 옆 (창 위에 편집기가 또 뜨지 않게)
     const fireBody = (
       <div key="fire" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* 표적 하나에 한 줄 · 머리는 한 번 (교관 2026-10-30 「한줄로 넣기엔..」 「더 이상한데」): 표적 (번호 / 종류 · 위치) · 타격 수단 · 우선순위 (좁게) · 결심지점 · 국면 · 결심 조건 */}
         {(() => { const cols = 'minmax(96px, 0.9fr) minmax(0, 1.2fr) 64px minmax(0, 1.2fr) minmax(0, 1.2fr)'; const ins = FIRE_COLS.filter(([k]) => !['no', 'kind', 'mgrs'].includes(k)); return (
-          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px 8px', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px 8px', alignItems: 'stretch' }}>
             <span style={tHead}>표적</span>{ins.map(([k, n]) => <span key={k} style={tHead}>{n}</span>)}
             {!fireRows.length && <div style={{ gridColumn: '1 / -1', padding: '10px 12px', border: `1px dashed ${C.input}`, borderRadius: 10, fontSize: 13, color: C.sub }}>{coaLabel(coa)} 화력 층에 그린 표적이 없습니다</div>}
             {fireRows.map((r) => [
-              <div key={r.id + 'no'} style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.3 }}><b style={{ fontSize: 13 }}>{r.no}</b><span style={{ fontSize: 12, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${r.kind} · ${r.mgrs}`}>{r.kind} · {r.mgrs}</span></div>,
+              <div key={r.id + 'no'} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, lineHeight: 1.3 }}><b style={{ fontSize: 13 }}>{r.no}</b><span style={{ fontSize: 12, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${r.kind} · ${r.mgrs}`}>{r.kind} · {r.mgrs}</span></div>,
               ...ins.map(([k, n]) => (k === 'dp' && evCols.length
                 ? <select key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} disabled={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn}><option value="">사건 고르기</option>{evCols.map((e) => <option key={e.key} value={`${e.i + 1}. ${e.label}`}>{e.i + 1}. {e.label}</option>)}{r[k] && !evCols.some((e) => `${e.i + 1}. ${e.label}` === r[k]) && <option value={r[k]}>{r[k]}</option>}</select>
-                : <input key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={{ ...tIn, ...(k === 'prio' ? { textAlign: 'center' } : {}) }} />))
+                : <textarea rows={1} key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={{ ...tIn, ...(k === 'prio' ? { textAlign: 'center' } : {}) }} />))
             ])}
           </div>
         ); })()}
@@ -179,9 +179,9 @@ function wargameOf(Gen, def) {
     const sustBody = (
       <div key="sust" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* 안내 · 작성 수 없음 */}
-        <div style={{ display: 'grid', gridTemplateColumns: `72px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'center', overflowX: 'auto' }}>
-          <span style={tHead}>기능</span>{COLS.map((c) => <span key={c.key} style={{ ...tHead, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.label}>{c.label}</span>)}
-          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13 }}>{fn}</b>, ...COLS.map((c, ci) => <input key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sust[`${r}-${c.key}`] || ''} readOnly={readOnly} placeholder={ci === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c.key}`, e.target.value)} style={tIn} />)])}
+        <div style={{ display: 'grid', gridTemplateColumns: `72px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'stretch', overflowX: 'auto' }}>
+          <span style={tHead}>기능</span>{COLS.map((c) => <span key={c.key} style={{ ...tHead, lineHeight: 1.3, alignSelf: 'end', wordBreak: 'keep-all' }} title={c.label}>{c.label}</span>)}
+          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13, alignSelf: 'center' }}>{fn}</b>, ...COLS.map((c, ci) => <textarea rows={1} key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sust[`${r}-${c.key}`] || ''} readOnly={readOnly} placeholder={ci === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c.key}`, e.target.value)} style={tIn} />)])}
         </div>
       </div>
     );

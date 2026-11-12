@@ -83,7 +83,11 @@ function prompt2(ctx, a) {
     + '2. 작전의 틀: fw 번호를 고르고 cells 는 그 틀의 세 구성요소 순서대로. 3. 작전개념도 같은 틀의 구성요소 이름으로 (다른 틀 · 공격 용어를 섞지 말 것).\n'
     + '출력 형식 (JSON만):\n{"cp":[{"fn":"기동","own":"보병 3개 중대 · …","enemy":"보병 2개 대대 · …","ratio":"1 : 2.5","eval":"열세 — 시사점"},{"fn":"화력",…},{"fn":"정보",…},{"fn":"방호 · 지속지원",…}],'
     + '"fw":0,"cells":["첫 구성요소에서 어느 부대가 어디서 무슨 과업을","둘째 구성요소 — 부대 · 위치 · 과업","셋째 구성요소 — 부대 · 위치 · 과업"],"concept":"작전개념 (5~8줄)",'
-    + '"rows":[{"time":"시간 · 국면","own":"아군 행동","enemy":"적 대응","counter":"아군 역대응","key":true}],"revised":"워게임 결과로 보완된 방책 (3~5줄)"}\ncells 는 고른 틀의 세 구성요소 순서대로, 구성요소 이름이 아니라 그 안에서 누가 어디서 무엇을 하는지 (예: 「1중대: 봉평 북쪽 고지 방어 · 적 주력 저지」). rows 는 결정적 사건 위주 3~5줄.';
+    + '"rows":[{"time":"시간 · 국면","own":"아군 행동","enemy":"적 대응","counter":"아군 역대응","key":true}],"revised":"워게임 결과로 보완된 방책 (3~5줄)",'
+    + '"sync":[["지휘통제 — 사건 1 때 할 일","사건 2 때","사건 3 때"],["정보 …"],["기동 …"],["화력 …"],["방호 …"],["작전지속지원 …"]],'
+    + '"sust":[["보급 — 사건 1 때 (품목 · 양)","사건 2 때","사건 3 때"],["수송 (수단 · 경로) …"],["정비 (우선순위) …"],["의무 (후송 · 구호소) …"]]}\n'
+    + 'sync 는 통합전투력운용도표 — 여섯 줄 (지휘통제 · 정보 · 기동 · 화력 · 방호 · 작전지속지원) × rows 의 사건 수만큼, 칸마다 그 사건 때 그 기능이 할 일 한 줄. '
+    + 'sust 는 통합지속지원도표 — 네 줄 (보급 · 수송 · 정비 · 의무) × rows 의 사건 수만큼. 칸 앞에 기능 이름을 붙이지 말 것.\ncells 는 고른 틀의 세 구성요소 순서대로, 구성요소 이름이 아니라 그 안에서 누가 어디서 무엇을 하는지 (예: 「1중대: 봉평 북쪽 고지 방어 · 적 주력 저지」). rows 는 결정적 사건 위주 3~5줄.';
 }
 function prompt3(ctx, a, b) {
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 지휘관 의도: ${s_(a.intent)}\n방책 1 작전개념:\n${s_(b.concept)}\n보완된 방책:\n${s_(b.revised)}\n\n`
@@ -109,7 +113,7 @@ async function runFill(taskId) {
   step('1 · 2단계');
   const a = parseJSON(await chat(SYSTEM, prompt1(ctx), 3000));
   step('3 · 4단계');
-  const b = parseJSON(await chat(SYSTEM, prompt2(ctx, a), 3500));
+  const b = parseJSON(await chat(SYSTEM, prompt2(ctx, a), 6000));
   step('5 ~ 7단계');
   const c = parseJSON(await chat(SYSTEM, prompt3(ctx, a, b), 3500));
 
@@ -156,7 +160,10 @@ async function runFill(taskId) {
     concept: { ...(cc.concept || {}), ...(empty(cc.concept?.['1']) ? { 1: s_(b.concept) } : {}) } };
   const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 8).map((x) => ({ time: s_(x?.time), own: s_(x?.own), enemy: s_(x?.enemy), counter: s_(x?.counter), key: !!x?.key }));
   const cw = cur.war || {};
-  st.war = { ...cw, rows: { ...(cw.rows || {}), ...(empty(cw.rows?.['1']) ? { 1: rows } : {}) }, revised: { ...(cw.revised || {}), ...(empty(cw.revised?.['1']) ? { 1: s_(b.revised) } : {}) } };
+  // 통합전투력운용도표 · 통합지속지원도표: { 'r-e사건': 글 } (screens/Wargame.jsx SYNC_FN · SUST_FN · COLS)
+  const grid = (g, nr) => { const o = {}; (Array.isArray(g) ? g : []).slice(0, nr).forEach((row, ri) => (Array.isArray(row) ? row : []).slice(0, Math.max(rows.length, 1)).forEach((x, ei) => { const v = s_(x).replace(/^(지휘통제|정보|기동|화력|방호|작전지속지원|보급|수송|정비|의무)\s*[—:-]\s*/, ''); if (v) o[ri + '-e' + ei] = v; })); return o; };
+  const syncN = grid(b.sync, 6), sustN = grid(b.sust, 4);
+  st.war = { ...cw, ...(empty(cw.sync?.['1']) && Object.keys(syncN).length ? { sync: { ...(cw.sync || {}), 1: syncN } } : {}), ...(empty(cw.sust?.['1']) && Object.keys(sustN).length ? { sust: { ...(cw.sust || {}), 1: sustN } } : {}), rows: { ...(cw.rows || {}), ...(empty(cw.rows?.['1']) ? { 1: rows } : {}) }, revised: { ...(cw.revised || {}), ...(empty(cw.revised?.['1']) ? { 1: s_(b.revised) } : {}) } };
   const cd = cur.dec || {};
   const crit = (Array.isArray(c.crit) ? c.crit : []).slice(0, 6).map((x) => ({ name: s_(x?.name), w: Number(x?.w) || 20, vals: { 1: String(Number(x?.score) || 3) } })).filter((x) => x.name);
   st.dec = { ...fill(cd, { recommend: s_(c.recommend), decision: s_(c.decision), adjust: s_(c.adjust) }), approved: cd.approved || '1', method: cd.method || 'score',
@@ -179,6 +186,16 @@ async function runFill(taskId) {
     const r = await drawKey(t, s.id, { concept: s_(st.coa?.concept?.['1']), cells: lines(st.coa?.cells?.['1']), intent: s_(st.msn?.intent), sub: s_(st.ord?.subTasks) }, ctx);
     const drawn = all('SELECT id, shapes FROM overlays WHERE submission_id = ?', s.id).filter((x) => !before.has(x.id)).map((x) => ({ id: x.id, h: hash(x.shapes) }));
     if (drawn.length) writeSnap(t.id, { rev, at: now(), st: mine, ov: [...ov, ...drawn] });
+    // 통합화력운용도표: 그린 표적의 타격 수단 · 우선순위 · 조건 (비어 있을 때)
+    if (r?.fireAttr && Object.keys(r.fireAttr).length) {
+      const now2 = P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {});
+      if (empty(now2.war?.fire?.['1'])) {
+        now2.war = { ...(now2.war || {}), fire: { ...(now2.war?.fire || {}), 1: r.fireAttr } };
+        run('UPDATE submissions SET steps = ?, updated_at = ? WHERE id = ?', J(now2), now(), s.id);
+        (mine.war = mine.war || {}).fire = now2.war.fire;
+        writeSnap(t.id, { ...(readSnap(t.id) || { rev }), st: mine });
+      }
+    }
     keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), drew: r });
   } catch (e) { console.error('keyDraw', t.id, e.message); }
 }

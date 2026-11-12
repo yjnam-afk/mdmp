@@ -339,13 +339,13 @@ function orderOf(Gen, def) {
       $t: texts({
         '2단계 임무진술 · 3~6단계 조정 · 보완된 방책에서 연결됨': '', // 설명 줄 없음 (모바일 검수 2026-10-30)
         // 꼬리줄 단추는 다른 단계와 같은 꼴 「이전 · 단계 이름」 (교관 2026-10-29 통일성)
-        '이전': ctx.keyMode ? '이전 · 방책비교 · 승인' : '이전 · 방책승인', // 모범답안은 5 · 6 한 화면
+        '이전': '이전 · 방책승인',
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
         '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''} · 버전 고정 (읽기 전용)` : undefined,
         '교관에게 제출': ctx.keyMode ? (ctx.embed ? '모범답안 완료 · 채점 기준' : '모범답안 완료 · 돌아가기') : readOnly ? '제출 완료' : undefined
       }),
       $el: (key, idx) => {
-        if (key === 'a:이전') return { href: ctx.keyMode ? 'Decision.dc.html' : 'Approve.dc.html' }; // 6단계 방책승인 화면 (모범답안은 5단계 한 화면)
+        if (key === 'a:이전') return { href: 'Approve.dc.html' }; // 6단계 방책승인 화면
         const i = idx && idx[0];
         switch (key) {
           case 'h1#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 단계 제목은 단계 바에 있다 (1~6단계와 같게)

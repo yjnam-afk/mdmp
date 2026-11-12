@@ -21,8 +21,8 @@ function railOf(Gen, title) {
     const { task, sub } = ctx;
     const act = String(self.props.active ?? '').split(',').map(Number);
     // 모범답안: 5 · 6단계는 한 화면 (5단계 방책비교 화면이 승인 근거 · 결심까지) — 6단계 없음
-    const steps = v.steps.filter((s0) => !(ctx.keyMode && s0.n === 6)).map((s0, i) => {
-      const s = s0.n === 6 ? { ...s0, href: 'Approve.dc.html' } : ctx.keyMode && s0.n === 5 ? { ...s0, name: '방책비교 · 승인' } : s0; // 6단계는 제 화면 · 모범답안은 5 · 6 한 화면
+    const steps = v.steps.map((s0, i) => {
+      const s = s0.n === 6 ? { ...s0, href: 'Approve.dc.html' } : s0; // 6단계는 제 화면 (모범답안도 같다)
       if (act.includes(s.n)) return s;
       // 완료 단계를 녹색으로 칠하지 않는다 — 지금 단계 말고는 모두 같은 모양 (교관 2026-10-30 「왜 얘만 녹색이냐고」)
       return { ...s, bg: 'transparent', dotBg: 'transparent', dotFg: '#6B7684', dotBorder: '#D1D6DB' };

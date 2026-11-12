@@ -37,7 +37,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     // 방책 수만큼 (최대 5) — 셋보다 적으면 빈 칸 (—) 으로 셋을 채운다
     // 모범답안 (교관): 방책이 하나라 견주지 않는다 — 5 · 6단계를 한 화면으로: 평가요소 · 가중치 (방책별 칸 · 총계 · 우선순위 없음) ·
     // 승인 방책 장점 · 단점 · 건의 근거 · 지휘관 결심 · 조정 · 보완 (교관 2026-11-01 「방책비교 · 방책승인 해야 해?」 → 1 줄여서 남기기)
-    const keyOne = !!ctx.keyMode;
+    const keyOne = false; // 모범답안도 학생과 같은 5 · 6단계 (사용자 2026-11-12 「왜 방책 비교 승인이 붙어버렸냐」 「다정리해」)
     const cols = keyOne ? [] : coas.slice(0, 5); // 실제 방책 수만큼 (빈 「—」 칸 없음)
     const tpl = cols.length ? `minmax(0, 1fr) 64px repeat(${cols.length}, 72px)` : 'minmax(0, 1fr) 64px';
     const save = (p) => store.saveStep('dec', p);
