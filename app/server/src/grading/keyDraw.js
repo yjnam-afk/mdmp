@@ -72,7 +72,8 @@ export async function drawKey(t, sid, ai, ctx) {
   } catch { /* 지명 없음 */ }
 
   let friendly = [...cms];
-  if (places.size) {
+  // 놓을 곳이 셋 미만이면 (좌표가 가려진 명령서 — 「DG0000□」) 부대를 한 점에 몰아 놓게 되니 그리지 않는다
+  if (places.size >= 3) {
     const prompt = `${ctx.head}\n\n문제지:\n${ctx.problem.slice(0, 3500)}\n\n모범답안 방책 1:\n- 작전의 틀: ${(ai.cells || []).join(' / ')}\n- 작전개념: ${ai.concept || ''}\n- 지휘관 의도: ${ai.intent || ''}\n\n`
       + `이 작전개념대로 우리 대대의 예하 부대를 지도에 놓는다. 놓을 곳은 아래 목록의 이름 중에서만 고른다 (목록에 없는 곳 금지):\n${[...places.keys()].map((x) => '- ' + x).join('\n')}\n\n`
       + '출력 형식 (JSON만):\n{"units":[{"name":"1중대","echelon":"중대","at":"놓을 곳 이름 그대로","role":"주방어 북측"}]}\n4~8개 (중대 · 예비 · 정찰 · 화기 등). echelon 은 중대 · 소대 · 대대 중 하나.';

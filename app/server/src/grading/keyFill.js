@@ -3,7 +3,10 @@
 //   비어 있는 칸만 (교관이 쓴 것은 그대로) · 도/서식 · 전투편성 (그림) 과 시간 칸은 채우지 않는다. 7단계 명령서 문서는 열 때 앞 단계로 채워진다
 //   (OrderEditor seedBundle) — 여기서는 채점이 읽는 7단계 항목 글만.
 //   한 과제에 한 번에 하나 (keyFillJobs) — POST 가 시작 · GET 이 상태 (화면이 3초마다 묻는다). 1~3분.
-import { one, run, now, J, P } from '../db.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
 import { COA_FW } from '../../../shared/mdmp.js';
@@ -20,7 +23,7 @@ const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육
 // AI 값 → 글: 목록 · 객체로 와도 줄로 잇고, 앞에 붙인 칸 이름 (「1. 상황 가. 적군:」 「최종상태:」 「준비명령 —」) 은 뗀다
 const HEAD = /^\s*(?:\d+\.\s*)?(?:\d?\.?[가-하]\.?\s*(?:\(\d\)\s*)?)?(?:상황\s*)?(?:[가-하]\.\s*)?(?:적군|아군|우군|배속\s*및\s*(?:파견|지원)|임무|지휘관\s*의도(?:\s*[—-]\s*목적)?|목적|핵심과업|주요과업|최종상태|작전개념|예하부대\s*과업|협조지시|지속지원|지휘\s*및\s*통신|준비명령(?:\s*[—-]\s*예상\s*임무[^:—-]*)?)\s*[:：—-]\s*/;
 // 칸 이름만 있는 첫 줄 (「3.나 예하부대 과업」↵1중대: …) 도 뗀다 — 7단계 명령서에 「3.나 예하부대 과업」 이라는 부대가 생겼다
-const HEAD_LINE = /^[^\n]{0,12}(?:예하부대\s*과업|작전개념|협조지시|지속지원|지휘\s*및\s*통신|상황|적군|아군)[.:：]?\s*\n/;
+const HEAD_LINE = /^[^\n]{0,12}(?:예하부대\s*과업|작전개념|협조지시|지속지원|지휘\s*및\s*통신|상황|적군|아군)\s*(?:\([^)\n]{0,30}\))?[.:：]?\s*\n/;
 const s_ = (x) => (typeof x === 'string' ? x.trim().replace(HEAD_LINE, '').replace(HEAD, '').trim()
   : Array.isArray(x) ? x.map(s_).filter(Boolean).join('\n')
     : x && typeof x === 'object' ? Object.values(x).map(s_).filter(Boolean).join('\n') : x == null ? '' : String(x));
@@ -29,6 +32,35 @@ const empty = (v) => v == null || (typeof v === 'string' && !v.trim()) || (Array
   || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
 // 비어 있는 칸만 채운다
 const fill = (dst, src) => { const o = { ...(dst || {}) }; for (const [k, v] of Object.entries(src)) if (empty(o[k]) && !empty(v)) o[k] = v; return o; };
+
+// AI 가 쓴 것의 기록 (data/keyai/<task>.json = { rev: 문제지 글의 지문, st: AI 가 넣은 칸, ov: [{ id, h }] AI 가 그린 도/서식 }) —
+// 명령서를 바꾸면 (rev 다름) AI 가 넣고 아무도 안 고친 칸 · 판을 지우고 새 문제지로 다시 채운다 (사용자 2026-11-12 「모범답안 잘못들어간거 같아」:
+// 예전 명령서로 채운 답이 빈 칸만 채우는 규칙 때문에 그대로 남았다). 교관이 고친 칸은 그대로
+const snapFile = (id) => path.join(DATA_DIR, 'keyai', `${Number(id)}.json`);
+const hash = (s) => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
+const readSnap = (id) => { try { return JSON.parse(fs.readFileSync(snapFile(id), 'utf8')); } catch { return null; } };
+const writeSnap = (id, s) => { fs.mkdirSync(path.dirname(snapFile(id)), { recursive: true }); fs.writeFileSync(snapFile(id), JSON.stringify(s)); };
+const same = (a, b) => J(a ?? null) === J(b ?? null);
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+function unAi(cur, snap) {
+  const o = JSON.parse(J(cur || {}));
+  for (const [k, sv] of Object.entries(snap || {})) {
+    const cv = o[k];
+    if (!isObj(cv) || !isObj(sv)) continue;
+    for (const [f, v] of Object.entries(sv)) {
+      // 과업 목록: AI 가 넣은 문장만 (교관이 형광펜으로 옮긴 것 — src — 은 늘 남긴다)
+      if (f === 'tasks' && Array.isArray(v) && Array.isArray(cv[f])) { const ai = new Set(v.filter((x) => !x?.src).map((x) => x?.text)); cv[f] = cv[f].filter((x) => x?.src || !ai.has(x?.text)); }
+      else if (same(cv[f], v)) delete cv[f];
+      else if (isObj(v) && isObj(cv[f])) for (const [g, w] of Object.entries(v)) if (same(cv[f][g], w)) delete cv[f][g];
+    }
+  }
+  return o;
+}
+// 지금 문제지가 AI 가 채울 때의 것과 다른가 (화면이 저절로 다시 채운다)
+export function keyStale(taskId) {
+  const t = taskOf(taskId), s = readSnap(t.id);
+  return !!s && s.rev !== hash(problemText(t));
+}
 
 function prompt1(ctx) {
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n1단계(계획 · 명령 수령)와 2단계(임무분석) 모범답안을 쓴다.\n`
@@ -42,16 +74,23 @@ function prompt2(ctx, a) {
   const fw = COA_FW[ctx.def ? 'def' : 'atk'];
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석 결과:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 필수과업: ${lines(a.essential).join(' · ')}\n- 지휘관 의도: ${s_(a.intent)}\n\n`
     + `3단계(방책수립)와 4단계(방책분석)의 모범답안을 방책 하나(승인될 방책)로 쓴다.\n작전의 틀 종류 (fw 번호): ${fw.map((f, i) => `${i} = ${f[0]} (${f[1].join(' · ')})`).join(' / ')}\n`
-    + '출력 형식 (JSON만):\n{"cp":[{"fn":"기동","own":"아군 가용 전투력","enemy":"적 예상 전투력","ratio":"1 : 3","eval":"우세 · 대등 · 열세와 시사점"},{"fn":"화력",…},{"fn":"정보",…},{"fn":"방호 · 지속지원",…}],'
-    + '"fw":0,"cells":["작전의 틀 첫 칸","둘째 칸","셋째 칸"],"concept":"작전개념 (5~8줄)",'
-    + '"rows":[{"time":"시간 · 국면","own":"아군 행동","enemy":"적 대응","counter":"아군 역대응","key":true}],"revised":"워게임 결과로 보완된 방책 (3~5줄)"}\nrows 는 결정적 사건 위주 3~5줄.';
+    // 상대적 전투력 비교 (원본 COA: 구분 기동 · 화력 · 정보 · 방호 · 지속지원 | 아군 가용 전투력 | 적 예상 전투력 | 전투력비 1 : n | 평가 우세 · 대등 · 열세)
+    + '1. 상대적 전투력 비교 (방책 공통) — 네 줄 기동 · 화력 · 정보 · 방호 · 지속지원. own = 우리 대대(배속 포함)의 가용 전투력을 부대 종류 · 수량으로 '
+    + '(예: 「보병 3개 중대 · 전차 1개 소대(배속) · 81밀리 박격포 1개 소대」), enemy = 우리 대대 정면에 올 적의 예상 전투력을 부대 종류 · 수량으로 '
+    + '(예: 「보병 2개 대대 · 전차 1개 중대」), ratio = 아군 : 적 = 「1 : n」 (같은 단위로 환산한 비, 소수 한 자리), eval = 「우세」 「대등」 「열세」 중 하나로 시작하고 시사점 한 줄. '
+    + '부대 이름만 늘어놓지 말 것. 문제지에 수량이 없으면 편제 기준으로 「가정:」.\n'
+    + '2. 작전의 틀: fw 번호를 고르고 cells 는 그 틀의 세 구성요소 순서대로. 3. 작전개념도 같은 틀의 구성요소 이름으로 (다른 틀 · 공격 용어를 섞지 말 것).\n'
+    + '출력 형식 (JSON만):\n{"cp":[{"fn":"기동","own":"보병 3개 중대 · …","enemy":"보병 2개 대대 · …","ratio":"1 : 2.5","eval":"열세 — 시사점"},{"fn":"화력",…},{"fn":"정보",…},{"fn":"방호 · 지속지원",…}],'
+    + '"fw":0,"cells":["첫 구성요소에서 어느 부대가 어디서 무슨 과업을","둘째 구성요소 — 부대 · 위치 · 과업","셋째 구성요소 — 부대 · 위치 · 과업"],"concept":"작전개념 (5~8줄)",'
+    + '"rows":[{"time":"시간 · 국면","own":"아군 행동","enemy":"적 대응","counter":"아군 역대응","key":true}],"revised":"워게임 결과로 보완된 방책 (3~5줄)"}\ncells 는 고른 틀의 세 구성요소 순서대로, 구성요소 이름이 아니라 그 안에서 누가 어디서 무엇을 하는지 (예: 「1중대: 봉평 북쪽 고지 방어 · 적 주력 저지」). rows 는 결정적 사건 위주 3~5줄.';
 }
 function prompt3(ctx, a, b) {
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 지휘관 의도: ${s_(a.intent)}\n방책 1 작전개념:\n${s_(b.concept)}\n보완된 방책:\n${s_(b.revised)}\n\n`
     + '5·6단계(방책비교 · 승인)와 7단계(작전명령) 모범답안을 쓴다. 방책은 하나(방책 1)를 승인한다.\n'
     + '출력 형식 (JSON만):\n{"pro":"방책 1 장점","con":"방책 1 단점","crit":[{"name":"평가요소","w":30,"score":4}],"recommend":"건의 방책 · 근거","decision":"지휘관 결심","adjust":"조정 · 보완된 방책 사항",'
     + '"ord":{"sitEnemy":"1. 상황 가. 적군","sitOwn":"나. 아군","sitAttach":"다. 배속 및 파견","mission":"2. 임무 (한 문장)","intent":"3.가 지휘관 의도 — 목적","keytasks":"핵심과업","endstate":"최종상태",'
-    + '"concept":"작전개념","subTasks":"3.나 예하부대 과업 (부대: 과업 — 줄마다)","coord":"3.다 협조지시","sustain":"4. 지속지원","c2":"5. 지휘 및 통신"}}\ncrit 는 4~5개, w 합계 100, score 1~5.';
+    + '"concept":"작전개념","subTasks":"1중대: 과업\\n2중대: 과업\\n3중대: 과업\\n…","coord":"3.다 협조지시","sustain":"4. 지속지원","c2":"5. 지휘 및 통신"}}\ncrit 는 4~5개, w 합계 100, score 1~5.\n'
+    + 'subTasks 는 우리 대대가 예하 중대 (1 · 2 · 3중대 · 화기중대 · 배속 부대 등) 에 주는 과업 — 줄마다 「부대: 과업」. 우리 대대 이름 (제1대대 등) 을 부대로 쓰지 말 것. 방책 1 의 작전의 틀 · 작전개념과 맞출 것.';
 }
 
 async function runFill(taskId) {
@@ -74,7 +113,12 @@ async function runFill(taskId) {
   const c = parseJSON(await chat(SYSTEM, prompt3(ctx, a, b), 3500));
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
-  const cur = P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {});
+  const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;
+  const cur = stale ? unAi(P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {}), snap.st) : P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {});
+  if (stale) for (const o of snap.ov || []) {
+    const r = one('SELECT shapes FROM overlays WHERE id = ? AND submission_id = ?', o.id, s.id);
+    if (r && hash(r.shapes) === o.h) run('DELETE FROM overlays WHERE id = ?', o.id);
+  }
   const st = { ...cur };
   st.rcv = fill(cur.rcv, { guide: s_(a.guide), wnoMission: s_(a.wnoMission), wnoOrder: s_(a.wnoOrder) });
   if (empty(cur.rcv?.acts)) st.rcv.acts = { 0: true, 1: true, 2: true, 3: true, 4: true };
@@ -83,13 +127,23 @@ async function runFill(taskId) {
     ...lines(a.implied).map((x) => ({ kind: '추정', text: x, essential: ess.has(x), purpose: '' }))];
   st.msn = fill(cur.msn, { tasks, must: s_(a.must), mustNot: s_(a.mustNot), facts: s_(a.facts), problem: s_(a.problem), who: s_(a.who), when: s_(a.when),
     where: s_(a.where), what: s_(a.what), why: s_(a.why), intent: s_(a.intent), guide2: s_(a.guide2), ccir: s_(a.ccir) });
+  // 교관이 형광펜으로 옮긴 과업 (src) 만 있으면 AI 과업을 앞에 붙인다
+  const curT = Array.isArray(cur.msn?.tasks) ? cur.msn.tasks : [];
+  // (형광펜 과업과 같은 문장 — 띄어쓰기 · 문장부호 · 「대대는」 차이 — 은 빼고)
+  const nrm = (x) => String(x || '').replace(/^\s*(?:우리\s*)?대대는\s*/, '').replace(/[^0-9A-Za-z가-힣]/g, '');
+  if (curT.length && curT.every((x) => x?.src) && tasks.length) {
+    const have = curT.map((x) => nrm(x.text));
+    st.msn.tasks = [...tasks.filter((x) => { const k = nrm(x.text); return !have.some((h) => h.includes(k) || k.includes(h)); }), ...curT];
+  }
   const cp = (Array.isArray(b.cp) ? b.cp : []).slice(0, 4).map((x) => ({ own: s_(x?.own), enemy: s_(x?.enemy), ratio: s_(x?.ratio), eval: s_(x?.eval) }));
   const fwN = Number.isInteger(b.fw) && b.fw >= 0 && b.fw <= 2 ? b.fw : 0;
   const cc = cur.coa || {};
   st.coa = { ...cc, coas: Array.isArray(cc.coas) && cc.coas.length ? cc.coas : ['1'],
     cp: empty((cc.cp || []).flatMap((x) => [x?.own, x?.enemy, x?.ratio, x?.eval])) ? cp : cc.cp,
     fw: { ...(cc.fw || {}), ...(cc.fw?.['1'] == null ? { 1: fwN } : {}) },
-    cells: { ...(cc.cells || {}), ...(empty(cc.cells?.['1']) ? { 1: lines(b.cells).slice(0, 3) } : {}) },
+    // 구성요소 이름만 돌려준 칸 (「근접 작전」) 은 빈 칸으로
+    // 앞에 붙인 구성요소 이름 (「경계지역 작전: …」) 도 뗀다 — 칸 이름이 이미 위에 있다
+    cells: { ...(cc.cells || {}), ...(empty(cc.cells?.['1']) ? { 1: lines(b.cells).slice(0, 3).map((x) => { const names = COA_FW[def ? 'def' : 'atk'].flatMap((f) => f[1]); const v = names.reduce((s, n) => s.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:：—-]\\s*'), ''), x.trim()); return names.includes(v) ? '' : v; }) } : {}) },
     concept: { ...(cc.concept || {}), ...(empty(cc.concept?.['1']) ? { 1: s_(b.concept) } : {}) } };
   const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 8).map((x) => ({ time: s_(x?.time), own: s_(x?.own), enemy: s_(x?.enemy), counter: s_(x?.counter), key: !!x?.key }));
   const cw = cur.war || {};
@@ -104,10 +158,18 @@ async function runFill(taskId) {
   if (!cur.ord?.doc) st.ord = fill(cur.ord, { sitEnemy: s_(o.sitEnemy), sitOwn: s_(o.sitOwn), sitAttach: s_(o.sitAttach), mission: s_(o.mission), intent: s_(o.intent),
     keytasks: s_(o.keytasks), endstate: s_(o.endstate), concept: [s_(o.concept), '', ''], subTasks: s_(o.subTasks), coord: s_(o.coord), sustain: s_(o.sustain), c2: s_(o.c2) });
   run('UPDATE submissions SET steps = ?, updated_at = ? WHERE id = ?', J(st), now(), s.id);
+  // 기록: 이번에 AI 가 넣은 칸 (앞서 넣은 것 중 남은 것과 함께)
+  const mine = stale || !snap ? {} : JSON.parse(J(snap.st || {}));
+  for (const k of ['rcv', 'msn', 'coa', 'war', 'dec', 'ord']) for (const [f, v] of Object.entries(st[k] || {})) if (!same(cur[k]?.[f], v)) (mine[k] = mine[k] || {})[f] = v;
+  const ov = stale || !snap ? [] : (snap.ov || []);
+  writeSnap(t.id, { rev, at: now(), st: mine, ov });
   // 방책도 (적 방책 · 아군 기동 방책 1) — 실패해도 글 칸은 남는다
   step('방책도');
   try {
+    const before = new Set(all('SELECT id FROM overlays WHERE submission_id = ?', s.id).map((x) => x.id));
     const r = await drawKey(t, s.id, { concept: s_(st.coa?.concept?.['1']), cells: lines(st.coa?.cells?.['1']), intent: s_(st.msn?.intent) }, ctx);
+    const drawn = all('SELECT id, shapes FROM overlays WHERE submission_id = ?', s.id).filter((x) => !before.has(x.id)).map((x) => ({ id: x.id, h: hash(x.shapes) }));
+    if (drawn.length) writeSnap(t.id, { rev, at: now(), st: mine, ov: [...ov, ...drawn] });
     keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), drew: r });
   } catch (e) { console.error('keyDraw', t.id, e.message); }
 }

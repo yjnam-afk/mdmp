@@ -28,7 +28,8 @@ export function KeyPane({ taskId, src, empty, onFilled }) {
     api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
       setJob(j);
       if (j.state === 'running') poll('running');
-      else if (empty && j.state !== 'failed') start();
+      // 명령서가 바뀌었으면 (stale) AI 가 넣은 칸을 새 문제지로 다시 — 교관이 고친 칸은 그대로 (사용자 2026-11-12 「모범답안 잘못들어간거 같아」)
+      else if ((empty || j.stale) && j.state !== 'failed') start();
     }).catch(() => {});
     return () => clearTimeout(timer.current);
   }, [taskId, empty]); // eslint-disable-line react-hooks/exhaustive-deps

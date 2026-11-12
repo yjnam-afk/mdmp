@@ -194,9 +194,10 @@ function overlayOf(Gen, def) {
     };
 
     // 창의 머리줄 (과제 상단 바와 같은 규칙 — 제목 왼쪽 · ✕ 닫기 오른쪽 · 꼬리줄 없음; 교관 2026-10-29 「닫기 버튼 위치 통일성」):
-    //   「방책 n 방책도」 · 층 선택 (기동 · 화력 · 정보 · 방호 · 지속지원 · 지휘통제 — 적 방책은 그리는 대상이 아니라 참고 층) · 저장 상태 · ✕ 닫기.
+    //   「방책 n 방책도」 · 층 선택 (원본 겹쳐 보기 순서: 적 방책 · 기동 · 정보 · 화력 · 방호 · 지속지원 · 지휘통제 — 적 방책도 학생이 그린다,
+    //   모든 방책 공통 · 사용자 2026-11-12 「적 방책은 어디 간거야」) · 저장 상태 · ✕ 닫기.
     //   닫기 = 자동 저장 버전을 이 방책의 도/서식으로 고정하고 3단계로 (저장 단추 없음 — 버전은 뒤에서만 센다)
-    const sheets = MAP_LAYERS.filter((k) => k !== 'enemy');
+    const sheets = MAP_LAYERS;
     const hasOf = (k) => (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
     const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
