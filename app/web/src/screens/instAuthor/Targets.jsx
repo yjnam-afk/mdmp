@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 // 사용자 2026-11-12 「학생 지정은 여전히 ui가 이상한데」 → 「학생 지정에서 스크롤이 너무 짧은데」 (기본 정보 카드 남는 자리에 3줄만 보였다):
 //   · 고르는 방식 = 한 덩어리 전환 단추 (작전 유형과 같은 모양): 전체 학생 n명 | 학생 지정
 //   · 학생 지정 = 카드에는 요약 한 줄 (선택 n명 · 이름 몇 · 「학생 고르기」) · 고르기는 큰 창 (찾기 · 선택 n / 전체 · 모두 선택 · 해제 →
-//     네모 체크 목록 → 완료) — 처음 「학생 지정」 을 누르면 창이 바로 열린다
+//     네모 체크 목록 → 완료) — 창은 「학생 고르기」 단추로만 연다
 const FONT = 'inherit';
 export function Targets({ task, students, editable, edit }) {
   const ids = task.targets || [];
@@ -24,7 +24,7 @@ export function Targets({ task, students, editable, edit }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div role="group" aria-label="대상 학생" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, background: '#F2F4F6', maxWidth: 420 }}>
         <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) edit({ targets: [] }, true); }} style={seg(!pick)}>전체 학생 · {students.length}명</button>
-        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => { setPick(true); if (!ids.length && editable) setOpen(true); }} style={seg(pick)}>학생 지정</button>
+        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => setPick(true)} style={seg(pick)}>학생 지정</button>{/* 창은 「학생 고르기」 로만 (사용자 2026-11-12 「학생 지정 누르면 무조건 팝업이 뜨네?」) */}
       </div>
       {pick && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '6px 6px 6px 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF' }}>

@@ -31,12 +31,25 @@ const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상�
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 10, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
 const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, display: 'inline-flex', alignItems: 'center' });
 const filled = (x) => !!String(x || '').trim();
-// 「문서 ▾」 menu row
-const MenuItem = ({ onClick, sub, children }) => (
-  <button type="button" role="menuitem" onClick={onClick} style={{ minHeight: 48, padding: '6px 12px', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
-    <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{children}</span>{sub && <span style={{ fontSize: 12, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 300 }}>{sub}</span>}
-  </button>
-);
+// 「문서 ▾」 메뉴 한 줄 — 모든 줄이 같은 모양 (아이콘 · 이름 · 설명 한 줄, 높이 56) (사용자 2026-11-12 「문서 드롭다운 선택지들이 레벨도 안 맞고 우후죽순」:
+//   빼기만 빨간 글자 한 줄 · 설명 없는 줄과 있는 줄이 섞였다) · 무리 (가져오기 · 이 문서) 는 작은 회색 머리로 나눈다
+const MI = { minHeight: 56, width: '100%', padding: '8px 12px', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 12 };
+const ICONS = {
+  file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3" /></>,
+  shelf: <><rect x="3" y="4" width="18" height="6" rx="1.5" /><rect x="3" y="14" width="18" height="6" rx="1.5" /></>,
+  view: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  map: <><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></>,
+  trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></>
+};
+const MenuBody = ({ icon, sub, danger, children }) => <>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={danger ? C.red : '#4E5968'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>{ICONS[icon]}</svg>
+  <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+    <span style={{ fontSize: 15, fontWeight: 600, color: danger ? C.red : C.ink }}>{children}</span>
+    {sub && <span style={{ fontSize: 12, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 280 }}>{sub}</span>}
+  </span>
+</>;
+const MenuItem = ({ onClick, ...rest }) => <button type="button" role="menuitem" onClick={onClick} style={MI} className="hdr-item"><MenuBody {...rest} /></button>;
+const MenuHead = ({ children }) => <span style={{ padding: '8px 12px 2px', fontSize: 12, fontWeight: 600, color: '#8B95A1' }}>{children}</span>;
 const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>불러오는 중…</div>;
 
 // student: 학생 문제지 반쪽 (pages/student/ProblemPane.jsx) 이 이 같은 화면을 보기 전용으로 쓴다 — 교관이 출제에서 본 그대로 (교관 2026-10-29
@@ -183,11 +196,18 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           {menu && <>
             <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
             <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 260, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6, display: 'flex', flexDirection: 'column' }}>
-              {editable && <MenuItem onClick={() => { setMenu(false); fileRef.current?.click(); }} sub="HWPX · PDF · DOCX · 작전계획 도구 JSON">작전명령 문서 가져오기</MenuItem>}
-              {editable && bundle?.sheetImages && <MenuItem onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림을 지도에 맞추고 부대 부호를 찾습니다 (사내 AI)">투명도 그림 판독</MenuItem>}
-              {editable && <MenuItem onClick={() => { setMenu(false); setPop('shelf'); }} sub="다른 과제에서 쓴 명령 · 투명도">시나리오 보관함</MenuItem>}
-              {hq && hq.hasOrder !== false && <MenuItem onClick={() => { setMenu(false); viewDoc(); }} sub={hq.name}>원문 보기</MenuItem>}
-              {editable && hq && <ConfirmButton style={{ height: 48, padding: '0 12px', border: 'none', background: 'transparent', color: C.red, fontSize: 15, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 10 }} disabled={busy} ask="작전명령과 투명도를 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>빼기</ConfirmButton>}
+              {editable && <MenuHead>가져오기</MenuHead>}
+              {editable && <MenuItem icon="file" onClick={() => { setMenu(false); fileRef.current?.click(); }} sub="HWPX · PDF · DOCX · HWP · 작전계획 도구 JSON">명령서 가져오기</MenuItem>}
+              {editable && <MenuItem icon="shelf" onClick={() => { setMenu(false); setPop('shelf'); }} sub="다른 과제에서 쓴 명령 · 투명도">보관함에서 가져오기</MenuItem>}
+              {hq && <MenuHead>이 문서{hq.name ? ` · ${hq.name}` : ''}</MenuHead>}
+              {hq && hq.hasOrder !== false && <MenuItem icon="view" onClick={() => { setMenu(false); viewDoc(); }} sub="가져온 명령서를 읽기 전용으로">원문 보기</MenuItem>}
+              {editable && bundle?.sheetImages && <MenuItem icon="map" onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림을 지도에 맞추고 부대 부호 찾기 (사내 AI)">그림을 지도에 맞추기</MenuItem>}
+              {editable && hq && <>
+                <span aria-hidden="true" style={{ height: 1, background: C.line, margin: '4px 6px' }} />
+                <ConfirmButton style={MI} className="hdr-item" disabled={busy} ask="작전명령과 투명도를 뺄까요?" onConfirm={() => { setMenu(false); run(() => api.delete(`/tasks/${task.id}/hq`), true); }}>
+                  <MenuBody icon="trash" danger sub="명령서 · 투명도 · 별지 그림을 이 과제에서 뺍니다">문서 빼기</MenuBody>
+                </ConfirmButton>
+              </>}
             </div>
           </>}
         </div>}
