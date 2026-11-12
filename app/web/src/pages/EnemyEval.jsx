@@ -1,4 +1,6 @@
-// IPB 3 적 평가 — the same in 문제지 (교관) and 학생 1단계 › 적 상황 · 정보. Two tabs, each edited on its own (aetem 적 편제 패널처럼 —
+// 적 상황 (문제지 교관 · 학생 1단계): 주 화면은 「적 부대」 표 (부대 · 제대 · 전투력 · 위치 — 지도 부호와 한 줄씩, 3단계 상대전투력 ·
+// 4단계 워게임이 쓰는 것). 적 편제 트리는 「적 편제 참고 ▸」 로 접어 둔다 (사용자 2026-11-12 — 글은 명령서에 이미 있다).
+// 예전 설명: Two views, each edited on its own (aetem 적 편제 패널처럼 —
 // 「편집」 단추 없이 줄을 눌러 고친다, editable 일 때만):
 // · 「적 편제」 트리 (brief.enemyOob: 부대 · 제대 · 수 · 비고 · depth — 앞에서부터 읽은 나무 (depth 가 작아질 때까지가 예하); the
 //   order's 적 부대, 주력 아래 교리 예하편제 (source doctrine — 「교리」) · 배속). aetem EnemyOobPanel: 연결선 (├ └) · ▶/▼ 접기 ·
@@ -71,8 +73,8 @@ const Field = ({ label, grow, children }) => (
 export default function EnemyEval({ brief = {}, style, editable = false, onOob, onUnits, onPick }) {
   const oob = brief.enemyOob || [], units = brief.enemyUnits || [];
   const nPlaced = units.filter((u) => u.lnglat).length, nPend = units.length - nPlaced;
-  const tabs = [['oob', '적 편제', `${oob.length}개 부대`], ['units', '적 부대 배치', `지도 위 ${nPlaced}개${nPend ? ` · 미배치 ${nPend}` : ''}`]];
-  const [at, setAt] = useState(oob.length || !units.length ? 'oob' : 'units');
+  // 적 부대 표가 주 화면 · 편제 트리는 참고로 접어 둔다 (사용자 2026-11-12: 적 상황 = 지도 위 적 배치 · 규모 · 전투력, 글은 명령서에)
+  const [at, setAt] = useState('units');
   // 고치는 중인 목록 (칸을 벗어날 때 저장) · 고른 줄
   const [eo, setEo] = useState(oob);
   const [eu, setEu] = useState(() => units.map((u) => ({ ...u, mgrs: mgrsOf(u.lnglat) })));
@@ -122,7 +124,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
     setEu(list);
     const out = [];
     // 위치가 비면 미배치 (lnglat null) — 잘못 적은 MGRS 만 막는다
-    for (const u of list) { const m = String(u.mgrs || '').trim(); const ll = m ? mgrsToLngLat(m) : null; if (m && !ll) { setBad(true); return; } out.push({ id: u.id, unit: u.unit, echelon: u.echelon, lnglat: ll, estimated: !!u.estimated, ...(u.id && !/^pend-/.test(u.id) ? {} : { sidc: u.sidc || sidcOf(u) }) }); }
+    for (const u of list) { const m = String(u.mgrs || '').trim(); const ll = m ? mgrsToLngLat(m) : null; if (m && !ll) { setBad(true); return; } out.push({ id: u.id, unit: u.unit, echelon: u.echelon, lnglat: ll, estimated: !!u.estimated, strength: String(u.strength || '').trim(), ...(u.id && !/^pend-/.test(u.id) ? {} : { sidc: u.sidc || sidcOf(u) }) }); }
     setBad(false);
     onUnits?.(out);
   };
@@ -144,14 +146,11 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, ...style }}>
-      <div role="tablist" aria-label="적 평가" style={{ display: 'flex', gap: 4, flex: 'none' }}>
-        {tabs.map(([k, n, c]) => (
-          <button key={k} role="tab" type="button" aria-selected={at === k} onClick={() => setAt(k)}
-            style={{ height: 40, padding: '0 12px', borderRadius: 10, fontSize: 13, fontWeight: at === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-              border: `1.5px solid ${at === k ? '#BC1B2A' : C.input}`, background: at === k ? '#FFEEEE' : '#FFFFFF', color: at === k ? '#8A1420' : C.ink }}>
-            {n}<span style={{ fontSize: 12, fontWeight: 500, color: at === k ? '#8A1420' : C.sub }}>· {c}</span>
-          </button>
-        ))}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', minHeight: 40 }}>
+        {at === 'units'
+          ? <><b style={{ fontSize: 14, color: C.ink }}>적 부대 {units.length}</b><span style={{ flex: 1, fontSize: 12, color: C.sub }}>지도 위 {nPlaced}{nPend ? ` · 미배치 ${nPend}` : ''}</span>
+              <button type="button" onClick={() => setAt('oob')} title="명령서 · 교리의 적 편제 (참고) — 여기서 부대를 골라 적 부대 표에 넣을 수 있습니다" style={{ ...lineBtn, height: 36, fontWeight: 500, color: C.sub }}>적 편제 참고 {oob.length ? oob.length + ' ' : ''}▸</button></>
+          : <><button type="button" onClick={() => setAt('units')} style={{ ...lineBtn, height: 36 }}>◂ 적 부대 표</button><b style={{ flex: 1, fontSize: 14, color: C.ink }}>적 편제 (참고) {oob.length}</b></>}
       </div>
       <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
         {/* 적 편제 — 세로 들여쓰기 나무 (연대 ▸ 대대 ▸ 중대 …) */}
@@ -180,11 +179,12 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
         {at === 'units' && !eu.length && none(editable ? '없음 · 아래 「적 부대 추가」로 넣으세요 (적 작전예상도에 부호가 찍힙니다)' : '없음 · 적 작전예상도 (부록 나 정보 별지)에 적 부호가 없습니다')}
         {at === 'units' && eu.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
+            <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={{ ...head, width: 72 }}>전투력</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
             <tbody>{eu.map((u, i) => (
               <tr key={u.id || 'n' + i} onClick={editable ? () => setSel(sel === i ? null : i) : undefined} style={{ cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : undefined }}>
                 <td style={{ ...cell, padding: '2px 4px', verticalAlign: 'middle' }}><Sym sidc={sidcOf(u)} dashed={!!u.estimated} size={32} /></td>
                 <td style={{ ...cell, fontWeight: 600, verticalAlign: 'middle' }}>{u.unit}</td><td style={{ ...cell, verticalAlign: 'middle' }}>{u.echelon || '—'}</td>
+                <td style={{ ...cell, verticalAlign: 'middle', color: u.strength ? C.ink : C.sub }}>{u.strength || '—'}</td>
                 <td style={{ ...cell, fontFamily: 'ui-monospace, monospace', fontSize: 12, verticalAlign: 'middle' }}>
                   {/* aetem 상황판 위치 칸: MGRS · 미배치 · 📍 (누른 뒤 지도를 누르면 그 자리) */}
                   {editable && onPick && <button type="button" aria-label={`${u.unit} 위치를 지도에서 찍기`} title="누른 뒤 옆 지도에서 자리를 누르세요" onClick={(e) => { e.stopPropagation(); setSel(i); moveTo(i); }} style={{ ...xBtn, width: 32, height: 32, color: '#1957c2', fontSize: 16, marginRight: 4 }}>📍</button>}
@@ -229,6 +229,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
                 style={{ ...inp, width: 72, cursor: 'pointer', fontWeight: 600, background: sv.estimated ? '#F2F4F6' : '#FFFFFF' }}>{sv.estimated ? '추정' : '확인'}</button>
             </Field>
           </div>
+          <div style={{ display: 'flex' }}><Field label="전투력 (상대전투력 비교에 씀)" grow><input value={sv.strength || ''} placeholder="예: 70% · 1개 중대(-1) · 전차 1개 소대 증강" onChange={(e) => setEu(eu.map((x, k) => (k === sel ? { ...x, strength: e.target.value } : x)))} onBlur={() => saveUnits(eu)} style={inp} /></Field></div>
           <div style={{ display: 'flex' }}><Field label="위치 (MGRS)" grow>
             <input value={sv.mgrs} placeholder="미배치 — 52S DG 41547 60674 처럼 적거나 지도에서 찍기" onChange={(e) => setEu(eu.map((x, k) => (k === sel ? { ...x, mgrs: e.target.value } : x)))} onBlur={() => saveUnits(eu)}
               style={{ ...inp, fontFamily: 'ui-monospace, monospace', borderColor: bad ? '#BC1B2A' : C.input }} />

@@ -150,19 +150,21 @@ hq.put('/tasks/:id/hq/enemy', need('instructor'), (req, res) => {
   // 새 부대의 부호 (적 편제에서 배치한 부대 — 병과를 담은 2525D 20자리, 적으로 고정) · 없으면 적 보병 중대
   const redSidc = (x) => (/^\d{20}$/.test(String(x || '')) ? String(x).slice(0, 3) + '6' + String(x).slice(4) : '10061000151211000000');
   const sidcWith = (sidc, est, ech) => { const s = String(sidc || '10061000151211000000').padEnd(20, '0'); return s.slice(0, 6) + (est ? '1' : '0') + s[7] + (ech || s.slice(8, 10)) + s.slice(10); };
+  // 전투력 (상대전투력 비교에 쓰는 수준 — 「70%」 「1개 중대(-1)」 같은 짧은 글)
+  const str = (u) => String(u.strength || '').trim().slice(0, 30) || undefined;
   const shapes = [];
   for (const x of b.drawing?.shapes || []) {
     if (!isRed(x)) { shapes.push(x); continue; }
     const u = byId.get(x.id);
     if (!u) continue;   // 표에서 지운 부대
-    shapes.push({ ...x, designation: String(u.unit || '').split(' · ')[0].slice(0, 40), note: undefined, points: [u.lnglat.map(Number)], sidc: sidcWith(x.sidc, !!u.estimated, ECH_CODE[u.echelon]) });
+    shapes.push({ ...x, designation: String(u.unit || '').split(' · ')[0].slice(0, 40), note: undefined, points: [u.lnglat.map(Number)], sidc: sidcWith(x.sidc, !!u.estimated, ECH_CODE[u.echelon]), strength: str(u) });
   }
   const stamp = Date.now().toString(36);
   placed.filter((u) => !u.id || isPend(u)).forEach((u, i) => shapes.push({ id: `enemy-edit-${stamp}-${i}`, type: 'unit', side: 'red', layer: sheets[0], points: [u.lnglat.map(Number)],
-    designation: String(u.unit || '적 부대').slice(0, 40), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]) }));
+    designation: String(u.unit || '적 부대').slice(0, 40), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]), strength: str(u) }));
   const br = P(t.brief, {});
   br.enemyUnplaced = list.filter((u) => u.lnglat == null).slice(0, 60).map((u, i) => ({ id: isPend(u) ? String(u.id).slice(0, 40) : `pend-${stamp}-${i}`, unit: String(u.unit || '적 부대').slice(0, 60),
-    echelon: String(u.echelon || '').slice(0, 6), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]), estimated: !!u.estimated, lnglat: null }));
+    echelon: String(u.echelon || '').slice(0, 6), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]), estimated: !!u.estimated, strength: str(u), lnglat: null }));
   run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
   saveHq(taskOf(t.id), { ...b, drawing: { ...b.drawing, shapes } }, null, false);
   res.json(taskRow(taskOf(t.id), true));

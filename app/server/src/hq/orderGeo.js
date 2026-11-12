@@ -266,5 +266,5 @@ export function enemyFromDrawing(drawing, sheetIds) {
   }
   return kept
     .slice(0, 200).map((x) => ({ id: x.id, unit: String(x.designation || x.label?.text || x.left_text || x.unit_code || '적 부대').slice(0, 120) + (x.note ? ` · ${x.note}` : ''),
-      echelon: ECHELON_NAME[String(x.sidc || '').slice(8, 10)] || '', lnglat: x.points[0].map(Number), estimated: String(x.sidc || '')[6] === '1', sidc: String(x.sidc || '') }));
+      echelon: ECHELON_NAME[String(x.sidc || '').slice(8, 10)] || '', lnglat: x.points[0].map(Number), estimated: String(x.sidc || '')[6] === '1', sidc: String(x.sidc || ''), ...(x.strength ? { strength: String(x.strength) } : {}) }));
 }

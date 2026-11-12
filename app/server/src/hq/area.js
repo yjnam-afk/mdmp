@@ -76,10 +76,10 @@ function aoGuess(b, br, bn) {
   const want = unitKey(br.oursUnit || `제${bn}대대`);
   const u = (br.units || []).find((x) => unitKey(x.unit) === want) || (br.units || []).find((x) => unitKey(x.unit).startsWith(want));
   const task = hull(gridPoints([u?.unit, u?.text, u?.tasks].filter(Boolean).join(' ')));
-  if (task) return { pts: task, src: 'task', note: `${u.unit} 과업 좌표로 만든 근사` };
+  if (task) return { pts: task, src: 'task', note: `${u.unit} 과업 좌표 기준 임시 작성` };
   const corners = gridPoints(b.header?.map_corners || '', true);
   const c = corners.length >= 3 ? hull(corners) : null;
-  return c ? { pts: c, src: 'corners', note: '명령서 지도 네 모서리로 만든 근사' } : null;
+  return c ? { pts: c, src: 'corners', note: '지도 모서리 기준 임시 작성' } : null;
 }
 export async function drawArea(id) {
   const t0 = taskOf(id);

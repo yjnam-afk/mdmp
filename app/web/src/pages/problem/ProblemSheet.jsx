@@ -52,38 +52,25 @@ const MenuItem = ({ onClick, ...rest }) => <button type="button" role="menuitem"
 const MenuHead = ({ children }) => <span style={{ padding: '8px 12px 2px', fontSize: 12, fontWeight: 600, color: '#8B95A1' }}>{children}</span>;
 const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>불러오는 중…</div>;
 
-// 명령서 읽기 결과 창 (가져오기 뒤 — 사용자 2026-11-12 「업로드할 때 뭐가 더 필요한지 명확히 안내 · 그 외는 직접 입력」):
-//   교관이 해야 하는 것만 (사용자 2026-11-12 「안된거만. 이거는 니가 해줘야 한다 하는거만」): 못 읽은 것 (✕) · 고쳐야 할 것 (!) 중
-//   넣는 곳이 있는 줄 — 읽은 것 · 알림뿐인 줄 (보관함 · 그림 겹치는 중) 은 안 보인다. 그런 줄이 없으면 창을 안 띄운다 (todoRows)
-const MARK = { warn: ['!', '#C24700', '#FFF1E0'], no: ['✕', '#D22030', '#FDE8EA'] };
-const todoRows = (report) => (report?.rows || []).filter((r) => r.ok !== 'ok' && r.fix).sort((a, b) => (a.ok === 'no' ? 0 : 1) - (b.ok === 'no' ? 0 : 1));
-function ImportReport({ report, onClose, onGo }) {
+// 명령서 읽기 결과 창 (가져오기 뒤): 「작전명령서 입력 완료 / 아래 항목은 직접 입력해주세요. / 항목 : 사유」 — 사용자 2026-11-12 문구 그대로.
+//   교관이 할 일만 (fix 가 있는 못 읽은 줄) · 바로가기 버튼 없음 · 할 일이 없으면 창을 안 띄운다 (todoRows)
+const todoRows = (report) => (report?.rows || []).filter((r) => r.ok !== 'ok' && r.fix);
+function ImportReport({ report, onClose }) {
   const rows = todoRows(report);
-  const groups = [['all', '', rows]];
   return (
-    <div role="dialog" aria-label="명령서 읽기 결과" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(620px, 100%)', maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.25)', overflow: 'hidden' }}>
-        <div style={{ padding: '16px 18px 12px', borderBottom: `1px solid ${C.line}`, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <b style={{ fontSize: 17 }}>직접 넣어야 할 것 {rows.length}</b>
-          <span style={{ fontSize: 13, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.name} — 나머지는 읽었습니다</span>
+    <div role="dialog" aria-label="작전명령서 입력 완료" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(520px, 100%)', maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.25)', overflow: 'hidden' }}>
+        <div style={{ padding: '20px 20px 8px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <b style={{ fontSize: 17 }}>작전명령서 입력 완료</b>
+          <span style={{ fontSize: 14, color: C.ink }}>아래 항목은 직접 입력해주세요.</span>
         </div>
-        <div style={{ overflowY: 'auto', padding: '6px 18px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {groups.map(([g, , l]) => (
-            <div key={g} style={{ display: 'flex', flexDirection: 'column' }}>
-              {l.map((r, i) => { const k = r.ok; return (
-                <div key={r.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 0', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
-                  <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: MARK[k][2], color: MARK[k][1], fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{MARK[k][0]}</span>
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{r.label}</span>
-                    <span style={{ fontSize: 13, color: C.sub, overflowWrap: 'anywhere' }}>{r.value}</span>
-                    <span style={{ fontSize: 12, color: C.ink }}>넣는 곳: {r.fix}</span>
-                  </div>
-                  {r.tab != null && <button type="button" onClick={() => onGo(r.tab)} style={{ ...btn(false), flex: 'none', height: 34, fontSize: 13, padding: '0 10px' }}>{TABS[r.tab]} ›</button>}
-                </div>
-              ); })}
-            </div>
+        <ul style={{ listStyle: 'none', margin: 0, overflowY: 'auto', padding: '4px 20px 12px', display: 'flex', flexDirection: 'column' }}>
+          {rows.map((r, i) => (
+            <li key={r.label} style={{ padding: '9px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14, color: C.ink }}>
+              <b>{r.label}</b> <span style={{ color: C.sub }}>: {r.value}</span>
+            </li>
           ))}
-        </div>
+        </ul>
         <div style={{ padding: 12, borderTop: `1px solid ${C.line}`, display: 'flex', justifyContent: 'flex-end' }}>
           <button type="button" onClick={onClose} style={{ ...btn(true), minWidth: 120, justifyContent: 'center' }}>확인</button>
         </div>
@@ -286,7 +273,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               {editable && <MenuItem icon="shelf" onClick={() => { setMenu(false); setPop('shelf'); }} sub="다른 과제에서 쓴 명령 · 투명도">보관함에서 가져오기</MenuItem>}
               {hq && <MenuHead>이 문서{hq.name ? ` · ${hq.name}` : ''}</MenuHead>}
               {hq && hq.hasOrder !== false && <MenuItem icon="view" onClick={() => { setMenu(false); viewDoc(); }} sub="가져온 명령서를 읽기 전용으로">원문 보기</MenuItem>}
-              {hq && todoRows(report).length > 0 && <MenuItem icon="view" onClick={() => { setMenu(false); setReportOpen(true); }} sub="못 읽어 직접 넣어야 할 것">직접 넣어야 할 것 {todoRows(report).length}</MenuItem>}
+              {hq && todoRows(report).length > 0 && <MenuItem icon="view" onClick={() => { setMenu(false); setReportOpen(true); }} sub="가져오기에서 못 읽은 항목">입력 필요 {todoRows(report).length}건</MenuItem>}
               {editable && bundle?.sheetImages && <MenuItem icon="map" onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림 속 지명으로 지도에 겹치고 부대 부호 찾기 (사내 AI)">도식을 지도에 겹치기</MenuItem>}
               {editable && hq && <>
                 <span aria-hidden="true" style={{ height: 1, background: C.line, margin: '4px 6px' }} />
@@ -309,7 +296,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
       {fig && fig.state !== 'none' && !figHide && <FigResult fig={fig} onClose={() => setFigHide(true)} />}
-      {reportOpen && report && <ImportReport report={report} onClose={() => setReportOpen(false)} onGo={(i) => { setReportOpen(false); setTab(i); }} />}
+      {reportOpen && report && <ImportReport report={report} onClose={() => setReportOpen(false)} />}
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {tab === 0 && <>
@@ -361,8 +348,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   {/* aetem: 작전지역 (AO) 고리 n지점 · 책임지역 = 지경선으로 자른 면 (구역은 이 면에서) */}
                   <span style={{ fontSize: 13, color: aoShape ? C.ink : C.sub }}>{aoShape ? `${aoShape.label?.text || '작전지역'} · ${aoShape.points.length}지점${brief.aoManual ? ' · 직접 고침' : ' · 자동 시드'}` : '작전지역 없음'}</span>
                   {/* 근사 작전지역 (지경선 · 「작전지역은 …연하는」 문구가 없어 과업 좌표 · 지도 모서리로) — aetem 시드 사슬과 같음 */}
-                  {aoShape && !brief.aoManual && az?.guess && <span style={{ fontSize: 12, color: '#C24700' }}>※ {az.guess.note}입니다 — 명령서에 지경선이나 「작전지역은 …을 연하는」 문구가 없어서입니다. 「작전지역 편집」으로 꼭짓점을 맞추세요</span>}
-                  {aoShape && !student && !brief.oursUnit && <span style={{ fontSize: 12, color: C.sub }}>우리 부대를 아직 안 골라 제1대대 기준으로 그렸습니다 (aetem 기본)</span>}
+                  {aoShape && !brief.aoManual && az?.guess && <span style={{ fontSize: 12, color: '#C24700' }}>※ {az.guess.note} (명령서에 지경선, 작전지역 문구 없음). 작전지역 편집으로 꼭짓점 조정</span>}
+                  {aoShape && !student && !brief.oursUnit && <span style={{ fontSize: 12, color: C.sub }}>우리 부대 미선택: 제1대대 기준</span>}
                   {az?.sectorKm2 != null && <span style={{ fontSize: 12, color: C.sub }}>책임지역 (작전투명도의 지경선으로 자른 제{az.battalion}대대 면) · {az.sectorKm2} km² — 구역 넷은 이 면에서 자릅니다{az.battalions?.length > 1 ? ` · 면이 닫히는 대대: ${az.battalions.map((x) => '제' + x + '대대').join(' · ')}` : ''}</span>}
                   {az && !aoShape && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#C24700' }}>※ {w}</span>)}
                   {az && !aoShape && az.battalions?.length > 0 && <span style={{ fontSize: 12, color: C.sub }}>이 작전투명도의 지경선 표기로 면이 닫히는 대대: {az.battalions.map((x) => '제' + x + '대대').join(' · ')} — 우리 부대를 그중에서 고르거나, 상급부대 계획 · 명령의 작전투명도 도면에서 지경선의 좌 · 우 부대 표기를 채우세요</span>}
@@ -406,6 +393,19 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                 <div style={{ ...panel, flex: 1, minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
                   <b style={{ fontSize: 15 }}>적 상황</b>
+                  {/* 적 방책 투명도 (상급부대의 적 작전예상도 — 학생이 4단계 워게임에서 상대할 방책, 학생은 그리지 않는다) */}
+                  {(() => {
+                    const drawn = (hq?.layers || []).filter((l) => enemyIds.includes(l.id) && l.count);
+                    const ok = drawn.length > 0 || tacImages.length > 0;
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: ok ? '#E3F6EC' : '#FFF1E0', fontSize: 13 }}>
+                        <span aria-hidden="true" style={{ fontWeight: 700, color: ok ? '#0E8A55' : '#C24700' }}>{ok ? '✓' : '!'}</span>
+                        <span style={{ flex: 1, minWidth: 0, color: C.ink }}>{ok
+                          ? <>적 방책 투명도 · {[...drawn.map((l) => l.name), ...(tacImages.length && !drawn.length ? ['지도에 겹친 그림'] : [])].join(' · ')}</>
+                          : <>적 방책 투명도 없음{editable ? ' (지도 크게에서 적 축선, 목표 작성)' : ''}</>}</span>
+                      </div>
+                    );
+                  })()}
                   <EnemyEval brief={brief} editable={editable} style={{ flex: 1 }}
                     onPick={(label, got) => setMapPick({ label, onPick: (ll) => { setMapPick(null); got(ll); }, onCancel: () => setMapPick(null) })}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })}

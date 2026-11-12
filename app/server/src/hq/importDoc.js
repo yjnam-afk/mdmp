@@ -62,26 +62,32 @@ export function importReport(id, { figure = false } = {}) {
   const ao = (b.drawing?.shapes || []).filter((x) => x.layer === 'ipb_ao' && x.type === 'polygon');
   const aoS = ao.find((x) => /작전지역/.test(x.label?.text || '')), aoiS = ao.find((x) => /관심지역/.test(x.label?.text || ''));
   const az = b.aoZones || {};
-  const aoHow = !aoS ? '' : /^auto-lib/.test(aoS.id) ? '투명도 보관함 (사람이 그린 것)' : aoS.id === 'auto-z-ao' ? '작전투명도 지경선으로 자름' : /^auto-fig/.test(aoS.id) ? '별지 그림 판독' : az.guess ? az.guess.note + ' — 꼭짓점을 맞추세요' : '명령서의 「작전지역은 …을 연하는」 문구';
+  // 문구 (사용자 2026-11-12): 창은 「항목 : 사유」 만 — value = 사유, fix '-' = 교관이 할 일 (빈 값 = 알림뿐이라 창에 안 나옴)
+  const aoHow = !aoS ? '' : /^auto-lib/.test(aoS.id) ? '투명도 보관함' : aoS.id === 'auto-z-ao' ? '작전투명도 지경선 기준' : /^auto-fig/.test(aoS.id) ? '별지 그림 판독' : az.guess ? az.guess.note : '명령서 작전지역 문구 기준';
   const placed = (br.enemyUnits || []).filter((u) => Array.isArray(u.lnglat)).length;
+  // 적 방책 투명도: 적 시트에 부호 말고 그린 것 (축선 · 목표 · 선) 이나 지도에 맞춘 적 그림 — 그림 판독 중이면 아직 모름
+  const eSheets = new Set(br.enemySheets || []);
+  const eDrawn = (b.drawing?.shapes || []).some((x) => eSheets.has(x.layer) && x.type !== 'unit');
+  const eFit = [...eSheets].some((lid) => b.sheetGeo?.[String(lid).replace(/^sheet_/, '')]?.corners);
+  const row = (label, ok, value, fix, tab) => ({ label, ok, value: String(value).replace(/\s+/g, ' ').trim(), ...(fix ? { fix } : {}), ...(tab != null ? { tab } : {}) });
+  const has = filled(h.issuing_unit) && filled(h.order_number);
   const imgs = Object.keys(b.sheetImages || {}).length;
   const lib = libraryFor(h);
-  const row = (label, ok, value, fix, tab) => ({ label, ok, value: String(value).replace(/\s+/g, ' ').trim(), ...(fix ? { fix } : {}), ...(tab != null ? { tab } : {}) });
   return [
-    row('표제 (발행 부대 · 명령 번호)', filled(h.issuing_unit) && filled(h.order_number) ? 'ok' : filled(h.issuing_unit) || filled(h.order_number) ? 'warn' : 'no',
-      [h.issuing_unit, h.order_number].filter(Boolean).join(' ') || '못 읽음', '명령서 머리 칸', 0),
-    row('본문 1~5항', top.length >= 5 ? 'ok' : top.length >= 3 ? 'warn' : 'no', top.length ? top.join(' · ') : '항 번호를 못 찾음', top.length < 5 ? '명령서 편집기에서 빠진 항' : '', 0),
-    row('임무', filled(br.mission) ? 'ok' : 'no', filled(br.mission) ? String(br.mission).slice(0, 60) : '못 읽음', '명령서 2. 임무', 0),
-    row('지휘관 의도', filled(br.intent) ? 'ok' : 'warn', filled(br.intent) ? String(br.intent).slice(0, 60) : '못 읽음', '명령서 3. 실시 가. 의도', 0),
-    row('예하부대 과업', (br.units || []).length ? 'ok' : 'no', (br.units || []).length ? `${br.units.length}개 부대` : '못 읽음', '명령서 3. 실시 · 예하부대 과업', 0),
-    row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', filled(br.oursUnit) ? br.oursUnit : '안 고름 — 고른 부대의 과업 · 작전지역이 학생 것이 됩니다', '명령 탭 위 「우리 부대」', 0),
-    row('적 상황 (글)', filled(br.enemy) ? 'ok' : 'warn', filled(br.enemy) ? String(br.enemy).slice(0, 60) : '못 읽음', '명령서 1. 상황 가. 적군', 0),
-    row('적 편제', (br.enemyOob || []).length ? 'ok' : 'warn', (br.enemyOob || []).length ? `${br.enemyOob.length}개 부대` : '없음', '적 상황 탭 「적 편제」', 2),
-    row('적 부대 배치 (지도)', placed ? 'ok' : 'no', placed ? `${placed}개 부대` : '지도에 놓인 적 부호 없음', '적 상황 탭 「적 부대 추가」 · 「지도에 배치」', 2),
-    row('작전지역', !aoS ? 'no' : az.guess ? 'warn' : 'ok', aoS ? aoHow : '못 만듦 — 지경선 · 작전지역 문구 · 좌표가 없음', '작전지역 탭 「작전지역 그리기」 · 「작전지역 편집」', 1),
-    row('관심지역', aoiS ? 'ok' : 'no', aoiS ? '작전지역 둘레로 넓힘' : '작전지역이 있어야 그립니다', '작전지역 탭 「관심지역 편집」', 1),
-    row('별지 그림 (투명도)', imgs ? (figure ? 'warn' : 'ok') : 'warn', imgs ? `${imgs}장${figure ? ' — 지도에 겹치는 중 (1~2분)' : ''}` : '문서 안에 그림 없음', '', imgs ? null : 2),
-    row('투명도 보관함', lib ? 'ok' : 'warn', lib ? '이 명령의 사람이 그린 투명도가 있어 그대로 씀' : '이 명령의 투명도는 보관함에 없음 — 지도 위 선 · 부호는 좌표 · 그림 판독으로만', '', null),
+    row('표제', has ? 'ok' : 'no', '발행 부대, 명령 번호를 문서에서 찾지 못함', '-', 0),
+    row('본문 1~5항', top.length >= 5 ? 'ok' : 'no', ['상황', '임무', '실시', '지속지원', '지휘'].filter((k) => !top.includes(k)).join(', ') + ' 항을 문서에서 찾지 못함', '-', 0),
+    row('임무', filled(br.mission) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
+    row('지휘관 의도', filled(br.intent) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
+    row('예하부대 과업', (br.units || []).length ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
+    row('적군', filled(br.enemy) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
+    row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', '예하부대 중 선택 필요', '-', 0),
+    row('적 부대 배치', placed ? 'ok' : 'no', '지도에 표시된 적 부대 없음', '-', 2),
+    row('적 방책 투명도', eDrawn || eFit || figure ? 'ok' : 'no', '적 축선, 목표 투명도 없음', '-', 2),
+    row('작전지역', !aoS ? 'no' : az.guess ? 'warn' : 'ok', aoS ? aoHow + ', 조정 필요' : '지경선, 작전지역 좌표 없음', '-', 1),
+    // 관심지역은 작전지역을 넓혀 자동 — 작전지역이 있는데 없을 때만 알린다
+    row('관심지역', aoiS || !aoS ? 'ok' : 'no', '작전지역은 있으나 관심지역 미작성', '-', 1),
+    row('별지 그림', imgs ? 'ok' : 'warn', '없음', '', null),
+    row('투명도 보관함', lib ? 'ok' : 'warn', '해당 없음', '', null),
   ];
 }
 
