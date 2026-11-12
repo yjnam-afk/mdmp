@@ -365,19 +365,6 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                 <div style={{ ...panel, flex: 1, minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
                   <b style={{ fontSize: 15 }}>적 상황</b>
-                  {/* 적 방책 투명도 (상급부대의 적 작전예상도 — 학생이 4단계 워게임에서 상대할 방책, 학생은 그리지 않는다) */}
-                  {(() => {
-                    const drawn = (hq?.layers || []).filter((l) => enemyIds.includes(l.id) && l.count);
-                    const ok = drawn.length > 0 || tacImages.length > 0;
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: ok ? '#E3F6EC' : '#FFF1E0', fontSize: 13 }}>
-                        <span aria-hidden="true" style={{ fontWeight: 700, color: ok ? '#0E8A55' : '#C24700' }}>{ok ? '✓' : '!'}</span>
-                        <span style={{ flex: 1, minWidth: 0, color: C.ink }}>{ok
-                          ? <>적 방책 투명도 · {[...drawn.map((l) => l.name), ...(tacImages.length && !drawn.length ? ['지도에 겹친 그림'] : [])].join(' · ')}</>
-                          : <>적 방책 투명도 없음{editable ? ' (지도 크게에서 적 축선, 목표 작성)' : ''}</>}</span>
-                      </div>
-                    );
-                  })()}
                   <EnemyEval brief={brief} editable={editable} style={{ flex: 1 }}
                     onPick={(label, got) => setMapPick({ label, onPick: (ll) => { setMapPick(null); got(ll); }, onCancel: () => setMapPick(null) })}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })}

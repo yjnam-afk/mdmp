@@ -1,5 +1,5 @@
-// 적 상황 (문제지 교관 · 학생 1단계): 주 화면은 「적 부대」 표 (부대 · 제대 · 전투력 · 위치 — 지도 부호와 한 줄씩, 3단계 상대전투력 ·
-// 4단계 워게임이 쓰는 것). 적 편제 트리는 「적 편제 참고 ▸」 로 접어 둔다 (사용자 2026-11-12 — 글은 명령서에 이미 있다).
+// 적 상황 (문제지 교관 · 학생 1단계): 명령서가 주는 기본 정보 — 「적 부대」 표 (부대 · 제대 · 위치 — 지도 부호와 한 줄씩) 가 주 화면,
+// 적 편제 트리는 「적 편제 참고 ▸」 로 접어 둔다. 여기서 무엇을 풀게 하지 않는다 (사용자 2026-11-12 「적상황정보는 기본 정보」) — 잘못 읽은 것만 고친다.
 // 예전 설명: Two views, each edited on its own (aetem 적 편제 패널처럼 —
 // 「편집」 단추 없이 줄을 눌러 고친다, editable 일 때만):
 // · 「적 편제」 트리 (brief.enemyOob: 부대 · 제대 · 수 · 비고 · depth — 앞에서부터 읽은 나무 (depth 가 작아질 때까지가 예하); the
@@ -124,7 +124,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
     setEu(list);
     const out = [];
     // 위치가 비면 미배치 (lnglat null) — 잘못 적은 MGRS 만 막는다
-    for (const u of list) { const m = String(u.mgrs || '').trim(); const ll = m ? mgrsToLngLat(m) : null; if (m && !ll) { setBad(true); return; } out.push({ id: u.id, unit: u.unit, echelon: u.echelon, lnglat: ll, estimated: !!u.estimated, strength: String(u.strength || '').trim(), ...(u.id && !/^pend-/.test(u.id) ? {} : { sidc: u.sidc || sidcOf(u) }) }); }
+    for (const u of list) { const m = String(u.mgrs || '').trim(); const ll = m ? mgrsToLngLat(m) : null; if (m && !ll) { setBad(true); return; } out.push({ id: u.id, unit: u.unit, echelon: u.echelon, lnglat: ll, estimated: !!u.estimated, ...(u.id && !/^pend-/.test(u.id) ? {} : { sidc: u.sidc || sidcOf(u) }) }); }
     setBad(false);
     onUnits?.(out);
   };
@@ -179,12 +179,11 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
         {at === 'units' && !eu.length && none(editable ? '없음 · 아래 「적 부대 추가」로 넣으세요 (적 작전예상도에 부호가 찍힙니다)' : '없음 · 적 작전예상도 (부록 나 정보 별지)에 적 부호가 없습니다')}
         {at === 'units' && eu.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={{ ...head, width: 72 }}>전투력</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
+            <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
             <tbody>{eu.map((u, i) => (
               <tr key={u.id || 'n' + i} onClick={editable ? () => setSel(sel === i ? null : i) : undefined} style={{ cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : undefined }}>
                 <td style={{ ...cell, padding: '2px 4px', verticalAlign: 'middle' }}><Sym sidc={sidcOf(u)} dashed={!!u.estimated} size={32} /></td>
                 <td style={{ ...cell, fontWeight: 600, verticalAlign: 'middle' }}>{u.unit}</td><td style={{ ...cell, verticalAlign: 'middle' }}>{u.echelon || '—'}</td>
-                <td style={{ ...cell, verticalAlign: 'middle', color: u.strength ? C.ink : C.sub }}>{u.strength || '—'}</td>
                 <td style={{ ...cell, fontFamily: 'ui-monospace, monospace', fontSize: 12, verticalAlign: 'middle' }}>
                   {/* aetem 상황판 위치 칸: MGRS · 미배치 · 📍 (누른 뒤 지도를 누르면 그 자리) */}
                   {editable && onPick && <button type="button" aria-label={`${u.unit} 위치를 지도에서 찍기`} title="누른 뒤 옆 지도에서 자리를 누르세요" onClick={(e) => { e.stopPropagation(); setSel(i); moveTo(i); }} style={{ ...xBtn, width: 32, height: 32, color: '#1957c2', fontSize: 16, marginRight: 4 }}>📍</button>}
@@ -229,7 +228,6 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
                 style={{ ...inp, width: 72, cursor: 'pointer', fontWeight: 600, background: sv.estimated ? '#F2F4F6' : '#FFFFFF' }}>{sv.estimated ? '추정' : '확인'}</button>
             </Field>
           </div>
-          <div style={{ display: 'flex' }}><Field label="전투력 (상대전투력 비교에 씀)" grow><input value={sv.strength || ''} placeholder="예: 70% · 1개 중대(-1) · 전차 1개 소대 증강" onChange={(e) => setEu(eu.map((x, k) => (k === sel ? { ...x, strength: e.target.value } : x)))} onBlur={() => saveUnits(eu)} style={inp} /></Field></div>
           <div style={{ display: 'flex' }}><Field label="위치 (MGRS)" grow>
             <input value={sv.mgrs} placeholder="미배치 — 52S DG 41547 60674 처럼 적거나 지도에서 찍기" onChange={(e) => setEu(eu.map((x, k) => (k === sel ? { ...x, mgrs: e.target.value } : x)))} onBlur={() => saveUnits(eu)}
               style={{ ...inp, fontFamily: 'ui-monospace, monospace', borderColor: bad ? '#BC1B2A' : C.input }} />

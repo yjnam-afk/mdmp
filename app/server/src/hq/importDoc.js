@@ -65,10 +65,6 @@ export function importReport(id, { figure = false, fig = null } = {}) {
   // 문구 (사용자 2026-11-12): 창은 「항목 : 사유」 만 — value = 사유, fix '-' = 교관이 할 일 (빈 값 = 알림뿐이라 창에 안 나옴)
   const aoHow = !aoS ? '' : /^auto-lib/.test(aoS.id) ? '투명도 보관함' : aoS.id === 'auto-z-ao' ? '작전투명도 지경선 기준' : /^auto-fig/.test(aoS.id) ? '별지 그림 판독' : az.guess ? az.guess.note : '명령서 작전지역 문구 기준';
   const placed = (br.enemyUnits || []).filter((u) => Array.isArray(u.lnglat)).length;
-  // 적 방책 투명도: 적 시트에 부호 말고 그린 것 (축선 · 목표 · 선) 이나 지도에 맞춘 적 그림 — 그림 판독 중이면 아직 모름
-  const eSheets = new Set(br.enemySheets || []);
-  const eDrawn = (b.drawing?.shapes || []).some((x) => eSheets.has(x.layer) && x.type !== 'unit');
-  const eFit = [...eSheets].some((lid) => b.sheetGeo?.[String(lid).replace(/^sheet_/, '')]?.corners);
   const row = (label, ok, value, fix, tab) => ({ label, ok, value: String(value).replace(/\s+/g, ' ').trim(), ...(fix ? { fix } : {}), ...(tab != null ? { tab } : {}) });
   const has = filled(h.issuing_unit) && filled(h.order_number);
   const imgs = Object.keys(b.sheetImages || {}).length;
@@ -82,7 +78,6 @@ export function importReport(id, { figure = false, fig = null } = {}) {
     row('적군', filled(br.enemy) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', '예하부대 중 선택 필요', '-', 0),
     row('적 부대 배치', placed ? 'ok' : 'no', '지도에 표시된 적 부대 없음', '-', 2),
-    row('적 방책 투명도', eDrawn || eFit || figure ? 'ok' : 'no', '적 축선, 목표 투명도 없음', '-', 2),
     row('작전지역', !aoS ? 'no' : az.guess ? 'warn' : 'ok', aoS ? aoHow + ', 조정 필요' : '지경선, 작전지역 좌표 없음', '-', 1),
     // 관심지역은 작전지역을 넓혀 자동 — 작전지역이 있는데 없을 때만 알린다
     row('관심지역', aoiS || !aoS ? 'ok' : 'no', '작전지역은 있으나 관심지역 미작성', '-', 1),
