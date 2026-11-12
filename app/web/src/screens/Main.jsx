@@ -195,7 +195,7 @@ function mainOf(Gen, def) {
           case 'section#7': return ctx.split ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
-          case 'section:주요 활동': return { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', alignItems: 'center', gap: '4px 12px', padding: '8px 16px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px' } };
+          case 'section:주요 활동': return { style: { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', gap: '4px 12px', padding: '10px 16px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px' } };
           case 'button#25': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
           case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 우리 글로
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
@@ -225,9 +225,9 @@ function mainOf(Gen, def) {
         if (key === 'span#24') {
           const nOn = acts.filter((x, i) => isOn(i)).length;
           return [
-            <span key="done" style={{ fontSize: 13, fontWeight: 700, color: '#191F28', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#027648' : '#E45600' }}>{nOn}/{acts.length}</span></span>,
+            <span key="done" style={{ gridColumn: '1 / -1', fontSize: 14, fontWeight: 700, color: '#191F28', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#027648' : '#E45600' }}>{nOn}/{acts.length}</span></span>,
             ...acts.map((a, i) => { const on = isOn(i); return (
-              <label key={i} style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: 0, border: 'none', background: 'transparent', fontSize: 13, color: on ? '#191F28' : '#4E5968', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+              <label key={i} style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, minHeight: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 14, lineHeight: 1.3, color: on ? '#191F28' : '#4E5968', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer' }}>
                 <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#3182F6' }} />
                 <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>
               </label>
