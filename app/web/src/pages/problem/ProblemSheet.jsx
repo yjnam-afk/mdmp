@@ -52,6 +52,47 @@ const MenuItem = ({ onClick, ...rest }) => <button type="button" role="menuitem"
 const MenuHead = ({ children }) => <span style={{ padding: '8px 12px 2px', fontSize: 12, fontWeight: 600, color: '#8B95A1' }}>{children}</span>;
 const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>불러오는 중…</div>;
 
+// 명령서 읽기 결과 창 (가져오기 뒤 — 사용자 2026-11-12 「업로드할 때 뭐가 더 필요한지 명확히 안내 · 그 외는 직접 입력」):
+//   직접 넣을 것 (✕) → 확인할 것 (!) → 읽은 것 (✓) 차례 · 줄마다 넣는 곳 + 그 탭으로 가기
+const MARK = { ok: ['✓', '#0E8A55', '#E3F6EC'], warn: ['!', '#C24700', '#FFF1E0'], no: ['✕', '#D22030', '#FDE8EA'] };
+function ImportReport({ report, onClose, onGo }) {
+  const rows = report.rows || [];
+  const groups = [['no', '직접 넣어야 할 것'], ['warn', '확인할 것'], ['ok', '읽은 것']].map(([k, n]) => [k, n, rows.filter((r) => r.ok === k)]).filter(([, , l]) => l.length);
+  const cnt = (k) => rows.filter((r) => r.ok === k).length;
+  return (
+    <div role="dialog" aria-label="명령서 읽기 결과" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(620px, 100%)', maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.25)', overflow: 'hidden' }}>
+        <div style={{ padding: '16px 18px 12px', borderBottom: `1px solid ${C.line}`, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <b style={{ fontSize: 17 }}>명령서 읽기 결과</b>
+          <span style={{ fontSize: 13, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.name}</span>
+          <span style={{ fontSize: 14, color: C.ink }}>읽음 <b style={{ color: MARK.ok[1] }}>{cnt('ok')}</b> · 확인 <b style={{ color: MARK.warn[1] }}>{cnt('warn')}</b> · 직접 입력 <b style={{ color: MARK.no[1] }}>{cnt('no')}</b></span>
+        </div>
+        <div style={{ overflowY: 'auto', padding: '6px 18px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {groups.map(([k, n, l]) => (
+            <div key={k} style={{ display: 'flex', flexDirection: 'column' }}>
+              <b style={{ fontSize: 13, color: MARK[k][1], margin: '10px 0 4px' }}>{n} {l.length}</b>
+              {l.map((r) => (
+                <div key={r.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 0', borderTop: `1px solid ${C.line}` }}>
+                  <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: MARK[k][2], color: MARK[k][1], fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{MARK[k][0]}</span>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{r.label}</span>
+                    <span style={{ fontSize: 13, color: C.sub, overflowWrap: 'anywhere' }}>{r.value}</span>
+                    {k !== 'ok' && r.fix && <span style={{ fontSize: 12, color: C.ink }}>넣는 곳: {r.fix}</span>}
+                  </div>
+                  {k !== 'ok' && r.tab != null && <button type="button" onClick={() => onGo(r.tab)} style={{ ...btn(false), flex: 'none', height: 34, fontSize: 13, padding: '0 10px' }}>{TABS[r.tab]} ›</button>}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div style={{ padding: 12, borderTop: `1px solid ${C.line}`, display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="button" onClick={onClose} style={{ ...btn(true), minWidth: 120, justifyContent: 'center' }}>확인</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // 도식 → 지도 결과 카드 (사내 AI 가 별지 그림 속 지명을 명령서 좌표와 맞춰 그림을 지도에 겹치고 부대 부호를 찾는다 — server figureRead)
 //   요약 한 줄 (겹친 그림 n/m · 찾은 부호 · 대대 구역) → 그림마다 한 줄 (✓ 겹침 / ✗ 못 겹침 — 까닭) → 전투편성 그림 줄. ✕ 로 닫는다
 function FigResult({ fig, onClose }) {
@@ -118,8 +159,15 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const pick = (e) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    run(() => api.upload(`/tasks/${task.id}/hq/import?name=${encodeURIComponent(f.name)}`, f), true);
+    run(async () => {
+      const { importReport, ...t } = await api.upload(`/tasks/${task.id}/hq/import?name=${encodeURIComponent(f.name)}`, f);
+      if (importReport) { setReport(importReport); setReportOpen(true); }
+      return t;
+    }, true);
   };
+  // 명령서 읽기 결과 (가져오기 뒤 창): 읽은 것 · 확인할 것 · 직접 넣을 것 — 「문서 ▾ › 읽기 결과」 로 다시
+  const [report, setReport] = useState(null);
+  const [reportOpen, setReportOpen] = useState(false);
   // 별지 그림 판독 (사내 AI — server figureRead): starts after a document import, or from 문서 ▾; its state polled while it runs,
   // the order (editor) reloaded when it is done
   const [fig, setFig] = useState(null);
@@ -239,6 +287,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               {editable && <MenuItem icon="shelf" onClick={() => { setMenu(false); setPop('shelf'); }} sub="다른 과제에서 쓴 명령 · 투명도">보관함에서 가져오기</MenuItem>}
               {hq && <MenuHead>이 문서{hq.name ? ` · ${hq.name}` : ''}</MenuHead>}
               {hq && hq.hasOrder !== false && <MenuItem icon="view" onClick={() => { setMenu(false); viewDoc(); }} sub="가져온 명령서를 읽기 전용으로">원문 보기</MenuItem>}
+              {hq && report && <MenuItem icon="view" onClick={() => { setMenu(false); setReportOpen(true); }} sub="읽은 것 · 직접 넣어야 할 것">읽기 결과</MenuItem>}
               {editable && bundle?.sheetImages && <MenuItem icon="map" onClick={() => { setMenu(false); readFigs(); }} sub="별지 그림 속 지명으로 지도에 겹치고 부대 부호 찾기 (사내 AI)">도식을 지도에 겹치기</MenuItem>}
               {editable && hq && <>
                 <span aria-hidden="true" style={{ height: 1, background: C.line, margin: '4px 6px' }} />
@@ -261,6 +310,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
       {fig && fig.state !== 'none' && !figHide && <FigResult fig={fig} onClose={() => setFigHide(true)} />}
+      {reportOpen && report && <ImportReport report={report} onClose={() => setReportOpen(false)} onGo={(i) => { setReportOpen(false); setTab(i); }} />}
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {tab === 0 && <>

@@ -13,7 +13,7 @@ import { figureEnabled } from './figureRead.js';
 import { okLL, geoOne, mergeBrief } from './bundle.js';
 import { hqEditable, imgDir, saveSheetImages, saveHq } from './store.js';
 import { drawArea } from './area.js';
-import { readOrderGeo, DOC_EXT, parseDoc, gatherPart } from './importDoc.js';
+import { readOrderGeo, DOC_EXT, parseDoc, gatherPart, importReport } from './importDoc.js';
 import { figJobs, figureJob } from './figures.js';
 
 export const hq = express.Router();
@@ -48,9 +48,12 @@ hq.post('/tasks/:id/hq/import', need('instructor'), express.raw({ type: () => tr
         manual_opord: { nodes, ...(annexDoc ? { annexDocRich: annexDoc, annexes: annexes || [] } : {}) }, ...(sheetImages ? { sheetImages } : {}) };
       if (Array.isArray(geoText) && geoText.length) bundle.geoText = geoText;
       bundle.drawing = was?.drawing || { shapes: [], layers: [] };
-      readOrderGeo(t.id, bundle, name);
+      // 작전지역 · 관심지역까지 그린 뒤 답한다 — 읽기 결과 창이 그것까지 알려 준다
+      await readOrderGeo(t.id, bundle, name);
       // 별지 그림 판독 (사내 AI): 지도 맞춤 · 부대 부호 — 뒤에서 (1~2분), 끝나면 화면이 다시 받는다
-      if (figureEnabled && sheetImages) figureJob(t.id);
+      const fig = !!(figureEnabled && sheetImages);
+      if (fig) figureJob(t.id);
+      return res.json({ ...taskRow(taskOf(t.id), true), importReport: { name, rows: importReport(t.id, { figure: fig }) } });
     } else throw new HttpError(400, 'PDF · HWP · HWPX · DOC · DOCX · JSON 파일만 가져올 수 있습니다');
     res.json(taskRow(taskOf(t.id), true));
   } catch (e) { next(e); }
