@@ -12,14 +12,13 @@ import { isNative, serverBase, setServerBase } from '../data/offline.js';
 import GenLogin from './gen/Login.jsx';
 import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
-import { api, setToken } from '../data/api.js';
+import { api, setToken, p2 } from '../data/api.js';
 import pkg from '../../package.json';
 import FindAccount from '../pages/FindAccount.jsx';
 import { idInput } from '../../../shared/account.js';
 
 const ROLE = [['student', '학생장교', '내 과제로 이동'], ['instructor', '교관', '과제 현황으로 이동']];
 // 아이디: 영문 소문자 · 숫자 (shared/account.js)
-const p2 = (n) => String(n).padStart(2, '0');
 const stamp = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 const HIDE = { style: { display: 'none' } };
 const findLink = { height: 40, padding: '0 12px', border: 'none', background: 'none', color: '#4E5968', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' };

@@ -1,4 +1,4 @@
-// Converts the advisors' prototype screens (../../*.dc.html, "dc" canvas format) into React class components,
+// Converts the advisors' prototype screens (html/태블릿/*.dc.html, "dc" canvas format) into React class components,
 // keeping the markup and the screen logic exactly as written:
 //   · markup (<x-dc> body)      → JSX in render(); inline style strings → style objects; {{a.b}} → {v.a.b}
 //   · <sc-for list as>          → {list.map((as, as_i) => <Fragment key>…</Fragment>)}
@@ -14,13 +14,13 @@
 //   keys: "<tag>:<aria-label | placeholder | button/link text | title>" or "<tag>#<n>", repeated keys get "~2", "~3" …;
 //   text keys are the text itself (repeats "~2" …). The key list of each screen is written to src/screens/gen/<Name>.keys.txt.
 // Output: src/screens/gen/<Name>.jsx — generated, do not edit; screens are wired in src/screens/<Name>.jsx.
-// Usage: node tools/dc2jsx.cjs [Name | path/to/Name.dc.html …]   (default: every *.dc.html in the project root)
+// Usage: node tools/dc2jsx.cjs [Name | path/to/Name.dc.html …]   (default: every *.dc.html in html/태블릿 — 자문위원 태블릿 시안)
 const fs = require('fs');
 const path = require('path');
 const { Parser } = require('htmlparser2');
 const { recolor, rounder, lightTop } = require('./theme.cjs');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..', 'html', '태블릿');
 const OUT = path.resolve(__dirname, '..', 'src', 'screens', 'gen');
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -32,7 +32,8 @@ const BIND = /\{\{([\s\S]*?)\}\}/g;
 const LITERAL = /^(true|false|null|undefined|-?\d+(\.\d+)?)$/;
 
 function convert(name, dir = ROOT) {
-  const src = fs.readFileSync(path.join(dir, name + '.dc.html'), 'utf8');
+  // 줄바꿈은 LF 로 (Windows 에서 git 이 CRLF 로 내려받은 시안도 같은 결과 — 예전에는 CSS 글자에 \r 이 들어갔다)
+  const src = fs.readFileSync(path.join(dir, name + '.dc.html'), 'utf8').replace(/\r\n/g, '\n');
   const start = src.indexOf('<x-dc>', src.indexOf('</head>'));
   const end = src.indexOf('</x-dc>', start);
   const markup = src.slice(start + 6, end);

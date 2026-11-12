@@ -23,7 +23,7 @@ export const STATUS = {
 //   알약 탭 (고른 것 검정 채움 · 숫자 옅게) · 보조 단추는 회색 채움 (테두리 없음) · 주 단추 파랑 채움 · 카드 안 정보는 회색 칸 · 상태는 색 글자.
 //   질문 답변 화면 (pages/inst/QnA.jsx) 에 먼저 — 확정되면 다른 화면으로
 export const S2 = {
-  ink: '#191F28', sub: '#6B7684', soft: '#F2F4F6', inner: '#F7F8FA', blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C',
+  ink: '#191F28', sub: '#6B7684', inner: '#F7F8FA', // 회색 단추 바탕 #F2F4F6 은 S2.soft (단추 모양 함수) 안에 blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C',
   pill: (on, extra) => ({ height: 40, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${on ? '#191F28' : C.line}`, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', ...extra }),
   soft: (extra) => ({ height: 44, padding: '0 18px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
   primary: (extra) => ({ height: 48, padding: '0 22px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),

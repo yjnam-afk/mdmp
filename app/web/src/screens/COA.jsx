@@ -18,7 +18,6 @@ const FW = {
   def: [['시/공간적 구분', ['경계지역 작전', '주방어지역 작전', '예비진지 · 역습']], ['전투력 할당에 의한 구분', ['주노력 부대', '보조노력 부대', '예비']], ['작전목적에 의한 구분', ['결정적 작전', '여건조성 작전', '전투력 지속 작전']]]
 };
 const TL = ['enemy', 'org', 'intel', 'friendly', 'fire', 'obstacle', 'sustain', 'c2']; // order of the prototype tiles
-const VT = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2']; // order of the prototype toggles
 const MAX_COA = 5;
 const CP_FIELDS = { '아군': 'own', '적': 'enemy', '전투력비': 'ratio', '평가': 'eval' };
 const memKey = (sid) => 'mdmp.coaSel.' + sid;

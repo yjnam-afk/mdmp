@@ -1,4 +1,4 @@
-"""별지 그림 → 지도 맞춤 · 부대 부호 (aetem 지도 그림 판독 diagram_units 그대로 — server/src/figureRead.js 가 부른다).
+"""별지 그림 → 지도 맞춤 · 부대 부호 (aetem 지도 그림 판독 diagram_units 그대로 — server/src/hq/figureRead.js 가 부른다).
 
 usage: <venv python> -I read.py <input.json>
 input  { images: [{ id, file, kind }], table: [{ name, lng, lat }], vlm: true | false }

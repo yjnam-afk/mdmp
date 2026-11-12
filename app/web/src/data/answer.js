@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { api, getToken } from './api.js';
 import { progress, stepOutputs, coaAddSteps, coaDeleteSteps, coaRenumber } from '../../../shared/mdmp.js';
-import { offlineOn, isNetError, enqueue, outboxAll, outboxFor, outboxCount, outboxDelete, outboxReject, putCache, netDown } from './offline.js';
+import { offlineOn, isNetError, enqueue, outboxAll, outboxFor, outboxCount, outboxDelete, outboxReject, putCache } from './offline.js';
 
 const stores = new Map();
 const PENDING = (sid) => 'mdmp.pending.' + sid;
@@ -16,6 +16,15 @@ export const pendingCount = (sids) => sids.reduce((n, sid) => n + Object.keys(re
 // 이 단말의 보낼 것 전부 (과제 화면 밖 · 로그아웃 확인)
 const pendingSids = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('mdmp.pending.')) out.push(k.slice(13)); } } catch { /* 저장 불가 */ } return out; };
 export const totalPending = () => pendingSids().reduce((n, sid) => n + Object.keys(readPending(sid)).length, 0) + outboxCount();
+// 답안의 방책 번호들 (3단계 steps.coa.coas · 없으면 1 · 2 · 3) — 도/서식 편집기 · 보관함 · 지도 칸 머리줄
+export const coasOf = (sub) => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
+// 방책 번호 전부: 3단계 방책 + 도/서식을 그린 방책 (공통 빼고), 차례대로 — 답안 평가 · 평가 결과의 방책 고르기
+export const coasAll = (sub) => {
+  const c = sub.steps?.coa?.coas;
+  const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']);
+  for (const o of sub.overlays || []) if (o.coa !== 'common') set.add(String(o.coa));
+  return [...set].sort();
+};
 const writePending = (sid, p) => { try { Object.keys(p).length ? localStorage.setItem(PENDING(sid), JSON.stringify(p)) : localStorage.removeItem(PENDING(sid)); } catch { /* storage blocked */ } };
 
 // view: 교관이 학생 답안을 학생 화면 그대로 연다 (읽기 전용, GET /submissions/:id — 답안 평가 「학생 원본 보기」)
@@ -180,7 +189,7 @@ function createStore(taskId, key = false, view = null) {
     snapshot
   };
 }
-// 이 기기의 안 보낸 도/서식 (screens/Overlay.jsx DKEY: mdmp.ovgeo.<답안>.<층>.<방책>) — 방책 번호가 바뀌면 같이 옮기고, null 이면 버린다
+// 이 기기의 안 보낸 도/서식 (screens/overlay/doc.js DKEY: mdmp.ovgeo.<답안>.<층>.<방책>) — 방책 번호가 바뀌면 같이 옮기고, null 이면 버린다
 function moveDrafts(sid, to) {
   try {
     const pre = `mdmp.ovgeo.${sid}.`; const keys = [];

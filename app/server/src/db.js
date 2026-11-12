@@ -127,7 +127,7 @@ addCol('users', 'pw_temp', 'INTEGER NOT NULL DEFAULT 0');
 addCol('users', 'created_at', 'TEXT');
 addCol('users', 'updated_at', 'TEXT');
 addCol('sessions', 'surface', "TEXT NOT NULL DEFAULT 'app'");
-// 로그인 정책 (authPolicy.js): 세션 마지막 사용 · 접속 단말 · 계정 잠금 (틀린 횟수 · 잠김 끝 시각) · 접속 기록
+// 로그인 정책 (accounts/policy.js): 세션 마지막 사용 · 접속 단말 · 계정 잠금 (틀린 횟수 · 잠김 끝 시각) · 접속 기록
 addCol('sessions', 'last_seen', 'TEXT');
 addCol('sessions', 'ip', 'TEXT');
 addCol('sessions', 'ua', 'TEXT');
@@ -138,7 +138,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS login_log (
   result TEXT NOT NULL, reason TEXT, ip TEXT, ua TEXT, at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_log_at ON login_log (at);
--- 비밀번호 찾기 요청 (accountFind.js): 초기화하면 닫힌다 (done)
+-- 비밀번호 찾기 요청 (accounts/find.js): 초기화하면 닫힌다 (done)
 CREATE TABLE IF NOT EXISTS account_requests (
   id INTEGER PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, serial TEXT, name TEXT, role TEXT,
   status TEXT NOT NULL DEFAULT 'open', ip TEXT, created_at TEXT NOT NULL, handled_by INTEGER, handled_at TEXT

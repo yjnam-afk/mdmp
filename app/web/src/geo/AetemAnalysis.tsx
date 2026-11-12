@@ -3,7 +3,7 @@
 //   가시권     관측 지점에서 보이는 곳 · 사각               POST /api/aetem/viewshed    { bbox, observers }
 //              관측 지점 = 고른 도형 → 그린 관측소 (OP) · 아군 부대 → 없으면 화면 가운데
 //   접근로     기동 회랑 · 주 / 조 접근로 · 병목             POST /api/aetem/avenues     { bbox }
-// 범위는 켤 때의 화면 (지도를 옮긴 뒤 「이 화면 다시 분석」). 서버가 aetem 응답을 경위도 GeoJSON 으로 바꿔 준다 (server/src/aetem.js).
+// 범위는 켤 때의 화면 (지도를 옮긴 뒤 「이 화면 다시 분석」). 서버가 aetem 응답을 경위도 GeoJSON 으로 바꿔 준다 (server/src/map/aetem.js).
 // 색은 aetem IPB 범례 (lib/theme CLR · OVERLAY_RGBA) 그대로 — 보는 것만, 도면에 저장하지 않는다.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'

@@ -1,4 +1,4 @@
-"""별지 그림의 긴 검은 선 (지경선 · 전단 · 전투초선 …) 찾기 — 작전지역 자르기용 (server/src/figureRead.js).
+"""별지 그림의 긴 검은 선 (지경선 · 전단 · 전투초선 …) 찾기 — 작전지역 자르기용 (server/src/hq/figureRead.js).
 
 usage: python -I lines.py <image>
 prints one JSON object: { "W", "H", "lines": [{ "dir": "h" | "v", "pts": [[x, y], …], "len" }] } — 그림 픽셀. 검은 칸을 가로 · 세로로 길게

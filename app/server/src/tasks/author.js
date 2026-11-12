@@ -1,0 +1,160 @@
+// 교관 · 과제 출제: 만들기 · 고치기 · 배포 전 점검 · 공개 (배포) · 공개 예정 되돌리기 · 마감 · 지우기
+//   POST /tasks · PUT /tasks/:id · GET /tasks/:id/checks · POST /tasks/:id/publish · /unpublish · /close · DELETE /tasks/:id (draft)
+import express from 'express';
+import fs from 'node:fs';
+import { one, all, run, now, J, P } from '../db.js';
+import { emit } from '../live.js';
+import { HttpError } from '../http.js';
+import { need } from '../accounts/session.js';
+import { defaultRubric } from '../grading/rubrics.js';
+import { BRIEF_KEYS, okLL } from '../hq/bundle.js';
+import { imgDir } from '../hq/store.js';
+import { drawArea, DEPTH_KEYS } from '../hq/area.js';
+import { taskRow, taskOf, isBeforeOpen, changed, changedTask } from './model.js';
+
+export const author = express.Router();
+
+const TEXT = { title: 80, scenario: 120, unit: 60, hqOrderNo: 60, area: 80, hqOrder: 20000, enemyInfo: 20000, currentEval: 20000 };
+const COLS = { title: 'title', scenario: 'scenario', unit: 'unit', hqOrderNo: 'hq_order_no', area: 'area', hqOrder: 'hq_order', enemyInfo: 'enemy_info', currentEval: 'current_eval' };
+function taskFields(b, t) {
+  const out = {};
+  for (const [k, max] of Object.entries(TEXT)) if (b[k] !== undefined) {
+    const v = String(b[k] ?? '').trim();
+    if (v.length > max) throw new HttpError(400, `${k} 입력이 너무 깁니다`);
+    out[COLS[k]] = v;
+  }
+  if (b.type !== undefined) {
+    if (!['atk', 'def'].includes(b.type)) throw new HttpError(400, '작전 유형은 공격 또는 방어입니다');
+    if (t && t.type !== b.type && one('SELECT id FROM submissions WHERE task_id = ? AND is_key = 0', t.id)) throw new HttpError(409, '답안이 있는 과제는 작전 유형을 바꿀 수 없습니다');
+    out.type = b.type;
+  }
+  if (b.minutes !== undefined) {
+    const m = Number(b.minutes);
+    if (!Number.isInteger(m) || m < 30 || m > 1440) throw new HttpError(400, '제한시간은 30분 ~ 24시간입니다');
+    out.minutes = m;
+  }
+  if (b.targets !== undefined) {
+    if (!Array.isArray(b.targets) || b.targets.some((x) => !Number.isInteger(x))) throw new HttpError(400, '대상 학생이 올바르지 않습니다');
+    const ok = new Set(all("SELECT id FROM users WHERE role = 'student' AND active = 1").map((u) => u.id));
+    out.targets = J(b.targets.filter((x) => ok.has(x)));
+  }
+  return out;
+}
+const nextCode = (type) => {
+  const used = new Set(all('SELECT code FROM tasks').map((x) => x.code));
+  for (let i = 1; ; i++) { const c = (type === 'def' ? 'D-' : 'A-') + String(i).padStart(2, '0'); if (!used.has(c)) return c; }
+};
+author.post('/tasks', need('instructor'), (req, res) => {
+  const b = req.body || {};
+  const type = b.type === 'def' ? 'def' : 'atk';
+  const f = taskFields({ ...b, type }, null);
+  const r = run(`INSERT INTO tasks (code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, status, targets, created_by, created_at)
+    VALUES (?, ?, ?, '보병학교', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
+  nextCode(type), f.title || (type === 'def' ? '대대 방어 작전명령' : '대대 공격 작전명령'), type, f.unit || '보병대대(증강)', f.minutes || 180,
+  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type)), f.targets || '[]', req.user.id, now());
+  changed(r.lastInsertRowid, 'instructor');
+  res.json(taskRow(taskOf(r.lastInsertRowid), true));
+});
+author.put('/tasks/:id', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  const b = req.body || {};
+  // once students write, the scenario is fixed; only the deadline / limit / targets can change
+  const live = !isBeforeOpen(t);
+  const f = taskFields(live ? { minutes: b.minutes, targets: b.targets } : b, t);
+  // 교관 전용 메모 and the 출제 settings — instructor-only, editable at any time
+  if (b.note !== undefined) f.inst_note = String(b.note ?? '').slice(0, 5000);
+  // 문제지 핵심 항목 — students read them, so they are fixed once the task is open like the rest of the scenario
+  let oursChanged = false;
+  if (b.brief !== undefined && !live) {
+    if (!b.brief || typeof b.brief !== 'object') throw new HttpError(400, '문제지 항목이 올바르지 않습니다');
+    const o = { ...P(t.brief, {}) };
+    for (const k of BRIEF_KEYS) if (b.brief[k] !== undefined) o[k] = String(b.brief[k] ?? '').slice(0, 8000);
+    // 적 상황 투명도: the sheets the instructor marked (ids) — students see them under 적 상황 · 정보
+    // 적 편제 (적 상황 편집 — 표에서 고친 것): [{ unit, echelon, count, note, depth, source }]
+    if (b.brief.enemyOob !== undefined) o.enemyOob = (Array.isArray(b.brief.enemyOob) ? b.brief.enemyOob : []).slice(0, 80).map((u) => ({ unit: String(u?.unit ?? '').slice(0, 60), echelon: String(u?.echelon ?? '').slice(0, 6),
+      count: Math.max(1, Math.min(99, Number(u?.count) || 1)), note: String(u?.note ?? '').slice(0, 120), depth: Math.max(0, Math.min(4, Number(u?.depth) || 0)), ...(u?.source === 'doctrine' ? { source: 'doctrine' } : {}) })).filter((u) => u.unit.trim());
+    // 책임지역 구역 깊이 (작전지역 분석 — aetem zone_depths): { security_depth_km, mba_depth_km, forward_limit_km } (빈 값 = 기본 계산)
+    // 운용자 작전지역 · 관심지역 (전술 지도에서 정점을 끌어 고친 것 — aetem 작전지역 편집 · 관심지역 편집): [[lng, lat]…] | null (자동 계산으로)
+    for (const k of ['aoManual', 'aoiManual']) if (b.brief[k] !== undefined) {
+      const r = b.brief[k];
+      if (r === null || (Array.isArray(r) && r.length >= 3 && r.length <= 600 && r.every(okLL))) o[k] = r; else throw new HttpError(400, '작전지역 모양이 올바르지 않습니다');
+    }
+    if (b.brief.zoneDepths !== undefined) o.zoneDepths = Object.fromEntries(DEPTH_KEYS.map((k) => [k, Number(b.brief.zoneDepths?.[k])]).filter(([, v]) => Number.isFinite(v) && v > 0 && v < 50));
+    if (b.brief.enemySheets !== undefined) o.enemySheets = Array.isArray(b.brief.enemySheets) ? b.brief.enemySheets.map(String).slice(0, 100) : null;
+    // 3. 실시 · 예하부대 과업: [{ unit, text }] · 우리 부대 = oursUnit (one of them) — ours keeps that unit's 과업 text
+    if (b.brief.units !== undefined) o.units = (Array.isArray(b.brief.units) ? b.brief.units : []).slice(0, 40).map((u) => ({ unit: String(u?.unit ?? '').slice(0, 80), text: String(u?.text ?? '').slice(0, 8000) }));
+    if (Array.isArray(o.units) && o.units.length) { const u = o.units.find((x) => x.unit && x.unit === o.oursUnit); o.ours = u ? u.text : ''; }
+    f.brief = J(o);
+    const wb = P(t.brief, {});
+    oursChanged = o.oursUnit !== wb.oursUnit || o.aoiKm !== wb.aoiKm || ['zoneDepths', 'aoManual', 'aoiManual'].some((k) => JSON.stringify(o[k] || null) !== JSON.stringify(wb[k] || null));
+  }
+  if (b.config !== undefined) { if (!b.config || typeof b.config !== 'object' || JSON.stringify(b.config).length > 20000) throw new HttpError(400, '출제 설정이 올바르지 않습니다');
+    // 요구 산출물 · 도/서식 = what students' steps count: fixed once they write
+    const was = P(t.config, {});
+    f.config = J(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config);
+  }
+  if (b.type && !live && b.type !== t.type) f.rubric = J(defaultRubric(b.type === 'def' ? 'def' : 'atk'));
+  if (b.closeAt !== undefined) {
+    if (b.closeAt !== null && Number.isNaN(Date.parse(b.closeAt))) throw new HttpError(400, '마감 시각이 올바르지 않습니다');
+    f.close_at = b.closeAt;
+    if (t.status === 'closed' && b.closeAt && b.closeAt > now()) f.status = 'open'; // 마감 연장
+  }
+  const keys = Object.keys(f);
+  if (keys.length) { run(`UPDATE tasks SET ${keys.map((k) => k + ' = ?').join(', ')} WHERE id = ?`, ...keys.map((k) => f[k]), t.id); changedTask(t); }
+  // 우리 부대가 바뀌면 작전지역 · 관심지역도 그 대대 구역으로
+  if (oursChanged) drawArea(t.id);
+  res.json(taskRow(taskOf(t.id), true));
+});
+// check list shown by 과제 출제 before 배포
+export function authorChecks(t) {
+  return [
+    // 훈련 시나리오명은 배포를 막지 않는다 (과제명이 있으면 됨 — 2026-10-28)
+    ['과제명', !!t.title.trim()], ['작전 부대', !!t.unit.trim()],
+    ['상급부대 계획 · 명령 번호', !!t.hq_order_no.trim()], ['작전 지역', !!t.area.trim()],
+    ['상급부대 임무', !!String(P(t.brief, {}).mission || '').trim() || t.hq_order.trim().length >= 20], ['적 상황', !!String(P(t.brief, {}).enemy || '').trim() || !!t.hq_bundle || t.enemy_info.trim().length >= 10],
+    // with an imported order the student's unit must be picked from its 예하부대 과업
+    ...(P(t.brief, {}).units?.length ? [['우리 부대 (예하부대 과업)', P(t.brief, {}).units.some((u) => u.unit && u.unit === P(t.brief, {}).oursUnit)]] : []),
+    ['제한시간', t.minutes >= 30]
+  ].map(([name, ok]) => ({ name, ok }));
+}
+author.get('/tasks/:id/checks', need('instructor'), (req, res) => res.json(authorChecks(taskOf(req.params.id))));
+author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (!isBeforeOpen(t)) throw new HttpError(409, '이미 공개된 과제입니다');
+  const miss = authorChecks(t).filter((c) => !c.ok).map((c) => c.name);
+  if (miss.length) throw new HttpError(400, '입력하지 않은 항목이 있습니다: ' + miss.join(', '));
+  const b = req.body || {};
+  const openAt = b.openAt ? new Date(b.openAt).toISOString() : now();
+  const closeAt = b.closeAt ? new Date(b.closeAt).toISOString() : null;
+  if (Number.isNaN(Date.parse(openAt)) || (closeAt && (Number.isNaN(Date.parse(closeAt)) || closeAt <= openAt))) throw new HttpError(400, '공개 · 마감 시각을 확인하세요 (마감은 공개 뒤)');
+  run('UPDATE tasks SET status = ?, open_at = ?, close_at = ? WHERE id = ?', openAt <= now() ? 'open' : 'scheduled', openAt, closeAt, t.id);
+  changed(t.id);
+  res.json(taskRow(taskOf(t.id), true));
+});
+author.post('/tasks/:id/unpublish', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (t.status !== 'scheduled') throw new HttpError(409, '공개 예정인 과제만 되돌릴 수 있습니다');
+  run("UPDATE tasks SET status = 'draft' WHERE id = ?", t.id);
+  changed(t.id);
+  res.json(taskRow(taskOf(t.id), true));
+});
+author.post('/tasks/:id/close', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (t.status !== 'open') throw new HttpError(409, '진행 중인 과제만 마감합니다');
+  run("UPDATE tasks SET status = 'closed', close_at = ? WHERE id = ?", now(), t.id);
+  changed(t.id);
+  res.json(taskRow(taskOf(t.id), true));
+});
+// 지우기: 결과 공개 전 (출제 중 · 공개 예정 · 진행 중 · 마감)이면 — 학생 답안 · 채점 · 질문 · 교관의 답안지 · 별지 그림도 같이 (화면이
+// 몇 건인지 묻고 지운다). 결과가 공개된 과제는 학생 기록이라 지우지 않는다
+author.delete('/tasks/:id', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  // 학생에게 열린 과제 (진행 중 · 마감 · 결과 공개) 는 지우지 않는다 — 학생 답안 · 질문 · 채점이 기록으로 남아야 한다 (사용자 2026-11-11 「이미 진행 중인 과제는 삭제 불가능해야지」)
+  if (!isBeforeOpen(t)) throw new HttpError(409, '학생에게 열린 과제는 지울 수 없습니다');
+  if (one('SELECT 1 x FROM submissions WHERE task_id = ? AND is_key = 0 LIMIT 1', t.id)) throw new HttpError(409, '학생 답안이 있는 과제는 지울 수 없습니다');
+  run('DELETE FROM questions WHERE task_id = ?', t.id);
+  run('DELETE FROM tasks WHERE id = ?', t.id);
+  fs.rmSync(imgDir(t.id), { recursive: true, force: true });
+  emit('task', { taskId: t.id, status: 'deleted' }, t.status === 'draft' ? 'instructor' : 'all');
+  res.json({ ok: true });
+});

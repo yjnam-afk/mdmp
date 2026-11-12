@@ -7,36 +7,22 @@
 //   자동 저장: every change is kept on this device at once and saved to the server a moment later as the open 자동 저장
 //   version (POST overlays {format:'geo', auto:true}); 「방책 n에 저장」 fixes it as the COA's 도/서식 (a numbered version; the next change starts a new one).
 //   적 방책: given by the instructor (상급부대 투명도 · 정보 부록) — shown read-only, nothing to draw.
-import { useEffect, useState } from 'react';
 import { register } from './registry.jsx';
 import GenOverlay from './gen/Overlay.jsx';
 import GenDefOverlay from './gen/DefOverlay.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
 import { layerData, DEFAULT_AREA } from './maps.jsx';
-import { hqBundle, enemySheets } from '../data/hq.js';
+import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
 import { hqOverlays, boundsArea } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 import { MAP_LAYERS, LAYER_COUNTS } from '../../../shared/mdmp.js';
-import { api, hhmm, mdhm } from '../data/api.js';
-import { orgUnitsOf, sidcOf, symOf, treeRows, Sym } from './TaskOrg.jsx';
-
-export { LAYER_COLOR, TAB_NAME };
-const TITLE = { enemy: '적 상황 (교관 제공)', friendly: '기동 방책도', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제' };
-export const coaLabel = (c) => (c === 'common' ? '공통' : `방책 ${c}`);
-export const defaultName = (layer, coa) => (layer === 'enemy' ? TITLE.enemy : `${TITLE[layer]} (${coaLabel(coa)})`);
-export const coasOf = (sub) => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
-export const versionsOf = (overlays, layer, coa) => (overlays || []).filter((o) => o.layer === layer && String(o.coa) === String(coa)).sort((a, b) => b.version - a.version || b.id - a.id);
-export const when = (iso) => { if (!iso) return '—'; const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? hhmm(iso) : mdhm(iso); };
-const isGeo = (o) => !!o && o.format === 'geo';
-// changes not yet on the server, kept on this device per (answer, layer, coa)
-const DKEY = (sid, layer, coa) => `mdmp.ovgeo.${sid}.${layer}.${coa}`;
-export function readDraft(sid, layer, coa) {
-  try { const x = JSON.parse(localStorage.getItem(DKEY(sid, layer, coa)) || 'null'); return x && Array.isArray(x.shapes) ? x : null; } catch { return null; }
-}
-const writeDraft = (sid, layer, coa, d) => { try { localStorage.setItem(DKEY(sid, layer, coa), JSON.stringify(d)); } catch { /* storage full / blocked */ } };
-export const dropDraft = (sid, layer, coa) => { try { localStorage.removeItem(DKEY(sid, layer, coa)); } catch { /* blocked */ } };
-const sameGeo = (a, b) => JSON.stringify([a?.shapes || [], a?.layers || []]) === JSON.stringify([b?.shapes || [], b?.layers || []]);
+import { when } from '../data/api.js';
+import { orgUnitsOf } from './TaskOrg.jsx';
+import { coasOf } from '../data/answer.js';
+import { TITLE, coaLabel, defaultName, versionsOf, isGeo, AUTOSAVE_MS, loadDoc, saveNow, changed, flush, switchDoc, restore } from './overlay/doc.js';
+import { OobPanel } from './overlay/OobPanel.jsx';
+import { importLabel, ImportPanel } from './overlay/ImportPanel.jsx';
 
 // the prototype's 기호 팔레트 per layer (same lists as the prototype screens)
 export const PALETTE = {
@@ -75,72 +61,6 @@ const DRAW = [['line', '선'], ['arrow', '화살표'], ['rect', '사각형'], ['
 const MODE_TOOL = { pen: 'pen', symbol: 'mark', line: 'line', area: 'poly', erase: 'erase' };
 const MODE_OF = { line: 'line', arrow: 'line', rect: 'area', ellipse: 'area', poly: 'area', text: 'symbol', symbol: 'symbol' };
 const colorFor = (layer) => LAYER_COLOR[layer] || '#191F28';
-const AUTOSAVE_MS = 1500;
-
-// ── document (layer, coa): latest saved geo version, or this device's unsent changes on top of it
-function loadDoc(ctx, layer, coa) {
-  const { sub, readOnly } = ctx;
-  const latest = versionsOf(sub.overlays, layer, coa)[0] || null;
-  const base = isGeo(latest) ? { shapes: latest.shapes || [], layers: latest.layers || [], name: latest.name || '' } : { shapes: [], layers: [], name: '' };
-  const d = readOnly || layer === 'enemy' ? null : readDraft(sub.id, layer, coa);
-  if (d && (!sameGeo(d, base) || (d.name || '') !== (base.name || ''))) return { value: { shapes: d.shapes, layers: d.layers || [], name: d.name || '' }, name: d.name || '', count: d.shapes.length, pending: true };
-  if (d) dropDraft(sub.id, layer, coa);
-  return { value: base, name: base.name, count: base.shapes.length, pending: false };
-}
-
-// ── 자동 저장
-async function saveNow(self, manual) {
-  const ed = self.ed;
-  clearTimeout(ed.timer); ed.timer = 0;
-  const { store, sub, readOnly } = self.context;
-  const s = self.state;
-  if (readOnly || s.type === 'enemy') return;
-  const layer = s.type, coa = s.coa, name = String(s.name || '').trim();
-  const v = ed.handle.current?.getValue() || ed.last || s.value;
-  const latest = versionsOf(sub.overlays, layer, coa)[0];
-  if (!manual && !s.pending && !ed.changed) return;
-  if (!v.shapes.length && !latest) { ed.changed = false; dropDraft(sub.id, layer, coa); self.setState({ pending: false }); return; }
-  ed.changed = false;
-  self.setState({ saving: true, msg: '' });
-  try {
-    const o = await store.saveOverlay({ layer, coa, name, format: 'geo', shapes: v.shapes, layers: v.layers, auto: !manual });
-    if (!ed.changed) dropDraft(sub.id, layer, coa);
-    if (self.state.type === layer && self.state.coa === coa) self.setState({ saving: false, pending: ed.changed, savedAt: o.createdAt, msg: manual ? `${coa === 'common' ? '공통 도/서식' : `방책 ${coa}`}의 ${TAB_NAME[layer]} 도/서식으로 저장했습니다 (v${o.version})` : '' });
-    else self.setState({ saving: false });
-  } catch (e) {
-    ed.changed = true;
-    self.setState({ saving: false, msg: `서버에 저장하지 못했습니다 · ${e.message} · 그린 내용은 이 단말에 남아 있고 다시 저장합니다` });
-    clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), 8000);
-  }
-}
-function changed(self, json) {
-  const ed = self.ed, s = self.state, { sub, readOnly } = self.context;
-  if (readOnly || s.type === 'enemy') return;
-  ed.last = { shapes: json.shapes, layers: json.layers };
-  ed.changed = true;
-  writeDraft(sub.id, s.type, s.coa, { shapes: json.shapes, layers: json.layers, name: s.name, at: new Date().toISOString() });
-  clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
-}
-function flush(self) { if (self.ed?.timer || self.ed?.changed) saveNow(self, false); }
-
-function switchDoc(self, layer, coaWanted) {
-  const ctx = self.context, s = self.state;
-  const coas = coasOf(ctx.sub);
-  const coa = layer === 'enemy' ? 'common' : coaWanted ?? (s.type === 'enemy' ? coas[0] || '1' : s.coa);
-  if (layer === s.type && coa === s.coa) return;
-  flush(self);
-  self.ed.last = null; self.ed.changed = false;
-  const doc = loadDoc(ctx, layer, coa);
-  self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false], pick: null, pv: null });
-  if (ctx.mapPane && ctx.mapPane.onLayer) ctx.mapPane.onLayer(layer); // 지도 칸: 칸이 띄운 층과 맞춘다
-}
-function restore(self, o) {
-  if (self.context.readOnly || !isGeo(o)) return;
-  const value = { shapes: o.shapes || [], layers: o.layers || [], name: o.name || '' };
-  self.ed.last = value; self.ed.changed = true;
-  self.setState({ value, name: value.name, count: value.shapes.length, nonce: self.state.nonce + 1, msg: `v${o.version}을(를) 불러왔습니다 · 자동 저장됩니다` });
-  clearTimeout(self.ed.timer); self.ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
-}
 
 // palette item dragged onto the map (a short tap only picks it)
 function startDrag(self, e, i, name) {
@@ -161,165 +81,6 @@ function startDrag(self, e, i, name) {
     else self.setState({ sym: i });
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
-}
-
-// 편제 판 (aetem BlueOrbatPanel · 아군 편제 배치 도크): 이 방책의 전투편성 부대를 지도에 놓는다 — 「배치」 누르고 지도를 누르면 그 자리에
-//   (부호는 전투편성의 제대 · 병과 · 본부, 라벨은 부대명, 도형에 oobId 링크) · 놓인 부대는 「재배치」 (지우고 다시) · 줄을 누르면 지도가 그 부대로 ·
-//   「미배치 모두 놓기」 는 남은 부대를 지도 가운데에 격자로 놓는다 (학생이 「선택」 으로 옮긴다 — 교관 2026-10-29 「편제가 기본적으로 방책에 뿌려져야」)
-function pickOf(u, by) {
-  const p = u.parent && by.get(u.parent);
-  return { id: u.id, sidc: sidcOf(u), name: u.name || '', higher_formation: p && p.name ? p.name : undefined };
-}
-function OobPanel({ self, org, placed, ro, coa }) {
-  const s = self.state, ed = self.ed;
-  const units = org.units || [];
-  const by = new Map(units.map((u) => [u.id, u]));
-  const rows = treeRows(units, []);
-  const nPlaced = units.filter((u) => placed[u.id]).length;
-  const unplaced = units.filter((u) => !placed[u.id]);
-  const arm = (u) => { if (ro) return; const p = pickOf(u, by); self.setState({ pick: p, dt: null, msg: `「${p.name || '부대'}」 · 지도를 눌러 놓습니다` }); };
-  const rearm = (u) => { if (ro) return; ed.handle.current?.removeOob(u.id); arm(u); };
-  const locate = (u) => { ed.handle.current?.locateOob(u.id); };
-  const placeAll = () => {
-    const el = self._mapEl && self._mapEl.querySelector('.maplibregl-map'), h = ed.handle.current;
-    if (ro || !el || !h || !unplaced.length) return;
-    const r = el.getBoundingClientRect();
-    const cx = r.left + r.width * 0.55, cy = r.top + r.height * 0.5, cols = Math.min(4, unplaced.length);
-    let n = 0;
-    unplaced.forEach((u, i) => { const col = i % cols, row = Math.floor(i / cols); if (h.placeUnitAt(pickOf(u, by), cx + (col - (cols - 1) / 2) * 96, cy + (row - Math.floor((unplaced.length - 1) / cols) / 2) * 84)) n++; });
-    self.setState({ pick: null, msg: `${n}개 부대를 지도 가운데에 놓았습니다 · 「선택」 으로 끌어 제자리에 옮기세요` });
-  };
-  const btn = { height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' };
-  const src = org.source === 'draft' ? '미저장 편집' : org.source === 'saved' ? `v${org.version}` : '기본 편성';
-  return (
-    <div className="ov-oob ov-dark" role="region" aria-label="편제 배치" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
-      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}><b style={{ fontSize: 13, color: C.ink }}>{coaLabel(coa)}</b> · {src} · 배치 {nPlaced}/{units.length}</div>
-        {ro ? <div style={{ padding: '6px 12px', fontSize: 12, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>제출한 답안 · 보기 전용</div> : null}
-        <div style={{ flex: 'none', display: 'flex', gap: 6, padding: '6px 10px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-          {!ro && <button type="button" onClick={placeAll} disabled={!unplaced.length} style={{ ...btn, opacity: unplaced.length ? 1 : 0.45 }}>미배치 모두 놓기{unplaced.length ? ` (${unplaced.length})` : ''}</button>}
-        </div>
-        {/* 목록만 스크롤 — 세로 화면 시트에서 마지막 줄 (화기중대 · 포병 「+배치」) 까지 닿게 (minHeight 0) */}
-        <div role="list" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 4px 16px' }}>
-          {rows.map((r) => {
-            const u = r.u, n = placed[u.id] || 0, armed = s.pick && s.pick.id === u.id, sy = symOf(u);
-            return (
-              <div key={u.id} role="listitem" data-oob={u.id} data-on={armed ? 1 : 0} onClick={() => { if (n) locate(u); }} title={n ? '지도의 이 부대로' : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: `2px 6px 2px ${6 + r.depth * 14}px`, borderRadius: 8, background: armed ? '#E8F3FF' : 'transparent', cursor: n ? 'pointer' : 'default' }}>
-                <Sym sidc={sidcOf(u)} size={28} />
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: n ? C.ink : C.sub }}>{u.name || '(부대명)'}</span>
-                  <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>{sy.hq ? '지휘소 · ' : ''}{u.role || ''}{n > 1 ? ` · 배치 ${n}` : ''}</span>
-                </span>
-                {!ro && <button type="button" onClick={(e) => { e.stopPropagation(); (n ? rearm : arm)(u); }} aria-pressed={!!armed}
-                  style={{ ...btn, height: 40, padding: '0 10px', fontSize: 13, background: armed ? '#3182F6' : n ? '#FFFFFF' : '#F2F4F6', color: armed ? '#FFFFFF' : n ? C.sub : '#194AA6', border: `1px solid ${armed ? '#3182F6' : n ? C.input : '#90C2FF'}` }}>{armed ? '지도 누르기' : n ? '재배치' : '＋배치'}</button>}
-              </div>
-            );
-          })}
-          {!units.length && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>전투편성에 부대가 없습니다.</div>}
-        </div>
-    </div>
-  );
-}
-
-// ── 가져오기 (레일 「가져오기」 옆칸): 내 계정이 그린 방책도 전부 (이 과제의 다른 방책 · 다른 과제) — 그린 것은 따로 저장하지 않아도 모두 후보다
-//   (교관 2026-10-29 「기존에 사용했던 거는 자동 저장하면 되는 거 아냐 · 미리 보고 적용」). 줄을 누르면 지도에 반투명으로 미리 보이고,
-//   「넣기 / 겹쳐 넣기」 「바꾸기」 로 이 방책도에 복사한다 (새 id · 다른 답안 · 방책의 편제 링크는 떼고). 도/서식 보관함 화면을 대신한다
-export const importLabel = (o) => `${o.taskCode || ''} ${coaLabel(o.coa)} ${TAB_NAME[o.layer] || o.layer}`.trim();
-const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-export function copyOf(o, keepOob) {
-  const lm = new Map((o.layers || []).map((l) => [l.id, 'L' + uid()]));
-  const sm = new Map((o.shapes || []).map((sh) => [sh.id, uid()]));
-  const layers = (o.layers || []).map((l) => ({ ...l, id: lm.get(l.id) }));
-  const shapes = (o.shapes || []).map((sh) => {
-    const x = { ...sh, id: sm.get(sh.id), layer: lm.get(sh.layer) || sh.layer };
-    if (!keepOob) delete x.oobId;
-    if (Array.isArray(x.unit_ids)) x.unit_ids = x.unit_ids.map((i) => sm.get(i) || i);
-    return x;
-  });
-  return { shapes, layers };
-}
-// a small still of the drawing (lon/lat → box, no map tiles — cheap enough for a long list)
-export function Thumb({ shapes, color }) {
-  const pts = [];
-  for (const sh of shapes || []) for (const p of sh.points || []) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push(p);
-  const W = 84, H = 56, pad = 5;
-  if (!pts.length) return <svg width={W} height={H} aria-hidden="true" style={{ display: 'block', background: '#F2F4F6', borderRadius: 4 }} />;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  const kx = Math.cos(((y0 + y1) / 2) * Math.PI / 180);
-  const sx = (x1 - x0) * kx || 1e-6, sy = (y1 - y0) || 1e-6, sc = Math.min((W - pad * 2) / sx, (H - pad * 2) / sy);
-  const ox = (W - sx * sc) / 2, oy = (H - sy * sc) / 2;
-  const X = (x) => ox + (x - x0) * kx * sc, Y = (y) => H - oy - (y - y0) * sc;
-  return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ display: 'block', background: '#F2F4F6', borderRadius: 4, flex: 'none' }}>
-      {(shapes || []).map((sh, i) => {
-        const ps = (sh.points || []).filter((p) => Array.isArray(p)).map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`);
-        if (!ps.length) return null;
-        if (ps.length === 1) { const [cx, cy] = ps[0].split(','); return <circle key={i} cx={cx} cy={cy} r={2.4} fill={color} />; }
-        return sh.type === 'polygon' ? <polygon key={i} points={ps.join(' ')} fill={color} fillOpacity={0.15} stroke={color} strokeWidth={1.3} /> : <polyline key={i} points={ps.join(' ')} fill="none" stroke={color} strokeWidth={1.3} />;
-      })}
-    </svg>
-  );
-}
-function ImportPanel({ self }) {
-  const s = self.state, ed = self.ed, ctx = self.context;
-  const [list, setList] = useState(ed.imports || null);
-  const [err, setErr] = useState('');
-  const [kind, setKind] = useState(s.type === 'enemy' ? 'friendly' : s.type);
-  useEffect(() => {
-    if (ed.imports) return undefined;
-    let on = true;
-    api.get('/me/overlays').then((r) => { ed.imports = r; if (on) setList(r); }).catch((e) => { if (on) setErr(e.message); });
-    return () => { on = false; };
-  }, []);
-  const sheets = MAP_LAYERS.filter((k) => k !== 'enemy');
-  const mine = (o) => o.submissionId === ctx.sub.id && String(o.coa) === String(s.coa);
-  const rows = (list || []).filter((o) => o.layer === kind && !(mine(o) && o.layer === s.type));
-  const cur = () => ed.handle.current?.getValue?.() || ed.last || s.value || { shapes: [], layers: [] };
-  const empty = cur().shapes.length === 0;
-  const preview = (o) => self.setState({ pv: s.pv && s.pv.id === o.id ? null : o });
-  const apply = (o, replace) => {
-    const c = cur();
-    const { shapes, layers } = copyOf(o, mine(o));
-    const value = replace ? { shapes, layers, name: s.name } : { shapes: [...c.shapes, ...shapes], layers: [...(c.layers || []), ...layers], name: s.name };
-    ed.last = value; ed.changed = true;
-    self.setState({ value, count: value.shapes.length, nonce: s.nonce + 1, pv: null, msg: `${importLabel(o)}${replace ? '(으)로 바꿨습니다' : '을(를) 겹쳐 넣었습니다'}` });
-    clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
-  };
-  const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
-  return (
-    <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
-      <div style={{ padding: '8px 10px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>내가 그린 방책도가 모두 모입니다. 줄을 누르면 지도에 미리 보이고, 넣기를 누르면 {coaLabel(s.coa)} {TAB_NAME[s.type] || ''}에 복사됩니다.</div>
-      <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-        {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#191F28' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
-      </div>
-      <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
-        {err && <div style={{ padding: 12, fontSize: 12, color: C.warn }}>{err}</div>}
-        {!err && !list && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>불러오는 중…</div>}
-        {list && !rows.length && <div style={{ padding: 12, fontSize: 12, color: C.sub, lineHeight: 1.5 }}>가져올 {TAB_NAME[kind]} 도/서식이 없습니다.</div>}
-        {rows.map((o) => {
-          const on = s.pv && s.pv.id === o.id;
-          return (
-            <div key={o.id} role="listitem" data-on={on ? 1 : 0} onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 8, background: on ? '#E8F3FF' : 'transparent', border: `1px solid ${on ? '#3182F6' : 'transparent'}`, cursor: 'pointer' }}>
-              <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)}{mine(o) ? '' : ''}</span>
-                <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle}</span>
-                <span style={{ fontSize: 10, color: on ? '#027648' : C.sub }}>{(o.shapes || []).length}개 · {when(o.createdAt)}{on ? ' · 지도에 미리 보는 중' : ''}</span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      {s.pv && (
-        <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: `1px solid ${C.line}`, background: '#F9FAFB' }}>
-          <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 36, fontSize: 12, background: '#3182F6', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
-          {!empty && <button type="button" onClick={() => { if (window.confirm(`${coaLabel(s.coa)} ${TAB_NAME[s.type]}에 지금 그려 둔 ${cur().shapes.length}개 도형을 모두 지우고, 고른 「${importLabel(s.pv)}」 의 도형으로 갈아 끼웁니다. 계속할까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 36, fontSize: 12 }}>바꾸기</button>}
-          <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 36, fontSize: 12 }}>취소</button>
-        </div>
-      )}
-    </div>
-  );
 }
 
 const pill = { padding: '6px 12px', borderRadius: '999px', background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: '12px' };
@@ -360,7 +121,7 @@ function overlayOf(Gen, def) {
     const bundle = task.hq ? hqBundle(task, () => self.forceUpdate()) : null;
     const enemyIds = bundle ? enemySheets(bundle, task) : [];
     // 작전지역 · 관심지역 층 (1단계 화면과 같은 규칙 — screens/Main.jsx aoIds)
-    const aoIds = bundle ? (bundle.drawing?.layers || []).filter((l) => !enemyIds.includes(l.id) && (l.id === 'ipb_ao' || /작전지역|관심지역|책임지역/.test(l.name || ''))).map((l) => l.id) : [];
+    const aoIds = bundle ? aoSheets(bundle, enemyIds) : [];
     // reference layers: 상급부대 투명도 (적 상황 sheets when 적 방책 is open) + the other layers checked in 함께 보이기
     const refAll = layerData(sub.overlays, s.coa);
     // 편제는 한 번 놓으면 그 방책의 모든 층에서 쓴다 (교관 2026-10-29): 기동 방책도의 편제 부대 (oobId) 를 다른 층에 참조로 늘 얹는다
@@ -533,8 +294,6 @@ function overlayOf(Gen, def) {
           // 풀화면 편집기 (교관 2026-10-29 「편집기는 풀화면으로 쓰고 싶다」): 위 얇은 줄 (유형 탭 · 이름 · 연결 방책 · 함께 보이기) + 지도가 나머지 전부 — styles.css .scr-Overlay
           // 제목 줄 없음 (교관 2026-10-29 「필요 영역이야?」): 종류 · 연결 방책은 아래 줄에 있고, 도형 수 · 저장 상태 알림은 꼬리줄로
           case 'div#4': return { className: 'ov-title', style: { display: 'none' }, 'aria-hidden': true };
-          case 'div#10': return { className: 'ov-types' };
-          case 'div#12': return { className: 'ov-meta' };
           case 'section#72': return { className: 'ov-with' };
           case 'div#55': case 'div#60': case 'div#61': case 'div#69': case 'div#70': return HIDE;
           case 'section#79': return { className: 'ov-ver', style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '0', overflowX: 'hidden', overflowY: 'auto' } };

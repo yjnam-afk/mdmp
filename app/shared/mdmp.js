@@ -411,7 +411,7 @@ export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.
   return { total, done, gradeIndex: done ? gi : -1, grade: done ? CUTS[gi][1] : null, capped, pass: done > 0 && gi <= PASS_INDEX };
 }
 
-// 방책 추가 · 삭제가 답안 steps 에 하는 일 — 서버 (api.js) 와 인터넷 없는 단말 (data/answer.js) 이 같은 규칙을 쓴다. steps 를 직접 고친다.
+// 방책 추가 · 삭제가 답안 steps 에 하는 일 — 서버 (server/src/answers/routes.js) 와 인터넷 없는 단말 (data/answer.js) 이 같은 규칙을 쓴다. steps 를 직접 고친다.
 const COA_KEYED = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
 export const coaList = (steps) => { const c = steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
 export function coaAddSteps(steps, n) {

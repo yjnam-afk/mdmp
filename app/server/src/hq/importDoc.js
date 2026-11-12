@@ -1,0 +1,80 @@
+// 작전명령 문서 가져오기 (POST /tasks/:id/hq/import 가 쓴다): 문서 읽기 (py/import_order.py) · 조각 올리기 모으기 ·
+// 명령서 좌표 → 별지 투명도 (orderGeo · 투명도 보관함)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { run, J, P } from '../db.js';
+import { HttpError } from '../http.js';
+import { runPython } from '../python.js';
+import { taskOf } from '../tasks/model.js';
+import { orderGeo } from './orderGeo.js';
+import { libraryFor, libraryDrawing } from './library.js';
+import { saveHq } from './store.js';
+import { drawArea } from './area.js';
+
+// 명령서 좌표 → 그 명령서의 별지 투명도 (orderGeo): what an earlier reading put there (ids auto-…) is replaced, what was drawn
+// by hand stays · 적 편제 (문제지 › 적 상황 · 학생 1단계 IPB 3). 적 부대 배치 follows the 적 작전예상도 (saveHq).
+export const GEO_REV = 13;
+export function readOrderGeo(id, bundle, name) {
+  const geo = orderGeo(bundle, bundle.geoText || []);
+  // 투명도 보관함에 사람이 그린 이 명령의 투명도가 있으면 그것 (명령서 좌표로 찍는 계선 · 좌표표 대신)
+  const lib = libraryFor(bundle.header);
+  // 보관함의 부록 문서 (계획 도구에서 사람이 정리한 것 — 전투편성표 · 표적번호 할당 · 장애물 표 …): 그림 · 글 대신 그대로
+  if (lib?.annexDocRich?.content?.length && Array.isArray(lib.annexes)) bundle.manual_opord = { ...bundle.manual_opord, annexDocRich: lib.annexDocRich, annexes: lib.annexes };
+  const put = lib ? libraryDrawing(lib, bundle) : geo;
+  // 보관함의 작전지역 · 관심지역 (사람이 그린 것): 가져오자마자 — 그림 판독이 대대 구역을 자르면 우리 부대 것으로 바뀐다 (drawArea)
+  if (lib?.areas?.length && !(bundle.drawing?.shapes || []).some((x) => x.layer === 'ipb_ao')) {
+    for (const a of lib.areas) put.shapes.push({ id: 'auto-lib-' + a.kind, type: 'polygon', layer: 'ipb_ao', points: a.points.map((p) => [+p[0], +p[1]]),
+      style: a.kind === 'ao' ? { stroke: '#1d4ed8', stroke_width: 2.5, fill: '#1d4ed8', fill_opacity: 0.12 } : { stroke: '#eab308', stroke_width: 2.5, stroke_dasharray: '10 6', fill_opacity: 0 },
+      label: { text: a.kind === 'ao' ? '작전지역' : '관심지역', color: a.kind === 'ao' ? '#1d4ed8' : '#a16207', font: 'bold 12px system-ui', background: 'rgba(255,255,255,0.8)' } });
+    put.layers.push({ id: 'ipb_ao', name: '작전지역 · 관심지역', color: '#1d4ed8', opacity: 1, visible: true });
+  }
+  const d = bundle.drawing || { shapes: [], layers: [] };
+  const shapes = [...(d.shapes || []).filter((x) => !/^auto-(?!fig-)/.test(x.id) && !(lib && /^auto-fig-/.test(x.id) && x.layer !== 'ipb_ao')), ...put.shapes];
+  const used = new Set(shapes.map((x) => x.layer));
+  const layers = (d.layers || []).filter((l) => used.has(l.id) || !(l.auto || /^auto_/.test(l.id) || /^lib_/.test(l.id)));
+  for (const l of put.layers) { const i = layers.findIndex((x) => x.id === l.id); if (i < 0) layers.push(l); else if (lib) layers[i] = { ...layers[i], ...l }; }
+  const br = P(taskOf(id).brief, {});
+  // 적 편제: 문서를 새로 가져왔을 때 (name) 와 비어 있을 때만 — 다시 읽기 (geoRev 보충) 가 교관이 고친 나무를 덮지 않게
+  if (name || !(br.enemyOob?.length)) br.enemyOob = geo.enemy.oob;
+  run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), id);
+  saveHq(taskOf(id), { ...bundle, drawing: { ...d, shapes, layers }, geoRev: GEO_REV }, name, false);
+  drawArea(id);
+}
+
+// 작전명령 문서 가져오기: the file itself (raw body · ?name=파일명) — .json (작전계획 도구 bundle) as is · .pdf .hwp .hwpx .doc
+// .docx .odt .rtf through py/import_order.py (LibreOffice → PDF → 본문 단락: the planning tool's parser). A document brings the
+// order text · its 별지 그림 · and the 투명도 its coordinates give (orderGeo: 작전지역 · 적 상황 · 작전 · 화력 · 장애물 sheets, 적 편제 ·
+// 적 부대 배치) — sheets drawn by hand stay, the ones an earlier document gave are replaced.
+export const DOC_EXT = new Set(['.pdf', '.hwp', '.hwpx', '.doc', '.docx', '.odt', '.rtf']);
+export function parseDoc(buf, ext) {
+  return new Promise((resolve, reject) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdmp-doc-'));
+    const file = path.join(dir, 'order' + ext);
+    fs.writeFileSync(file, buf);
+    const done = (e, v) => { fs.rm(dir, { recursive: true, force: true }, () => {}); e ? reject(e) : resolve(v); };
+    runPython('import_order.py', [file], { timeout: 240000, maxBuffer: 64 * 1024 * 1024 }, (err, stdout) => {
+      let j = null;
+      try { j = JSON.parse(String(stdout || '').trim().split('\n').pop()); } catch { /* below */ }
+      if (j?.nodes) return done(null, j);
+      if (j?.error) return done(new HttpError(422, j.error));
+      done(new HttpError(500, err?.code === 'ENOENT' ? 'Python이 설치되어 있지 않아 문서를 읽을 수 없습니다' : '문서를 읽지 못했습니다'));
+    });
+  });
+}
+// 조각 올리기 (?upload=<id>&part=<i>&parts=<n>): 앞단 프록시 (Codespaces nginx · 학교 프록시) 가 큰 요청을 413 으로 막는다 — 화면이 1 MB 씩
+// 나눠 보내고 여기서 모아 마지막 조각에서 한 번에 읽는다 (교관 2026-10-30 「요청에 실패했습니다 (HTTP 413 … nginx)」)
+const UPLOADS = new Map(); // upload id → { parts: Buffer[], at }
+export function gatherPart(req) {
+  const id = String(req.query.upload || ''), parts = Number(req.query.parts), part = Number(req.query.part);
+  if (!id) return req.body;
+  if (!/^[\w-]{6,40}$/.test(id) || !(parts >= 1 && parts <= 64) || !(part >= 0 && part < parts)) throw new HttpError(400, '파일 조각이 올바르지 않습니다');
+  for (const [k, v] of UPLOADS) if (Date.now() - v.at > 10 * 60000) UPLOADS.delete(k);
+  const u = UPLOADS.get(id) || { parts: [], at: Date.now() };
+  u.parts[part] = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0); u.at = Date.now();
+  UPLOADS.set(id, u);
+  if (part < parts - 1) return null;
+  UPLOADS.delete(id);
+  if (u.parts.length !== parts || u.parts.some((x) => !x)) throw new HttpError(400, '파일 조각이 빠졌습니다 · 다시 올려 주세요');
+  return Buffer.concat(u.parts);
+}

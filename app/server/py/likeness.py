@@ -1,4 +1,4 @@
-"""그림이 같은 바탕 지도인가 — 별지 그림과 (이미 지도에 맞춘) 다른 그림들의 닮음 (server/src/figureRead.js).
+"""그림이 같은 바탕 지도인가 — 별지 그림과 (이미 지도에 맞춘) 다른 그림들의 닮음 (server/src/hq/figureRead.js).
 
 usage: python -I likeness.py <image> <candidate> [<candidate> …]
 prints one JSON object: { "scores": [0~1, …] } — 가로세로 비가 많이 다르면 0. 둘 다 회색조 96×N 으로 줄이고 흐리게 한 뒤

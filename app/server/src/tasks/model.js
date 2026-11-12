@@ -1,0 +1,44 @@
+// 과제 (tasks 줄) 공통: 화면으로 보내는 모양 · 시각에 따른 상태 · 학생에게 보이는지 · 바뀌었음 알림
+import { one, run, now, P } from '../db.js';
+import { emit } from '../live.js';
+import { HttpError } from '../http.js';
+import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
+
+export const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (고르는 기능 없앰 — 교관 2026-11-01 「없애」 · 옛 과제의 config.outputs 는 무시)
+  layers: Array.isArray(c.layers) ? c.layers.map((x) => x !== false) : null });
+// full = instructor view: adds 교관 전용 메모 · 출제 설정 · 답안지 정보 (never sent to students)
+export const taskRow = (t, full = false) => t && ({
+  id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,
+  scenario: t.scenario, hqOrderNo: t.hq_order_no, area: t.area, hqOrder: t.hq_order, enemyInfo: t.enemy_info, currentEval: t.current_eval,
+  rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]), openAt: t.open_at,
+  status: t.status, closeAt: t.close_at, targets: P(t.targets, []), release: P(t.release, {}), releasedAt: t.released_at,
+  hq: t.hq_meta ? { ...P(t.hq_meta, {}), show: P(t.hq_show, []) } : null,
+  brief: P(t.brief, {}),
+  // 요구 산출물 · 요구 도/서식 (what the steps count) — the one part of the 출제 설정 students get
+  need: needOf(P(t.config, {})),
+  ...(full ? { key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
+});
+// time-driven status: 공개 예정 → 진행 중 at open_at, 진행 중 → 마감 at close_at
+export function syncStatus(t) {
+  if (!t) return t;
+  const n = now();
+  let st = t.status;
+  if (st === 'scheduled' && t.open_at && t.open_at <= n) st = 'open';
+  if (st === 'open' && t.close_at && t.close_at <= n) st = 'closed';
+  if (st !== t.status) { run('UPDATE tasks SET status = ? WHERE id = ?', st, t.id); t.status = st; emit('task', { taskId: t.id, status: st }); }
+  return t;
+}
+export const taskOf = (id) => { const t = syncStatus(one('SELECT * FROM tasks WHERE id = ?', id)); if (!t) throw new HttpError(404, '과제가 없습니다'); return t; };
+
+export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];
+// 학생에게 보이는 과제: 공개된 것 중 대상이면 (대상 지정이 없으면 모두)
+export const forStudent = (t, uid) => STUDENT_VISIBLE.includes(t.status) && (P(t.targets, []).length === 0 || P(t.targets, []).includes(uid));
+// 학생이 상급부대 계획 (명령서 · 별지 그림) 을 읽을 수 있는가 — 공개 예정인 과제는 아직
+export const canReadOrder = (t, uid) => forStudent(t, uid) && t.status !== 'scheduled';
+// 출제 중 · 공개 예정 (학생이 아직 쓰지 않음): 시나리오 · 상급부대 계획을 바꿀 수 있다
+export const isBeforeOpen = (t) => ['draft', 'scheduled'].includes(t.status);
+
+// 과제가 바뀌었음을 열린 화면에 알린다 (live 'task')
+export const changed = (id, to = 'all') => { const t = one('SELECT id, status FROM tasks WHERE id = ?', id); emit('task', { taskId: id, status: t?.status || 'deleted' }, to); };
+// 출제 중인 과제는 교관 화면에만
+export const changedTask = (t) => changed(t.id, t.status === 'draft' ? 'instructor' : 'all');

@@ -1,0 +1,54 @@
+// 서버를 켤 때 한 번 (index.js): 예전에 저장된 상급부대 계획을 지금 모양으로 맞춘다 — 이미 맞춘 과제는 그대로 지나간다
+import { all, run, J, P } from '../db.js';
+import { checkBundle, briefOf, mergeBrief, SEED_NO } from './bundle.js';
+import { syncOrderText } from './store.js';
+import { GEO_REV, readOrderGeo } from './importDoc.js';
+import { figureEnabled } from './figureRead.js';
+import { figureJob } from './figures.js';
+
+export function runHqStartupFixes() {
+  // tasks that got their 상급부대 계획 before the 문제지 핵심 항목 existed: fill them once from the order
+  for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle IS NOT NULL AND (brief IS NULL OR brief = '{}')")) {
+    const b = P(t.hq_bundle, null);
+    if (b) run('UPDATE tasks SET brief = ? WHERE id = ?', J(mergeBrief({}, briefOf(b))), t.id);
+  }
+  // tasks whose order (문제지) predates syncOrderText: their 2·4·5단계 text follows the order (open ones only where it was empty)
+  for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle IS NOT NULL AND (status IN ('draft', 'scheduled') OR TRIM(hq_order) = '')")) {
+    const b = P(t.hq_bundle, null);
+    if (b?.manual_opord?.nodes?.length) syncOrderText(t.id, b);
+  }
+  // 그림에서 읽은 전투편성표의 작업 표지 제목 「전투편성표(판독 — 확인 필요)」 → 「전투편성표」 (한 번: 제목이 그런 표만)
+  for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle LIKE '%판독 — 확인 필요%'")) {
+    const b = P(t.hq_bundle, null);
+    const bl = b?.manual_opord?.annexDocRich?.content;
+    if (!Array.isArray(bl)) continue;
+    let n = 0;
+    for (const x of bl) if (x.type === 'table' && /^전투편성표\s*\(판독/.test(String(x.attrs?.title || ''))) { x.attrs = { ...x.attrs, title: '전투편성표', read: true }; n++; }
+    if (n) run('UPDATE tasks SET hq_bundle = ? WHERE id = ?', J(b), t.id);
+  }
+  // 적 편제에 가져오기가 자동으로 채워 넣던 교리 예하부대 (source doctrine) 를 뺀다 — 한 번만 (brief.oobDoctrineCleared). 2026-10-28 교관:
+  // 「적 상황에 왜 교리 표시하는겨」 · aetem 처럼 교리 예하부대는 교관이 누를 때만
+  for (const t of all("SELECT id, brief FROM tasks WHERE status IN ('draft', 'scheduled') AND brief LIKE '%\"doctrine\"%'")) {
+    const br = P(t.brief, {});
+    if (br.oobDoctrineCleared || !Array.isArray(br.enemyOob)) continue;
+    br.enemyOob = br.enemyOob.filter((u) => u?.source !== 'doctrine');
+    br.oobDoctrineCleared = true;
+    run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
+  }
+  // 상급부대 명령 묶음은 있는데 명령 번호가 예시값 (「[연대] 작전명령 제n호」) 그대로인 과제: 묶음 이름으로 (1단계 카드 ↔ 문제지 일치)
+  for (const t of all('SELECT id, hq_meta, hq_order_no FROM tasks WHERE hq_meta IS NOT NULL')) {
+    const m = P(t.hq_meta, {});
+    const cur = String(t.hq_order_no || '').trim();
+    if (m.header?.order_number || !m.name || (cur && !SEED_NO.test(cur))) continue;
+    run('UPDATE tasks SET hq_order_no = ? WHERE id = ?', String(m.name).slice(0, 60), t.id);
+  }
+  // orders read with an older orderGeo (draft · scheduled): read their coordinates again — 별지 투명도 · 적 편제 · 작전지역
+  for (const t of all("SELECT id, hq_bundle FROM tasks WHERE hq_bundle IS NOT NULL AND status IN ('draft', 'scheduled')")) {
+    const b = P(t.hq_bundle, null);
+    if (!b?.manual_opord?.nodes?.length || b.geoRev === GEO_REV) continue;
+    if (!JSON.stringify(b.drawing || {}).includes('"auto')) continue;
+    try { readOrderGeo(t.id, checkBundle(b)); } catch (e) { console.error('orderGeo', t.id, e.message); }
+    // 그림 판독을 한 적 있으면 (예전 판으로) 다시 판독 — 펜 선 · 대대 구역 · 적 편제 트리
+    if (figureEnabled && b.sheetImages && b.geoAuto?.length) figureJob(t.id);
+  }
+}

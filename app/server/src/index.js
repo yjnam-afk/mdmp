@@ -1,19 +1,33 @@
 // MDMP 작전명령 태블릿 — server: REST API under /api and the built web app (web/dist).
+// 이 파일은 미들웨어 · 라우터 연결 · 서버를 켤 때 할 일만. API 는 기능 폴더마다 (accounts · tasks · answers · grading · hq · map · admin)
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { api, HttpError } from './api.js';
-import { flow, upgradePlainOrders } from './flow.js';
+import { one, all as allRows } from './db.js';
+import { HttpError } from './http.js';
 import { liveRoute } from './live.js';
-import { geo, tileProxy } from './geo.js';
-import { aetem } from './aetem.js';
-import { syncStatus } from './api.js';
-import { all as allRows } from './db.js';
-import { one } from './db.js';
-import { seedDemo } from './seed.js';
-import { admin, ensureAdmin, startAutoBackup } from './admin.js';
-import { mountFind } from './accountFind.js';
+import { accounts } from './accounts/routes.js';
+import { find } from './accounts/find.js';
+import { students } from './accounts/students.js';
+import { syncStatus } from './tasks/model.js';
+import { taskList } from './tasks/list.js';
+import { author } from './tasks/author.js';
+import { release } from './tasks/release.js';
+import { questions } from './tasks/questions.js';
+import { answers } from './answers/routes.js';
+import { grading } from './grading/routes.js';
+import { rubrics, setupRubricTemplates } from './grading/rubrics.js';
+import { learn } from './grading/learn.js';
+import { answerKey } from './grading/answerKey.js';
+import { ai, startAiQueue } from './grading/ai.js';
+import { hq } from './hq/routes.js';
+import { upgradePlainOrders } from './hq/store.js';
+import { runHqStartupFixes } from './hq/startupFixes.js';
+import { geo, tileProxy } from './map/geo.js';
+import { aetem } from './map/aetem.js';
+import { seedDemo } from './seed/seed.js';
+import { admin, ensureAdmin, startAutoBackup } from './admin/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -36,11 +50,10 @@ app.get('/api/live', liveRoute);
 // the built web app's version (index.html time) — an open page that was loaded before a new build tells the user to reload
 app.get('/api/build', (_req, res) => { let v = ''; try { v = String(fs.statSync(path.join(here, '..', '..', 'web', 'dist', 'index.html')).mtimeMs); } catch { /* no build */ } res.set('Cache-Control', 'no-store').json({ build: v }); });
 app.use('/api/admin', admin); // 관리자 웹 콘솔 (/admin)
-mountFind(api); // 비밀번호 찾기 (로그인 전 · POST /api/find/password)
-app.use('/api', api);
-app.use('/api', flow);
-app.use('/api', geo);
-app.use('/api', aetem);
+app.use('/api',
+  accounts, taskList, answers, grading, rubrics, learn, find, // 로그인 · 과제 목록 · 답안 · 채점 · 루브릭 · 학습자료 · 아이디 · 비밀번호 찾기
+  author, students, release, questions, hq, answerKey, ai,   // 출제 · 학생 명단 · 결과 공개 · 질문 · 상급부대 계획 · 답안지 · AI 비교
+  geo, aetem);                                                // 지도 · 지형 분석
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
 // 관리자 웹 콘솔 (PC) — 화면설계 ADM-01~08 · server/admin 의 정적 파일 (글꼴은 web 빌드의 /fonts/PretendardVariable.woff2)
 app.use('/admin', express.static(path.join(here, '..', 'admin'), { setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
@@ -57,6 +70,11 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? '서버 오류가 발생했습니다' : err.message, ...(err.role ? { role: err.role } : {}) });
 });
 
+// ── 서버를 켤 때 (순서대로): 기본 루브릭 · 자동 AI 채점 대기열 · 예전 상급부대 계획 맞추기 · 빈 DB 면 개발용 샘플 · 첫 관리자 · 자동 백업 ·
+//   예전 글 문제지 → 작전명령서 · 시각에 따른 과제 상태
+setupRubricTemplates();
+startAiQueue();
+runHqStartupFixes();
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
 ensureAdmin();
 // 전체 백업: 하루 한 번 data/backups 에 DB 사본 (최근 MDMP_BACKUP_KEEP 개, 기본 14)

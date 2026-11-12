@@ -13,7 +13,7 @@ import GenDefMain from './gen/DefMain.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, Panel, Pre, parseDT, fmtDur, pressed, savedKinds } from './common.jsx';
 import { LAYERS, needLayers } from '../../../shared/mdmp.js';
-import { hqBundle, enemySheets, hqImages, enemyImageSheets } from '../data/hq.js';
+import { hqBundle, enemySheets, aoSheets, hqImages, enemyImageSheets } from '../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../map/geo.jsx';
 import EnemyEval from '../pages/EnemyEval.jsx';
 
@@ -143,7 +143,7 @@ function mainOf(Gen, def) {
     const enemyPics = hq ? enemyImageSheets(hq).filter((sid) => pics[sid]) : [];
     const enemyIds = hq ? enemySheets(hq, task) : [];
     // 작전지역 지도 = IPB 1 작전지역 · 관심지역 only (교관 문제지와 같다) — the order's 투명도 are its 부록 도면 (상급부대 계획 · 명령)
-    const aoIds = hq ? (hq.drawing?.layers || []).filter((l) => !enemyIds.includes(l.id) && (l.id === 'ipb_ao' || /작전지역|관심지역|책임지역/.test(l.name || ''))).map((l) => l.id) : [];
+    const aoIds = hq ? aoSheets(hq, enemyIds) : [];
     // 별지 그림 laid on the map (bundle.sheetGeo): 적 작전예상도 on the 적 상황 map
     const enemyPicAll = hq ? enemyImageSheets(hq) : [];
     const picBox = (sid) => (
@@ -211,7 +211,6 @@ function mainOf(Gen, def) {
           case 'section#27': return { id: 'rcv-1' };
           case 'section#32': return { id: 'rcv-2' };
           case 'section#43': return { id: 'rcv-3' };
-          case 'span#24': return { hidden: true };
           // 시간은 글칸이 아니라 D일 기준 날짜 + 시각 선택기 (DTPick, $after) — 교관 2026-10-29 「여기 텍스트 필드가 맞아?」; 저장 형식은 「D-1 08:00」 그대로
           case 'input:예: D-1 08:00': case 'input:예: D일 06:00': case 'input:예: D일 18:00 (진지 편성 완료)': return { hidden: true };
           case 'span#29': case 'span#34': case 'span#45': return { hidden: true }; // 시안의 동그라미 번호 — 제목에 「n.」 로

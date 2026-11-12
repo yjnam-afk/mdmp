@@ -14,7 +14,7 @@ import { latLonToMgrs } from '@geo/lib/utm';
 import GenWargame from './gen/Wargame.jsx';
 import GenDefWargame from './gen/DefWargame.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, Panel } from './common.jsx';
+import { C } from './common.jsx';
 import { latestOverlays, LAYERS } from '../../../shared/mdmp.js';
 
 // 절차 탭 없음 — 카드 네 장 (1 준비 · 2 기록표 · 3 결과물 · 4 보완) 을 세로로, 서식 칸 안에서 스크롤 (교관 2026-10-30 「여기 스텝이 필요해?」 → 없어도 됨)
@@ -307,7 +307,6 @@ function wargameOf(Gen, def) {
           case 'section#9': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '10px 24px' }); // 방법 · 적 방책 한 줄 (교관 2026-10-30) — 제목은 prepHead (100 %)
           case 'div#13': case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
           case 'div#15': case 'div#19': return { style: { display: 'flex', flex: '0 0 auto', border: '1px solid #D1D6DB', borderRadius: '10px', overflow: 'hidden' } }; // 시안처럼 버튼 크기만큼 (칸 끝까지 늘이면 오른쪽이 빈 상자 — 교관 2026-10-30)
-          case 'section#20': return secStyle(key, { ...SEC, padding: '8px 14px', flexDirection: 'row', alignItems: 'center', gap: '12px', flexWrap: 'wrap' });
           case 'section#26': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'div#39': return { style: { display: 'flex', flexDirection: 'column', gap: '10px' } };
           case 'h2#40': return { style: { margin: 0, fontSize: '16px' } };
@@ -367,9 +366,6 @@ function wargameOf(Gen, def) {
     };
   }, () => ({}));
 }
-
-// the large reference map (same data as the thumbnail)
-function MapOf({ def, data }) { return def ? <DefMap data={data} still showFire={false} showObstacle={false} /> : <AtkMap data={data} still showFire={false} showObstacle={false} />; }
 
 register('Wargame', wargameOf(GenWargame, false));
 register('DefWargame', wargameOf(GenDefWargame, true));

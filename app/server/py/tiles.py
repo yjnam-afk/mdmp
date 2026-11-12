@@ -1,4 +1,4 @@
-"""별지 그림 → 겹치는 정사각 조각 (사내 AI 판독용 · server/src/figureRead.js).
+"""별지 그림 → 겹치는 정사각 조각 (사내 AI 판독용 · server/src/hq/figureRead.js).
 
 usage: python -I tiles.py <image> [side]
 prints one JSON object: { "W", "H", "tiles": [{ "x", "y", "w", "h", "b64" (JPEG) }] } — 조각은 side px (기본 700) · 3/4 간격으로

@@ -4,7 +4,7 @@
 //   students  — 학생장교 계정 (GET /students · POST · PUT 이름 / 비밀번호 초기화) — 지우기 없음 (답안이 남는다)
 //               추가 · 초기화하면 공통 초기 비밀번호 (서버 INIT_PW) — 학생이 첫 로그인 때 새 비밀번호를 정한다 (2026-11-11)
 import { useEffect, useState } from 'react';
-import { idInput } from '../../../../shared/account.js';
+import { idInput, NAME_MAX } from '../../../../shared/account.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
 import { C, font, mono, btn, smallBtn, chip, Frame, Notice, Loading, TYPE, STATUS } from '../ui.jsx';
@@ -72,7 +72,7 @@ function StudentsPanel() {
         <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inp, width: 200 }} />
         <span style={{ flex: 1 }} />
         <input aria-label="새 학생 아이디" placeholder="아이디 (예: stu31)" autoCapitalize="none" spellCheck={false} value={add.serial} onChange={(e) => setAdd({ ...add, serial: idInput(e.target.value) })} style={{ ...inp, width: 150, fontFamily: mono }} />
-        <input aria-label="새 학생 이름" placeholder="이름" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} style={{ ...inp, width: 140 }} />
+        <input aria-label="새 학생 이름" placeholder="이름" maxLength={NAME_MAX} value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} style={{ ...inp, width: 140 }} />
         <button type="button" onClick={() => run(async () => { const r = await api.post('/students', add); setAdd({ serial: '', name: '' }); return r; }, (r) => `추가했습니다 · 초기 비밀번호 ${r.initPw} — 처음 로그인하면 새 비밀번호를 정합니다`)} style={btn(true, { height: 44 })}>학생 추가</button>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
@@ -84,7 +84,7 @@ function StudentsPanel() {
               <span style={{ fontFamily: mono, fontSize: 14, width: 86, flex: 'none' }}>{u.serial}</span>
               {edit?.id === u.id ? (
                 <>
-                  <input aria-label={`${u.serial} 이름`} autoFocus value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다'); }} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                  <input aria-label={`${u.serial} 이름`} autoFocus maxLength={NAME_MAX} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다'); }} style={{ ...inp, flex: 1, minWidth: 0 }} />
                   <button type="button" onClick={() => run(() => api.put(`/students/${u.id}`, { name: edit.name }).then(() => setEdit(null)), '이름을 고쳤습니다')} style={smallBtn(true)}>저장</button>
                   <button type="button" onClick={() => setEdit(null)} style={smallBtn(false)}>취소</button>
                 </>

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
-import { C, mono, card, btn, chip, textarea, input, label, h2, STAGE_NAMES, Frame, Notice, Loading, S2 } from '../ui.jsx';
+import { C, mono, card, btn, chip, textarea, h2, STAGE_NAMES, Frame, Notice, Loading, S2 } from '../ui.jsx';
 import { studentMenu } from './Result.jsx';
 
 const MAX = 2000;

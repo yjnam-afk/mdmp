@@ -10,9 +10,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
+import { readBlind } from '../../data/blind.js';
 import { C, mono, textarea, TYPE, STAGE_NAMES, Frame, Notice, Loading, S2 } from '../ui.jsx';
-
-const readBlind = () => { try { const v = localStorage.getItem('mdmp.inst.blind'); return v === null ? true : v === '1'; } catch { return true; } };
 
 function Row({ q, blind, subId, onSaved, nav, taskId, expanded, onToggle, first, showTask }) {
   const [edit, setEdit] = useState(!q.answer);

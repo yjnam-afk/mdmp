@@ -1,0 +1,85 @@
+// 결과 공개 (교관) · 평가 결과 (학생 — 공개 항목만) · 학습 자료집 읽기 (학생)
+//   교관 GET /tasks/:id/release · POST /tasks/:id/release · POST /tasks/:id/unrelease
+//   학생 GET /tasks/:id/result · GET /tasks/:id/learn/public
+import express from 'express';
+import { one, all, run, now, J, P } from '../db.js';
+import { HttpError } from '../http.js';
+import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
+import { need } from '../accounts/session.js';
+import { overlaysOf, orgsOf } from '../answers/model.js';
+import { gradeOf } from '../grading/model.js';
+import { taskRow, taskOf, changed } from './model.js';
+
+export const release = express.Router();
+const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
+function releaseState(t) {
+  const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
+  const targets = P(t.targets, []);
+  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
+  let done = 0, grading = 0, second = 0;
+  for (const s of subs) {
+    const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
+    if (!g || !g.done) { if (g) grading++; continue; }
+    if (g.second_req && !(g2 && g2.done)) second++; else done++;
+  }
+  const L = one('SELECT registered_at FROM learn WHERE task_id = ?', t.id);
+  return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, learnRegistered: L?.registered_at || null };
+}
+release.get('/tasks/:id/release', need('instructor'), (req, res) => { const t = taskOf(req.params.id); res.json({ task: taskRow(t, true), state: releaseState(t) }); });
+release.post('/tasks/:id/release', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (!['closed', 'released'].includes(t.status)) throw new HttpError(409, '작성을 마감한 뒤에 결과를 공개합니다');
+  const b = req.body || {};
+  const items = Object.fromEntries(ITEMS.map((k) => [k, b.items?.[k] !== false]));
+  const missing = b.missing === 'wait' ? 'wait' : 'exclude';
+  run("UPDATE tasks SET status = 'released', release = ?, released_at = COALESCE(released_at, ?) WHERE id = ?", J({ items, missing }), now(), t.id);
+  changed(t.id);
+  res.json({ task: taskRow(taskOf(t.id), true), state: releaseState(t) });
+});
+release.post('/tasks/:id/unrelease', need('instructor'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (t.status !== 'released') throw new HttpError(409, '공개된 결과가 없습니다');
+  run("UPDATE tasks SET status = 'closed', released_at = NULL WHERE id = ?", t.id);
+  changed(t.id);
+  res.json({ task: taskRow(taskOf(t.id), true), state: releaseState(t) });
+});
+
+// ── 학생 · 평가 결과 (what the release items allow)
+release.get('/tasks/:id/result', need('student'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (t.status !== 'released') throw new HttpError(403, '아직 결과가 공개되지 않았습니다');
+  const s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id);
+  if (!s || s.status !== 'submitted') throw new HttpError(404, '제출한 답안이 없습니다');
+  const rel = P(t.release, {}), items = rel.items || {};
+  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const g = gradeOf(s.id);
+  const graded = g && g.done;
+  const r = graded ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
+  // class distribution of finished grades (for 「내 위치」)
+  const totals = all("SELECT s.id FROM submissions s WHERE s.task_id = ? AND s.is_key = 0 AND s.status = 'submitted'", t.id).map((x) => gradeOf(x.id)).filter((x) => x && x.done).map((x) => computeGrade(P(x.scores, {}), P(x.tags, []), rubric.areas).total);
+  res.json({
+    task: taskRow(t), releasedAt: t.released_at, items,
+    graded: !!graded,
+    result: graded && items.grade ? r : null,
+    areas: graded && items.areas ? rubric.areas.map((a, i) => { const gi = P(g.scores, {})[i]; return { ...a, grade: gi != null ? GRADES[gi][0] : null, points: gi != null ? GRADES[gi][1] : null }; }) : null,
+    tags: graded && items.grade ? P(g.tags, []) : null,
+    common: graded && items.common ? P(g.common, {}) : null,
+    comment: graded && items.comment ? g.comment : null,
+    annotations: graded && items.ann ? P(g.annotations, {}) : null,
+    stats: items.grade && totals.length ? { n: totals.length, avg: Math.round(totals.reduce((a, x) => a + x, 0) / totals.length), bins: [0, 60, 70, 80, 90].map((lo, i, arr) => totals.filter((x) => x >= lo && x < (arr[i + 1] ?? 101)).length) } : null,
+    submission: { id: s.id, code: s.code, submittedAt: s.submitted_at, steps: P(s.steps, {}), overlays: overlaysOf(s.id), orgs: orgsOf(s.id) },
+    learn: !!(items.learn && one('SELECT registered_at FROM learn WHERE task_id = ?', t.id)?.registered_at)
+  });
+});
+
+// ── 학생 · 학습자료: the registered 자료집 of a released task (공개 범위 학급 공유 이상) — 교관 큐레이션은 grading/learn.js
+release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
+  const t = taskOf(req.params.id);
+  const items = P(t.release, {}).items || {};
+  if (t.status !== 'released' || items.learn === false) throw new HttpError(403, '학습자료가 아직 공개되지 않았습니다');
+  const L = one('SELECT * FROM learn WHERE task_id = ?', t.id);
+  const d = P(L?.data, {});
+  if (!L?.registered_at || !(d.book || []).length || (d.bookScope ?? d.scope ?? 1) < 1) throw new HttpError(404, '공개된 학습 자료집이 없습니다');
+  const mine = one('SELECT id FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id)?.id;
+  res.json({ task: taskRow(t), registeredAt: L.registered_at, scope: d.bookScope ?? d.scope ?? 1, book: d.book.map((x) => ({ ...x, mine: x.id === mine, student: d.bookOpt?.[0] === false ? x.student : undefined })), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
+});

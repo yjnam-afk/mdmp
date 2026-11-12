@@ -1,4 +1,4 @@
-// 로그인 정책 (src/authPolicy.js) — 잠금 · 잠금 해제 · 세션 만료 · 비밀번호 변경 시 다른 기기 로그아웃 · 접속 기록 · 빠른 로그인 기본 꺼짐
+// 로그인 정책 (src/accounts/policy.js) — 잠금 · 잠금 해제 · 세션 만료 · 비밀번호 변경 시 다른 기기 로그아웃 · 접속 기록 · 빠른 로그인 기본 꺼짐
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';

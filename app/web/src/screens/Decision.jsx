@@ -14,6 +14,8 @@ const num = (x) => (x === '' || x === null || x === undefined || Number.isNaN(Nu
 const clean = (x) => { const c = String(x).replace(/[^\d.]/g, ''); return c === '' ? '' : /\.$/.test(c) ? c : Number(c); };
 const fmt = (x) => String(Math.round(x * 100) / 100);
 const NUM = { height: '44px', boxSizing: 'border-box', padding: '0 6px', border: '1px solid #D1D6DB', borderRadius: '10px', fontSize: '14px', textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace" };
+// 모범답안 (방책 하나) 에서 숨기는 비교표 칸: 방책 머리 · 방책 점수 입력 · 총계 줄 · 우선순위 줄
+const KEY_ONE_HIDE = new Set(['span#25', 'span#26', 'span#27', 'input:방책 1', 'input:방책 2', 'input:방책 3', 'div#29', 'div#35', 'span#41']);
 const chipBtn = { height: 36, padding: '0 12px', borderRadius: 999, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, color: C.ink };
 
 // 승인 방책 = 6단계 「승인 방책」 칩으로 고른 것 (1순위라도 학생이 직접 고른다 — 교관 2026-10-30 ㅇㅇ) · 안 골랐으면 결심 글의 「방책 n」
@@ -148,11 +150,12 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       }),
       $el: (key, idx) => {
         const i = idx && idx[0];
+        // 모범답안: 방책별 칸 · 총계 · 우선순위 줄 없음. 학생은 아래 각 칸 처리로 — 예전에는 이 칸들이 switch 안에서 break 로 빠져
+        // 학생 비교표의 방책 점수 입력 · 총계 · 우선순위 줄 처리가 하나도 적용되지 않았다 (2026-11-12 고침)
+        if (keyOne && KEY_ONE_HIDE.has(key)) return { hidden: true };
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
           case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
-          // 모범답안: 방책별 칸 · 총계 · 우선순위 줄 없음
-          case 'span#25': case 'span#26': case 'span#27': case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': case 'div#29': case 'div#35': case 'span#41': if (keyOne) return { hidden: true }; break;
           // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
           case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
           case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };

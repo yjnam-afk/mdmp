@@ -16,8 +16,10 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
 import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
-import { RubricMatrix, RubricEditor } from '../pages/inst/Rubric.jsx';
 import ProblemSheet from '../pages/inst/ProblemSheet.jsx';
+import { TaskRubric } from './instAuthor/TaskRubric.jsx';
+import { Targets } from './instAuthor/Targets.jsx';
+import { CloseAsk } from './instAuthor/CloseAsk.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
 // the steps — 3 산출물 · 4 채점 기준 show the prototype's 'out' · 'eval' sections (which prototype sections each shows is in $el below)
@@ -27,9 +29,7 @@ const VIEW_STEP = { key: 2, eval: 3 };
 const KEY_STEP = 2; // 모범답안 (답안지) — 학생과 같은 1 ~ 7단계 화면 (답안지 모드) 으로 한 번에 쓴다 (교관 2026-10-30 「학생과 동일한 UI · 한방에」)
 // server check → step
 const CHECK_STEP = (name) => (/과제명|부대|제한시간/.test(name) ? 0 : 1);
-const p2 = (n) => String(n).padStart(2, '0');
-const toMDHM = (iso) => { const d = new Date(iso); return `${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
-// 'MM-DD HH:MM' (this year) → ISO · '' → now
+// 'MM-DD HH:MM' (표시는 data/api.js mdhm) (this year) → ISO · '' → now
 function fromMDHM(s) {
   const m = /^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
   if (!m) return null;
@@ -41,38 +41,6 @@ const DEFAULT_CONFIG = () => {
   Object.values(OUTPUT_NAMES).forEach((names, si) => names.forEach((_, i) => { outputs[si + '-' + i] = true; }));
   return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [false, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
 };
-
-// 채점 기준 단계의 루브릭 (교관 2026-11-01 「매트릭스처럼 · 따로 열고 수정하고 닫아야 · 설정에서」): 과제 루브릭을 표로 보여 주기만 —
-// 「다른 루브릭 고르기」 (교관 메인 › 루브릭 관리의 템플릿을 이 과제에 복사) · 「이 과제만 고치기」 (편집 창 → 저장 / 취소)
-function TaskRubric({ t, rub, save }) {
-  const [tpls, setTpls] = useState(null);
-  const [pick, setPick] = useState(false);
-  const [edit, setEdit] = useState(false);
-  useEffect(() => { api.get('/rubrics').then(setTpls).catch(() => setTpls([])); }, []);
-  const mine = (tpls || []).filter((x) => x.type === t.type);
-  const src = rub.from ? `${rub.from.name}${rub.from.edited ? ' · 이 과제에서 고침' : ''}` : '기본 루브릭';
-  const choose = async (x) => { if (!window.confirm(`「${x.name}」 루브릭으로 바꿀까요? (이 과제에서 고친 내용은 사라집니다)`)) return; await save({ ...x.rubric, from: { id: x.id, name: x.name } }); setPick(false); };
-  const sb = { height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
-  return (
-    <section aria-label="평가 루브릭" style={{ background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12, breakInside: 'avoid' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 16, flex: 1, minWidth: 200 }}>평가 루브릭 <span style={{ fontSize: 13, fontWeight: 500, color: '#4E5968' }}>· {src}</span></h2>
-        <button type="button" aria-expanded={pick} onClick={() => setPick(!pick)} style={{ ...sb, ...(pick ? { border: '2px solid #3182F6', background: '#E8F3FF' } : {}) }}>다른 루브릭 고르기</button>
-        <button type="button" onClick={() => setEdit(true)} style={{ ...sb, border: 'none', background: '#3182F6', color: '#FFFFFF' }}>이 과제만 고치기</button>
-      </div>
-      {pick && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6' }}>
-          <span style={{ fontSize: 13, color: '#4E5968' }}>루브릭 관리의 {t.type === 'def' ? '방어' : '공격'} 루브릭:</span>
-          {tpls === null ? <span style={{ fontSize: 13 }}>불러오는 중…</span> : mine.map((x) => <button key={x.id} type="button" onClick={() => choose(x)} aria-pressed={rub.from?.id === x.id && !rub.from?.edited} style={{ ...sb, ...(rub.from?.id === x.id ? { border: '2px solid #3182F6' } : {}) }}>{x.name}</button>)}
-          <a href="/i/settings/rubrics" style={{ fontSize: 13, color: '#1957C2', marginLeft: 'auto' }}>설정 › 루브릭 ›</a>
-        </div>
-      )}
-      <RubricMatrix rubric={rub} type={t.type} />
-      {edit && <RubricEditor type={t.type} title="루브릭 고치기 · 이 과제만" sub={`과제 출제 · [${t.code}] ${t.title}`} rubric={rub} onClose={() => setEdit(false)}
-        onSave={async (r) => { await save({ ...r, ...(rub.from ? { from: { ...rub.from, edited: true } } : {}) }); setEdit(false); }} />}
-    </section>
-  );
-}
 
 const Wired = wire(GenInstAuthor, (self, v) => {
   const c = self.context;
@@ -133,9 +101,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     eval: !same(rub.areas.map((a) => a.w), R0.areas.map((a) => a.w)) || !same([...(rub.fatal || [])].sort(), [...R0.fatal].sort()) || !!String(t.note || '').trim()
   };
   const ready = editable && checks.filter((k) => !k[4]).every((k) => k[1]);
-  const openAt = s.openEdit ?? (t.openAt ? toMDHM(t.openAt) : '');
+  const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
-  const closeAt = openIso ? toMDHM(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : '공개 시각 형식 확인 (MM-DD HH:MM)';
+  const closeAt = openIso ? mdhm(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : '공개 시각 형식 확인 (MM-DD HH:MM)';
   const stu = c.students?.length ?? 0;
   const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
 
@@ -351,71 +319,3 @@ export default function InstAuthorPage({ user }) {
   return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired /></div></ScreenCtx.Provider>;
 }
 
-// 대상 학생 — task.targets: [] = 전체 학생 · ids = 그 학생만. 전체일 때는 명단을 펼치지 않는다 (40장 체크 카드는 군더더기 — 2026-10-28);
-// 학생 지정일 때만 작은 칩 명단 (이름 · 아이디 한 줄, 찾기, 모두 선택/해제).
-function Targets({ task, students, editable, edit }) {
-  const ids = task.targets || [];
-  const [pick, setPick] = useState(ids.length > 0);
-  const [q, setQ] = useState('');
-  const on = new Set(ids);
-  const seg = (sel) => ({ height: 44, padding: '0 16px', borderRadius: 10, fontSize: 14, fontWeight: sel ? 700 : 500, cursor: editable ? 'pointer' : 'default', fontFamily: 'inherit',
-    border: `1.5px solid ${sel ? '#191F28' : '#D1D6DB'}`, background: sel ? '#191F28' : '#FFFFFF', color: sel ? '#FFFFFF' : '#191F28' });
-  const toggle = (id) => edit({ targets: on.has(id) ? ids.filter((x) => x !== id) : [...ids, id] }, true);
-  const needle = q.trim().toLowerCase();
-  const shown = needle ? students.filter((x) => `${x.name} ${x.serial || ''}`.toLowerCase().includes(needle)) : students;
-  return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) edit({ targets: [] }, true); }} style={seg(!pick)}>전체 학생 · {students.length}명</button>
-        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => setPick(true)} style={seg(pick)}>학생 지정{pick ? ` · ${ids.length}명` : ''}</button>
-        {pick && editable && <>
-          <button type="button" onClick={() => edit({ targets: students.map((x) => x.id) }, true)} style={{ ...seg(false), height: 40, fontSize: 13 }}>모두 선택</button>
-          <button type="button" onClick={() => edit({ targets: [] }, true)} style={{ ...seg(false), height: 40, fontSize: 13 }}>모두 해제</button>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 · 아이디 찾기" aria-label="학생 찾기"
-            style={{ height: 40, boxSizing: 'border-box', padding: '0 10px', borderRadius: 10, border: '1px solid #D1D6DB', fontSize: 13, fontFamily: 'inherit', minWidth: 140 }} />
-        </>}
-        {pick && !ids.length && <span role="alert" style={{ fontSize: 12, color: '#8A1420' }}>1명 이상 고르세요 · 고르지 않으면 전체 학생</span>}
-      </div>
-      {/* 「명단의 n명 전원에게 …」 설명 없음 (모바일 검수 2026-10-30) */}
-      {pick && (
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6, alignContent: 'flex-start' }}>
-          {shown.map((x) => {
-            const sel = on.has(x.id);
-            return (
-              <button key={x.id} type="button" disabled={!editable} aria-pressed={sel} onClick={() => toggle(x.id)}
-                style={{ height: 40, padding: '0 10px 0 8px', borderRadius: 20, display: 'flex', alignItems: 'center', gap: 6, cursor: editable ? 'pointer' : 'default', fontFamily: 'inherit',
-                  border: `1.5px solid ${sel ? '#3182F6' : '#D1D6DB'}`, background: sel ? '#3182F6' : '#FFFFFF', color: sel ? '#FFFFFF' : '#191F28' }}>
-                <span aria-hidden="true" style={{ flex: 'none', width: 16, height: 16, borderRadius: 10, border: `2px solid ${sel ? '#FFFFFF' : '#8B95A1'}`, background: sel ? '#FFFFFF' : '#FFFFFF', color: '#3182F6', fontSize: 11, lineHeight: '12px', textAlign: 'center' }}>{sel ? '✓' : ''}</span>
-                <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
-                <span style={{ fontSize: 11, opacity: 0.8, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap' }}>{x.serial}</span>
-              </button>
-            );
-          })}
-          {!shown.length && <span style={{ fontSize: 13, color: '#4E5968' }}>찾는 학생이 없습니다</span>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// 닫기 물음: 이 과제를 유지하고 닫을까 · 지울까 — 학생에게 열리기 전 과제만 묻는다 (열린 과제는 지울 수 없어 그냥 닫는다)
-function CloseAsk({ task, onKeep, onCancel }) {
-  const live = false;
-  const [err, setErr] = useState('');
-  const del = () => api.delete(`/tasks/${task.id}`).then(() => window.location.assign('/')).catch((e) => setErr(e.message));
-  const b = { height: 48, padding: '0 16px', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
-  return (
-    <div role="dialog" aria-modal="true" aria-label="닫기" onClick={onCancel} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(460px, 100%)', boxSizing: 'border-box', background: '#FFFFFF', color: '#191F28', borderRadius: 14, padding: '20px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
-        <span style={{ fontSize: 17, fontWeight: 700 }}>[{task.code}] {task.title}</span>
-        <span style={{ fontSize: 15, lineHeight: 1.5 }}>이 과제를 유지할까요, 삭제할까요?{live ? <><br /><span style={{ color: '#8A1420' }}>학생에게 열린 과제라 삭제하면 학생 답안 · 질문도 함께 지워집니다.</span></> : ''}</span>
-        {err && <span role="alert" style={{ fontSize: 13, color: '#8A1420' }}>{err}</span>}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <button type="button" onClick={onCancel} style={{ ...b, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>취소</button>
-          <button type="button" onClick={del} style={{ ...b, border: '1px solid #8A1420', background: '#FFFFFF', color: '#8A1420', fontWeight: 600 }}>과제 삭제</button>
-          <button type="button" onClick={onKeep} style={{ ...b, border: 'none', background: '#3182F6', color: '#FFFFFF', fontWeight: 700 }}>유지하고 닫기</button>
-        </div>
-      </div>
-    </div>
-  );
-}

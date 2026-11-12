@@ -1,4 +1,4 @@
-"""별지 그림의 부대 부호 찾기 (색) — 적 = 분홍 · 빨강 채움 마름모, 아군 = 하늘색 채움 사각형 (server/src/figureRead.js).
+"""별지 그림의 부대 부호 찾기 (색) — 적 = 분홍 · 빨강 채움 마름모, 아군 = 하늘색 채움 사각형 (server/src/hq/figureRead.js).
 
 usage: python -I symbols.py <image>
 prints one JSON object: { "W", "H", "symbols": [{ "side": "red" | "blue", "x", "y", "w", "h" }] } — 그림 픽셀 (부호 상자의 가운데 ·

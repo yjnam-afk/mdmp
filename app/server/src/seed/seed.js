@@ -1,0 +1,330 @@
+// 개발용 샘플 데이터 (사용자 2026-11-11 「다 지우고, 개발에 필요한 케이스들을 하나씩 다시 만들어서 채워놔줘」).
+//   `node src/seed/seed.js` (npm run seed) = DB 를 비우고 다시 채움 · `node src/seed/seed.js --many` = 과제 120개 더 (목록 · 페이지 확인) · 서버는 계정이 하나도 없을 때 한 번 채운다 (index.js). 비밀번호는 모두 1234 (첫 로그인 전 계정은 초기 비밀번호).
+//
+// 계정
+//   교관 inst01 홍길동 (관리자) · inst02 김정훈 (일반) · inst03 박성민 (비활성) · inst04 이신임 (첫 로그인 전 — 초기 비밀번호 mdmp2026)
+//   학생 stu01 ~ stu30 (이름 있음) · stu03 = 시연 학생 (진행 중 과제를 처음부터 씀) · stu29 비활성 · stu30 첫 로그인 전
+// 과제 — 상태마다 하나
+//   1 A-01 공격 · 결과 공개   전원 제출 · 채점 완료 (2차 3건) · AI 판정 · 학습자료 등록 · 질문 답변 완료
+//   2 A-02 공격 · 진행 중     모범답안 있음 · 미제출 / 작성 중 / 미채점 / 채점 중 / 2차 필요 / 완료 · AI 완료 · 실패 · 질문 읽음 상태 넷
+//   3 D-01 방어 · 진행 중     상급부대 작전명령 (지도 · seed/hq-700-def.json) · 미채점 위주 (AI 완료)
+//   출제 중을 뺀 모든 과제에 모범답안 (방책 하나) — AI 비교가 실제로 돌아가는 데이터 (사용자 「db 샘플이 필요하다고」)
+//   4 D-02 방어 · 마감        전원 제출 · 미채점 몇 건 남음 (결과 공개 직전)
+//   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개
+//   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
+// 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
+import { db, run, one, now, J, tx } from '../db.js';
+import { hashPw, INIT_PW } from '../accounts/password.js';
+import { RUBRIC_DEFAULT, MAP_LAYERS, GRADES, computeGrade, answerItems, verdictGrade } from '../../../shared/mdmp.js';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import { toGeo } from './seedGeo.js';
+import { checkBundle, metaOf } from '../hq/bundle.js';
+const HQ_FILE = new URL('../../seed/hq-700-def.json', import.meta.url); // 700여단 방어 작전계획 (oplan-bundle/1)
+
+let seedN = 7;
+const rnd = () => { seedN = (seedN * 16807) % 2147483647; return (seedN - 1) / 2147483646; };
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const iso = (min) => new Date(Date.now() + min * 60000).toISOString();
+const DAY = 1440;
+
+const NAMES = '김민준 이서준 박도윤 최예준 정시우 강하준 조주원 윤지호 장서연 임준우 한도현 오건우 서우진 신선우 권연우 황유찬 안민재 송현우 류지환 전승현 홍준서 고은우 문시윤 양태윤 손재원 배하람 백지성 허윤호 유승민 남정우'.split(' ');
+const STU_N = 30;
+
+const TEXT = {
+  atk: {
+    scenario: '하천 도하 후 목표 1(감악산 일대) 확보', unit: '보병대대(증강)', hqOrderNo: '[연대] 작전명령 제12호', area: '도엽 [양주 6626-II] · 1:25,000',
+    hqOrder: '1. 상황 — 가. 적: 적 15기계화보병연대 예하 1개 대대가 목표 1 일대(감악산 남단)에 축차 진지를 편성하고, 예비 1개 중대를 북쪽 고지군에 두고 있다. 나. 우군: 사단은 D일 06:00 공격을 개시하여 OBJ 감악을 확보한다.\n2. 임무 — 연대는 D일 06:00 LD를 통과하여 목표 1을 공격 · 확보함으로써 사단 주공의 북쪽 측방을 보호한다.\n3. 실시 — 가. 작전개념: 1대대(귀 대대)는 우측 하천 도하 축선으로 공격하여 목표 1을 확보하고, 2대대는 좌측에서 적 전초를 고착한다. 나. 귀 대대 과업: (1) D일 06:00 LD 통과 (2) PL 1(하천선) 07:30까지 도하 (3) 목표 1 확보 후 역습 대비. 다. 협조지시: FSCL — 목표 1 북쪽 2km · 지뢰지대 개척은 공병 1개 소대 직접지원.\n4. 작전지속지원 — 탄약보급점: 집결지 남쪽 · 의무후송: 연대 의무중대.\n5. 지휘 및 통신 — 연대 지휘소: 집결지.',
+    enemy: '적 1대대(-)는 목표 1 남단에 2개 중대 축차 진지(지뢰지대 · 대전차호 · 철조망)를 편성. 적 예비 1개 중대는 북쪽 고지군에서 2시간 이내 역습 가능. 적 포병(122mm) 1개 대대가 목표 1 북쪽 5km에서 지원.\n예상 적 방책: 최유력 — 축차 방어 후 예비대로 역습 / 최위험 — 하천선에서 조기 역습으로 도하 부대 격멸.',
+    current: '아군 전투력 — 보병 3개 중대(90%) · 전차 1개 소대 배속 · 박격포 · 대전차 · 공병 1개 소대 직접지원. 가용 자산 — 연대 포병 1개 대대 직접지원 · 연막 차장 1회분.',
+    brief: { friendly: '사단은 D일 06:00 공격을 개시하여 OBJ 감악을 확보한다. 연대는 2개 대대를 병진 공격한다.', mission: '연대는 D일 06:00 LD를 통과하여 목표 1을 공격 · 확보함으로써 사단 주공의 북쪽 측방을 보호한다.', intent: '하천 도하 간 템포를 유지하여 적 예비대 투입 전에 목표 1을 확보한다.', ours: '(1) D일 06:00 LD 통과 (2) PL 1(하천선) 07:30까지 도하 (3) 목표 1 확보 후 역습 대비', oursUnit: '1대대', coord: 'FSCL — 목표 1 북쪽 2km · 지뢰지대 개척은 공병 1개 소대 직접지원' }
+  },
+  def: {
+    scenario: '주방어지역(MBA) 편성 · 적 기계화부대 저지', unit: '보병대대(증강)', hqOrderNo: '[연대] 작전명령 제14호', area: '도엽 [연천 6627-III] · 1:25,000',
+    hqOrder: '1. 상황 — 가. 적: 적 2개 기계화보병대대가 D일 아침 북쪽에서 접근로 A · B로 공격할 것으로 판단. 나. 우군: 사단은 FEBA를 따라 방어한다.\n2. 임무 — 연대는 D일 18:00까지 FEBA 일대에 방어진지를 편성하여 적의 공격을 저지 · 격멸하고 주방어지역을 확보한다.\n3. 실시 — 가. 작전개념: 1대대(귀 대대)는 접근로 A 정면에서 경계지역을 운용하고, 주방어지역에서 적을 EA 1에 유인 격멸한 뒤 예비대로 역습한다. 나. 귀 대대 과업: (1) D일 18:00까지 진지 편성 완료 (2) 전초선 운용 (3) EA 1 저지 · 격멸 (4) 역습으로 FEBA 회복. 다. 협조지시: 철수 승인권 — 연대장.\n4. 작전지속지원 — 탄약 기본휴대량 1.5배.\n5. 지휘 및 통신 — 대대 지휘소: 주방어지역 후방 고지.',
+    enemy: '적 기계화보병대대(BMP) 2개가 접근로 A(주) · B(조)로 축차 공격 예상. 적 포병 · 다연장이 공격준비사격 30분 실시 예상.\n예상 적 방책: 최유력 — 접근로 A로 주공, B로 조공 / 최위험 — 야간 접근로 B 우회 후 측후방 공격.',
+    current: '아군 전투력 — 보병 3개 중대(95%) · 전차 1개 소대 배속(역습 지원) · 공병 1개 소대(장애물 구축). 진지 공사 30%.',
+    brief: { friendly: '사단은 FEBA를 따라 방어하며, 연대는 2개 대대를 전방에 배치한다.', mission: '연대는 D일 18:00까지 FEBA 일대에 방어진지를 편성하여 적의 공격을 저지 · 격멸한다.', intent: '경계지역에서 적 전투력을 약화시키고 EA 1에서 격멸한 뒤 역습으로 FEBA를 회복한다.', ours: '(1) D일 18:00까지 진지 편성 (2) 전초선 운용 (3) EA 1 저지 · 격멸 (4) 역습으로 FEBA 회복', oursUnit: '1대대', coord: '철수 승인권 — 연대장 · 연대 장애물 계획 준수' }
+  }
+};
+
+const COLORS = { enemy: '#B3261E', friendly: '#1F5FA8', intel: '#5B3A8C', fire: '#B8560F', obstacle: '#5B3A1E', sustain: '#2E6B3A', c2: '#3A4A5C' };
+// 레이어마다 몇 개의 도형 (760×640 지도 공간 → seedGeo 가 인제 일대 경위도로), 학생마다 조금씩 흔든다
+function strokes(layer, type, k) {
+  const j = (v) => Math.round(v + (rnd() - 0.5) * 30);
+  const c = COLORS[layer], S = [];
+  if (layer === 'friendly') {
+    S.push({ t: 'line', pts: [[20, 565], [740, 565]], c: '#1A211D', w: 2.5, dash: true, label: type === 'def' ? 'FEBA' : '공격개시선' });
+    S.push({ t: 'arrow', pts: [[j(380), 600], [j(400), 420], [420, 200]], c, w: 4, label: type === 'def' ? '역습축선' : '주공 축선' });
+    S.push({ t: 'arrow', pts: [[j(180), 600], [j(220), 380], [j(330), 240]], c, w: 3, label: '조공 축선' });
+    S.push({ t: 'ellipse', pts: [[420, 170], [j(500), j(220)]], c, w: 3, label: type === 'def' ? 'EA 1' : '목표 1' });
+    S.push({ t: 'symbol', pts: [[j(560), 600]], c, w: 2, label: '예비 3중대' });
+    if (k % 3 === 0) S.push({ t: 'line', pts: [[20, 350], [740, 350]], c: '#1A211D', w: 2, dash: true, label: 'PL 1' });
+  } else if (layer === 'intel') {
+    S.push({ t: 'symbol', pts: [[j(300), j(400)]], c, w: 2, label: 'OP 1' });
+    S.push({ t: 'rect', pts: [[j(360), j(220)], [j(480), j(300)]], c, w: 2, label: 'NAI 1' });
+    S.push({ t: 'arrow', pts: [[j(250), 560], [j(300), 420]], c, w: 2, dash: true, label: '정찰경로' });
+  } else if (layer === 'fire') {
+    S.push({ t: 'line', pts: [[20, 80], [740, 80]], c, w: 2, dash: true, label: 'FSCL' });
+    S.push({ t: 'symbol', pts: [[j(420), j(170)]], c, w: 2, label: 'AB1001' });
+    S.push({ t: 'symbol', pts: [[j(330), j(262)]], c, w: 2, label: 'AB1002' });
+  } else if (layer === 'obstacle') {
+    S.push({ t: 'rect', pts: [[300, 285], [450, 319]], c, w: 2, label: '지뢰지대' });
+    S.push({ t: 'pen', pts: [[150, 336], [170, 324], [190, 336], [210, 324], [230, 336]], c, w: 2, label: '철조망' });
+  } else if (layer === 'sustain') {
+    S.push({ t: 'symbol', pts: [[j(600), j(600)]], c, w: 2, label: '탄약보급점' });
+    S.push({ t: 'line', pts: [[600, 600], [j(420), j(460)]], c, w: 2, dash: true, label: '보급로' });
+  } else if (layer === 'c2') {
+    S.push({ t: 'symbol', pts: [[j(480), j(600)]], c, w: 2, label: '대대 CP' });
+    S.push({ t: 'symbol', pts: [[j(300), j(610)]], c, w: 2, label: '예비 CP' });
+  }
+  return S;
+}
+const ORG = {
+  atk: [['대대본부', '지휘', '편성', '대대장 중령', '', ''], ['1중대', '조공', '편성', '중대장 대위', '90%', '적 전초 고착'], ['2중대', '주공', '편성', '중대장 대위', '90%', '목표 1 확보'], ['3중대', '예비', '편성', '중대장 대위', '95%', '예비 · 역습 대비'], ['전차소대', '주공 지원', '배속', '소대장 중위', 'K1 4대', '2중대 배속'], ['공병소대', '직접지원', '직접지원', '소대장 중위', '', '장애물 개척 B1']],
+  def: [['대대본부', '지휘', '편성', '대대장 중령', '', ''], ['1중대', '경계', '편성', '중대장 대위', '95%', '전초선 운용'], ['2중대', '주전투', '편성', '중대장 대위', '95%', 'BP 1 · 접근로 A 차단'], ['3중대', '예비', '편성', '중대장 대위', '95%', '예비진지 · 역습'], ['전차소대', '역습 지원', '배속', '소대장 중위', 'K1 4대', '3중대 역습 지원'], ['공병소대', '장애물 구축', '직접지원', '소대장 중위', '', 'EA 1 장애물']]
+};
+const orgUnits = (type) => ORG[type].map((u, i) => ({ id: 'u' + i, name: u[0], role: u[1], rel: u[2], cmd: u[3], strength: u[4], mission: u[5], parent: i === 0 ? null : 'u0' }));
+
+// 방어 과제 답안 글 — 공격 글 (하천 도하 · 목표 1) 이 방어 과제에 들어갔다 (2026-11-11 검수)
+function applyDef(s, coas, full) {
+  s.msn.must = 'D일 18:00까지 진지 편성 완료 · 철수는 연대장 승인';
+  s.msn.mustNot = '연대 승인 없는 철수 금지 · 연대 장애물 지대 밖 지뢰 매설 금지';
+  s.msn.facts = '사실: 적 기계화보병 2개 대대 접근 · 진지 공사 30% / 가정: 하천선은 도섭 불가';
+  s.msn.intent = full ? '목적: 주방어지역 확보 · 핵심과업: 경계지역에서 적 약화, EA 1에서 격멸, 역습 · 최종상태: FEBA 회복, 적 기계화부대 격멸' : '목적: 주방어지역 확보 · 핵심과업: EA 1에서 적 격멸';
+  if (s.msn.ccir) s.msn.ccir = 'PIR: 적 주공 접근로 (A · B) · 공격준비사격 시각 · FFIR: 장애물 구축 진척 / EEFI: 역습 부대 위치';
+  if (!s.coa) return;
+  const cells = { 1: ['1중대 · 전초선 운용, 적 전투력 약화', '2중대 · BP 1에서 접근로 A 차단, EA 1 격멸', '3중대 · 예비진지, 역습 준비'], 2: ['1중대 · 접근로 B 감시', '2중대 · 종심 방어', '3중대 · 측방 역습'], 3: ['정찰대 · 전방 감시', '전 중대 선형 방어', '전차소대 · 역습'] };
+  const concept = { 1: '1중대는 전초선에서 적 기계화부대의 전개를 강요한 뒤 철수하고, 2중대는 BP 1에서 접근로 A를 차단하여 적 주공을 EA 1에서 격멸하며, 3중대는 전차소대와 함께 역습하여 FEBA를 회복한다.', 2: '접근로 B를 주 위협으로 보고 2중대를 종심에 배치하여 측방 역습으로 격멸한다.', 3: '전 중대를 FEBA를 따라 선형으로 배치하고 전차소대로 역습한다.' };
+  s.coa.cells = Object.fromEntries(coas.map((c) => [c, cells[c]]));
+  s.coa.concept = Object.fromEntries(coas.map((c) => [c, concept[c]]));
+  s.coa.cp[0] = { own: '보병 3개 중대 + 전차 1개 소대', enemy: '기계화보병 2개 대대', ratio: '1 : 2', eval: '열세 · 진지 · 장애물로 보완' };
+  s.coa.cp[3] = { own: '공병 1개 소대 · 장애물 자재 2일분', enemy: '적 개척 장비', ratio: '—', eval: '대등 · EA 1 장애물 집중' };
+  s.war.rows = { 1: [
+    { time: '적 접근 · 전초선 접촉', own: '1중대 전초선 사격 · 적 전개 강요', enemy: '적 공격준비사격 · 전초 소탕', counter: '1중대 철수 · 엄호사격', key: false },
+    { time: 'EA 1 저지사격', own: '2중대 BP 1 · 장애물 연계 집중 사격', enemy: '적 주공 장애물 개척 시도', counter: '개척 지점 집중 포병 사격', key: true },
+    { time: '역습 결심', own: '3중대 · 전차소대 역습', enemy: '적 후속 대대 투입', counter: '포병 차단 사격 · FEBA 회복', key: false }] };
+  s.war.revised = { 1: '역습 결심점을 적 주공이 EA 1 장애물에 걸려 정지한 시점으로 조정 · 1중대 철수로 엄호사격 추가' };
+  s.dec.pros = Object.fromEntries(coas.map((c) => [c, { 1: { pro: '경계 · 주방어 · 역습이 이어져 적을 EA 1에 묶음', con: '1중대 철수 통제가 어려움' }, 2: { pro: '접근로 B 위협 대응', con: '접근로 A 정면이 약함' }, 3: { pro: '통제 단순', con: '종심이 없어 돌파에 취약' } }[c]]));
+  s.dec.crit = s.dec.crit.map((x, i) => ({ ...x, name: ['지휘관 계획지침 — 역습 시점', '방어작전 원칙 — 종심 · 융통성', '전투수행기능 — 화력 · 장애물 통합'][i] }));
+  s.dec.recommend = '방책 1 — 비교표 1순위, 경계지역 · EA 1 · 역습이 하나의 흐름으로 이어짐';
+  s.dec.decision = '방책 1 승인 · 역습 결심 조건 명확화';
+  s.dec.adjust = full ? '역습 결심점: 적 주공이 EA 1 장애물에 걸려 정지할 때' : '';
+  Object.assign(s.ord, {
+    sitEnemy: '적 기계화보병 2개 대대가 접근로 A(주) · B(조)로 공격 예상 · 공격준비사격 30분', sitOwn: '사단 FEBA 방어 · 연대 2개 대대 전방 배치', sitAttach: '전차 1개 소대 배속 · 공병 1개 소대 직접지원',
+    intent: '주방어지역을 확보하기 위해', keytasks: '경계지역 운용 · EA 1 격멸 · 역습', endstate: full ? 'FEBA 회복, 적 기계화부대 격멸, 역습 부대 재편성 완료' : 'FEBA 회복',
+    concept: ['1중대 전초선 운용 · 적 전개 강요', '2중대 BP 1에서 접근로 A 차단 · EA 1 격멸', '3중대 · 전차소대 역습으로 FEBA 회복'],
+    subTasks: '1중대: 전초선 운용 후 철수 / 2중대: BP 1 · EA 1 / 3중대: 예비 · 역습', coord: full ? '철수 승인권 연대장 · 장애물 지대 연대 계획 준수 · 역습 개시는 대대장 결심' : '',
+    sustain: '탄약 기본휴대량 1.5배 · 진지 공사 자재 연대 지원 · 의무후송: 대대 구호소 → 연대 의무중대', c2: '대대 지휘소: 주방어지역 후방 고지 · 예비 지휘소: 3중대'
+  });
+}
+
+// ── 답안 (steps) — shared/mdmp.js stepOutputs 의 필수 산출물 기준에 맞춘다
+function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
+  const def = type === 'def', full = quality === 'full', draft = quality === 'draft';
+  const rcv = {
+    acts: [true, true, true, true, true], briefTo: '참모 · 중대장', briefNote: '상급부대 명령 수령 · 준비명령 하달 예정', briefAt: 'D-1 08:30',
+    guide: def ? '경계지역에서 적 전투력 약화 · EA 1 장애물과 화력 통합 · 역습 시점은 대대장이 결심' : '목표 1 조기 확보 · 하천 도하 시 연막과 화력 집중 · 예비대는 도하 후 투입 준비',
+    tRecv: 'D-1 08:00', tH: def ? 'D일 18:00' : 'D일 06:00', tIssue: 'D-1 14:00',
+    wnoMission: def ? '주방어지역 방어 · 적 저지 · 격멸' : '공격 · 목표 1 확보', wnoOrder: '각 중대 정찰조 운용 · 탄약 기본휴대량 보충 · 장비 점검'
+  };
+  const msn = {
+    problem: def ? '적 기계화부대를 EA 1에서 저지하면서 역습 시점을 확보해야 한다' : '하천 도하 간 적 포병 대응을 최소화하면서 목표 1을 조기에 확보해야 한다',
+    tasks: [{ kind: '명시', text: def ? 'D일 18:00까지 방어진지 편성' : 'D일 06:00 LD 통과', essential: true }, { kind: '명시', text: def ? 'EA 1에서 적 저지 · 격멸' : '목표 1 확보', essential: true }, { kind: '추정', text: def ? '전초선 철수 통제' : '하천 도하 지점 확보', essential: k % 3 !== 0 }],
+    must: 'H시 · PL 1 통과 시각 준수 · FSCL 준수', mustNot: '목표 북쪽 2km 이상 진출 금지 · 민가 지역 포병 사격 금지', facts: '사실: 적 예비 1개 중대 북쪽 고지 / 가정: 교량은 파괴되어 사용 불가',
+    who: '대대는', when: def ? 'D일 18:00까지' : 'D일 06:00', where: def ? 'FEBA 일대' : '목표 1', what: def ? '방어진지를 편성하여 적 공격을 저지 · 격멸' : 'LD를 통과하여 공격 · 확보', why: '사단 주공의 북쪽 측방을 보호',
+    intent: full ? '목적: 사단 측방 보호 · 핵심과업: 하천 도하, 목표 1 확보 · 최종상태: 목표 1 확보, 역습 대비 완료' : '목적: 사단 측방 보호 · 핵심과업: 하천 도하, 목표 1 확보',
+    ccir: 'PIR: 적 예비대 이동 여부 · FFIR: 도하 장비 가용 여부 / EEFI: 도하 지점 · 시각'
+  };
+  if (draft) { const d = { rcv, msn: { ...msn, ccir: '', intent: '' } }; if (def) { applyDef(d, coas, false); d.msn.ccir = ''; d.msn.intent = ''; } return d; }
+  const cells = { 1: ['포병 · 연막으로 적 예비 차단', '2중대 우측 도하 · 목표 1 확보', '집결지 · 보급로 방호'], 2: ['2중대 · 목표 1 확보', '1중대 · 적 전초 고착', '3중대 · 역습 대비'], 3: ['포병 · 적 포병 대응', '정면 돌파 · 목표 1', '예비 · 후방 경계'] };
+  const concept = { 1: '주공 2중대는 우측 하천 도하 축선(B1)으로 공격하여 목표 1을 확보하고, 조공 1중대는 좌측에서 적 전초를 고착한다.', 2: '주공은 좌측 우회 축선으로 기동하여 목표 1 서측으로 공격한다.', 3: '정면 돌파로 목표 1을 신속히 확보한다.' };
+  const coa = {
+    cp: [{ own: '보병 3개 중대 + 전차 1개 소대', enemy: '보병 1개 중대(+)', ratio: '3 : 1', eval: '우세 · 주공 정면 집중 가능' }, { own: '박격포 · 포병 1개 대대 직접지원', enemy: '박격포 1개 소대', ratio: '2 : 1', eval: '우세' }, { own: '정찰대 · TOD', enemy: '전초 · 감시장비', ratio: '1 : 1', eval: '대등' }, { own: '도하 자재 1개 소대분', enemy: '하천 장애 · 지뢰', ratio: '—', eval: '열세 · 도하 지점 제한' }],
+    coas, fw: Object.fromEntries(coas.map((c) => [c, c === '2' ? 1 : 0])),
+    cells: Object.fromEntries(coas.map((c) => [c, cells[c]])), concept: Object.fromEntries(coas.map((c) => [c, concept[c]]))
+  };
+  const syncOf = () => Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`${Math.floor(i / 3)}-e${i % 3}`, pick(['통제 · 보고', '감시 · 정찰', '기동 · 돌파', '집중 사격', '개척 · 방호', '탄약 보급'])]));
+  const war = {
+    stage: 1, coa: '1', method: def ? 1 : 0, enemyCoa: 0,
+    rows: { 1: [{ time: def ? '적 접근 · 전초선 접촉' : 'H시 · 공격개시선 통과', own: '연막 차장 · 주공 기동', enemy: '적 전초 사격', counter: '박격포 제압 · 기동 계속', key: false }, { time: def ? 'EA 1 저지사격' : 'PL 1 · 하천 도하', own: '도하 · 개척 B1', enemy: '적 포병 대응', counter: '대포병 사격 · 개척 완료', key: true }, { time: def ? '역습 결심' : '목표 1 · 진지 돌입', own: '진지 돌입', enemy: '적 역습', counter: '예비대 투입 · 목표 확보', key: false }] },
+    sync: { 1: syncOf() },
+    ...(full ? { fire: { 1: { t1: { means: '연대 포병', prio: '1', dp: '도하 국면', cond: '적 포병 사격 시작 시' } } }, sust: { 1: { '0-e0': '탄약 1.5 기본휴대량', '1-e1': '보급로 B 사용', '3-e2': '대대 구호소 → 연대 의무중대' } } } : {}),
+    revised: { 1: '예비대 투입 시점을 목표 1 돌입 30분 전으로 조정 · 개척 B2 추가' }
+  };
+  const dec = {
+    method: k % 2 ? 'score' : 'rank',
+    pros: Object.fromEntries(coas.map((c) => [c, { 1: { pro: '도하 지점이 짧고 화력 지원 용이', con: '적 포병 관측에 노출' }, 2: { pro: '기습 효과', con: '기동로 길고 통제 복잡' }, 3: { pro: '통제 단순', con: '손실 큼' } }[c]])),
+    crit: [{ name: '지휘관 계획지침 — 작전 템포', w: 30 }, { name: '공격작전 원칙 — 집중 · 기습', w: 30 }, { name: '전투수행기능 — 화력 통합', w: 40 }].map((x, i) => ({ ...x, vals: Object.fromEntries(coas.map((c, j) => [c, k % 2 ? 9 - j * 2 - (i % 2) : j + 1])) })),
+    recommend: '방책 1 — 비교표 1순위, 하천 도하 지점이 짧고 화력 통합이 유리', decision: '방책 1 승인 · 예비대 투입 시점 명확화', approved: '1',
+    adjust: full ? '3중대 예비 투입 결심점: 목표 1 돌입 시' : ''
+  };
+  const ord = {
+    sitEnemy: '적 1대대(-) 목표 1 일대 축차 진지 · 예비 1개 중대 북쪽 고지', sitOwn: '연대 2개 대대 병진 공격 · 2대대는 좌측에서 적 전초 고착', sitAttach: '전차 1개 소대 배속 · 공병 1개 소대 직접지원',
+    mission: '', intent: '사단 주공의 북쪽 측방을 보호하기 위해', keytasks: '하천 도하 · 목표 1 확보 · 역습 격퇴', endstate: full ? '목표 1 확보, 예비대 역습 대비 완료' : '목표 1 확보', fw: 0,
+    concept: ['포병 · 연막으로 적 예비 차단', '2중대 우측 도하 · 목표 1 확보, 1중대 적 전초 고착', '3중대 예비 · 역습 대비'],
+    subTasks: '1중대: 적 전초 고착 / 2중대: 목표 1 확보 / 3중대: 예비', coord: full ? 'PL 1 07:30 통과 · FSCL 준수 · 개척 B1 공병 직접지원' : '',
+    sustain: '탄약보급점: 집결지 남쪽 · 의무후송: 연대 의무중대', c2: '대대 지휘소: 집결지 · 예비 지휘소: 3중대',
+    annex: [true, true, true, true, full, full, full]
+  };
+  const out = { rcv, msn, coa, war, dec, ord };
+  if (def) applyDef(out, coas, full);
+  return out;
+}
+
+// 도/서식 (지도) · 전투편성: full = 6종 모두 · weak = 기동 · 정보 · 화력만 (3단계 「도/서식 7종」 미완)
+function addDrawings(sid, type, k, quality, at) {
+  if (quality === 'draft') return;
+  const layers = MAP_LAYERS.filter((L) => L !== 'enemy').slice(0, quality === 'full' ? 6 : 3);
+  layers.forEach((L, li) => {
+    const g = toGeo(strokes(L, type, k), `${L}${k}`);
+    run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, created_at) VALUES (?, ?, ?, 1, '', '[]', 'geo', ?, ?, ?)", sid, L, L === 'intel' || L === 'c2' ? 'common' : '1', J(g.shapes), J(g.layers), at(li));
+  });
+  run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', sid, '1', J(orgUnits(type)), at(7));
+}
+
+// AI 판정 (자동 AI 채점이 남기는 grades.ai 와 같은 모양): 항목마다 일치 · 부분 · 누락 · 상이 → 영역 등급은 판정 × 항목 가중치 (shared verdictGrade)
+function aiOf(type, steps, quality, rubric) {
+  const items = answerItems(steps, steps.coa?.coas || ['1'], type === 'def').map((x) => {
+    const verdict = !x.text ? '누락' : quality === 'full' ? (rnd() < 0.78 ? '일치' : '부분') : rnd() < 0.5 ? '부분' : rnd() < 0.7 ? '일치' : '상이';
+    return { tab: x.tab, key: x.key, item: x.label, verdict, note: verdict === '일치' ? '' : verdict === '누락' ? '학생 답안에 없음' : '핵심 요소 일부가 답안지와 다름' };
+  });
+  const areas = {};
+  rubric.areas.forEach((a, i) => {
+    const g = verdictGrade(items.filter((x) => x.tab === i), rubric);
+    if (g) areas[i] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: g.counts, reason: `일치 ${g.counts['일치']} · 부분 ${g.counts['부분']} · 누락 ${g.counts['누락']} · 상이 ${g.counts['상이']}` };
+  });
+  return { at: now(), model: 'seed', items, areas, fatal: quality === 'full' ? [] : [{ name: rubric.fatal[0], note: '지휘관 의도에 최종상태가 없어 실시와 연결되지 않음' }], skipped: [], errors: [], calls: 7, source: 'keysub' };
+}
+
+export function seedDemo(opts = {}) {
+  tx(() => {
+    for (const t of ['ai_jobs', 'questions', 'learn', 'grades', 'orgs', 'overlays', 'submissions', 'tasks', 'rubric_templates', 'sessions', 'users']) run(`DELETE FROM ${t}`);
+    const pw = hashPw('1234'), pwInit = hashPw(INIT_PW), made = iso(-30 * DAY);
+    const user = (id, serial, name, role, o = {}) => run('INSERT INTO users (id, serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, serial, name, role, o.temp ? pwInit : pw, o.admin ? 1 : 0, o.inactive ? 0 : 1, o.temp ? 1 : 0, o.at || made, o.at || made);
+    for (let i = 1; i <= STU_N; i++) user(i, 'stu' + String(i).padStart(2, '0'), NAMES[i - 1], 'student', { inactive: i === 29, temp: i === 30, at: i >= 29 ? iso(-2 * DAY) : made });
+    user(101, 'inst01', '홍길동', 'instructor', { admin: true });
+    user(102, 'inst02', '김정훈', 'instructor');
+    user(103, 'inst03', '박성민', 'instructor', { inactive: true });
+    user(104, 'inst04', '이신임', 'instructor', { temp: true, at: iso(-DAY) });
+    for (const type of ['atk', 'def']) run('INSERT INTO rubric_templates (type, name, rubric, updated_at) VALUES (?, ?, ?, ?)', type, `기본 루브릭 · ${type === 'def' ? '방어' : '공격'}`, J(RUBRIC_DEFAULT[type]), now());
+
+    const active = Array.from({ length: 28 }, (_, i) => i + 1); // 학생 1~28 (29 비활성 · 30 첫 로그인 전은 대상 밖)
+    const PLAN = [
+      { id: 1, code: 'A-01', title: '대대 공격 작전명령 (1차)', type: 'atk', status: 'released', open: -10 * DAY, close: -10 * DAY + 180, released: -8 * DAY, key: true, students: active, plan: () => ({ quality: 'full', grade: 'done' }) },
+      { id: 2, code: 'A-02', title: '대대 공격 작전명령 (2차)', type: 'atk', status: 'open', open: -300, close: 3 * DAY, key: true, students: active.filter((i) => i !== 3),
+        plan: (k) => (k > 24 ? { quality: 'none' } : k > 21 ? { quality: 'draft' } : { quality: k % 5 === 4 ? 'weak' : 'full', grade: k <= 6 ? 'done' : k <= 8 ? 'progress' : k <= 10 ? 'second' : 'none', ai: k <= 14 ? 'done' : k === 15 ? 'failed' : 'queued' }) },
+      { id: 3, code: 'D-01', title: '대대 방어 작전명령 (1차)', type: 'def', status: 'open', open: -200, close: 5 * DAY, hq: true, key: true, students: active.filter((i) => i !== 3),
+        plan: (k) => (k > 16 ? { quality: k > 20 ? 'none' : 'draft' } : { quality: k % 4 === 3 ? 'weak' : 'full', grade: k <= 2 ? 'progress' : 'none', ai: 'done' }) },
+      { id: 4, code: 'D-02', title: '대대 방어 작전명령 (2차)', type: 'def', status: 'closed', open: -4 * DAY, close: -DAY, key: true, students: active,
+        plan: (k) => ({ quality: k % 6 === 5 ? 'weak' : 'full', grade: k <= 24 ? 'done' : 'none' }) },
+      { id: 5, code: 'A-03', title: '대대 공격 작전명령 (3차)', type: 'atk', status: 'scheduled', open: 2 * DAY, close: 2 * DAY + 180, key: true, targets: active.slice(0, 10), students: [] },
+      { id: 6, code: 'D-03', title: '대대 방어 작전명령 (3차)', type: 'def', status: 'draft', draft: true, students: [] }
+    ];
+    // --many: 과제가 100개 넘게 쌓인 화면 확인용 — 지난 2년의 결과 공개 과제 120개. 껍데기가 아니라 본 샘플과 같은 경로
+    //   (모범답안 · 답안 6건 · 교관 채점 완료 · AI 판정 · 학습자료) — 답안 없는 과제를 열면 「모범답안 없음」 이 떴다 (2026-11-11)
+    if (opts.many) for (let i = 0; i < 120; i++) {
+      const type = i % 3 ? 'atk' : 'def', open = -(15 + i * 6) * DAY;
+      PLAN.push({ id: 100 + i, code: `${type === 'def' ? 'D' : 'A'}-${100 + i}`, title: `대대 ${type === 'def' ? '방어' : '공격'} 작전명령 (지난 과정 ${i + 1})`, type, status: 'released',
+        open, close: open + 180, released: open + 2 * DAY, key: true, students: active.slice((i * 6) % 24, (i * 6) % 24 + 6), plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) });
+    }
+    for (const P0 of PLAN) {
+      const { type, id: tid } = P0, T = TEXT[type], rubric = RUBRIC_DEFAULT[type];
+      run(`INSERT INTO tasks (id, code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, open_at, close_at, status, targets, release, released_at, created_by, created_at, brief, config, inst_note)
+        VALUES (?, ?, ?, ?, '보병학교', ?, 180, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?)`,
+        tid, P0.code, P0.title, type, T.unit, P0.draft ? '' : T.scenario, P0.draft ? '' : T.hqOrderNo, T.area, P0.draft ? '' : T.hqOrder, P0.draft ? '' : T.enemy, T.current, J(rubric),
+        P0.open != null ? iso(P0.open) : null, P0.close != null ? iso(P0.close) : null, P0.status, J(P0.targets || []),
+        P0.status === 'released' ? J({ items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true }, missing: 'exclude' }) : '{}', P0.released != null ? iso(P0.released) : null,
+        tid % 2 ? 101 : 102, iso(-12 * DAY + tid), J(P0.draft ? {} : { ...T.brief, enemy: T.enemy }), P0.draft ? '' : '방책은 도하 지점 · 접근로로 차이가 나야 한다. 예비대 투입 시점의 근거를 본다.');
+      if (P0.hq && fs.existsSync(HQ_FILE)) {
+        const b = checkBundle(JSON.parse(fs.readFileSync(HQ_FILE, 'utf8')));
+        const meta = metaOf(b, '700여단 작전명령 (방어)');
+        run('UPDATE tasks SET hq_bundle = ?, hq_meta = ?, hq_show = ? WHERE id = ?', J(b), J(meta), J(meta.layers.filter((l) => l.count).map((l) => l.id)), tid);
+      }
+      // 모범답안 (교관이 학생 화면으로 쓴 답안지 · 방책 하나)
+      if (P0.key) {
+        const steps = stepsFor(type, 0, 'full', ['1']);
+        const r = run("INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at, is_key) VALUES (?, 101, '답안지', 'draft', ?, '{}', '[]', ?, ?, 1)", tid, J(steps), iso(P0.open - 600), iso(P0.open - 60));
+        addDrawings(r.lastInsertRowid, type, 0, 'full', (i) => iso(P0.open - 120 + i));
+      }
+      let k = 0;
+      for (const sid0 of P0.students) {
+        k += 1;
+        const p = P0.plan(k);
+        if (p.quality === 'none') continue; // 아직 시작 안 함
+        const mins = 70 + Math.floor(rnd() * 60), start = P0.open + k * 2, end = start + mins;
+        const submitted = p.quality !== 'draft';
+        const code = `${P0.code[0]}-${String(k).padStart(3, '0')}`;
+        const steps = stepsFor(type, k, p.quality);
+        const times = { rcv: 8, msn: Math.round(mins * 0.25), coa: Math.round(mins * 0.22), war: Math.round(mins * 0.18), dec: 8, ord: Math.max(5, mins - 16 - Math.round(mins * 0.65)) };
+        const r = run('INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at, submitted_at) VALUES (?, ?, ?, ?, ?, ?, \'[]\', ?, ?, ?)',
+          tid, sid0, code, submitted ? 'submitted' : 'draft', J(steps), J(times), iso(start), iso(submitted ? end : -30), submitted ? iso(end) : null);
+        const sid = r.lastInsertRowid;
+        addDrawings(sid, type, k, p.quality, (i) => iso(start + 20 + i * 5));
+        if (!submitted) continue;
+        // AI 채점: 완료 (grades.ai) · 실패 · 모범답안 대기 — 큐 (ai_jobs) 에 상태
+        const ai = (p.ai === 'done' || P0.status === 'released' || P0.status === 'closed') ? aiOf(type, steps, p.quality, rubric) : null;
+        if (p.ai || ai) run('INSERT INTO ai_jobs (submission_id, state, tries, error, next_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', sid, ai ? 'done' : p.ai,
+          p.ai === 'failed' ? 6 : 0, p.ai === 'failed' ? '사내 AI 서버에 연결할 수 없습니다 (ECONNREFUSED)' : null, p.ai === 'wait_key' ? iso(1) : null, iso(end), iso(end + 5));
+        // 교관 채점: done 완료 · progress 채점 중 · second 2차 필요 (1차 완료 + 2차 요청) · none 미채점 (AI 만 있으면 grades 줄에 ai 만)
+        if (p.grade && p.grade !== 'none') {
+          const base = p.quality === 'full' ? (k % 4 === 0 ? 1 : k % 4 === 1 ? 0 : 2) : 5;
+          const scores = p.grade === 'progress' ? { 0: 2, 1: 3 } : Object.fromEntries(rubric.areas.map((_, a) => [a, Math.min(7, Math.max(0, (ai?.areas?.[a]?.gradeIndex ?? base) + (rnd() < 0.6 ? 0 : rnd() < 0.5 ? 1 : -1)))]));
+          const tags = p.quality === 'weak' && p.grade !== 'progress' ? [rubric.fatal[0]] : [];
+          const done = p.grade !== 'progress';
+          const second = p.grade === 'second' || (P0.status === 'released' && k % 9 === 2);
+          const ann = k % 3 === 0 ? { geo: (() => { const g = toGeo([{ t: 'ellipse', pts: [[420, 170], [500, 220]], c: '#C62828', w: 3 }, { t: 'text', pts: [[520, 240]], c: '#1E4A78', w: 2, label: '예비대 투입 시점 근거?' }], 'ann'); g.shapes[1].pin = 1; return g; })() } : {};
+          run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, ai) VALUES (?, ?, \'first\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            sid, k % 2 ? 101 : 102, J(scores), J({ 0: 1, 1: k % 3 ? 1 : 2, 2: 1 }), J(tags),
+            done ? (p.quality === 'full' ? '잘한 점: 방책 간 차이가 도하 지점으로 분명함. 보완할 점: 예비대 투입 시점의 근거를 워게임 결과로 제시할 것.' : '보완할 점: 지휘관 의도의 최종상태 누락 · 4단계 도표와 3단계 도/서식 일부 미제출.') : '',
+            J(ann), done && k % 5 === 1 ? 1 : 0, second ? 1 : 0, done ? 1 : 0, iso(end + 60), ai ? J(ai) : null);
+          if (second && P0.status === 'released') {
+            const s2 = Object.fromEntries(Object.entries(scores).map(([a, g]) => [a, Math.min(7, Math.max(0, g + (rnd() < 0.7 ? 0 : 1)))]));
+            run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, done, updated_at) VALUES (?, 102, \'second\', ?, \'{}\', ?, \'2차 채점: 1차와 대체로 같음\', \'{}\', 1, ?)', sid, J(s2), J(tags), iso(end + 120));
+          }
+        } else if (ai) {
+          run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, 101, 'first', ?, ?)", sid, iso(end + 10), J(ai));
+        }
+      }
+      if (P0.status === 'released') seedLearn(tid, type);
+    }
+
+    // 질문 — 읽음 상태 넷 (A-02): 답변 대기 · 교관 안 읽음 (학생이 고칠 수 있음) / 답변 대기 · 교관 읽음 / 답변 완료 · 학생 안 읽음 (교관이 고칠 수 있음) / 답변 완료 · 학생 읽음
+    //   + 다른 과제 몇 건 (교관 「질문 답변」 모든 과제 화면)
+    const Q = [
+      [2, 4, 1, '시간사용계획의 H시는 상급부대 명령의 D일 06:00을 쓰면 되나요?', null, null, null],
+      [2, 5, 2, '추정과업도 필수과업으로 고를 수 있나요?', null, -40, null],
+      [2, 6, 3, '방책도에서 예비대 투입 시점을 어디에 표시해야 하나요?', '방책도 기동 레이어에 예비대 대기 위치와 투입 축선을 그리고, 투입 결심 조건은 작전개념 글에 씁니다.', -90, null],
+      [2, 7, 4, '워게임 사건은 방책마다 따로 기록해야 하나요?', '네, 분석 대상 방책을 바꿔 가며 방책별로 기록합니다.', -200, -150],
+      [1, 2, 2, '최초 지휘관 의도의 최종상태는 목표 확보까지만 쓰면 되나요?', '역습 대비까지 포함하세요. 최종상태는 작전 종료 시 아군 · 적 · 지형의 상태입니다.', -9 * DAY, -9 * DAY + 60],
+      [3, 8, 0, '상급부대 투명도의 EA 1 위치가 명령서와 조금 달라 보입니다. 어느 것을 따르나요?', null, null, null]
+    ];
+    for (const [task, stu, stage, text, answer, seen, aSeen] of Q) {
+      const at = iso(-300 + stu);
+      run('INSERT INTO questions (task_id, student_id, stage, text, answer, answered_by, created_at, answered_at, seen_at, answer_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        task, stu, stage, text, answer, answer ? 101 : null, at, answer ? iso((seen ?? -100) + 10) : null, answer || seen != null ? iso(seen ?? -100) : null, aSeen != null ? iso(aSeen) : null);
+    }
+  });
+  console.log('개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 6 (결과 공개 · 진행 중 2 · 마감 · 공개 예정 · 작성 중)');
+}
+
+// 결과 공개 과제의 학습 자료집: 우수 사례 (치명적 오류 없는 최고점) · 전형적 오류 (치명적 오류가 있는 최저점)
+function seedLearn(tid, type) {
+  const rubric = RUBRIC_DEFAULT[type];
+  const rows = db.prepare("SELECT s.id, s.code, s.submitted_at, g.scores, g.tags, g.comment, g.annotations FROM submissions s JOIN grades g ON g.submission_id = s.id AND g.kind = 'first' WHERE s.task_id = ? AND s.is_key = 0 AND g.done = 1").all(tid)
+    .map((r) => ({ ...r, scores: JSON.parse(r.scores), tags: JSON.parse(r.tags), annotations: JSON.parse(r.annotations), res: computeGrade(JSON.parse(r.scores), JSON.parse(r.tags), rubric.areas) }));
+  const good = rows.filter((r) => !r.tags.length).sort((a, b) => b.res.total - a.res.total)[0];
+  const bad = rows.filter((r) => r.tags.length).sort((a, b) => a.res.total - b.res.total)[0];
+  const mapOf = (sid) => {
+    const m = {};
+    for (const o of db.prepare("SELECT layer, shapes, layers FROM overlays WHERE submission_id = ? AND coa IN ('1', 'common') ORDER BY version").all(sid)) m[o.layer] = { shapes: JSON.parse(o.shapes || '[]'), layers: JSON.parse(o.layers || '[]') };
+    return m;
+  };
+  const item = (r, kind, points, reason, note) => ({ id: r.id, code: r.code, score: r.res.total, grade: r.res.grade, kind, points, reason, tmt: ['확보', '돌파'], vars: '예비대 1개 중대 감소 시 — 조공을 고착에 집중하고 주공 축선 유지', note, scores: r.scores, tags: r.tags, comment: r.comment, annotations: r.annotations, coa: '1', map: mapOf(r.id), submittedAt: r.submitted_at });
+  const book = [good && item(good, '우수 사례', ['방책 차별성', '도/서식 정합'], '방책 간 결정적 차이를 하천 도하 지점으로 명확히 구분하고, 워게임 사건과 방책도 통제선이 일관됨', '2 임무분석에서 필수과업과 최종상태를 분명히 한 덕분에 3 방책수립의 작전개념이 목표 확보와 역습 대비로 이어진다.'),
+    bad && item(bad, '전형적 오류', ['임무분석', '통제수단'], '지휘관 의도에 최종상태가 없고, 3단계 도/서식 일부가 빠져 실시와 연결되지 않음', '최종상태가 빠지면 방책 비교의 평가요소(목표 확보 후 상태)가 사라진다. 2 임무분석 산출물부터 확인할 것.')].filter(Boolean);
+  run('INSERT INTO learn (task_id, data, registered_by, registered_at, updated_at) VALUES (?, ?, 101, ?, ?)', tid, J({ book, bookScope: 1, bookOpt: [true, true, true], scope: 1 }), iso(-7 * DAY), now());
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many') }); // --many: 과제 120개 더

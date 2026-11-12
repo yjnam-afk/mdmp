@@ -12,9 +12,11 @@ import { wire, texts } from '../dc/wire.js';
 import { C, pressed } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { MAP_LAYERS } from '../../../shared/mdmp.js';
-import { TAB_NAME, coaLabel, coasOf, defaultName, versionsOf, readDraft, dropDraft, when, copyOf as copyShapes, Thumb, importLabel } from './Overlay.jsx';
-import { api } from '../data/api.js';
-import { LAYER_COLOR } from '../map/layers.js';
+import { coasOf } from '../data/answer.js';
+import { coaLabel, defaultName, versionsOf, readDraft, dropDraft } from './overlay/doc.js';
+import { copyOf as copyShapes, Thumb, importLabel } from './overlay/ImportPanel.jsx';
+import { api, when } from '../data/api.js';
+import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 
 const TC = { '적 방책': ['#FFD4D6', '#A51926'], '기동': ['#C9E2FF', '#194AA6'], '전투편성': ['#F2F4F6', '#027648'], '정보': ['#E6DDF0', '#4B2E73'], '화력': ['#F7E3CF', '#7A2E00'], '방호': ['#EADFCF', '#4A2E15'], '지속지원': ['#E5E8EB', '#025A37'], '지휘통제': ['#E5E8EB', '#333D4B'], '합성': ['#F2F4F6', '#191F28'] };
 const KINDS = ['enemy', 'friendly', 'org', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];

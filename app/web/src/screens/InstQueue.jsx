@@ -13,8 +13,9 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { register } from './registry.jsx';
 import { ScreenCtx } from '../data/ctx.js';
 import { api } from '../data/api.js';
+import { readBlind, writeBlind } from '../data/blind.js';
 import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
-import { C, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
+import { C, mono, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 
 // 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1) — 다른 화면이 가져다 쓴다
 export function approvedCoa(steps = {}) {
@@ -22,10 +23,6 @@ export function approvedCoa(steps = {}) {
   return pick(steps.dec?.decision) || pick(steps.dec?.recommend) || (steps.war?.coa ? String(steps.war.coa) : null) || '1';
 }
 
-const BLIND_KEY = 'mdmp.inst.blind';
-const readBlind = () => { try { const v = localStorage.getItem(BLIND_KEY); return v === null ? true : v === '1'; } catch { return true; } };
-const writeBlind = (on) => { try { localStorage.setItem(BLIND_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } };
-const mono = "'IBM Plex Mono', monospace";
 const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
 const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['모범답안 대기', S2.sub], failed: ['실패', S2.red] };
 const COLS = 'minmax(110px, 1fr) 122px 64px 70px 64px'; // 답안 · 단계별 산출물 · AI · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나)
@@ -36,7 +33,7 @@ function weakNote(progress = []) {
   return w.length === 1 ? `${w[0].n}단계 산출물 ${w[0].req - w[0].have}종 미작성` : `${w.map((p) => p.n).join('·')}단계 산출물 미작성`;
 }
 
-const KEY_MIN = 8; // server/src/flow.js 와 같은 값
+const KEY_MIN = 8; // server/src/grading/model.js 와 같은 값
 // 모범답안 안내 — 없거나 덜 썼을 때만 한 줄 (조회만 · ?peek=1 — 조회가 빈 답안지를 만들어 AI 가 그것과 비교했다)
 function KeyNotice({ taskId, waiting }) {
   const [sub, setSub] = useState(null);

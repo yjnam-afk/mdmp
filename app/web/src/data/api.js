@@ -47,9 +47,11 @@ export const api = {
   delete: (u) => req('DELETE', u)
 };
 
-const p2 = (n) => String(n).padStart(2, '0');
+export const p2 = (n) => String(n).padStart(2, '0');
 export const hhmm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 export const mdhm = (iso) => { if (!iso) return '—'; const d = new Date(iso); return `${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+// today → hh:mm, other days → MM-DD hh:mm (도/서식 · 전투편성 저장 시각)
+export const when = (iso) => { if (!iso) return '—'; const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? hhmm(iso) : mdhm(iso); };
 // remaining time (hh:mm:ss) of a task limit counted from the answer's start
 export function remaining(startedAt, minutes) {
   if (!startedAt || !minutes) return '--:--:--';

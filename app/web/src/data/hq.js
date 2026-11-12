@@ -29,6 +29,8 @@ export function enemySheets(bundle, task) {
   const hit = layers.filter((l) => ids.has(l.id));
   return (hit.length ? hit : layers.filter((l) => /^적/.test(l.name || ''))).map((l) => l.id);
 }
+// 작전지역 · 관심지역 층 (적 상황 투명도는 빼고): 1단계 작전지역 지도 · 방책도 편집기 밑그림
+export const aoSheets = (bundle, enemyIds) => (bundle.drawing?.layers || []).filter((l) => !enemyIds.includes(l.id) && (l.id === 'ipb_ao' || /작전지역|관심지역|책임지역/.test(l.name || ''))).map((l) => l.id);
 
 // 별지 그림 (문서에서 가져온 투명도 그림 · bundle.sheetImages { sheetId: rev }): fetched with the login token (an <img> can't
 // send it) into object URLs, cached per task · sheet · revision. hqImages(taskId, bundle, rerender) → { sheetId: url } of the

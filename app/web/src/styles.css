@@ -275,9 +275,6 @@ input, textarea, button, select { font-family: inherit; }
   .screen .lib-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
 @media (orientation: landscape) { .screen .ia-memo textarea { height: 44px; min-height: 44px !important; } }
-/* 지도에 맞추기 (pages/inst/GeoRef.jsx): picture | map in landscape, picture over map in portrait */
-@media (orientation: portrait) { .georef-split { flex-direction: column; } }
-
 /* 부록 도면 (작전명령 편집기) — portrait tablet: the title stays whole, the long hint goes */
 @media (orientation: portrait) { .odr-hint { display: none; } .odr-title { width: 180px !important; } }
 

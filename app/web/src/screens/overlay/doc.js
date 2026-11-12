@@ -1,0 +1,83 @@
+// 도/서식 문서 (층 · 방책) 하나: 이름 · 버전 · 이 단말의 미저장 그림 · 불러오기 · 자동 저장 · 문서 바꾸기 (Overlay 화면의 self 를 받는다)
+import { TAB_NAME } from '../../map/layers.js';
+import { coasOf } from '../../data/answer.js';
+
+export const TITLE = { enemy: '적 상황 (교관 제공)', friendly: '기동 방책도', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제' };
+export const coaLabel = (c) => (c === 'common' ? '공통' : `방책 ${c}`);
+export const defaultName = (layer, coa) => (layer === 'enemy' ? TITLE.enemy : `${TITLE[layer]} (${coaLabel(coa)})`);
+export const versionsOf = (overlays, layer, coa) => (overlays || []).filter((o) => o.layer === layer && String(o.coa) === String(coa)).sort((a, b) => b.version - a.version || b.id - a.id);
+export const isGeo = (o) => !!o && o.format === 'geo';
+// changes not yet on the server, kept on this device per (answer, layer, coa)
+const DKEY = (sid, layer, coa) => `mdmp.ovgeo.${sid}.${layer}.${coa}`;
+export function readDraft(sid, layer, coa) {
+  try { const x = JSON.parse(localStorage.getItem(DKEY(sid, layer, coa)) || 'null'); return x && Array.isArray(x.shapes) ? x : null; } catch { return null; }
+}
+const writeDraft = (sid, layer, coa, d) => { try { localStorage.setItem(DKEY(sid, layer, coa), JSON.stringify(d)); } catch { /* storage full / blocked */ } };
+export const dropDraft = (sid, layer, coa) => { try { localStorage.removeItem(DKEY(sid, layer, coa)); } catch { /* blocked */ } };
+const sameGeo = (a, b) => JSON.stringify([a?.shapes || [], a?.layers || []]) === JSON.stringify([b?.shapes || [], b?.layers || []]);
+export const AUTOSAVE_MS = 1500;
+
+// ── document (layer, coa): latest saved geo version, or this device's unsent changes on top of it
+export function loadDoc(ctx, layer, coa) {
+  const { sub, readOnly } = ctx;
+  const latest = versionsOf(sub.overlays, layer, coa)[0] || null;
+  const base = isGeo(latest) ? { shapes: latest.shapes || [], layers: latest.layers || [], name: latest.name || '' } : { shapes: [], layers: [], name: '' };
+  const d = readOnly || layer === 'enemy' ? null : readDraft(sub.id, layer, coa);
+  if (d && (!sameGeo(d, base) || (d.name || '') !== (base.name || ''))) return { value: { shapes: d.shapes, layers: d.layers || [], name: d.name || '' }, name: d.name || '', count: d.shapes.length, pending: true };
+  if (d) dropDraft(sub.id, layer, coa);
+  return { value: base, name: base.name, count: base.shapes.length, pending: false };
+}
+
+// ── 자동 저장
+export async function saveNow(self, manual) {
+  const ed = self.ed;
+  clearTimeout(ed.timer); ed.timer = 0;
+  const { store, sub, readOnly } = self.context;
+  const s = self.state;
+  if (readOnly || s.type === 'enemy') return;
+  const layer = s.type, coa = s.coa, name = String(s.name || '').trim();
+  const v = ed.handle.current?.getValue() || ed.last || s.value;
+  const latest = versionsOf(sub.overlays, layer, coa)[0];
+  if (!manual && !s.pending && !ed.changed) return;
+  if (!v.shapes.length && !latest) { ed.changed = false; dropDraft(sub.id, layer, coa); self.setState({ pending: false }); return; }
+  ed.changed = false;
+  self.setState({ saving: true, msg: '' });
+  try {
+    const o = await store.saveOverlay({ layer, coa, name, format: 'geo', shapes: v.shapes, layers: v.layers, auto: !manual });
+    if (!ed.changed) dropDraft(sub.id, layer, coa);
+    if (self.state.type === layer && self.state.coa === coa) self.setState({ saving: false, pending: ed.changed, savedAt: o.createdAt, msg: manual ? `${coa === 'common' ? '공통 도/서식' : `방책 ${coa}`}의 ${TAB_NAME[layer]} 도/서식으로 저장했습니다 (v${o.version})` : '' });
+    else self.setState({ saving: false });
+  } catch (e) {
+    ed.changed = true;
+    self.setState({ saving: false, msg: `서버에 저장하지 못했습니다 · ${e.message} · 그린 내용은 이 단말에 남아 있고 다시 저장합니다` });
+    clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), 8000);
+  }
+}
+export function changed(self, json) {
+  const ed = self.ed, s = self.state, { sub, readOnly } = self.context;
+  if (readOnly || s.type === 'enemy') return;
+  ed.last = { shapes: json.shapes, layers: json.layers };
+  ed.changed = true;
+  writeDraft(sub.id, s.type, s.coa, { shapes: json.shapes, layers: json.layers, name: s.name, at: new Date().toISOString() });
+  clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
+}
+export function flush(self) { if (self.ed?.timer || self.ed?.changed) saveNow(self, false); }
+
+export function switchDoc(self, layer, coaWanted) {
+  const ctx = self.context, s = self.state;
+  const coas = coasOf(ctx.sub);
+  const coa = layer === 'enemy' ? 'common' : coaWanted ?? (s.type === 'enemy' ? coas[0] || '1' : s.coa);
+  if (layer === s.type && coa === s.coa) return;
+  flush(self);
+  self.ed.last = null; self.ed.changed = false;
+  const doc = loadDoc(ctx, layer, coa);
+  self.setState({ type: layer, coa, ...doc, nonce: s.nonce + 1, sym: layer === s.type ? s.sym : 0, msg: '', canUndo: [false, false], pick: null, pv: null });
+  if (ctx.mapPane && ctx.mapPane.onLayer) ctx.mapPane.onLayer(layer); // 지도 칸: 칸이 띄운 층과 맞춘다
+}
+export function restore(self, o) {
+  if (self.context.readOnly || !isGeo(o)) return;
+  const value = { shapes: o.shapes || [], layers: o.layers || [], name: o.name || '' };
+  self.ed.last = value; self.ed.changed = true;
+  self.setState({ value, name: value.name, count: value.shapes.length, nonce: self.state.nonce + 1, msg: `v${o.version}을(를) 불러왔습니다 · 자동 저장됩니다` });
+  clearTimeout(self.ed.timer); self.ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
+}

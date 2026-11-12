@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
+import { coasAll } from '../../data/answer.js';
 import { GRADES, COMMON, PASS_INDEX, STEPS } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
@@ -79,10 +80,7 @@ export default function Page() {
   const approved = sub ? (sub.steps?.dec?.approved ? String(sub.steps.dec.approved) : approvedCoa(sub.steps)) : '1';
   const coas = useMemo(() => {
     if (!sub) return [];
-    const c = sub.steps?.coa?.coas;
-    const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']);
-    for (const o of sub.overlays || []) if (o.coa !== 'common') set.add(String(o.coa));
-    return [...set].sort();
+    return coasAll(sub);
   }, [sub]);
   const curCoa = coa || approved;
   const ann = useMemo(() => pinsOf(d?.annotations, d?.areas || d?.task?.rubric?.areas), [d]);

@@ -1,4 +1,4 @@
-// API tests on a temporary DB (seeded demo data — src/seed.js: 과제 1 A-01 결과 공개 · 2 A-02 진행 중, 학생 stu03 은 A-02 를 처음부터 씀): login, answer saving and progress, 도/서식 · 전투편성 versions,
+// API tests on a temporary DB (seeded demo data — src/seed/seed.js: 과제 1 A-01 결과 공개 · 2 A-02 진행 중, 학생 stu03 은 A-02 를 처음부터 씀): login, answer saving and progress, 도/서식 · 전투편성 versions,
 // submission lock, grading with the 치명적 오류 cap, rubric validation, 학습자료.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -80,4 +80,13 @@ test('학습자료: candidates from graded answers, curation saved and registere
   const r = await call('PUT', '/tasks/2/learn', t, { data: { a: L.candidates[0].id, scope: 1 }, register: true });
   assert.ok(r.body.registeredAt);
   assert.equal((await call('GET', '/tasks/2/learn', t)).body.data.scope, 1);
+});
+
+test('학생 명단: 이름은 관리자 웹과 같이 20자까지 (넘으면 자르지 않고 알림)', async () => {
+  const t = await login('inst01');
+  assert.equal((await call('POST', '/students', t, { serial: 'name21', name: '가'.repeat(21) })).status, 400);
+  const r = await call('POST', '/students', t, { serial: 'name20', name: '가'.repeat(20) });
+  assert.equal(r.status, 200);
+  assert.equal((await call('PUT', `/students/${r.body.id}`, t, { name: '나'.repeat(21) })).status, 400);
+  assert.equal((await call('PUT', `/students/${r.body.id}`, t, { name: ' 새 이름 ' })).body.name, '새 이름');
 });

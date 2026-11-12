@@ -17,8 +17,8 @@
 //     company LLM; the result (grade.ai) shows a verdict chip (일치 · 부분 · 누락 · 상이) + note next to each answer line and,
 //     per rubric area, the AI-suggested 등급 with [확인] that copies it into the area's 등급 (the instructor can still change it).
 //     No 답안지 → 「답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안」.
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { register, AtkMap, DefMap } from './registry.jsx';
+import { Fragment } from 'react';
+import { register } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
@@ -29,218 +29,21 @@ import { hqOverlays } from '../map/geo.jsx';
 import { LAYER_COLOR } from '../map/layers.js';
 import { StrokeShape } from '../map/Strokes.jsx';
 import { createPen } from '../map/pen.js';
-import { api, hhmm, mdhm, getToken } from '../data/api.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, answerItems } from '../../../shared/mdmp.js';
+import { api, hhmm, getToken } from '../data/api.js';
+import { readBlind } from '../data/blind.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
+import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
+import { coasAll } from '../data/answer.js';
+import { Replay } from './instructor/Replay.jsx';
+import { backupKey, writeJSON, load, DRAFT_MSG, change, save } from './instructor/grade.js';
 
 const TOOLS = [['펜', '#D22030', 'pen'], ['형광', '#FFCD80', 'hl'], ['메모 핀', '#194AA6', 'pin'], ['지우개', '#8B95A1', 'erase']];
-const LAY = [['enemy', '적 방책'], ['friendly', '기동'], ['intel', '정보'], ['fire', '화력'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
-const LAYER_NAME = Object.fromEntries(LAY);
 const CHIP = { '완료': ['#DFF5EA', '#027648'], '채점 중': ['#FFE0B0', '#C24700'], '미채점': ['#F2F4F6', '#333D4B'], '2차 필요': ['#FFEEEE', '#8A1420'], '작성 중': ['#F2F4F6', '#333D4B'] };
 // AI 비교 verdict chips
 const VERDICT = { '일치': ['#DFF5EA', '#027648', '#3182F6'], '부분': ['#FFE0B0', '#C24700', '#ED6700'], '누락': ['#FFEEEE', '#8A1420', '#BC1B2A'], '상이': ['#E8E2F3', '#4A2E7A', '#6B4BA3'] };
-// step-time bar segments (prototype order) ↔ stepTimes keys
-const BARS = [['div#48', '1', 'rcv'], ['div#49', '2 임무분석', 'msn'], ['div#50', '3 방책수립', 'coa'], ['div#51', '4', 'war'], ['div#52', '5·6', 'dec'], ['div#53', '7 명령', 'ord']];
 const BAR_BG = ['#3182F6', '#3182F6', '#1B64DA', '#027648', '#3182F6', '#3182F6'];
-const STEP_LABEL = { rcv: '1단계 계획·명령수령', msn: '2단계 임무분석', coa: '3단계 방책수립', war: '4단계 방책분석', dec: '5·6단계 비교·승인', ord: '7단계 명령완성' };
-const FIELD = {
-  acts: '주요 활동', guide: '지휘관 최초 계획지침', tRecv: '시간사용계획', tH: '시간사용계획', wnoMission: '준비명령', wnoOrder: '준비명령',
-  tasks: '과업 목록', must: '준수사항', mustNot: '금지사항', facts: '사실 및 가정', problem: '문제규정', who: '임무진술', when: '임무진술', where: '임무진술',
-  what: '임무진술', why: '임무진술', guide2: '수정된 지휘관 계획지침', ccir: '최초 CCIR · EEFI',
-  cp: '상대적 전투력', coas: '방책 목록', fw: '작전의 틀', cells: '작전의 틀',
-  stage: '워게임 설정', coa: '워게임 설정', method: '방법 선택', enemyCoa: '워게임 설정', rows: '행동–대응–역대응', sync: '통합전투력운용도표', revised: '보완된 방책',
-  pros: '장·단점', crit: '평가요소·가중치', recommend: '건의 방책', decision: '지휘관 결심', adjust: '조정·보완',
-  situation: '1. 상황', mission: '2. 임무', keytasks: '주요과업', endstate: '최종상태', subTasks: '예하부대 과업', coord: '협조지시', sustain: '지속지원', c2: '지휘 및 통신', annex: '부록'
-};
-const FIELD_BY_STEP = { msn: { intent: '최초 지휘관 의도' }, coa: { concept: '작전개념' }, ord: { intent: '지휘관 의도', concept: '작전개념', fw: '작전의 틀' } };
 
-const NA = '(미기재)';
-const s = (x) => (typeof x === 'string' ? x.trim() : x == null ? '' : String(x));
-const BLIND_KEY = 'mdmp.inst.blind';
-const backupKey = (sid, kind) => `mdmp.grade.${sid}.${kind}`;
-const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const writeJSON = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } };
-
-// memo pins numbered 1… across the whole answer (the map's pins first — numbered by the editor —, then the text tabs in order)
-function renumber(ann) {
-  let n = (ann.geo?.shapes || []).filter((x) => x.pin).length;
-  const num = (list) => (list || []).map((x) => (x.t === 'pin' ? { ...x, n: ++n } : x));
-  const text = {};
-  for (const k of Object.keys(ann.text || {}).sort((a, b) => a - b)) text[k] = num(ann.text[k]);
-  return { ...ann, text };
-}
-const annCount = (ann) => (ann?.geo?.shapes || []).length + Object.values(ann?.text || {}).reduce((x, l) => x + (l || []).length, 0);
-
-const coasOf = (sub) => {
-  const c = sub.steps?.coa?.coas;
-  const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']);
-  for (const o of sub.overlays || []) if (o.coa !== 'common') set.add(String(o.coa));
-  return [...set].sort();
-};
-// the 방책 to show first: the approved one (「방책 n 승인」), else the war-gamed one, else 1
-function mainCoa(sub) {
-  const d = sub.steps?.dec || {};
-  const m = s(d.decision).match(/방책\s*(\d)/) || s(d.recommend).match(/방책\s*(\d)/);
-  return m ? m[1] : s(sub.steps?.war?.coa) || '1';
-}
-
-// ── the student's answer per tab (rubric area) as read-only lines [label, text] — shared answerItems: 학생 화면의 항목 이름
-//    그대로 · AI 비교와 같은 항목 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
-const PROD_STEPS = [[1], [2], [3], [4], [5, 6], [7]];
-function stepLines(tab, sub, def) {
-  const out = sub.outputs || {};
-  const list = (PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
-  const miss = list.filter((x) => !x.done).map((x) => x.name);
-  const prod = ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
-  return [prod, ...answerItems(sub.steps || {}, coasOf(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA])];
-}
-
-// ── 작성 과정: start, step edits (history), 도/서식 · 전투편성 versions, submit — in time order
-function buildEvents(sub) {
-  const ev = [];
-  if (sub.startedAt) ev.push({ at: sub.startedAt, kind: 'start', label: '작성 시작' });
-  for (const h of sub.history || []) {
-    const names = [...new Set((h.fields || []).map((f) => FIELD_BY_STEP[h.key]?.[f] || FIELD[f] || f))];
-    ev.push({ at: h.at, kind: 'edit', step: h.key, label: `${STEP_LABEL[h.key] || h.key} · ${names.join(' · ') || '입력'} 수정` });
-  }
-  for (const o of sub.overlays || []) ev.push({ at: o.createdAt, kind: 'overlay', step: 'coa', overlay: o, label: `도/서식 「${LAYER_NAME[o.layer] || o.layer}」 v${o.version} 저장 · ${o.coa === 'common' ? '공통' : '방책 ' + o.coa} · 객체 ${(o.strokes || []).length}` });
-  for (const g of sub.orgs || []) ev.push({ at: g.createdAt, kind: 'org', step: 'coa', label: `전투편성 v${g.version} 저장 · 방책 ${g.coa} · 부대 ${(g.units || []).length}` });
-  if (sub.submittedAt) ev.push({ at: sub.submittedAt, kind: 'submit', label: '교관에게 제출 · 버전 고정' });
-  return ev.filter((e) => e.at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.kind === 'submit') - (b.kind === 'submit'));
-}
-
-const btn = { height: 44, minWidth: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.ink };
-function Replay({ sub, def, coa0, onClose }) {
-  const events = useMemo(() => buildEvents(sub), [sub]);
-  const coas = useMemo(() => coasOf(sub), [sub]);
-  const [i, setI] = useState(0);
-  const [play, setPlay] = useState(true);
-  const [speed, setSpeed] = useState(1);
-  const [coa, setCoa] = useState(coa0);
-  useEffect(() => {
-    if (!play) return undefined;
-    const t = setTimeout(() => { if (i < events.length - 1) setI(i + 1); else setPlay(false); }, 1400 / speed);
-    return () => clearTimeout(t);
-  }, [play, i, speed, events.length]);
-  useEffect(() => {
-    const el = document.getElementById('replay-ev-' + i);
-    if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [i]);
-  const ev = events[i] || {};
-  const at = Date.parse(ev.at || 0);
-  const t0 = Date.parse(sub.startedAt || ev.at || 0);
-  const ovs = (sub.overlays || []).filter((o) => Date.parse(o.createdAt) <= at);
-  const data = layerData(ovs, coa);
-  const nLayers = Object.keys(data).length;
-  const Map = def ? DefMap : AtkMap;
-  const onLayer = ev.overlay && (ev.overlay.coa === 'common' || ev.overlay.coa === coa) ? ev.overlay.layer : 'all';
-  return (
-    <div role="dialog" aria-label="작성 과정 재생" style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(25,31,40,0.62)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '40px 0', boxSizing: 'border-box' }}>
-      <div style={{ width: 760, maxHeight: '100%', boxSizing: 'border-box', background: '#FFFFFF', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: C.ink }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 18, flex: 1 }}>작성 과정 재생 <span style={{ fontSize: 13, fontWeight: 500, color: C.sub }}>· 답안 {sub.code} · 기록 {events.length}건</span></h2>
-          <label style={{ fontSize: 12, color: C.sub, display: 'flex', alignItems: 'center', gap: 6 }}>지도 방책
-            <select value={coa} onChange={(e) => setCoa(e.target.value)} style={{ height: 40, borderRadius: 10, border: `1px solid ${C.input}`, fontSize: 13, padding: '0 6px' }}>
-              {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
-            </select>
-          </label>
-          <button onClick={onClose} style={btn}>닫기</button>
-        </div>
-        <div style={{ height: 380, flex: 'none', position: 'relative', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#D1D6DB' }}>
-          <Map data={data} active={onLayer} showEnemy showFriendly showFire showObstacle showIntel showSustain showC2 />
-          <div style={{ position: 'absolute', left: 8, top: 8, padding: '4px 10px', borderRadius: 999, background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: 12 }}>
-            {hhmm(ev.at)} · 시작 +{Math.max(0, Math.round((at - t0) / 60000))}분 · 도/서식 {nLayers}종 표시
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].map((k, n) => (
-            <span key={k} style={{ flex: 1, textAlign: 'center', padding: '4px 0', borderRadius: 8, fontSize: 11, fontWeight: 600, background: ev.step === k ? C.green : '#F2F4F6', color: ev.step === k ? '#FFFFFF' : C.sub }}>{BARS[n][1]}</span>
-          ))}
-        </div>
-        <div style={{ padding: '8px 12px', borderRadius: 10, background: C.greenL, border: `1px solid ${C.green}`, fontSize: 14, fontWeight: 600 }}>
-          {i + 1} / {events.length} · {ev.label || '기록이 없습니다'}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button onClick={() => { setPlay(false); setI(0); }} aria-label="처음으로" style={btn}>⏮</button>
-          <button onClick={() => { setPlay(false); setI(Math.max(0, i - 1)); }} aria-label="이전 기록" style={btn}>‹</button>
-          <button onClick={() => { if (!play && i >= events.length - 1) setI(0); setPlay(!play); }} style={{ ...btn, minWidth: 92, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>{play ? '일시정지' : '재생'}</button>
-          <button onClick={() => { setPlay(false); setI(Math.min(events.length - 1, i + 1)); }} aria-label="다음 기록" style={btn}>›</button>
-          <input type="range" min={0} max={Math.max(0, events.length - 1)} value={i} onChange={(e) => { setPlay(false); setI(Number(e.target.value)); }} aria-label="재생 위치" style={{ flex: 1, height: 44 }} />
-          {[1, 2, 4].map((x) => <button key={x} onClick={() => setSpeed(x)} aria-pressed={speed === x} style={{ ...btn, padding: '0 8px', ...(speed === x ? { background: C.greenL, border: `1.5px solid ${C.green}`, fontWeight: 700 } : {}) }}>{x}×</button>)}
-        </div>
-        <div style={{ flex: 1, minHeight: 80, overflowY: 'auto', border: `1px solid ${C.line}`, borderRadius: 10 }}>
-          {events.map((e, n) => (
-            <button key={n} id={'replay-ev-' + n} onClick={() => { setPlay(false); setI(n); }} style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', minHeight: 40, padding: '0 12px', border: 'none', borderBottom: `1px solid #F2F4F6`, background: n === i ? C.greenL : n < i ? '#F9FAFB' : '#FFFFFF', textAlign: 'left', fontSize: 13, color: n <= i ? C.ink : C.sub }}>
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, width: 92, flex: 'none' }}>{mdhm(e.at).slice(6)} +{Math.max(0, Math.round((Date.parse(e.at) - t0) / 60000))}분</span>
-              <span style={{ fontWeight: n === i ? 700 : 400 }}>{e.label}</span>
-            </button>
-          ))}
-          {!(sub.history || []).length && <div style={{ padding: '8px 12px', fontSize: 12, color: C.sub }}>단계 입력 기록이 없는 답안입니다 · 도/서식 · 전투편성 저장 기록으로 재생합니다.</div>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── data: load the answer + its grade, autosave the grade
-async function load(self) {
-  const ctx = self.context;
-  try {
-    let id = ctx.params.sub;
-    if (!id) {
-      const q = await api.get(`/tasks/${ctx.task.id}/queue`);
-      const row = q.rows.find((x) => x.status === '미채점') || q.rows[0];
-      if (!row) { self.setState({ err: '제출된 답안이 없습니다' }); return; }
-      id = row.id;
-      try { const u = new URL(window.location.href); u.searchParams.set('sub', id); window.history.replaceState(window.history.state, '', u); } catch { /* keep URL */ }
-    }
-    const d = await api.get(`/submissions/${id}`);
-    if (self.dead) return;
-    if (d.submission.taskId !== ctx.task.id) { self.setState({ err: '이 과제의 답안이 아닙니다' }); return; }
-    const kind = d.grade && d.grade.secondReq && d.grade.graderId !== ctx.user?.id ? 'second' : 'first';
-    const g0 = (kind === 'second' ? d.second : d.grade) || {};
-    let g = { scores: g0.scores || {}, common: g0.common || {}, tags: g0.tags || [], comment: g0.comment || '', annotations: renumber(g0.annotations || {}), candidate: !!g0.candidate, secondReq: !!g0.secondReq, done: !!g0.done };
-    // an unsent change kept on this device (saved after the server's copy) wins
-    const bk = readJSON(backupKey(d.submission.id, kind));
-    let pending = false;
-    if (bk && bk.g && (!g0.updatedAt || bk.at > Date.parse(g0.updatedAt))) { g = { ...g, ...bk.g }; pending = true; } else if (bk) writeJSON(backupKey(d.submission.id, kind), null);
-    self.setState({ d, kind, g, coa: mainCoa(d.submission), statusLabel: d.submission.statusLabel, savedAt: g0.updatedAt || null, save: g0.updatedAt ? 'saved' : '' }, () => { if (pending) save(self); });
-    // 모범답안 (답안지 — is_key 제출): 항목마다 학생 답안 아래에 함께 (교관 2026-10-30 「답안평가 화면 말이 되니 · 답안지가 보이나」)
-    if (!self.state.key || self.state.keyTask !== ctx.task.id) api.get(`/tasks/${ctx.task.id}/keysub?peek=1`).then((r) => { if (!self.dead) self.setState({ key: r.submission || null, keyTask: ctx.task.id }); }).catch(() => {});
-  } catch (e) {
-    if (!self.dead) self.setState({ err: e.status === 404 ? '답안이 없습니다' : e.message });
-  }
-}
-const DRAFT_MSG = '제출 전 답안입니다 · 제출된 답안만 채점할 수 있습니다';
-function change(self, patch) {
-  if (!self.state.d) return;
-  if (self.state.d.submission.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true, draft: null, tdraft: null }); return; }
-  self.setState((st) => ({ g: { ...st.g, ...patch }, msg: '', msgWarn: false }), () => schedule(self));
-}
-function schedule(self) {
-  const st = self.state;
-  writeJSON(backupKey(st.d.submission.id, st.kind), { at: Date.now(), g: st.g });
-  clearTimeout(self.timer);
-  self.timer = setTimeout(() => save(self), 700);
-  if (st.save !== 'saving') self.setState({ save: 'pending' });
-}
-async function save(self, extra) {
-  clearTimeout(self.timer); self.timer = null;
-  const st = self.state;
-  if (!st.d) return null;
-  const g = { ...st.g, ...(extra || {}) };
-  const seq = (self.seq = (self.seq || 0) + 1);
-  if (!self.dead) self.setState({ save: 'saving' });
-  try {
-    const r = await api.put(`/submissions/${st.d.submission.id}/grade`, { kind: st.kind, ...g });
-    if (seq === self.seq) writeJSON(backupKey(st.d.submission.id, st.kind), null);
-    if (!self.dead && seq === self.seq) self.setState({ save: 'saved', savedAt: r.grade.updatedAt, statusLabel: r.statusLabel });
-    return r;
-  } catch (e) {
-    if (!self.dead) self.setState({ save: 'error', msg: e.message });
-    return null;
-  }
-}
 
 function instructorOf(Gen, def) {
   const Base = wire(Gen, (self, v) => {
@@ -261,7 +64,7 @@ function instructorOf(Gen, def) {
 
     // header
     const blindQ = ctx.params.blind;
-    const blind = blindQ !== undefined ? blindQ === '1' || blindQ === 'true' : (() => { try { const x = localStorage.getItem(BLIND_KEY); return x === null ? true : x === '1' || x === 'true'; } catch { return true; } })();
+    const blind = blindQ !== undefined ? blindQ === '1' || blindQ === 'true' : readBlind(); // 답안 목록의 「블라인드 채점」 과 같은 값 (data/blind.js)
     const go = (id) => { if (id != null && d && id !== sub.id) ctx.nav('Instructor', { sub: id, ...(blindQ !== undefined ? { blind: blindQ } : {}) }); };
     const pos = d ? d.position : { index: -1, total: 0 };
     const status = st.statusLabel || sub.statusLabel || '';
@@ -321,7 +124,7 @@ function instructorOf(Gen, def) {
     const note = (t) => self.setState({ msg: t });
 
     // map (3 방책수립)
-    const coas = coasOf(sub);
+    const coas = coasAll(sub);
     const coa = st.coa || '1';
     const vis = st.vis;
     const tool = TOOLS[st.tool] || TOOLS[0];

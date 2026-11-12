@@ -27,8 +27,6 @@ const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
 // 문제지는 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보 셋 — 「아군 현황」 탭은 뺐다 (교관 2026-10-30 「아군현황이 왜 질문지에 들어간거지」 「아군현황 빼고」)
 const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 10, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
-const chip = (on, red) => ({ height: 40, padding: '0 12px', borderRadius: 10, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
-  border: `1.5px solid ${on ? (red ? '#BC1B2A' : C.green) : C.input}`, background: on ? (red ? '#FFEEEE' : C.greenL) : '#FFFFFF', color: on ? (red ? '#8A1420' : C.ink) : C.sub });
 const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, display: 'inline-flex', alignItems: 'center' });
 const filled = (x) => !!String(x || '').trim();
 // 「문서 ▾」 menu row

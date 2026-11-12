@@ -1,0 +1,135 @@
+// ADM-06 데이터 관리 — 무엇을 · 왜 내보내는지 기준을 화면에 그대로 보인다 (사용자 2026-11-11 「기준이 필요한거 아니야?」)
+//   채점 학습 데이터 (LEARN_RULES) 와 도식 레이어 (LAYER_RULES) 는 같은 대상: 채점이 확정된 학생 답안 (finalGrade)
+import express from 'express';
+import { one, all, now, P } from '../db.js';
+import { needAdmin } from './guard.js';
+import { backupInfo, dayOf } from './backup.js';
+
+export const adminData = express.Router();
+//   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (2차가 요청됐으면 2차 확정까지),
+//   최종 등급 = 2차가 있으면 2차 · 없으면 1차, AI 판정이 있는 답안만 학습 대상, 비교는 AI · 교관 등급이 둘 다 있는 평가 영역만,
+//   학생 · 교관 아이디 · 이름은 넣지 않는다 (답안 번호만)
+export const LEARN_RULES = [
+  '제출한 학생 답안만 — 모범답안 · 미제출 답안은 뺍니다',
+  '채점이 확정된 답안만 — 2차 채점을 요청한 답안은 2차까지 확정돼야 합니다',
+  '최종 등급은 2차 채점이 있으면 2차, 없으면 1차입니다',
+  'AI 판정이 있는 답안만 학습 대상입니다 — AI 판정 없이 교관만 채점한 답안은 세기만 하고 넣지 않습니다',
+  '평가 영역마다 AI 등급과 교관 등급이 둘 다 있는 것만 비교합니다 (일치 = 같은 등급)',
+  '학생 · 교관의 아이디와 이름은 넣지 않습니다 — 과제 번호와 답안 번호만'
+];
+const GRADE_N = ['A+', 'A', 'B+', 'B', 'B-', 'C', 'D', 'F'];
+// 내보내기 조건 (사용자 2026-11-11 「필터 없이 그냥 쭈욱?」): 유형 · 결과 공개된 과제만 · AI · 교관 일치 여부 · 채점일 기간 · 과제 선택
+//   표의 건수와 내보내는 파일이 같은 조건 — 파일에 조건 (filter) 을 같이 적는다
+const learnFilter = (q = {}) => ({
+  op: ['atk', 'def'].includes(q.op) ? q.op : '', released: q.released === '1' ? '1' : '', agree: ['diff', 'same'].includes(q.agree) ? q.agree : '',
+  from: /^\d{4}-\d{2}-\d{2}$/.test(q.from || '') ? q.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(q.to || '') ? q.to : '',
+  tasks: String(q.tasks || '').split(',').map((x) => x.trim()).filter(Boolean)
+});
+const localDay = (iso) => dayOf(new Date(iso));
+// 제출한 학생 답안 (모범답안 제외) — 최신 과제 먼저 (시작일 — id 순은 옛 과제를 나중에 넣으면 위로 왔다)
+const submittedAnswers = () => all(`SELECT s.id, s.code, s.steps, s.task_id, t.code AS task_code, t.title, t.type, t.status AS task_status, t.rubric
+    FROM submissions s JOIN tasks t ON t.id = s.task_id WHERE s.is_key = 0 AND s.status = 'submitted' ORDER BY t.open_at DESC, t.id DESC, s.code`);
+// 답안별 1차 · 2차 채점
+const gradeMaps = () => [new Map(all("SELECT * FROM grades WHERE kind = 'first'").map((g) => [g.submission_id, g])), new Map(all("SELECT * FROM grades WHERE kind = 'second'").map((g) => [g.submission_id, g]))];
+// 확정된 채점: 1차 완료 (2차를 요청했으면 2차도 완료) — 최종 = 2차가 있으면 2차 · 없으면 1차. 확정 전이면 null
+const finalGrade = (a, b) => (!a || !a.done || (a.second_req && !(b && b.done)) ? null : (a.second_req && b ? b : a));
+function learnSet(F = learnFilter()) {
+  const subs = submittedAnswers();
+  const [g1, g2] = gradeMaps();
+  const tasks = new Map(), rows = [];
+  for (const s of subs) {
+    if ((F.op && s.type !== F.op) || (F.released && s.task_status !== 'released')) continue;
+    const T = tasks.get(s.task_id) || { task: s.task_code, title: s.title, op: s.type, status: s.task_status, submitted: 0, final: 0, withAi: 0, compared: 0, agree: 0 };
+    tasks.set(s.task_id, T); T.submitted++;
+    const a = g1.get(s.id), fin = finalGrade(a, g2.get(s.id));
+    if (!fin) continue; // 확정 전
+    const day = localDay(fin.updated_at);
+    if ((F.from && day < F.from) || (F.to && day > F.to)) continue; // 채점일 기간 밖
+    T.final++;
+    const ai = P(a.ai, null);
+    if (!ai || !ai.areas) continue; // AI 판정 없음 — 세기만
+    const scores = P(fin.scores, {}), areas = P(s.rubric, {}).areas || [];
+    const out = areas.map((ar, i) => {
+      const ag = ai.areas?.[i], inst = scores[i];
+      const aiIdx = ag && Number.isInteger(ag.gradeIndex) && ag.gradeIndex >= 0 ? ag.gradeIndex : null;
+      const instIdx = Number.isInteger(inst) ? inst : null;
+      const both = aiIdx !== null && instIdx !== null;
+      return { area: i, name: ar.name, weight: ar.w, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null };
+    });
+    const cmp = out.filter((x) => x.compared), diff = cmp.some((x) => !x.agree);
+    if ((F.agree === 'diff' && !diff) || (F.agree === 'same' && (!cmp.length || diff))) continue; // 일치 조건
+    T.withAi++; T.compared += cmp.length; T.agree += cmp.filter((x) => x.agree).length;
+    if (F.tasks.length && !F.tasks.includes(s.task_code)) continue; // 내보낼 과제만 (표의 건수는 그대로)
+    rows.push({ task: s.task_code, op: s.type, answer: s.code, finalBy: fin.kind === 'second' ? '2차' : '1차', aiModel: ai.model || null, aiAt: ai.at || null,
+      areas: out, aiItems: (ai.items || []).map((it) => ({ tab: it.tab, item: it.item, verdict: it.verdict, note: it.note })), fatalByAi: ai.fatal || null, gradedAt: fin.updated_at });
+  }
+  return { tasks: [...tasks.values()], rows };
+}
+adminData.get('/data', needAdmin(), (req, res) => {
+  const { tasks } = learnSet(learnFilter(req.query));
+  res.json({ rules: LEARN_RULES, tasks, answers: one("SELECT COUNT(*) n FROM submissions WHERE is_key = 0 AND status = 'submitted'").n, backup: backupInfo() });
+});
+adminData.get('/data/learn', needAdmin(), (req, res) => {
+  const F = learnFilter(req.query), { rows } = learnSet(F);
+  res.json({ schema: 'mdmp-grading-feedback/server-2', exportedAt: now(), rules: LEARN_RULES, filter: F, grades: GRADE_N, count: rows.length, rows });
+});
+
+
+// 도식 레이어 내보내기 (사용자 2026-11-11 「도식은 어떻게 해결할래」) — 기준 (LAYER_RULES) 을 화면에 그대로:
+//   대상 = 채점이 확정된 학생 답안 (학습 데이터와 같은 기준) · 범위 = 승인 방책의 도/서식 + 공통 레이어, 레이어마다 마지막 버전 ·
+//   형식 = GeoJSON (저장된 도형이 이미 경위도 [lng, lat] — 변환 손실 없음) · 묶음 = 답안 하나에 레이어 · 교관 확정 등급 · AI 등급 ·
+//   개인정보 = 답안 번호만. PNG 그림은 지도 배경이 있어야 해 이번에는 없음
+export const LAYER_RULES = [
+  '채점이 확정된 학생 답안만 — 학습 데이터와 같은 기준',
+  '답안마다 승인 방책의 도/서식과 공통 레이어 (정보 · 지휘통제), 레이어마다 마지막 버전',
+  '좌표는 경위도 (WGS84) GeoJSON — 저장된 도형 그대로라 변환 손실이 없습니다',
+  '답안 하나에 레이어 · 교관 확정 등급 · AI 등급을 함께 넣습니다',
+  '학생 · 교관의 아이디와 이름은 넣지 않습니다 — 과제 번호와 답안 번호만',
+  'PNG 그림은 지도 배경이 필요해 이번에는 넣지 않습니다'
+];
+const LAYER_NAMES = { friendly: '기동 (방책도)', intel: '정보', fire: '화력', obstacle: '방호', sustain: '지속지원', c2: '지휘통제', enemy: '적 방책' };
+const toRad = (d) => (d * Math.PI) / 180;
+const meters = ([a, b], [c, d]) => { const R = 6371000, x = toRad(c - a) * Math.cos(toRad((b + d) / 2)), y = toRad(d - b); return Math.round(Math.sqrt(x * x + y * y) * R); };
+// 편집기 도형 → GeoJSON Feature (선 · 화살표 = LineString · 다각형 = Polygon · 원 = Point + 반지름 · 그 밖 (부호 · 글자 · 표적) = Point, 점이 여럿이면 LineString)
+function feature(sh) {
+  const pts = (Array.isArray(sh.points) ? sh.points : []).filter((p) => Array.isArray(p) && p.length >= 2);
+  if (!pts.length) return null;
+  let geometry;
+  if (sh.type === 'polygon' && pts.length >= 3) geometry = { type: 'Polygon', coordinates: [[...pts, pts[0]]] };
+  else if (sh.type === 'circle') geometry = { type: 'Point', coordinates: pts[0] };
+  else if (pts.length >= 2 && sh.type !== 'label') geometry = { type: 'LineString', coordinates: pts };
+  else geometry = { type: 'Point', coordinates: pts[0] };
+  return { type: 'Feature', geometry, properties: { id: sh.id, shape: sh.type, label: sh.label?.text || null, preset: sh.preset_id || null, sidc: sh.sidc || null, ...(sh.type === 'circle' && pts[1] ? { radius_m: meters(pts[0], pts[1]) } : {}), style: sh.style || null } };
+}
+function layerSet(F = learnFilter()) {
+  const subs = submittedAnswers();
+  const [g1, g2] = gradeMaps();
+  const tasks = new Map(), rows = [];
+  for (const s of subs) {
+    if ((F.op && s.type !== F.op) || (F.released && s.task_status !== 'released')) continue;
+    const T = tasks.get(s.task_id) || { task: s.task_code, title: s.title, op: s.type, status: s.task_status, submitted: 0, final: 0, drawn: 0, features: 0 };
+    tasks.set(s.task_id, T); T.submitted++;
+    const a = g1.get(s.id), fin = finalGrade(a, g2.get(s.id));
+    if (!fin) continue; // 확정 전
+    const day = localDay(fin.updated_at); // 학습 데이터와 같은 날짜 기준 (서버 시각) — 예전에는 UTC 날짜라 아침 9시 전 채점이 전날로 들어갔다
+    if ((F.from && day < F.from) || (F.to && day > F.to)) continue;
+    T.final++;
+    const steps = P(s.steps, {}), coa = String(steps.dec?.approved || '1');
+    // 레이어마다 마지막 버전 (승인 방책 · 공통)
+    const last = {};
+    for (const o of all("SELECT layer, coa, version, shapes FROM overlays WHERE submission_id = ? AND format = 'geo' AND (coa = ? OR coa = 'common') ORDER BY version", s.id, coa)) last[o.layer] = o;
+    const layers = Object.entries(last).map(([k, o]) => ({ layer: k, name: LAYER_NAMES[k] || k, version: o.version, geojson: { type: 'FeatureCollection', features: P(o.shapes, []).map(feature).filter(Boolean) } })).filter((l) => l.geojson.features.length);
+    if (!layers.length) continue;
+    T.drawn++; T.features += layers.reduce((n, l) => n + l.geojson.features.length, 0);
+    if (F.tasks.length && !F.tasks.includes(s.task_code)) continue;
+    const areas = P(s.rubric, {}).areas || [], sc = P(fin.scores, {}), ai = P(a.ai, null);
+    rows.push({ task: s.task_code, op: s.type, answer: s.code, coa, finalBy: fin.kind === 'second' ? '2차' : '1차',
+      grades: areas.map((ar, i) => ({ area: ar.name, instructor: Number.isInteger(sc[i]) ? GRADE_N[sc[i]] : null, ai: ai?.areas?.[i]?.grade ?? null })), layers });
+  }
+  return { tasks: [...tasks.values()], rows };
+}
+adminData.get('/data/layers', needAdmin(), (req, res) => { const { tasks } = layerSet(learnFilter(req.query)); res.json({ rules: LAYER_RULES, tasks }); });
+adminData.get('/data/layers/export', needAdmin(), (req, res) => {
+  const F = learnFilter(req.query), { rows } = layerSet(F);
+  res.json({ schema: 'mdmp-layers/geojson-1', exportedAt: now(), rules: LAYER_RULES, filter: F, crs: 'EPSG:4326 (경위도)', count: rows.length, rows });
+});

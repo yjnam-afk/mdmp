@@ -5,7 +5,7 @@
 //                 「내 답안」 (GET /tasks/:id/result) can be one side when the student has a released result.
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api, mdhm } from '../../data/api.js';
+import { api } from '../../data/api.js';
 import { GRADES, PASS_INDEX, RUBRIC_DEFAULT } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
