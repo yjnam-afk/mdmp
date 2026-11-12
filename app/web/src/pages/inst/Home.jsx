@@ -1,5 +1,5 @@
 // 교관 첫 화면 (과제 현황) · 전체 과제 (/i/tasks) — 학생 첫 화면은 pages/student/Home.jsx (같은 틀), 고르는 것은 pages/Home.jsx
-//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 결과 공개 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
+//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
 //     (출제 계속 · 공개 설정 · 답안 채점 → 결과 공개 · 통계 (pages/inst/Stats.jsx)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
 import { Fragment, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -41,7 +41,7 @@ export function taskState(t) {
   const st = t.status;
   const dleft = st === 'open' && t.closeAt ? Math.ceil((Date.parse(t.closeAt) - Date.now()) / 86400000) : null;
   const [txt, col] = st === 'open' ? [dleft == null ? '진행 중' : dleft > 0 ? `마감 D-${dleft}` : '오늘 마감', dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue]
-    : st === 'closed' ? ['마감', S2.orange] : st === 'released' ? ['결과 공개', S2.green] : st === 'scheduled' ? ['공개 예정', S2.blue] : ['출제 중', S2.sub];
+    : st === 'closed' ? ['마감', S2.orange] : st === 'released' ? ['완료', S2.green] : st === 'scheduled' ? ['공개 예정', S2.blue] : ['출제 중', S2.sub];
   const tip = [t.openAt && `시작 ${mdhm(t.openAt)}`, t.closeAt && `마감 ${mdhm(t.closeAt)}`, t.releasedAt && `결과 공개 ${mdhm(t.releasedAt)}`].filter(Boolean).join(' · ');
   // 상태 글자 아래 작은 날짜 — 날짜만 (위 글자가 무슨 날인지 말한다: 마감 D-n → 마감일 · 결과 공개 → 공개한 날 · 공개 예정 → 시작일)
   // (사용자 「마감일은 마감 크게 쓴거 밑으로 작게」 · 「여기도 공개 저기도 공개」 — 「… 공개」 를 또 붙여 같은 말이 겹쳤다)
@@ -51,7 +51,7 @@ export function taskState(t) {
 const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 
 // 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
-export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '결과 공개']];
+export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '완료']]; // 마지막 단계 = 완료 (결과를 공개한 과제) — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
 const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
 // 카드 제목 줄 오른쪽 작은 5칸: 지난 단계 = 연한 파랑 · 지금 단계 = 파랑 · 남은 단계 = 회색
 function StageDots({ i }) {
@@ -68,7 +68,7 @@ function StageDots({ i }) {
 //   단계마다 (큰 글자 · 주 단추 · 막대):
 //     출제 중   비어 있는 항목 · 출제 계속 · —                    공개 예정  n일 뒤 공개 · 공개 설정 · —
 //     진행 중   제출 n / m명 · 답안 채점 (회색) · 제출률              채점       미채점 n · 2차 필요 · 채점 중 · 모두 채점함 · 답안 채점 → 결과 공개 · 채점률
-//     결과 공개 평균 점수 (통계) · 통계 · —
+//     완료      평균 점수 (통계) · 통계 · —
 //   주 단추 두 단계 (사용자 2026-11-12 「답안 채점과 출제 계속은 같은 레벨의 버튼이 아니다」): 지금 처리할 일 (답안 채점 · 결과 공개) = 연한 파랑 · 나머지 = 회색
 function NowCard({ t, nav, onDeleted }) {
   const c = t.counts || {}, st = t.status, i = stageOf(t);
@@ -107,7 +107,7 @@ function NowCard({ t, nav, onDeleted }) {
     bar = [sub ? Math.round((done / sub) * 100) : 0, `채점 완료 ${done} / 제출 ${sub}`];
   } else {
     const sc = stat?.score;
-    hero = sc ? [sc.avg, '평균 점수', S2.ink] : [null, '결과 공개', S2.green];
+    hero = sc ? [sc.avg, '평균 점수', S2.ink] : [null, '완료', S2.green];
     caption = sc ? [fig('합격', of(sc.pass, stat.n)), fig('최고', sc.max), fig('최저', sc.min)] : [fig('제출', of(sub, total))];
     primary = ['Stats', '통계'];
   }
@@ -147,7 +147,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [err, setErr] = useState('');
-  const FIL = [['', '전체'], ['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '마감'], ['released', '결과 공개']];
+  const FIL = [['', '전체'], ['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '마감'], ['released', '완료']];
   const qq = q.trim().toLowerCase();
   const since = period === 'year' ? new Date(new Date().getFullYear(), 0, 1).toISOString() : period ? new Date(Date.now() - Number(period) * 86400000).toISOString() : '';
   const rows = tasks.filter((t) => (!f || t.status === f) && (!type || t.type === type) && (!since || String(t.openAt || t.createdAt || '') >= since)
@@ -213,7 +213,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
 // 전체 과제 화면 (/i/tasks) — 홈의 「전체 과제 n개 보기 ›」
 export function InstTasks() {
   const nav = useNavigate();
-  const [params] = useSearchParams(); // ?status=released — 첫 화면 「결과 공개 과제 n개 모두 보기」
+  const [params] = useSearchParams(); // ?status=released — 첫 화면 「완료 과제 n개 모두 보기」
   const [tasks, setTasks] = useState(null);
   const [err, setErr] = useState('');
   const load = () => api.get('/tasks').then(setTasks).catch((e) => { setErr(e.message); setTasks([]); });
@@ -251,7 +251,7 @@ function CardMenu({ title, ask, onDelete, style, items = [] }) {
 }
 
 // 교관 첫 화면 (과제 현황) — pages/Home.jsx 가 교관 계정에 보인다
-//   단계 막대 (지금 할 일 | 출제 중 › 공개 예정 › 진행 중 › 채점 › 결과 공개, 숫자 = 과제 수) → 고른 단계의 카드 → 최근 과제 목록
+//   단계 막대 (지금 할 일 | 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료, 숫자 = 과제 수) → 고른 단계의 카드 → 최근 과제 목록
 //   지금 할 일 = 출제 중 · 공개 예정 · 진행 중 · 채점 전부 + 최근 7일 안에 결과 공개한 과제 — 단계 순서, 같은 단계에서는 급한 순
 //   (출제 중 = 최근 것 · 공개 예정 = 공개 가까운 순 · 진행 중 · 채점 = 마감 가까운 순 · 결과 공개 = 최근 공개)
 const WEEK = 7 * 86400000;
@@ -293,7 +293,7 @@ export function InstructorHome({ user, onLogout }) {
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
           : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{stage ? `${STAGES.find(([k]) => k === stage)[1]} 단계의 과제가 없습니다` : '지금 할 일이 없습니다 — 출제 중 · 공개 예정 · 진행 중 · 채점 중인 과제가 없습니다'}</span></section>)}
-        {sorted.length > shown.length && <button type="button" style={{ ...linkBtn, alignSelf: 'center' }} onClick={() => nav('/i/tasks?status=released')}>결과 공개 과제 {sorted.length}개 모두 보기 ›</button>}
+        {sorted.length > shown.length && <button type="button" style={{ ...linkBtn, alignSelf: 'center' }} onClick={() => nav('/i/tasks?status=released')}>완료 과제 {sorted.length}개 모두 보기 ›</button>}
         {/* 최근 과제 5개 — 전체 (100개 넘어도) 는 「전체 과제 n개 보기 ›」 → /i/tasks */}
         {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={all} nav={nav} onDeleted={load} compact /></div>}
       </main>
