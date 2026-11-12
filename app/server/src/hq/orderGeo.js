@@ -40,6 +40,8 @@ const toLL = (sq, a, b) => (a.length === b.length ? mgrsLngLat(sq, a + b) : null
 const joinDigits = (s) => String(s || '').replace(/(?<![A-Za-z])((?:52\s?S\s?)?[A-HJ-NP-Z]{2})\s?(\d[\d ]{2,14}\d)(?=\s*(?:□|\)|[^\d\s]|$))/g,
   (m, sq, d) => { const j = d.replace(/ /g, ''); return j.length % 2 === 0 && j.length >= 4 && j.length <= 10 ? sq + j.slice(0, j.length / 2) + ' ' + j.slice(j.length / 2) : m; });
 const grids = (s) => [...joinDigits(s).matchAll(GRID)];
+// 글 속 좌표 → [[lng, lat] …] (full: 5+5 자리만 — 표제의 지도 네 모서리처럼 정확히 적힌 점)
+export const gridPoints = (s, full = false) => grids(s).filter((m) => !full || (m[2].length === 5 && m[3].length === 5)).map((m) => toLL(m[1], m[2], m[3])).filter(Boolean);
 
 // the order as [{ text, path }] — path: the 항 · 부록 titles above it (what the sentence is about)
 function textsOf(bundle, extra) {

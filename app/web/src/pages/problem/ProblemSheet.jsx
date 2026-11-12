@@ -163,6 +163,14 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const [mapPick, setMapPick] = useState(null);
   useEffect(() => setMapPick(null), [tab]);
   const aoTimer = useRef(0);
+  // 작전지역이 안 나온 문서 (좌표가 가려진 명령서 · 지경선 없는 그림 투명도): 투명도 도형 한가운데 (없으면 기본 지역) 에 4 km 네모를 놓고 편집을 연다
+  const drawAo = () => {
+    const pts = (bundle?.drawing?.shapes || []).flatMap((x) => x.points || []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]));
+    const [cx, cy] = pts.length ? [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length] : [128.2, 37.9];
+    const dx = 0.023, dy = 0.018; // ≈ 2 km
+    const ring = [[cx - dx, cy + dy], [cx + dx, cy + dy], [cx + dx, cy - dy], [cx - dx, cy - dy]];
+    edit({ brief: { ...brief, aoManual: ring } });
+  };
   const saveRing = (k, pts) => { clearTimeout(aoTimer.current); aoTimer.current = setTimeout(() => edit({ brief: { ...brief, [k]: pts } }), 700); };
   const aoShapes = (bundle?.drawing?.shapes || []).filter((x) => x.layer === 'ipb_ao' && x.type === 'polygon');
   const aoShape = aoShapes.find((x) => x.id === 'auto-z-ao') || aoShapes.find((x) => /^auto-fig-ao/.test(x.id) && !/aoi/.test(x.id)) || aoShapes.find((x) => /작전지역/.test(x.label?.text || ''));
@@ -286,8 +294,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                 <TacMap key={tab} student={student} bundle={bundle} layers={tacLayers} images={tacImages} pick={tab === 2 ? mapPick : null} docKey={'tac' + task.id + ':' + tab + ':' + (hq.savedAt || '')} label="전술 지도"
                   // 크게: 교관 (고칠 수 있을 때) = 그 탭의 투명도를 편집기 (그리기 도구 · 레이어 — HqSheets) 로 · 학생 · 읽기 전용 = 보기 지도
                   // (교관 2026-10-30 「크게 보는데 왜 편집기 툴이 안 보이는데」 — editSheets 가 정의만 있고 이어진 곳이 없었다)
-                  onBig={() => (editable
-                    ? setPop({ label: tab === 1 ? '작전지역 지도 편집' : '적 상황 편집', only: [...new Set([...tacLayers.map((l) => l.of || l.id), tab === 1 ? 'ipb_ao' : 'ipb_enemy'])] })
+                  // 작전지역 지도는 그리기 편집기가 필요 없다 (사용자 2026-11-12) — 작전지역 · 관심지역은 오른쪽 「작전지역 편집」으로 꼭짓점만 고친다 → 늘 보기 지도
+                  onBig={() => (editable && tab === 2
+                    ? setPop({ label: '적 상황 편집', only: [...new Set([...tacLayers.map((l) => l.of || l.id), 'ipb_enemy'])] })
                     : setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: tacImages }))}
  />
               )}
@@ -297,10 +306,14 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               {tab === 1 ? <>
                 <div style={panel}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>작전지역 식별</b>
-                    {editable && aoShape && <button type="button" aria-pressed={aoEdit === 'ao'} onClick={() => setAoEdit(aoEdit === 'ao' ? null : 'ao')} style={{ ...btn(aoEdit === 'ao'), flex: 'none' }}>{aoEdit === 'ao' ? '작전지역 편집 종료' : '작전지역 편집'}</button>}</div>
+                    {editable && aoShape && <button type="button" aria-pressed={aoEdit === 'ao'} onClick={() => setAoEdit(aoEdit === 'ao' ? null : 'ao')} style={{ ...btn(aoEdit === 'ao'), flex: 'none' }}>{aoEdit === 'ao' ? '작전지역 편집 종료' : '작전지역 편집'}</button>}
+                    {editable && hq && !aoShape && <button type="button" onClick={drawAo} style={{ ...btn(true), flex: 'none' }}>작전지역 그리기</button>}</div>
                   {editable && brief.aoManual && <button type="button" onClick={() => { setAoEdit(null); edit({ brief: { ...brief, aoManual: null } }); }} style={{ ...btn(false), height: 36, fontSize: 13 }}>자동 시드로 되돌리기 (책임지역을 단순화한 고리)</button>}
                   {/* aetem: 작전지역 (AO) 고리 n지점 · 책임지역 = 지경선으로 자른 면 (구역은 이 면에서) */}
                   <span style={{ fontSize: 13, color: aoShape ? C.ink : C.sub }}>{aoShape ? `${aoShape.label?.text || '작전지역'} · ${aoShape.points.length}지점${brief.aoManual ? ' · 직접 고침' : ' · 자동 시드'}` : '작전지역 없음'}</span>
+                  {/* 근사 작전지역 (지경선 · 「작전지역은 …연하는」 문구가 없어 과업 좌표 · 지도 모서리로) — aetem 시드 사슬과 같음 */}
+                  {aoShape && !brief.aoManual && az?.guess && <span style={{ fontSize: 12, color: '#C24700' }}>※ {az.guess.note}입니다 — 명령서에 지경선이나 「작전지역은 …을 연하는」 문구가 없어서입니다. 「작전지역 편집」으로 꼭짓점을 맞추세요</span>}
+                  {aoShape && !student && !brief.oursUnit && <span style={{ fontSize: 12, color: C.sub }}>우리 부대를 아직 안 골라 제1대대 기준으로 그렸습니다 (aetem 기본)</span>}
                   {az?.sectorKm2 != null && <span style={{ fontSize: 12, color: C.sub }}>책임지역 (작전투명도의 지경선으로 자른 제{az.battalion}대대 면) · {az.sectorKm2} km² — 구역 넷은 이 면에서 자릅니다{az.battalions?.length > 1 ? ` · 면이 닫히는 대대: ${az.battalions.map((x) => '제' + x + '대대').join(' · ')}` : ''}</span>}
                   {az && !aoShape && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#C24700' }}>※ {w}</span>)}
                   {az && !aoShape && az.battalions?.length > 0 && <span style={{ fontSize: 12, color: C.sub }}>이 작전투명도의 지경선 표기로 면이 닫히는 대대: {az.battalions.map((x) => '제' + x + '대대').join(' · ')} — 우리 부대를 그중에서 고르거나, 상급부대 계획 · 명령의 작전투명도 도면에서 지경선의 좌 · 우 부대 표기를 채우세요</span>}
@@ -317,7 +330,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>관심지역 식별</b>
                     {editable && aoiShape && <button type="button" aria-pressed={aoEdit === 'aoi'} onClick={() => setAoEdit(aoEdit === 'aoi' ? null : 'aoi')} style={{ ...btn(aoEdit === 'aoi'), flex: 'none' }}>{aoEdit === 'aoi' ? '관심지역 편집 종료' : '관심지역 편집'}</button>}</div>
                   {editable && brief.aoiManual && <span style={{ fontSize: 12, color: C.sub }}>직접 고친 관심지역이라 여유 km를 바꿔도 다시 그리지 않습니다 · <button type="button" onClick={() => { setAoEdit(null); edit({ brief: { ...brief, aoiManual: null } }); }} style={{ border: 'none', background: 'none', color: '#1957c2', fontSize: 12, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>새 값으로 다시 그리기</button></span>}
-                  <span style={{ fontSize: 13, color: aoiShape ? C.ink : C.sub }}>{aoiShape ? `${aoiShape.label?.text || '관심지역'} · ${aoiShape.points.length}지점` : '없음 · 우리 부대를 고르면 그 작전지역에서 넓힙니다'}</span>
+                  <span style={{ fontSize: 13, color: aoiShape ? C.ink : C.sub }}>{aoiShape ? `${aoiShape.label?.text || '관심지역'} · ${aoiShape.points.length}지점` : '없음 · 작전지역이 생기면 그 둘레를 여유 km만큼 넓혀 그립니다'}</span>
                   {student ? <span style={{ fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) <b style={{ color: C.ink }}>{brief.aoiKm ?? '2'} km</b></span>
                   : <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>옆 · 앞 · 뒤 여유 (중대 커버) km
                     <input type="number" min="0" max="20" step="0.5" value={brief.aoiKm ?? '2'} disabled={!editable} aria-label="관심지역 여유 km"

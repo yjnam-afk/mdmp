@@ -8,6 +8,7 @@ import { P } from '../db.js';
 import { runPython } from '../python.js';
 import { taskOf, isBeforeOpen } from '../tasks/model.js';
 import { aoiOf } from './figureRead.js';
+import { gridPoints } from './orderGeo.js';
 import { saveHq } from './store.js';
 
 const aoZonesRun = (input) => new Promise((resolve) => {
@@ -58,6 +59,28 @@ const simplifyRing = (ring, tol = 80) => {
   return out.length >= 3 ? out : pts;
 };
 const unitKey = (u) => String(u || '').replace(/\s/g, '').replace(/^제/, '');
+// 볼록 껍질 (monotone chain) — [[lng, lat] …] → 고리 (닫는 점 없음)
+const hull = (pts) => {
+  const p = [...new Map(pts.map((q) => [q.map((v) => v.toFixed(5)).join(), q])).values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return null;
+  const x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && x(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length >= 2 && x(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  const r = [...lo.slice(0, -1), ...up.slice(0, -1)];
+  return r.length >= 3 ? r : null;
+};
+// 지경선 · 그림 판독 구역 · 「작전지역은 …을 연하는」 이 다 없을 때 (aetem 작전지역 시드 사슬 — approach_plan.battalion_ao_fc · gazetteer.derive_ao):
+//   ③ 우리 부대 과업 글에 적힌 좌표들의 볼록 껍질 (3점 이상) ④ 표제의 지도 네 모서리 (5+5 자리 3점 이상) — 둘 다 근사라 교관이 「작전지역 편집」으로 고친다
+function aoGuess(b, br, bn) {
+  const want = unitKey(br.oursUnit || `제${bn}대대`);
+  const u = (br.units || []).find((x) => unitKey(x.unit) === want) || (br.units || []).find((x) => unitKey(x.unit).startsWith(want));
+  const task = hull(gridPoints([u?.unit, u?.text, u?.tasks].filter(Boolean).join(' ')));
+  if (task) return { pts: task, src: 'task', note: `${u.unit} 과업 좌표로 만든 근사` };
+  const corners = gridPoints(b.header?.map_corners || '', true);
+  const c = corners.length >= 3 ? hull(corners) : null;
+  return c ? { pts: c, src: 'corners', note: '명령서 지도 네 모서리로 만든 근사' } : null;
+}
 export async function drawArea(id) {
   const t0 = taskOf(id);
   const b0 = P(t0.hq_bundle, null);
@@ -81,7 +104,7 @@ export async function drawArea(id) {
   const AOI_ST = { stroke: '#e3c318', stroke_width: 3, stroke_dasharray: '8 5', fill_opacity: 0 };
   const SEC_ST = { stroke: '#b91c1c', stroke_width: 2.5, fill_opacity: 0 };
   const lb = (text, color) => ({ text, color, font: 'bold 12px system-ui', background: 'rgba(255,255,255,0.8)' });
-  let area = [], zones = [];
+  let area = [], zones = [], guess = null;
   const sector = z?.sector?.length >= 3 ? openRing(z.sector) : null;
   if (sector) {
     const ao = br.aoManual?.length >= 3 ? br.aoManual : simplifyRing(sector);
@@ -107,6 +130,9 @@ export async function drawArea(id) {
     //   교관의 「작전지역 편집」: 작전지역과 그 둘레 관심지역만 (구역 넷은 전단선 · 경계선이 있어야 나눈다) — 사용자 2026-11-12 「작전지역 해결 방법」
     area = [{ id: 'auto-t-aoi', type: 'polygon', layer: 'ipb_ao', points: br.aoiManual?.length >= 3 ? br.aoiManual : aoiOf(br.aoManual, km || 0.01), style: AOI_ST, label: lb(`${unit} 관심지역 (AOI)`, '#8a6620') },
       { id: 'auto-t-ao', type: 'polygon', layer: 'ipb_ao', points: br.aoManual, style: AO_ST, label: lb(`${unit} 작전지역 (AO)`, '#2b6da8') }];
+  } else if ((guess = aoGuess(b, br, bn))) {
+    area = [{ id: 'auto-t-aoi', type: 'polygon', layer: 'ipb_ao', points: br.aoiManual?.length >= 3 ? br.aoiManual : aoiOf(guess.pts, km || 0.01), style: AOI_ST, label: lb(`${unit} 관심지역 (AOI)`, '#8a6620') },
+      { id: 'auto-t-ao', type: 'polygon', layer: 'ipb_ao', points: guess.pts, style: AO_ST, label: lb(`${unit} 작전지역 (AO · 근사)`, '#2b6da8') }];
   }
   const d = b.drawing || { shapes: [], layers: [] };
   d.shapes = [...(d.shapes || []).filter((x) => !(['ipb_ao', 'ipb_zones'].includes(x.layer) && /^auto-/.test(x.id))), ...area, ...zones];
@@ -117,6 +143,6 @@ export async function drawArea(id) {
   // 늘 남긴다 (면이 없어도 — 경고문 · 면이 닫히는 대대 목록을 화면이 보여 준다)
   const aoZones = z ? { battalion: bn, source: sector ? z.sector_source : 'none', aoSource: z.ao_source, aoiSource: br.aoiManual ? 'operator' : 'auto',
     aoPts: area.find((x) => x.id === 'auto-z-ao')?.points.length ?? 0, sectorPts: sector ? sector.length : 0, sectorKm2: sector ? z.sector_area_km2 : null, aoiPts: sector ? (z.aoi || []).length : 0,
-    params: z.params, zones: sector ? (z.zones || []).map((q) => ({ kind: q.kind, label: q.label, area_km2: q.area_km2, color: q.color })) : [], warnings: z.warnings || [], battalions: Object.keys(z.sectors || {}) } : null;
+    params: z.params, zones: sector ? (z.zones || []).map((q) => ({ kind: q.kind, label: q.label, area_km2: q.area_km2, color: q.color })) : [], warnings: z.warnings || [], battalions: Object.keys(z.sectors || {}), guess: guess ? { src: guess.src, note: guess.note } : null } : null;
   saveHq(t, { ...b, drawing: d, aoZones }, null, false);
 }
