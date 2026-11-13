@@ -6,6 +6,7 @@ import { useAnswer, coasOf } from '../data/answer.js';
 import ProblemPane, { PaneLine, ProblemStrip, usePaneSize } from '../pages/student/ProblemPane.jsx';
 import MapPane from '../pages/student/MapPane.jsx';
 import { STUDENT_SCREENS, protoName, Loading, Problem, ErrorPage, useQuery } from './shared.jsx';
+import { MissMarks } from './MissMarks.jsx';
 
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
@@ -71,7 +72,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
     readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
     nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => nav(viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/'), homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
+    home: () => { if (keyMode) { try { sessionStorage.removeItem('mdmp.keyCheck.' + taskId); } catch { /* 비공개 창 */ } } nav(viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/'); }, homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});
@@ -101,8 +102,14 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   };
   startDelRef.current = startDel;
   const undoDel = () => { clearTimeout(delTimer.current); setPendingDel(null); };
+  // 모범답안 점검 표시: 출제 › 배포 점검에서 빈 항목을 눌러 들어오면 (?check=1) 모범답안을 닫을 때까지 단계마다 빈 칸을 빨갛게 (MissMarks)
+  const ckKey = 'mdmp.keyCheck.' + taskId;
+  if (keyMode && query.check === '1') { try { sessionStorage.setItem(ckKey, '1'); } catch { /* 비공개 창 */ } }
+  const checkOn = keyMode && (query.check === '1' || (() => { try { return sessionStorage.getItem(ckKey) === '1'; } catch { return false; } })());
+  const missNames = checkOn ? (A.sub?.outputs?.[RAIL_STEP[screen]] || []).filter((x) => !x.done).map((x) => x.name) : [];
   const mobileUi = (
     <>
+      {keyMode && <MissMarks on={checkOn && missNames.length > 0} names={missNames} />}
       {coaSheet && (
         <div className="m-scrim" onClick={() => setCoaSheet(null)}>
           <div className="m-sheet" role="dialog" aria-label={'방책 ' + coaSheet} onClick={(e) => e.stopPropagation()}>

@@ -1,6 +1,7 @@
 // 전투편성 (TaskOrg) 의 부대 자료: 2525D 부호 (제대 · 병과) · 기본 편성 · 저장 형태 · 편제 트리 줄 · 이 단말의 미저장 편집
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
 import { ECH_WORD, BR_WORD } from '../../data/unitWords.js';
+import { ORG_DEFAULT } from '../../../../shared/mdmp.js';
 
 // ── 부호: 제대 · 병과 (2525D 코드 — 편집기 unitOptions 의 부분집합 · 대대급 전투편성에 쓰는 것)
 export const ECHS = [['12', '분대'], ['14', '소대'], ['15', '중대'], ['16', '대대'], ['17', '연대'], ['18', '여단'], ['21', '사단']];
@@ -21,13 +22,8 @@ const ROLE_COLOR = { '주공': ['#191F28', '#FFFFFF'], '주전투': ['#191F28', 
 export const chip = (role) => ROLE_COLOR[role] || ['#EADFCF', '#4A2E15'];
 
 // the prototype's organization (공격 / 방어)
-const U = (id, name, role, rel, parent, support = '', echelon = '15', branch = '121100', hq = false) => ({ id, name, role, rel, cmd: '', strength: '', mission: '', parent, support, echelon, branch, hq });
-export const DEFAULT = {
-  atk: [U('u0', '대대본부', '지휘', '편성', null, '', '16', '121100', true), U('u1', '1중대', '조공', '편성', 'u0'), U('u2', '2중대', '주공', '편성', 'u0'), U('u3', '3중대', '예비', '편성', 'u0'), U('u4', '화기중대', '화력지원', '편성', 'u0', '', '15', '130800'),
-    U('u5', '전차소대', '주공 지원', '배속', 'u2', 'u2', '14', '120500'), U('u6', '공병소대', '장애물 개척', '배속', 'u2', 'u2', '14', '140700'), U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0', '', '16', '130300')],
-  def: [U('u0', '대대본부', '지휘', '편성', null, '', '16', '121100', true), U('u1', '1중대', '경계', '편성', 'u0'), U('u2', '2중대', '주전투', '편성', 'u0'), U('u3', '3중대', '예비', '편성', 'u0'), U('u4', '화기중대', '화력지원', '편성', 'u0', '', '15', '130800'),
-    U('u5', '전차소대', '역습 지원', '배속', 'u3', 'u3', '14', '120500'), U('u6', '공병소대', '장애물 구축', '배속', 'u2', 'u2', '14', '140700'), U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0', '', '16', '130300')]
-};
+// 기본 편성은 shared/mdmp.js ORG_DEFAULT (서버의 모범답안 AI 채우기도 같은 것으로 전투편성 초안을 만든다)
+export const DEFAULT = ORG_DEFAULT;
 
 export const isAtt = (u) => (u.rel || '편성') !== '편성';
 export const num = (v) => typeof v === 'number' && Number.isFinite(v);

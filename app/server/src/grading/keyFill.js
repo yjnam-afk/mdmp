@@ -1,6 +1,7 @@
 // 모범답안 AI 채우기 (사용자 2026-11-12 「모범답안은 ai가 한번 채워줘」): 문제지 (상급부대 명령 · 적 상황 · 우리 부대 과업) 로 사내 AI 가
 //   답안지 (is_key 제출, 학생 화면 모양) 의 글 칸을 채운다 — 세 번 묻는다 (1·2단계 → 3·4단계 → 5~7단계, 앞 결과를 뒤에 넘김).
-//   비어 있는 칸만 (교관이 쓴 것은 그대로) · 도/서식 · 전투편성 (그림) 과 시간 칸은 채우지 않는다. 7단계 명령서 문서는 열 때 앞 단계로 채워진다
+//   비어 있는 칸만 (교관이 쓴 것은 그대로) · 시간사용계획은 명령서의 시각에서 (꼴이 맞을 때만) · 전투편성은 기본 편성 초안 ·
+//   도/서식은 keyDraw (방책도). 7단계 명령서 문서는 열 때 앞 단계로 채워진다
 //   (OrderEditor seedBundle) — 여기서는 채점이 읽는 7단계 항목 글만.
 //   한 과제에 한 번에 하나 (keyFillJobs) — POST 가 시작 · GET 이 상태 (화면이 3초마다 묻는다). 1~3분.
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import crypto from 'node:crypto';
 import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
-import { COA_FW, STEPS, filled, decRank } from '../../../shared/mdmp.js';
+import { COA_FW, STEPS, filled, decRank, ORG_DEFAULT } from '../../../shared/mdmp.js';
 import { chat, parseJSON, compareEnabled } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
@@ -73,7 +74,20 @@ function prompt1(ctx) {
     + '"specified":["명시과업 — 상급부대 명령의 우리 부대 과업 문장에서"],"implied":["추정과업"],"essential":["필수과업 — specified · implied 문장 그대로 골라"],'
     + '"must":"준수사항","mustNot":"금지사항","facts":"사실 및 가정 (사실 · 가정 구분)","problem":"문제규정",'
     + '"who":"누가","when":"언제","where":"어디서","what":"무엇을","why":"왜",'
-    + '"intent":"최초 지휘관 의도 — 목적 · 핵심과업 · 최종상태","guide2":"수정된 지휘관 계획지침","ccir":"최초 CCIR (PIR · FFIR) · EEFI"}';
+    + '"intent":"최초 지휘관 의도 — 목적 · 핵심과업 · 최종상태","guide2":"수정된 지휘관 계획지침","ccir":"최초 CCIR (PIR · FFIR) · EEFI",'
+    // 최초 시간사용계획 (사용자 2026-11-13 「왜 자동 채우기가 안 되는지」 — 시간 칸은 채우지 않게 되어 있어 배포가 늘 막혔다)
+    + `"tRecv":"상급부대 계획 · 명령 수령 시각","tH":"${ctx.def ? '방어 준비 완료' : '작전 개시'} 시각 (H시)"}\n`
+    + `tRecv · tH 는 「D-2 09:00」 「D일 18:00」 꼴로만 쓴다. D 는 H시가 있는 날. 문제지의 발령 일시 · ${ctx.def ? '방어 준비 완료' : '공격 개시'} 시한에서 셈하고, `
+    + `없으면 교리대로 가정 (tRecv 는 D-7 ~ D일, tH 는 ${ctx.def ? 'D-5 ~ D+1' : 'D-1 ~ D+2'}, tRecv 가 tH 보다 앞).`;
+}
+// 「D-2 09:00」 · 「D일 18:00」 · 「D+1 06:00」 → 같은 꼴 (Main.jsx DTPick 이 읽는 꼴) · 날 범위 밖 · 틀린 꼴이면 '' / 분 (D일 00:00 = 0)
+const DT_RE = /^D\s*(?:([+-])\s*(\d{1,2}))?\s*일?\s*(\d{1,2})\s*[:시]\s*(\d{2})/;
+function dtOf(v, lo, hi) {
+  const m = DT_RE.exec(String(v || '').trim().toUpperCase());
+  if (!m) return null;
+  const day = m[1] ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : 0, h = Number(m[3]), mi = Number(m[4]);
+  if (day < lo || day > hi || h > 23 || mi > 59) return null;
+  return { text: `${day === 0 ? 'D일' : day < 0 ? `D${day}` : `D+${day}`} ${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`, min: day * 1440 + h * 60 + mi };
 }
 function prompt2(ctx, a) {
   const fw = COA_FW[ctx.def ? 'def' : 'atk'];
@@ -169,7 +183,10 @@ async function runFill(taskId) {
     if (r && hash(r.shapes) === o.h) run('DELETE FROM overlays WHERE id = ?', o.id);
   }
   const st = { ...cur };
-  st.rcv = fill(cur.rcv, { guide: s_(a.guide), wnoMission: s_(a.wnoMission), wnoOrder: s_(a.wnoOrder) });
+  // 시간 칸: 꼴 · 날 범위가 맞고 수령이 H시보다 앞일 때만 (아니면 교관이 고른다)
+  const tR = dtOf(a.tRecv, -7, 0), tH = dtOf(a.tH, def ? -5 : -1, def ? 1 : 2);
+  const times = tR && tH && tR.min < tH.min ? { tRecv: tR.text, tH: tH.text } : {};
+  st.rcv = fill(cur.rcv, { guide: s_(a.guide), wnoMission: s_(a.wnoMission), wnoOrder: s_(a.wnoOrder), ...times });
   if (empty(cur.rcv?.acts)) st.rcv.acts = { 0: true, 1: true, 2: true, 3: true, 4: true };
   const ess = new Set(lines(a.essential));
   const tasks = [...lines(a.specified).map((x) => ({ kind: '명시', text: x, essential: ess.has(x), purpose: '' })),
@@ -225,6 +242,11 @@ async function runFill(taskId) {
   for (const k of ['rcv', 'msn', 'coa', 'war', 'dec', 'ord']) for (const [f, v] of Object.entries(st[k] || {})) if (!same(cur[k]?.[f], v)) (mine[k] = mine[k] || {})[f] = v;
   const ov = stale || !snap ? [] : (snap.ov || []);
   writeSnap(t.id, { rev, at: now(), st: mine, ov });
+  // 전투편성: 비어 있으면 전투편성 화면의 기본 편성 (ORG_DEFAULT — 대대본부 · 1~3중대 · 화기중대 · 배속) 을 초안으로 (방책 1 · 자동 판 —
+  //   교관이 전투편성 화면에서 고치면 그 판이 된다). 전에는 채우지 않아 「도/서식 8종 (전투편성 없음)」 으로 배포가 막혔다
+  if (!one('SELECT id FROM orgs WHERE submission_id = ? LIMIT 1', s.id)) {
+    run('INSERT INTO orgs (submission_id, coa, version, units, auto, created_at) VALUES (?, ?, ?, ?, ?, ?)', s.id, '1', 1, J(ORG_DEFAULT[def ? 'def' : 'atk']), 1, now());
+  }
   // 방책도 (적 방책 · 아군 기동 방책 1) — 실패해도 글 칸은 남는다
   step('방책도');
   try {

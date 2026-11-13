@@ -46,6 +46,14 @@ export function situationText(o = {}) {
 export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
 
 export const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
+// 전투편성 기본 편성 (공격 / 방어 — 원본 시안의 대대 편성): 전투편성 화면 (screens/taskOrg/units.js) 의 처음 모습 · 모범답안 AI 채우기의 전투편성 초안
+const ORG_U = (id, name, role, rel, parent, support = '', echelon = '15', branch = '121100', hq = false) => ({ id, name, role, rel, cmd: '', strength: '', mission: '', parent, support, echelon, branch, hq });
+export const ORG_DEFAULT = {
+  atk: [ORG_U('u0', '대대본부', '지휘', '편성', null, '', '16', '121100', true), ORG_U('u1', '1중대', '조공', '편성', 'u0'), ORG_U('u2', '2중대', '주공', '편성', 'u0'), ORG_U('u3', '3중대', '예비', '편성', 'u0'), ORG_U('u4', '화기중대', '화력지원', '편성', 'u0', '', '15', '130800'),
+    ORG_U('u5', '전차소대', '주공 지원', '배속', 'u2', 'u2', '14', '120500'), ORG_U('u6', '공병소대', '장애물 개척', '배속', 'u2', 'u2', '14', '140700'), ORG_U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0', '', '16', '130300')],
+  def: [ORG_U('u0', '대대본부', '지휘', '편성', null, '', '16', '121100', true), ORG_U('u1', '1중대', '경계', '편성', 'u0'), ORG_U('u2', '2중대', '주전투', '편성', 'u0'), ORG_U('u3', '3중대', '예비', '편성', 'u0'), ORG_U('u4', '화기중대', '화력지원', '편성', 'u0', '', '15', '130800'),
+    ORG_U('u5', '전차소대', '역습 지원', '배속', 'u3', 'u3', '14', '120500'), ORG_U('u6', '공병소대', '장애물 구축', '배속', 'u2', 'u2', '14', '140700'), ORG_U('u7', '포병 [ ]대대', '직접지원', '직접지원', 'u0', '', '16', '130300')]
+};
 // 5단계 방책비교: 방법을 고르지 않았으면 순위법 (학생 화면 기본값) · 총계 = Σ 가중치 × 값 (순위법은 작을수록 · 점수법은 클수록 앞)
 //   학생 화면 · AI 비교 글 · 교관 보기가 같이 쓴다 (코드 점검 2026-11-13 — 화면과 채점이 서로 다른 방법 · 총계로 읽었다)
 export const decRank = (d) => d?.method !== 'score';

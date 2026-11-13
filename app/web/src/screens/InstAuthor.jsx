@@ -75,10 +75,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const keyHave = keyProg.reduce((n, x) => n + x.have, 0), keyReq = keyProg.reduce((n, x) => n + x.req, 0);
   const keyNext = MDMP_STEPS.find((st) => { const p = keyProg.find((x) => x.n === st.n); return p && p.have < p.req; });
   // 모범답안 작성: 학생과 같은 전체 화면 (답안지 모드 /k/:id/…) · 고른 단계가 없으면 이어 쓸 단계부터 · 닫기는 연 출제 단계로 (sessionStorage keyBack)
-  const openKey = async (screen) => {
+  // check: 배포 점검의 빈 항목에서 — 모범답안 화면이 빈 칸을 빨갛게 표시한다 (app/MissMarks.jsx)
+  const openKey = async (screen, check = false) => {
     await c.flush();
     try { sessionStorage.setItem('mdmp.keyBack.' + t.id, `/i/${t.id}/Author?step=${step + 1}`); } catch { /* 비공개 창 */ }
-    window.location.assign(appUrl(`/k/${t.id}/${screen || keyNext?.screen || 'Main'}`));
+    window.location.assign(appUrl(`/k/${t.id}/${screen || keyNext?.screen || 'Main'}${check ? '?check=1' : ''}`));
   };
   const go = (n) => self.setState({ step: Math.max(0, Math.min(LAST, n)) });
   const at = (i) => !adv && (step === LAST ? 2 : step) === i;
@@ -255,7 +256,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       if (key === 'section:출제 점검' && step === LAST) return (
         <PubChecks key="pc" editable={editable} checks={c.checks} keyOut={c.keyOut} keyHave={keyHave} keyReq={keyReq} wSum={wSum} fatalN={(rub.fatal || []).length}
           go={go} goDoc={(tab) => { go(1); self.setState({ pbTab: tab, pbKick: (s.pbKick || 0) + 1 }); }}
-          goKey={(screen) => openKey(screen)}
+          goKey={(screen) => openKey(screen, true)}
           readyText={readyTextV} readyBg={readyBg} readyFg={readyFg} />
       );
       return null;
