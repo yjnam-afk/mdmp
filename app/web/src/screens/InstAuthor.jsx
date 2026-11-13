@@ -39,7 +39,7 @@ const CHECK_STEP = (name) => (/^우리 부대/.test(name) ? 1 : /과제명|부�
 const p2 = (n) => String(n).padStart(2, '0');
 const toLocalDT = (mdhmS) => { const iso = fromMDHM(mdhmS); if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 // 「2026년 11월 13일 (금) 09:00」 — 공개 · 마감 칸 · 상태 줄 (브라우저 날짜칸의 「연도-월-일 --:--」 자리표시 대신)
-const fullDT = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const fullDT = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const fromLocalDT = (v) => { const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || '')); return m ? `${m[1]}-${m[2]} ${m[3]}:${m[4]}` : ''; };
 function fromMDHM(s) {
   const m = /^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
@@ -114,7 +114,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
   // 마감 = 공개 + 제한시간 · 「2026년 11월 13일 (금) 12:00」 (사용자 2026-11-13 「마감 시간도 제대로 써줘」 — 「11-13 01:28」 이었다) · 공개를 비우면 배포한 때부터
   const hrs = t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60);
-  const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포한 때부터 ${hrs}시간 뒤`;
+  const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포 후 ${hrs}시간`;
   const stu = c.students?.length ?? 0;
   const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(fromMDHM(openAt)) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '빨간 항목을 입력해야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
   const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
@@ -169,8 +169,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     notReady: !ready, deployBg: ready ? '#3182F6' : '#B0B8C1', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
     $t: texts({ '08:55': hhmm(c.now.toISOString()), '초안 자동 저장': statusText,
       '템플릿 불러오기': '기본값으로 되돌리기', '· 영역별 A+~F · 가중 합산 · 기준 문구는 템플릿에서 불러옴': '· 영역별 A+~F · 가중 합산 · 영역마다 설명 · 등급 기준을 씀 (칸을 벗어나면 저장)', '대상 기수 · 반': '대상 학생',
-      '· 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다': '· 학생 1단계의 세 버튼에 그대로 표시',
-      '공개 시각': '공개 시각 · 비우면 바로 공개', '교관 전용 · 출제 의도와 모범 답안 요지': '교관 전용 · 출제 의도', '답안 평가 화면의 루브릭 옆에 함께 표시됩니다': '답안 평가 화면에 표시' }),
+      '· 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다': '',
+      '공개 시각': '공개 시각', '교관 전용 · 출제 의도와 모범 답안 요지': '교관 전용 · 출제 의도', '답안 평가 화면의 루브릭 옆에 함께 표시됩니다': '답안 평가 화면에 표시' }),
     $el: els({
       // 출제 중에는 다른 화면으로 가는 메뉴 (과제 현황 · 과제 출제 · 답안 평가) 대신 「닫기」 하나 (아래 $after)
       'a:과제 현황': { hidden: true },
@@ -263,14 +263,16 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       //   누르면 단말의 날짜 · 시각 고르기가 열린다 · 「지우기」 = 바로 공개 (사용자 2026-11-13 「기본 플레이스홀더를 저런 식으로 넣지 말고」)
       if (key === 'input#120') return (
         <span key="openpick" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, height: 44, boxSizing: 'border-box', padding: '0 8px 0 12px', border: '1px solid #D1D6DB', borderRadius: 10, background: editable ? '#FFFFFF' : '#F2F4F6', fontSize: 15, color: openAt.trim() ? '#191F28' : '#6B7684' }}>
-          <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{openAt.trim() ? fullDT(fromMDHM(openAt)) : '지정 안 함 (배포 즉시 공개)'}</span>
+          <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{openAt.trim() ? fullDT(fromMDHM(openAt)) : '배포 즉시'}</span>
           {editable && <input type="datetime-local" aria-label="공개 시각 고르기" value={toLocalDT(openAt)} onChange={(e) => self.setState({ openEdit: fromLocalDT(e.target.value) })}
             onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* 지원 안 함 */ } }}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none' }} />}
           {editable && openAt.trim() && <button type="button" aria-label="공개 시각 지우기 (바로 공개)" title="지우기 (바로 공개)" onClick={() => self.setState({ openEdit: '' })} style={{ position: 'relative', zIndex: 1, flex: 'none', width: 24, height: 24, padding: 0, borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#4E5968', fontSize: 14, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>}
+          {/* 달력 아이콘 — 눌러서 고르는 칸으로 보이게 (사용자 2026-11-13 「눌러서 뭔가를 수정할 수 있는 거라고 안 보여」) */}
+          {editable && <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E5968" strokeWidth="1.8" strokeLinecap="round" style={{ flex: 'none', pointerEvents: 'none' }}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>}
         </span>
       );
-      if (key === 'span#122') return <span key="closelab">마감 · 공개 후 제한시간 {hrs}시간</span>;
+      if (key === 'span#122') return <span key="closelab">마감 시각</span>;
       // 출제 중 (초안) 에는 제목만 — 쓰는 중인 과제명이 자동 저장마다 머리줄에 따라 붙었다 (사용자 2026-11-12 「과제 출제 중에 과제명이 탑바에 붙어? 아직 저장도 안 했는데」)
       if (key === 'div#3') return <FrameTitle key="title" title="과제 출제" task={t.status === 'draft' || !t.id ? null : t} />;
       // 출제 점검에서 문제지 항목을 누르면 그 탭으로 (pbKick 이 바뀌면 새로 열려 tab0 을 따른다)
