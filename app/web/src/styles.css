@@ -394,8 +394,8 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { flex: none; }
 
 /* 왼쪽 칸 투명도 칩 (누르면 켜지고 다시 누르면 꺼진다) */
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; gap: 4px; } /* 칸이 좁으면 두 줄 — 한 줄에 우겨 넣어 「지속지원지휘통제작전지역」 처럼 글이 겹쳤다 (2026-11-13) */
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { flex: 1 0 auto; justify-content: center; height: 34px; padding: 0 10px; white-space: nowrap; border-radius: 10px; border: 1px solid #4E5968; background: transparent; color: #E5E8EB; font-size: 13px; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; box-sizing: border-box; gap: 4px; } /* 네 칸씩 두 줄 같은 너비. 한 줄에 우겨 넣으면 「지속지원지휘통제작전지역」 처럼 글이 겹치고, 남는 대로 접으면 둘째 줄 이름표만 길어졌다 (2026-11-13) */
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { min-width: 0; justify-content: center; height: 34px; padding: 0 10px; white-space: nowrap; border-radius: 10px; border: 1px solid #4E5968; background: transparent; color: #E5E8EB; font-size: 13px; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #FFFFFF; border-color: #FFFFFF; color: #191F28; font-weight: 700; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button:disabled { opacity: 0.35; cursor: default; }
 /* 모바일 작업 시트 · 되돌리기 띠 */

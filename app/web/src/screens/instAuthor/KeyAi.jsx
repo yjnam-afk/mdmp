@@ -18,7 +18,10 @@ export function KeyAi({ taskId, empty }) {
     api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
       setJob(j);
       if (j.state === 'running') timer.current = setTimeout(() => poll('running'), 3000);
-      else if (was === 'running' && j.state === 'done') window.location.reload(); // 채운 칸을 화면에 다시 읽는다
+      else if (was === 'running' && j.state === 'done') { // 채운 칸을 화면에 다시 읽는다. 다시 읽은 뒤 「채웠습니다」 안내를 띄우려고 이 작업 (j.at) 을 적어 둔다
+        try { sessionStorage.setItem('mdmp.aiDone.' + taskId, j.at); } catch { /* 비공개 창 */ }
+        window.location.reload();
+      }
     }).catch(() => {});
   };
   const start = () => api.post(`/tasks/${taskId}/keysub/ai`, {}).then((j) => { setJob(j); poll('running'); }).catch((e) => setJob({ state: 'failed', error: e.message }));
@@ -31,8 +34,11 @@ export function KeyAi({ taskId, empty }) {
     return () => clearTimeout(timer.current);
   }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = job?.state === 'running';
+  const [doneAt] = useState(() => { try { return sessionStorage.getItem('mdmp.aiDone.' + taskId); } catch { return null; } });
+  const justDone = job?.state === 'done' && !!job.at && doneAt === job.at;
   const msg = running ? `AI가 채우는 중${job.step && job.step !== '시작' ? ` · ${job.step}` : ''}…`
-    : job?.state === 'failed' ? 'AI 채우기 실패' : '';
+    : job?.state === 'failed' ? 'AI 채우기 실패'
+    : justDone ? 'AI가 빈 칸을 채웠습니다. 확인 후 수정하세요.' : ''; // 문구: 사용자 2026-11-13
   // 명령서가 바뀌어 다시 채운 뒤: 교관이 고친 칸은 그대로 두었다 — 옛 명령서 기준이니 확인하라고 (단계마다 칸 수)
   const kept = job?.state === 'done' && job.refilled ? job.kept || [] : [];
   // 한 번 확인하면 같은 작업 (job.at) 으로는 다시 띄우지 않는다 — 화면을 다시 읽어도

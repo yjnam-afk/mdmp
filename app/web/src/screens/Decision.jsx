@@ -52,9 +52,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const addCrit = (name) => {
       if (readOnly) return;
       if (name && crit.some((r) => (r.name || '').trim() === name.trim())) { self.setState({ note: `「${name}」은(는) 이미 있습니다` }); return; }
-      const e = crit.findIndex((r) => !filled(r.name) && !Object.values(r.vals || {}).some(filled));
+      // 이름 있는 제안은 빈 줄을 먼저 채운다. 「+ 평가요소 추가」 (이름 없음) 는 늘 새 줄. 예전에는 빈 줄에 빈 이름을 다시 넣어 눌러도 그대로였다 (사용자 2026-11-13 「안 눌리네」)
+      const e = name ? crit.findIndex((r) => !filled(r.name) && !Object.values(r.vals || {}).some(filled)) : -1;
       if (e >= 0) setRow(e, { name }); else setCrit([...crit, { name, w: '', vals: {} }]);
-      self.setState({ note: name ? `「${name}」 평가요소를 넣었습니다 · 가중치와 방책별 ${score ? '점수' : '순위'}를 기입하세요` : '' });
+      self.setState({ note: name ? `「${name}」 평가요소를 넣었습니다. 가중치와 방책별 ${score ? '점수' : '순위'}를 넣으세요.` : '' });
     };
     const delCrit = (i) => setCrit(crit.filter((_, j) => j !== i));
 
@@ -78,10 +79,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const bestK = best >= 0 ? cols[best] : null;
 
     const warn = [];
-    if (wsum !== 100) warn.push(`가중치 합계가 ${fmt(wsum)}입니다 — 100이 되도록 조정하세요`);
-    if (bad.size) warn.push(`순위법: ${[...bad].map((i) => i + 1).join(', ')}행에 같은 순위 또는 1~${live.length} 밖의 순위가 있습니다`);
-    if (crit.some((r) => !filled(r.name))) warn.push('이름이 없는 평가요소가 있습니다');
-    if (!complete) warn.push(`모든 평가요소에 방책별 ${score ? '점수' : '순위'}를 기입하면 우선순위가 계산됩니다`);
+    if (wsum !== 100) warn.push(`가중치 합계가 ${fmt(wsum)}입니다. 100에 맞추세요.`);
+    if (bad.size) warn.push(`${[...bad].map((i) => i + 1).join(', ')}행에 같은 순위나 1~${live.length} 밖의 순위가 있습니다.`);
+    if (crit.some((r) => !filled(r.name))) warn.push('이름이 없는 평가요소가 있습니다.');
+    if (!complete) warn.push(`모든 평가요소에 방책별 ${score ? '점수' : '순위'}를 넣으면 우선순위가 나옵니다.`);
 
     // 평가요소 출처 → suggestions
     const SRC = [
@@ -192,6 +193,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
           // 제목 줄 = 제목 + 순위법 · 점수법 한 줄 — 「출처: …」 글은 바로 아래 출처 단추 넷과 같은 말이라 뺀다 (좁은 칸에서 제목이 두 줄로 접혔다 — 사용자 2026-11-13 「괴랄하게」)
           case 'span#19': return { hidden: true };
+          case 'span#41': return { hidden: true }; // 순위법 · 점수법 설명은 아래 「계산」 줄로 ($after)
           case 'h2#18': return { style: { margin: '0', fontSize: '16px', flex: '1', minWidth: 0, whiteSpace: 'nowrap' } };
           case 'span#27': case 'span#34': return cols[2] === undefined ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
           case 'span#38': case 'span#39': case 'span#40': {
@@ -230,12 +232,27 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
             style={{ position: 'absolute', right: `calc(64px + ${cols.length} * 72px + ${cols.length + 1} * 6px + 4px)`, top: 4, width: 36, height: 36, border: 'none', borderRadius: 8, background: 'transparent', color: '#8B95A1', fontSize: 18, lineHeight: 1 }}>×</button>
         );
         if (key === 'span#41' && keyOne) return warn.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>{warn.map((x) => <span key={x} role="alert" style={{ color: C.warn }}>· {x}</span>)}</div> : null;
-        if (key === 'span#41') return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
-            <span style={{ color: '#2272EB', fontWeight: 600 }}>{score ? '현재 점수법 — 총계 = Σ(가중치 × 점수) · 총계가 높을수록 유리 (점수는 클수록 좋음)' : '현재 순위법 — 총계 = Σ(가중치 × 순위) · 총계가 낮을수록 유리 (순위 1 = 가장 유리, 같은 행에 중복 불가)'}</span>
-            {warn.map((x) => <span key={x} role="alert" style={{ color: /가중치|같은 순위/.test(x) ? C.red : C.warn }}>· {x}</span>)}
-          </div>
-        );
+        // 우선순위 아래: 시안 설명 글 (span#41) 대신 「제목 | 내용」 두 줄. 계산 방법과 확인 필요 (사용자 2026-11-13 「우선순위 아래 텍스트들 정리」)
+        if (key === 'span#41') {
+          const cell = { padding: '8px 10px', background: '#F7F8FA', borderRight: '1px solid #E5E8EB', fontWeight: 600, color: '#4E5968', whiteSpace: 'nowrap' };
+          const rowS = (first) => ({ display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', borderTop: first ? 'none' : '1px solid #E5E8EB' });
+          return (
+            <div style={{ border: '1px solid #E5E8EB', borderRadius: 10, overflow: 'hidden', fontSize: 12, lineHeight: 1.5, marginTop: 4 }}>
+              <div style={rowS(true)}>
+                <span style={cell}>계산</span>
+                <span style={{ padding: '8px 10px', color: C.ink }}>{score ? '가중치와 점수를 곱해 더합니다. 총계가 높은 방책이 1순위입니다.' : '가중치와 순위를 곱해 더합니다. 총계가 낮은 방책이 1순위입니다. 한 줄에 같은 순위를 두 번 쓸 수 없습니다.'}</span>
+              </div>
+              {warn.length > 0 && (
+                <div style={rowS(false)}>
+                  <span style={cell}>확인 필요</span>
+                  <span style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {warn.map((x) => <span key={x} role="alert" style={{ color: /가중치|같은 순위/.test(x) ? C.red : C.warn }}>{x}</span>)}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        }
         // 「비교 결과로 작성」 (1순위 방책 · 총계를 건의 칸에 채우는 단추) 없음 — 시안에 없고, 학생이 직접 쓰는 칸 (교관 2026-10-30 「무슨뜻이지?」)
         // 「승인 방책 1 · 2 …」 단추 줄 없음 — 지휘관 결심 칸의 「방책 n」 이 승인 방책 (교관 2026-10-30 「여긴 계속 나에게 답을 안 줄거니?」)
         return null;
