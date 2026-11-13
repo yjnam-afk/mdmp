@@ -85,7 +85,15 @@ export function DTPick({ value, onChange, readOnly, label, days = DAYS, defaultD
         : <select aria-label={`${label} · 날`} value={day} disabled={readOnly} onChange={(e) => emit(Number(e.target.value), time)} style={{ ...box, flex: '0 0 88px', minWidth: 0 }}>
             {days.map((n) => <option key={n} value={n}>{dayText(n)}</option>)}
           </select>}
-      <input type="time" aria-label={`${label} · 시각`} value={time} readOnly={readOnly} step="300" onChange={(e) => emit(day, e.target.value)} style={{ ...box, flex: 1, minWidth: 0 }} />
+      {/* 시각: 브라우저 시각칸의 「--:-- --」 · 「오후 07:06」 대신 「19:06」 (24시간) · 비면 「시각 고르기」 — 칸 위에 투명한 시각칸을 겹쳐 누르면 고르기가 열린다
+           · 시계 아이콘 = 눌러서 고르는 칸 (사용자 2026-11-13 「시간 피커도 제대로 플레이스홀더 넣어줘」 — 배포 공개 시각과 같은 모양) */}
+      <span style={{ ...box, flex: 1, minWidth: 0, position: 'relative', display: 'flex', alignItems: 'center', gap: 8, color: time ? '#191F28' : '#6B7684' }}>
+        <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{time || (readOnly ? '—' : '시각 고르기')}</span>
+        {!readOnly && <input type="time" aria-label={`${label} · 시각`} value={time} step="300" onChange={(e) => emit(day, e.target.value)}
+          onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* 지원 안 함 */ } }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none' }} />}
+        {!readOnly && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E5968" strokeWidth="1.8" strokeLinecap="round" style={{ flex: 'none', pointerEvents: 'none' }}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>}
+      </span>
     </div>
   );
 }
