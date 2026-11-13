@@ -10,7 +10,7 @@
 // sent to the same screen of the current task; query strings are kept (e.g. Overlay.dc.html?layer=fire&coa=1).
 // 앱 나눔 (src/role.js): 학생 앱에는 교관 주소 · 화면이 없다 (/i · /k · /v — app/instructor.jsx 의 instRoutes). 교관 앱 · 브라우저 화면은 모두
 import { useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { GEN } from './screens/registry.jsx';
 import './screens/index.js';
 import { dropAnswers, totalPending } from './data/answer.js';
@@ -27,7 +27,7 @@ import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
 import Preview from './pages/student/Preview.jsx';
-import { Loading, Problem } from './app/shared.jsx';
+import { Loading, ErrorPage, ErrorBoundary } from './app/shared.jsx';
 import { useSession } from './app/useSession.js';
 import { useDcLinks } from './app/useDcLinks.js';
 import { ROLE_NAME, roleAllowed } from './role.js';
@@ -39,6 +39,7 @@ export default function App() {
   useDcLinks();
   const [user, setUser] = useSession();
   const nav = useNavigate();
+  const loc = useLocation();
   useEffect(() => { const f = () => logout(); window.addEventListener('mdmp:logout-request', f); return () => window.removeEventListener('mdmp:logout-request', f); });
   // 실시간 연동 while logged in
   useEffect(() => { if (user && !user.pwTemp) startLive(); else stopLive(); return () => stopLive(); }, [user?.id, user?.pwTemp]);
@@ -55,13 +56,15 @@ export default function App() {
   // 학생 앱 · 교관 앱은 그 역할 계정만 (로그인 화면이 역할을 보내 서버가 막는다 — 여기는 남아 있던 로그인용)
   if (!roleAllowed(user.role)) return <div style={{ padding: 40, textAlign: 'center', fontFamily: 'inherit' }}><p>{ROLE_NAME[user.role]} 계정은 {ROLE_NAME[user.role]} 앱에서 로그인하세요.</p><button type="button" onClick={logout} style={{ height: 44, padding: '0 16px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: 15, fontFamily: 'inherit' }}>로그아웃</button></div>;
   // 역할 화면: 다른 역할이면 안내 (교관 화면 · 학생장교 화면)
-  const inst = (el) => (user.role === 'instructor' ? el : <Problem text="교관 화면입니다" />);
-  const stud = (el) => (user.role === 'student' ? el : <Problem text="학생장교 화면입니다" />);
+  const inst = (el) => (user.role === 'instructor' ? el : <ErrorPage kind="forbidden" detail="교관 계정으로 로그인해야 볼 수 있습니다." />);
+  const stud = (el) => (user.role === 'student' ? el : <ErrorPage kind="forbidden" detail="학생장교 계정으로 로그인해야 볼 수 있습니다." />);
   return (
     <>
     <LiveNotice user={user} onRefresh={refresh} />
     <NewBuild />
     <OfflineBar />
+    {/* 화면을 그리다 난 오류는 「화면 오류」 · 주소가 바뀌면 다시 그린다 */}
+    <ErrorBoundary key={loc.pathname}>
     <Routes key={fresh}>
       <Route path="/" element={<Home key={user.id} user={user} onLogout={logout} />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
@@ -72,8 +75,10 @@ export default function App() {
       <Route path="/s/:taskId/Preview" element={stud(<Preview />)} />
       <Route path="/s/:taskId/:screen" element={stud(<StudentPage user={user} />)} />
       <Route path="/p/:name" element={<Proto />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* 없는 주소: 처음 화면으로 말없이 돌리지 않고 오류 화면 (사용자 2026-11-13) */}
+      <Route path="*" element={<ErrorPage kind="notFound" />} />
     </Routes>
+    </ErrorBoundary>
     </>
   );
 }
@@ -82,5 +87,5 @@ export default function App() {
 function Proto() {
   const { name } = useParams();
   const S = GEN[name];
-  return S ? <div className="screen"><S /></div> : <Problem text={'없는 화면: ' + name} />;
+  return S ? <div className="screen"><S /></div> : <ErrorPage kind="notFound" />;
 }

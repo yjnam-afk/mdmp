@@ -5,7 +5,7 @@ import { ScreenCtx } from '../data/ctx.js';
 import { useAnswer, coasOf } from '../data/answer.js';
 import ProblemPane, { PaneLine, ProblemStrip, usePaneSize } from '../pages/student/ProblemPane.jsx';
 import MapPane from '../pages/student/MapPane.jsx';
-import { STUDENT_SCREENS, protoName, Loading, Problem, useQuery } from './shared.jsx';
+import { STUDENT_SCREENS, protoName, Loading, Problem, ErrorPage, useQuery } from './shared.jsx';
 
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
@@ -55,8 +55,8 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
     hooksRef.current[screen]?.onPick?.(k); // 서식도 같은 방책으로
   }, [screen, A.sub?.id, hasMap]); // eslint-disable-line react-hooks/exhaustive-deps
   if (A.loading) return <Loading />;
-  if (A.error) return <Problem text={A.error.message} />;
-  if (!STUDENT_SCREENS.includes(screen)) return <Problem text="없는 화면입니다" />;
+  if (A.error) return <Problem error={A.error} />;
+  if (!STUDENT_SCREENS.includes(screen)) return <ErrorPage kind="notFound" />;
   const S = SCREENS[protoName(screen, A.task.type)];
   // 반 가르기 (styles.css .split): 문제지 반쪽 + 답안지 반쪽 — 그 밖 (도/서식 편집기 · 보관함) 은 전체 폭 (가로 2열 .l2 는 보관함 빼고)
   const split = SPLIT_SCREENS.includes(screen);

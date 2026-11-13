@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { SCREENS } from '../screens/registry.jsx';
 import { ScreenCtx } from '../data/ctx.js';
 import { api } from '../data/api.js';
-import { INSTRUCTOR_SCREENS, protoName, Loading, Problem, useQuery } from './shared.jsx';
+import { INSTRUCTOR_SCREENS, protoName, Loading, Problem, ErrorPage, useQuery } from './shared.jsx';
 
 export function InstructorPage({ user }) {
   const { taskId, screen } = useParams();
@@ -12,9 +12,9 @@ export function InstructorPage({ user }) {
   const [task, setTask] = useState(null);
   const [err, setErr] = useState(null);
   useEffect(() => { setTask(null); api.get(`/tasks/${taskId}`).then(setTask).catch(setErr); }, [taskId]);
-  if (err) return <Problem text={err.message} />;
+  if (err) return <Problem error={err} />;
   if (!task) return <Loading />;
-  if (!INSTRUCTOR_SCREENS.includes(screen)) return <Problem text="없는 화면입니다" />;
+  if (!INSTRUCTOR_SCREENS.includes(screen)) return <ErrorPage kind="notFound" />;
   const S = SCREENS[protoName(screen, task.type)];
   const ctx = {
     role: 'instructor', user, task, params: query, screen,
