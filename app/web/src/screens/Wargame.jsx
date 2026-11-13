@@ -140,14 +140,25 @@ function wargameOf(Gen, def) {
     const SUST_FN = ['보급', '수송', '정비', '의무'];
     const SUST_PH = { 보급: '품목 · 양', 수송: '수단 · 경로', 정비: '우선순위', 의무: '후송 · 구호소' }; // 칸이 좁아 짧게 (태블릿 점검) // 칸은 국면마다의 운용 (글) — 위치 좌표가 아니다 (교관 2026-10-30 「접적 이동에 위치값 들어가는 거야?」)
     const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
-    const syncGrid = (
-      <div key="sync-grid" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: `100px repeat(${COLS.length}, minmax(0, 1fr))` /* 96px 로 시작하면 반 가르기 CSS 가 시안의 4열로 덮어쓴다 */, gap: 6, alignItems: 'stretch', overflowX: 'auto' }}>
-          <span style={{ fontSize: 12, color: C.sub, alignSelf: 'end' }}>기능</span>{COLS.map((c) => <span key={c.key} style={{ fontSize: 12, color: C.sub, lineHeight: 1.3, alignSelf: 'end', wordBreak: 'keep-all' }} title={c.label}>{c.label}</span>)}
-          {SYNC_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13, alignSelf: 'center' }}>{fn}</b>, ...COLS.map((c) => <textarea rows={1} key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sync[`${r}-${c.key}`] || ''} readOnly={readOnly} onChange={(e) => putSync({ ...sync, [`${r}-${c.key}`]: e.target.value })} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' }} />)])}
-        </div>
+    // 통합전투력운용도표 · 통합지속지원도표: 사건마다 한 묶음, 기능마다 한 줄 「기능 | 입력칸」 (사용자 2026-11-13 「한 줄에 꾸겨 넣을 게 아니라 각 필드별 한 줄씩」).
+    //   칸 모양 (테두리 · 글자) 은 예전 표와 같다 — 배치만 (「ui 스타일을 바꾸지 마」). 묶음 사이는 장점 · 단점 줄과 같은 옅은 선
+    const cellIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
+    const byEvent = (key, fns, valOf, put, ph = () => '') => (
+      <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+        {COLS.map((c, ci) => (
+          <div key={c.key} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 0', borderTop: ci ? '1px solid #F2F4F6' : 'none' }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, wordBreak: 'keep-all' }}>{c.label}</span>
+            {fns.map((fn, r) => (
+              <div key={fn} style={{ display: 'grid', gridTemplateColumns: '104px minmax(0, 1fr)', gap: 8, alignItems: 'center' }}>
+                <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fn}</b>
+                <textarea rows={1} aria-label={`${fn} · ${c.label}`} value={valOf(`${r}-${c.key}`)} readOnly={readOnly} placeholder={ph(fn, ci)} onChange={(e) => put(`${r}-${c.key}`, e.target.value)} style={cellIn} />
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     );
+    const syncGrid = byEvent('sync-grid', SYNC_FN, (k) => sync[k] || '', (k, x) => putSync({ ...sync, [k]: x }));
     const setSust = (k, x) => { if (readOnly) return; save({ sust: { ...sustAll, [coa]: { ...sust, [k]: x } } }); };
     const sustCount = Object.values(sust).filter(filled).length;
     const chipOf = (o, cnt, max) => (cnt >= max && max > 0 ? { ...o, st: '작성 완료', bg: C.greenL, bd: C.green, sc: '#2272EB' } : cnt > 0 ? { ...o, st: '작성 중', bg: '#F9FAFB', bd: '#FFBD51', sc: '#E45600' } : { ...o, st: '미작성', bg: '#FFFFFF', bd: '#D1D6DB', sc: '#4E5968' });
@@ -176,15 +187,7 @@ function wargameOf(Gen, def) {
         ); })()}
       </div>
     );
-    const sustBody = (
-      <div key="sust" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {/* 안내 · 작성 수 없음 */}
-        <div style={{ display: 'grid', gridTemplateColumns: `72px repeat(${COLS.length}, minmax(0, 1fr))`, gap: 6, alignItems: 'stretch', overflowX: 'auto' }}>
-          <span style={tHead}>기능</span>{COLS.map((c) => <span key={c.key} style={{ ...tHead, lineHeight: 1.3, alignSelf: 'end', wordBreak: 'keep-all' }} title={c.label}>{c.label}</span>)}
-          {SUST_FN.map((fn, r) => [<b key={fn} style={{ fontSize: 13, alignSelf: 'center' }}>{fn}</b>, ...COLS.map((c, ci) => <textarea rows={1} key={fn + c.key} aria-label={`${fn} · ${c.label}`} value={sust[`${r}-${c.key}`] || ''} readOnly={readOnly} placeholder={ci === 0 ? SUST_PH[fn] : ''} onChange={(e) => setSust(`${r}-${c.key}`, e.target.value)} style={tIn} />)])}
-        </div>
-      </div>
-    );
+    const sustBody = byEvent('sust', SUST_FN, (k) => sust[k] || '', (k, x) => setSust(k, x), (fn, ci) => (ci === 0 ? SUST_PH[fn] : ''));
 
     const etcBody = (
       <div key="etc" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
