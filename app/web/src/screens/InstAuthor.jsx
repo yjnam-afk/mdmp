@@ -243,7 +243,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
             <button type="button" onClick={() => openKey()} title="학생과 같은 1 ~ 7단계 화면에서 모범답안을 씁니다 · 닫으면 이 화면으로"
               style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #191F28', background: '#191F28', color: '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' }}>
               모범답안 작성
-              {keyReq > 0 && <span style={{ fontSize: 13, fontWeight: 500, color: keyHave >= keyReq ? '#B0B8C1' : '#FFBD51', fontVariantNumeric: 'tabular-nums' }}>{keyHave}/{keyReq}</span>}
+              {c.keyStale ? <span style={{ fontSize: 13, fontWeight: 500, color: '#FFBD51' }}>명령서 변경</span> : keyReq > 0 && <span style={{ fontSize: 13, fontWeight: 500, color: keyHave >= keyReq ? '#B0B8C1' : '#FFBD51', fontVariantNumeric: 'tabular-nums' }}>{keyHave}/{keyReq}</span>}
             </button>
           )}
           <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign(appUrl('/')); else self.setState({ closing: true }); }}
@@ -258,7 +258,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 출제 점검에서 문제지 항목을 누르면 그 탭으로 (pbKick 이 바뀌면 새로 열려 tab0 을 따른다)
       if (key === 'label#41') return <ProblemSheet key={'pb' + (s.pbKick || 0)} tab0={s.pbTab || 0} task={t} editable={editable} edit={c.edit} setTask={c.setTask} rerender={() => self.forceUpdate()} />;
       if (key === 'section:출제 점검' && step === LAST) return (
-        <PubChecks key="pc" editable={editable} checks={c.checks} docRows={c.docRep?.rows} task={t} keyOut={c.keyOut} keyProg={c.keyProg} wSum={wSum} fatalN={(rub.fatal || []).length}
+        <PubChecks key="pc" editable={editable} keyStale={c.keyStale} checks={c.checks} docRows={c.docRep?.rows} task={t} keyOut={c.keyOut} keyProg={c.keyProg} wSum={wSum} fatalN={(rub.fatal || []).length}
           go={go} goDoc={(tab) => { go(1); self.setState({ pbTab: tab, pbKick: (s.pbKick || 0) + 1 }); }}
           goKey={(screen) => openKey(screen)}
           readyText={readyTextV} readyBg={ready ? '#DFF5EA' : '#FFE0B0'} readyFg={ready ? '#027648' : '#C24700'} />
@@ -276,7 +276,8 @@ export default function InstAuthorPage({ user }) {
   const [checks, setChecks] = useState(null);
   const [students, setStudents] = useState(null);
   const [keyProg, setKeyProg] = useState(null);   // 답안지 (모범답안) 진행 — 출제 점검 줄 (GET /tasks/:id/keysub)
-  const [keyOut, setKeyOut] = useState(null);     // 답안지 항목별 작성 여부 (stepOutputs — 켠 항목만)
+  const [keyOut, setKeyOut] = useState(null);
+  const [keyStale, setKeyStale] = useState(false); // 명령서가 AI 가 모범답안을 채울 때와 달라짐 — 모범답안 화면을 열면 다시 채운다     // 답안지 항목별 작성 여부 (stepOutputs — 켠 항목만)
   const [save, setSave] = useState('');
   const [savedAt, setSavedAt] = useState(null);
   const [msg, setMsg] = useState('');
@@ -284,12 +285,14 @@ export default function InstAuthorPage({ user }) {
   const pending = useRef({});
   const timer = useRef(0);
   const id = task?.id;
-  const reloadKey = () => id && api.get(`/tasks/${id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); }).catch(() => {});
+  const reloadKey = () => id && api.get(`/tasks/${id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); setKeyStale(!!r.stale); }).catch(() => {});
   // 출제 점검: 서버 필수 항목 + 명령서 읽기 결과 (못 읽은 것 — 배포 단계에서 챙길 것)
   const [docRep, setDocRep] = useState(null);
   const loadChecks = useCallback((tid) => Promise.all([
     api.get(`/tasks/${tid}/checks`).then(setChecks).catch(() => {}),
-    api.get(`/tasks/${tid}/hq/report`).then(setDocRep).catch(() => setDocRep(null))
+    api.get(`/tasks/${tid}/hq/report`).then(setDocRep).catch(() => setDocRep(null)),
+    // 명령서를 고친 뒤 「명령서 변경」 표시 (peek: 모범답안이 없으면 만들지 않는다)
+    api.get(`/tasks/${tid}/keysub?peek=1`).then((r) => setKeyStale(!!r.stale)).catch(() => {})
   ]), []);
   useEffect(() => {
     (async () => {
@@ -298,7 +301,7 @@ export default function InstAuthorPage({ user }) {
         const t = taskId ? await api.get(`/tasks/${taskId}`) : await api.post('/tasks', { type: 'def' });
         if (!taskId) nav(`/i/${t.id}/Author`, { replace: true });
         setTask(t); loadChecks(t.id);
-        api.get(`/tasks/${t.id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); }).catch(() => setKeyProg([]));
+        api.get(`/tasks/${t.id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); setKeyStale(!!r.stale); }).catch(() => setKeyProg([]));
       } catch (e) { setErr(e.message); }
     })();
     api.get('/students').then(setStudents).catch(() => setStudents([]));
@@ -323,7 +326,7 @@ export default function InstAuthorPage({ user }) {
   if (err) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
   if (!task) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: '#4E5968' }}>불러오는 중…</div>;
   const ctx = {
-    user, task, checks, docRep, students, keyProg, setKeyProg, keyOut, reloadKey, save, savedAt, msg, now,
+    user, task, checks, docRep, students, keyProg, setKeyProg, keyOut, keyStale, reloadKey, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id); },
     edit: (patch, nowSave) => {
       setTask((t) => ({ ...t, ...patch }));

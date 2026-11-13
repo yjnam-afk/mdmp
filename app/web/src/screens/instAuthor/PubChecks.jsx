@@ -27,7 +27,7 @@ const coaTxt = (x) => (x.miss?.length ? ` (방책 ${x.miss.join(', ')})` : x.lac
 
 // props: checks (서버 [{name, ok, note}]) · docRows (GET hq/report rows) · task · keyOut (stepOutputs) · keyProg · wSum · fatalN
 //   go(step) · goDoc(tab) · goKey(screen) · ready · readyText · readyBg · readyFg
-export function PubChecks({ checks, docRows, task, keyOut, keyProg, wSum, fatalN, go, goDoc, goKey, editable, readyText, readyBg, readyFg }) {
+export function PubChecks({ checks, docRows, task, keyOut, keyProg, wSum, fatalN, go, goDoc, goKey, editable, keyStale, readyText, readyBg, readyFg }) {
   const srv = checks || [];
   const isTask = (n) => /과제명|작전 부대|제한시간/.test(n);
   const row = (name, why, tone, onClick) => ({ name, why, tone, onClick });
@@ -52,7 +52,7 @@ export function PubChecks({ checks, docRows, task, keyOut, keyProg, wSum, fatalN
   const groups = [
     { n: 1, name: '과제', issues: g1.filter((k) => !k.ok).map((k) => row(k.name, k.note || '미입력', 'hard', () => go(0))), done: g1.filter((k) => k.ok).map((k) => k.name), open: () => go(0) },
     { n: 2, name: '문제지 · 명령서', issues: issues2, done: g2.filter((k) => k.ok).map((k) => k.note && k.name === '우리 부대 선택' ? `우리 부대 ${k.note}` : k.name), open: () => go(1) },
-    { n: 3, name: '모범답안', meta: kReq ? `${kHave} / ${kReq}` : '', issues: keyOut ? keyIssues : [], done: keyOut ? (keyIssues.length ? [] : ['1 ~ 7단계 모두 작성']) : ['확인 중…'], open: () => goKey(null) },
+    { n: 3, name: '모범답안', meta: kReq ? `${kHave} / ${kReq}` : '', issues: [...(keyStale ? [row('명령서 변경', '모범답안 화면을 열면 AI가 쓴 칸을 새 명령서로 다시 채웁니다.', 'soft', () => goKey(null))] : []), ...(keyOut ? keyIssues : [])], done: keyOut ? (keyIssues.length ? [] : ['1 ~ 7단계 모두 작성']) : ['확인 중…'], open: () => goKey(null) },
     { n: 4, name: '채점 기준', issues: issues4, done: [wSum === 100 && '가중치 합계 100%', fatalN > 0 && `치명적 오류 ${fatalN}개`].filter(Boolean), open: () => go(2) }
   ];
   const hardN = groups.reduce((a, g) => a + g.issues.filter((x) => x.tone === 'hard').length, 0);

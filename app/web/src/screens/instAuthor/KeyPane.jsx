@@ -31,8 +31,23 @@ export function KeyAi({ taskId, empty, onFilled = () => window.location.reload()
   const running = job?.state === 'running';
   const msg = running ? `AI가 채우는 중${job.step && job.step !== '시작' ? ` · ${job.step}` : ''}…`
     : job?.state === 'failed' ? 'AI 채우기 실패' : '';
+  // 명령서가 바뀌어 다시 채운 뒤: 교관이 고친 칸은 그대로 두었다 — 옛 명령서 기준이니 확인하라고 (단계마다 칸 수)
+  const kept = job?.state === 'done' && job.refilled ? job.kept || [] : [];
+  // 한 번 확인하면 같은 작업 (job.at) 으로는 다시 띄우지 않는다 — 화면을 다시 읽어도
+  const [seenAt, setSeenAt] = useState(() => { try { return sessionStorage.getItem('mdmp.keptSeen.' + taskId); } catch { return null; } });
+  const seen = !!job?.at && seenAt === job.at;
+  const setSeen = () => { try { sessionStorage.setItem('mdmp.keptSeen.' + taskId, job.at); } catch { /* 비공개 창 */ } setSeenAt(job.at); };
+  const keptN = kept.reduce((n, x) => n + x.n, 0);
   return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', position: 'relative' }}>
+      {keptN > 0 && !seen && (
+        <span role="status" style={{ position: 'absolute', top: 52, right: 0, zIndex: 30, width: 340, padding: '12px 14px', borderRadius: 12, background: '#FFFFFF', border: '1px solid #D1D6DB', boxShadow: '0 8px 24px rgba(0,0,0,.12)', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: '#4E5968', lineHeight: 1.5, whiteSpace: 'normal' }}>
+          <b style={{ fontSize: 14, color: '#191F28' }}>명령서가 바뀌어 AI가 쓴 칸을 다시 채웠습니다.</b>
+          <span>직접 고친 칸 {keptN}개는 그대로 두었습니다. 새 명령서에 맞는지 확인하십시오.</span>
+          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{kept.map((x) => <span key={x.step} style={{ padding: '3px 10px', borderRadius: 6, background: '#F2F4F6', color: '#333D4B', fontWeight: 600 }}>{x.step} {x.n}칸</span>)}</span>
+          <button type="button" onClick={() => setSeen(true)} style={{ alignSelf: 'flex-end', height: 36, padding: '0 14px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>확인</button>
+        </span>
+      )}
       {msg && <span role="status" title={job?.state === 'failed' ? job.error || '' : undefined} style={{ fontSize: 13, color: job?.state === 'failed' ? '#D22030' : '#4E5968', whiteSpace: 'nowrap' }}>{msg}</span>}
       <button type="button" disabled={running} onClick={start} title="문제지로 빈 칸 · 방책도를 AI가 채웁니다 (이미 쓴 칸은 그대로)" style={{ ...btnS(!running), opacity: running ? 0.5 : 1 }}>{running ? '채우는 중…' : 'AI로 빈 칸 채우기'}</button>
     </span>

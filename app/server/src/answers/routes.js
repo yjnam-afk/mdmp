@@ -44,7 +44,7 @@ answers.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
     run('UPDATE submissions SET steps = ? WHERE id = ?', J({ ...st, coa: { ...(st.coa || {}), coas: ['1'] }, dec: { ...(st.dec || {}), approved: st.dec?.approved || '1' } }), s.id);
     s = one('SELECT * FROM submissions WHERE id = ?', s.id);
   }
-  res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }) });
+  res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }), stale: keyStale(t.id) }); // stale: 명령서가 AI 가 채울 때와 달라짐 (출제 화면 표시)
 });
 // 모범답안 AI 채우기 (grading/keyFill.js): 시작 · 상태 — 빈 칸만 채운다
 answers.post('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json(startKeyFill(req.params.id)));

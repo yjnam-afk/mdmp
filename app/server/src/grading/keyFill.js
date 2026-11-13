@@ -42,7 +42,9 @@ const readSnap = (id) => { try { return JSON.parse(fs.readFileSync(snapFile(id),
 const writeSnap = (id, s) => { fs.mkdirSync(path.dirname(snapFile(id)), { recursive: true }); fs.writeFileSync(snapFile(id), JSON.stringify(s)); };
 const same = (a, b) => J(a ?? null) === J(b ?? null);
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
-function unAi(cur, snap) {
+// kept: AI 가 넣었다가 교관이 고친 칸 — 옛 명령서 기준이라 다시 채운 뒤 「직접 고친 칸」 으로 알린다 (사용자 2026-11-13 「응」)
+const filledV = (v) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : isObj(v) ? Object.values(v).some(filledV) : v != null && v !== false);
+function unAi(cur, snap, kept = []) {
   const o = JSON.parse(J(cur || {}));
   for (const [k, sv] of Object.entries(snap || {})) {
     const cv = o[k];
@@ -51,11 +53,13 @@ function unAi(cur, snap) {
       // 과업 목록: AI 가 넣은 문장만 (교관이 형광펜으로 옮긴 것 — src — 은 늘 남긴다)
       if (f === 'tasks' && Array.isArray(v) && Array.isArray(cv[f])) { const ai = new Set(v.filter((x) => !x?.src).map((x) => x?.text)); cv[f] = cv[f].filter((x) => x?.src || !ai.has(x?.text)); }
       else if (same(cv[f], v)) delete cv[f];
-      else if (isObj(v) && isObj(cv[f])) for (const [g, w] of Object.entries(v)) if (same(cv[f][g], w)) delete cv[f][g];
+      else if (isObj(v) && isObj(cv[f])) { for (const [g, w] of Object.entries(v)) if (same(cv[f][g], w)) delete cv[f][g]; else if (filledV(cv[f][g])) kept.push(k); }
+      else if (filledV(cv[f])) kept.push(k);
     }
   }
   return o;
 }
+const STEP_N = { rcv: '1단계', msn: '2단계', coa: '3단계', war: '4단계', dec: '5 · 6단계', ord: '7단계' };
 // 지금 문제지가 AI 가 채울 때의 것과 다른가 (화면이 저절로 다시 채운다)
 export function keyStale(taskId) {
   const t = taskOf(taskId), s = readSnap(t.id);
@@ -119,7 +123,10 @@ async function runFill(taskId) {
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
   const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;
-  const cur = stale ? unAi(P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {}), snap.st) : P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {});
+  const keptK = [];
+  const cur = stale ? unAi(P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {}), snap.st, keptK) : P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {});
+  // 다시 채운 뒤 화면에 알릴 「직접 고친 칸」 — 단계마다 칸 수 ([{ step, n }])
+  if (stale) keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), refilled: true, kept: Object.entries(STEP_N).map(([k, step]) => ({ step, n: keptK.filter((x) => x === k).length })).filter((x) => x.n) });
   if (stale) for (const o of snap.ov || []) {
     const r = one('SELECT shapes FROM overlays WHERE id = ? AND submission_id = ?', o.id, s.id);
     if (r && hash(r.shapes) === o.h) run('DELETE FROM overlays WHERE id = ?', o.id);
@@ -205,7 +212,7 @@ export function startKeyFill(taskId) {
   const id = taskOf(taskId).id;
   if (keyFillJobs.get(id)?.state === 'running') return keyFillJobs.get(id);
   keyFillJobs.set(id, { state: 'running', at: now(), step: '시작' });
-  runFill(id).then(() => keyFillJobs.set(id, { state: 'done', at: now(), drew: keyFillJobs.get(id)?.drew }))
+  runFill(id).then(() => { const j = keyFillJobs.get(id) || {}; keyFillJobs.set(id, { state: 'done', at: now(), drew: j.drew, refilled: j.refilled, kept: j.kept }); })
     .catch((e) => { console.error('keyFill', id, e); keyFillJobs.set(id, { state: 'failed', at: now(), error: String(e.message || e).slice(0, 200) }); });
   return keyFillJobs.get(id);
 }
