@@ -1,5 +1,5 @@
 // 교관 첫 화면 (과제 현황) · 전체 과제 (/i/tasks) — 학생 첫 화면은 pages/student/Home.jsx (같은 틀), 고르는 것은 pages/Home.jsx
-//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
+//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 단계마다 주 단추
 //     (출제 계속 · 공개 설정 · 답안 채점 → 결과 공개 · 통계 (pages/inst/Stats.jsx)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -50,13 +50,13 @@ export function taskState(t) {
 }
 const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 
-// 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
+// 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서
 export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '완료']]; // 마지막 단계 = 완료 (결과를 공개한 과제) — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
 const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
 
 // 과제 카드 — 모든 단계가 같은 틀 (사용자 2026-11-11 「카드 크기도 안맞네」 · 「옵션은 왜 위치도 다르냐」):
-//   제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 하나 → (막대) → 아래 도구 줄 (왼쪽 도구 · 오른쪽 끝 「⋯」, 모든 카드 같은 자리).
-//   카드는 같은 줄에서 높이가 같고 (.now-grid stretch), 아래 도구 줄은 늘 바닥에 붙는다 (marginTop auto).
+//   제목 줄 (타입 · 제목 · 상태 이름표) → 큰 글자 · 수치 줄 → (막대) → 아래 단추 줄 (선으로 나눔 — 왼쪽 도구 · 오른쪽 주 단추 · 「⋯」, 모든 카드 같은 자리).
+//   카드는 같은 줄에서 높이가 같고 (.now-grid stretch), 아래 단추 줄은 늘 바닥에 붙는다 (marginTop auto).
 //   단계마다 (큰 글자 · 주 단추 · 막대):
 //     출제 중   비어 있는 항목 · 출제 계속 · —                    공개 예정  n일 뒤 공개 · 공개 설정 · —
 //     진행 중   제출 n / m명 · 답안 채점 (회색) · 제출률              채점       미채점 n · 2차 필요 · 채점 중 · 모두 채점함 · 답안 채점 → 결과 공개 · 채점률
@@ -77,9 +77,10 @@ function NowCard({ t, nav, onDeleted }) {
   if (st === 'draft') {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
     // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
+    //   다른 카드처럼 큰 숫자 (미입력 n) + 짧은 이름 — 긴 항목 이름을 큰 글씨 자리에 늘어놓아 카드가 이상했다 (사용자 2026-11-13). 항목 이름은 수치 줄에
     const miss = t.missing || [];
-    hero = [null, miss.length ? `${miss.slice(0, 2).join(', ')}${miss.length > 2 ? ` 외 ${miss.length - 2}개` : ''} 미입력` : '배포 준비 완료', miss.length ? S2.orange : S2.green];
-    caption = [limit, target, fig('학생', '비공개')];
+    hero = miss.length ? [miss.length, '필수 항목 미입력', S2.orange] : [null, '배포 준비 완료', S2.green];
+    caption = [miss.length ? fig('미입력', miss.length > 2 ? `${miss.slice(0, 2).join(', ')} 외 ${miss.length - 2}개` : miss.join(', '), S2.orange) : null, limit, target].filter(Boolean);
     primary = miss.length ? ['Author', '출제 계속'] : ['Author?step=4', '배포'];
     strong = !miss.length;
   } else if (st === 'scheduled') {

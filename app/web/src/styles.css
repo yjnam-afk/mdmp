@@ -270,9 +270,6 @@ input, textarea, button, select { font-family: inherit; }
 }
 /* 내 과제 › 교관 공지 · 알림: 상자가 낮을 때 (가로) 잘리지 않고 안에서 스크롤 */
 .home-notices { overflow-y: auto !important; }
-/* 과제 출제 › 평가: the 출제 의도 메모 keeps four lines, the 루브릭 gets the rest */
-.screen .ia-memo { flex: none !important; }
-.screen .ia-memo textarea { flex: none !important; height: 96px; min-height: 96px !important; }
 /* the same two-column flow for the pages built on Frame (평가 결과 · 학습자료 · 결과 공개 · 질문 …) */
 @media (orientation: landscape) and (min-width: 1100px) {
   .l2f { overflow-y: auto !important; }
@@ -284,7 +281,6 @@ input, textarea, button, select { font-family: inherit; }
   /* 도/서식 보관함: more tiles per row */
   .screen .lib-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
-@media (orientation: landscape) { .screen .ia-memo textarea { height: 44px; min-height: 44px !important; } }
 /* 부록 도면 (작전명령 편집기) — portrait tablet: the title stays whole, the long hint goes */
 @media (orientation: portrait) { .odr-hint { display: none; } .odr-title { width: 180px !important; } }
 
@@ -349,8 +345,6 @@ input, textarea, button, select { font-family: inherit; }
 /* 작은 글씨 올리기 (교관 2026-10-30 「태블릿에서 글씨가 작다」): 화면 곳곳의 10 · 11px 안내 · 칩 → 12px, 12px → 13px (시안 · 화면의 인라인 글씨 크기) */
 .screen [style*="font-size: 10px"], .screen [style*="font-size: 11px"] { font-size: 12px !important; }
 .screen [style*="font-size: 12px"] { font-size: 13px !important; }
-/* 한글이 글자 중간에서 줄바꿈되지 않게 (「요 / 청」 · 「도/서 / 식」 — 2026-10-30 태블릿 점검): 띄어쓰기에서만 접고, 한 낱말이 줄보다 길 때만 쪼갠다 */
-.screen { word-break: keep-all; overflow-wrap: break-word; }
 /* 과제 출제 머리줄 (세로): 제목이 단계 탭에 밀려 잘렸다 — 두 줄로 (2026-10-30 태블릿 점검) */
 @media (orientation: portrait) {
   .screen .au-hd { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 6px; }
@@ -436,13 +430,8 @@ input, textarea, button, select { font-family: inherit; }
   .screen header:has(> a[aria-label="닫기 · 과제 현황"]), .l2f > header:has(> button:nth-of-type(7)) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 8px; justify-content: flex-end; }
   .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > .ft, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; } /* .ft = 한 줄 제목 (FrameTitle — 시안 제목 칸은 숨김) */
 }
-/* 과제 출제 › 모범답안: 1 ~ 7단계 카드가 화면 높이를 채운다 — 가로 4열 (2줄) · 세로 2열 (4줄) */
-.screen .key-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-@media (orientation: portrait) { .screen .key-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 내용이 적은 화면 (결과 공개 · 질문 · 질문 답변 · 평가 결과 · 학습자료): 본문 마지막 카드가 남는 높이를 채운다 — 아래가 통째로 비었다 (교관 2026-10-30 「공백」 → 카드가 화면 높이를 채움) */
 .l2f > main > :last-child { flex: 1 0 auto; }
-/* 과제 출제 › 모범답안: 세로 태블릿은 산출물 선택 (위, 낮게) · 학생 화면 (아래) */
-@media (orientation: portrait) { .screen .key-main { flex-direction: column !important; } .screen .key-side { width: auto !important; max-height: 34%; } }
 /* 과제 출제 본문: 넘치면 스크롤 (시안은 overflow hidden — 채점 기준 「치명적 오류」 줄이 잘렸다) */
 .screen .ia-scroll { overflow-y: auto !important; }
 /* 켜고 끄는 단추 안의 네모 (블라인드 채점 · 학습자료 후보 · 2차 채점 요청 · 자료집 포함 · 내보내기 옵션 …): 켜지면 초록으로만 칠해져 켜진 건지 몰랐다 → ✓ (교관 2026-10-30 「체크 표시를 진짜 체크로」) */
@@ -483,8 +472,6 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 /* 루브릭 보기 · 고치기: 아래 카드 (치명적 오류 · 공통 지표 · AI 가중치) 는 세로 화면에서 위아래 · 영역 줄도 좁으면 위아래 */
 @media (orientation: portrait) { .rb-extra { grid-template-columns: 1fr !important; } }
 @media (max-width: 640px) { .rb-area { grid-template-columns: 1fr !important; } }
-.rb-grid { grid-template-columns: minmax(200px, 0.9fr) repeat(4, minmax(0, 1fr)); }
-@media (orientation: portrait) { .rb-grid { grid-template-columns: minmax(150px, 1fr) repeat(4, minmax(0, 1fr)); } }
 /* 답안 평가: 그 영역의 루브릭 수준 네 칸 (답안 위) */
 .lv-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* 설정 › 학생 명단: 가로는 두 줄씩 */

@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
 import { C, font, FrameTitle, Loading } from '../ui.jsx';
 import ProblemPane from './ProblemPane.jsx';
+import { HDR } from '../../screens/common.jsx';
 
 export default function Preview() {
   const { taskId } = useParams();
@@ -14,7 +15,7 @@ export default function Preview() {
   useEffect(() => { api.get(`/tasks/${taskId}`).then(setTask).catch((e) => setErr(e.message)); }, [taskId]);
   return (
     <div style={{ height: 'calc(100dvh / var(--z, 1))', display: 'flex', flexDirection: 'column', background: C.bg, fontFamily: font, color: C.ink }}>
-      <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 12, padding: '0 24px', background: '#FFFFFF', borderBottom: '1px solid #E5E8EB' }}>
+      <header style={HDR}>
         <FrameTitle title="문제지 미리 보기" task={task} />
         <button type="button" onClick={() => nav('/')} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기

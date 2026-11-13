@@ -8,7 +8,7 @@ import { api } from '../../data/api.js';
 
 const btnS = (on) => ({ height: 44, padding: '0 14px', borderRadius: 10, border: on ? 'none' : '1px solid #D1D6DB', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' });
 
-export function KeyAi({ taskId, empty, onFilled = () => window.location.reload() }) {
+export function KeyAi({ taskId, empty }) {
   const [job, setJob] = useState(null);
   const timer = useRef(0);
   const poll = (was) => {
@@ -16,7 +16,7 @@ export function KeyAi({ taskId, empty, onFilled = () => window.location.reload()
     api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
       setJob(j);
       if (j.state === 'running') timer.current = setTimeout(() => poll('running'), 3000);
-      else if (was === 'running' && j.state === 'done') onFilled();
+      else if (was === 'running' && j.state === 'done') window.location.reload(); // 채운 칸을 화면에 다시 읽는다
     }).catch(() => {});
   };
   const start = () => api.post(`/tasks/${taskId}/keysub/ai`, {}).then((j) => { setJob(j); poll('running'); }).catch((e) => setJob({ state: 'failed', error: e.message }));
@@ -45,7 +45,7 @@ export function KeyAi({ taskId, empty, onFilled = () => window.location.reload()
           <b style={{ fontSize: 14, color: '#191F28' }}>명령서가 바뀌어 AI가 쓴 칸을 다시 채웠습니다.</b>
           <span>직접 고친 칸 {keptN}개는 그대로 두었습니다. 새 명령서에 맞는지 확인하십시오.</span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{kept.map((x) => <span key={x.step} style={{ padding: '3px 10px', borderRadius: 6, background: '#F2F4F6', color: '#333D4B', fontWeight: 600 }}>{x.step} {x.n}칸</span>)}</span>
-          <button type="button" onClick={() => setSeen(true)} style={{ alignSelf: 'flex-end', height: 36, padding: '0 14px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>확인</button>
+          <button type="button" onClick={setSeen} style={{ alignSelf: 'flex-end', height: 36, padding: '0 14px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>확인</button>
         </span>
       )}
       {msg && <span role="status" title={job?.state === 'failed' ? job.error || '' : undefined} style={{ fontSize: 13, color: job?.state === 'failed' ? '#D22030' : '#4E5968', whiteSpace: 'nowrap' }}>{msg}</span>}

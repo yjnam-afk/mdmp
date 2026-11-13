@@ -14,7 +14,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { hqBundle, enemySheets, useHqImages } from '../../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../../map/geo.jsx';
-import { field } from '../../dc/wire.js';
 import { C, ConfirmButton, FrameTitle } from '../ui.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
@@ -315,8 +314,6 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               </Suspense>
             ) : wait}
           </div>
-          {/* 현행작전평가: 2단계 주요 활용자료 셋째 (원본 Mission) — 교관이 쓰고 학생은 2단계에서 본다 (사용자 2026-11-12 「3개 다 살려」) */}
-          {/* 학생 문제지에는 안 보인다 (교관 2026-10-30 「아군현황이 왜 질문지에」) — 2단계 주요 활용자료로만 */}
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
         {(tab === 1 || tab === 2) && (

@@ -69,11 +69,9 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   const ctx = {
     role: 'student', keyMode, split: split && !bare, bare, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
     readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
-    // embed=1: 과제 출제 › 모범답안 칸 안 (iframe) — 단계를 넘겨도 칸 안에 머문다 · 닫기 없음 (교관 2026-10-30 「모범답안 쓰기 누르면 학생한테 가면 안 되지」)
-    embed: keyMode && query.embed === '1',
-    nav: (to, q) => { const p = new URLSearchParams(q || {}); if ((keyMode || viewMode) && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
+    nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => (keyMode && query.embed === '1' ? window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin) : nav(viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/')), homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
+    home: () => nav(viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/'), homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});

@@ -19,10 +19,7 @@ export function useDcLinks() {
       if (!cur) return;
       const screen = baseName(m[1]);
       const area = INSTRUCTOR_SCREENS.includes(screen) ? 'i' : cur[1] === 'k' ? 'k' : 's';
-      // 모범답안 칸 안 (embed=1) 이면 단계를 넘겨도 칸 안에
-      const q = new URLSearchParams((m[2] || '').replace(/^\?/, ''));
-      if (area === 'k' && new URLSearchParams(loc.search).get('embed') === '1') q.set('embed', '1');
-      const qs = q.toString();
+      const qs = new URLSearchParams((m[2] || '').replace(/^\?/, '')).toString();
       nav(`/${area}/${cur[2]}/${screen}${qs ? '?' + qs : ''}`);
     };
     document.addEventListener('click', onClick);

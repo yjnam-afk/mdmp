@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIC_DEFAULT, LEVELS, COMMON, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
 import { api } from '../../data/api.js';
-import { C, font, btn, smallBtn, chip, Notice, Loading, TYPE, FrameTitle } from '../ui.jsx';
+import { C, font, btn, smallBtn, Notice, Loading, TYPE, FrameTitle } from '../ui.jsx';
 
 const LV_DOT = { A: '#3182F6', B: '#03B26C', C: '#F08C00', D: '#E5484D' };
 // 루브릭 아래 카드 (치명적 오류 · 공통 지표 · AI 비교 가중치) · 이름표
@@ -32,9 +32,16 @@ export const TAG = {
   w1: { background: '#F2F4F6', color: '#4E5968', border: '1px solid #F2F4F6' },
   w0: { background: '#FFFFFF', color: '#B0B8C1', border: '1px dashed #D1D6DB', textDecoration: 'line-through' }
 };
-export const Tag = ({ kind, children }) => <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, lineHeight: 1.35, background: '#F2F4F6', color: '#333D4B', border: '1px solid #F2F4F6', ...(TAG[kind] || {}) }}>{children}</span>;
+// 이름표 기본 모양 — 출제 점검 (instAuthor/PubChecks) 도 같은 것
+export const TAG_BASE = { display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, lineHeight: 1.35 };
+export const Tag = ({ kind, children }) => <span style={{ ...TAG_BASE, background: '#F2F4F6', color: '#333D4B', border: '1px solid #F2F4F6', ...(TAG[kind] || {}) }}>{children}</span>;
 // 등급 표 (네모 글자) — 줄 맨 앞 · 머리 줄 범례가 같은 모양
 const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#FFFFFF', background: LV_DOT[k], position: 'relative', top: 1 }}>{k}</span>;
+
+// 머리 줄 등급 범례 (보기 · 고치기 같은 것) · AI 비교 가중치 이름 (0 제외 ~ 3 핵심)
+const GradeLegend = () => LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>);
+const W_NAME = ['제외', '보통', '중요', '핵심'];
+const W_DESC = [3, 2, 1, 0].map((v) => [v, W_NAME[v]]), W_ASC = [0, 1, 2, 3].map((v) => [v, W_NAME[v]]);
 
 // ── 읽기 전용 표
 export function RubricMatrix({ rubric, type }) {
@@ -53,7 +60,7 @@ export function RubricMatrix({ rubric, type }) {
         <div role="row" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 13, color: C.sub }}>
           <b role="columnheader" style={{ color: C.ink }}>평가 영역 {areas.length}개 · 비중 합계 <span style={{ color: sum === 100 ? C.ink : C.red }}>{sum}%</span></b>
           <span style={{ flex: 1 }} />
-          {LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>)}
+          <GradeLegend />
         </div>
         {areas.map((a, i) => (
           <div role="row" key={i} className="rb-area" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 240px) minmax(0, 1fr)', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
@@ -89,7 +96,7 @@ export function RubricMatrix({ rubric, type }) {
         <ExtraCard title="AI 비교 가중치" note={`AI 항목 판정에 곱하는 무게 · ${changed ? `기본값에서 ${changed}개 바꿈` : '기본값'}`}
           action={<button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, width: '100%' }}>
-            {[[3, '핵심'], [2, '중요'], [1, '보통'], [0, '제외']].map(([v, nm]) => (
+            {W_DESC.map(([v, nm]) => (
               <div key={v} style={{ padding: '8px 6px', borderRadius: 8, background: '#F7F8FA', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                 <b style={{ fontSize: 20, color: v ? C.ink : '#8B95A1', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>{n(v)}</b>
                 <span style={{ fontSize: 12, color: C.sub }}>{nm} {v ? `×${v}` : ''}</span>
@@ -102,7 +109,7 @@ export function RubricMatrix({ rubric, type }) {
         <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, background: '#FFFFFF', overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 12, color: C.sub }}>
             <b style={{ fontSize: 13, color: C.ink }}>AI 비교 항목</b>
-            {[3, 2, 1, 0].map((v) => <span key={v} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Tag kind={'w' + v}>{['제외', '보통', '중요', '핵심'][v]}</Tag>{v ? `×${v}` : '등급에 안 넣음'}</span>)}
+            {[3, 2, 1, 0].map((v) => <span key={v} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Tag kind={'w' + v}>{W_NAME[v]}</Tag>{v ? `×${v}` : '등급에 안 넣음'}</span>)}
           </div>
           {AREA_NAMES.map((an, tab) => {
             const L = items.filter((x) => x.tab === tab).sort((a, b) => wOf(b) - wOf(a));
@@ -185,7 +192,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 13, color: C.sub }}>
             <b style={{ color: C.ink }}>평가 영역 {d.areas.length}개 · 비중 합계 <span style={{ color: sum === 100 ? C.ink : C.red }}>{sum}%</span>{sum !== 100 && <span style={{ color: C.red, fontWeight: 500 }}> → 100% 로 맞추세요</span>}</b>
             <span style={{ flex: 1 }} />
-            {LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>)}
+            <GradeLegend />
           </div>
           {d.areas.map((a, i) => (
             <div key={i} className="rb-area" style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 260px) minmax(0, 1fr)', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
@@ -226,7 +233,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
           </ExtraCard>
           <ExtraCard title="AI 비교 가중치" note={`AI 가 항목마다 일치 · 부분 · 누락을 판정하면 이 무게를 곱해 영역 등급을 냅니다 · 보통은 기본값 그대로${Object.keys(d.itemW || {}).length ? ` · 기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : ''}`}
             action={<button type="button" aria-expanded={iwOpen} onClick={() => setIwOpen(!iwOpen)} style={{ ...smallBtn(iwOpen), height: 32 }}>{iwOpen ? '접기' : '고치기'}</button>}>
-            {!iwOpen && [[3, '핵심'], [2, '중요'], [1, '보통'], [0, '제외']].map(([v, nm]) => <Tag key={v} kind={'w' + v}>{nm} {list.filter((x) => itemWeight(d, x.base) === v).length}</Tag>)}
+            {!iwOpen && W_DESC.map(([v, nm]) => <Tag key={v} kind={'w' + v}>{nm} {list.filter((x) => itemWeight(d, x.base) === v).length}</Tag>)}
             {iwOpen && AREA_NAMES.map((an, tab) => (
               <div key={an} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2, borderTop: tab ? `1px solid #F2F4F6` : 'none', paddingTop: tab ? 6 : 0 }}>
                 <b style={{ fontSize: 13, color: C.ink, padding: '2px 0' }}>{an}</b>
@@ -238,7 +245,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
                         <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: v ? C.ink : '#B0B8C1', fontWeight: v >= 3 ? 700 : 400, textDecoration: v ? 'none' : 'line-through' }}>{x.label}</span>
                         {/* 무게 고르기: 한 덩어리 분절 단추 (제외 · 보통 · 중요 · 핵심) */}
                         <span role="group" aria-label={`${x.label} 가중치`} style={{ display: 'inline-flex', flex: 'none', padding: 2, borderRadius: 8, background: '#F2F4F6' }}>
-                          {[[0, '제외'], [1, '보통'], [2, '중요'], [3, '핵심']].map(([n, nm]) => <button key={n} type="button" aria-pressed={v === n} onClick={() => setIw(x.base, n)}
+                          {W_ASC.map(([n, nm]) => <button key={n} type="button" aria-pressed={v === n} onClick={() => setIw(x.base, n)}
                             style={{ minWidth: 44, height: 36, padding: '0 8px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: v === n ? 700 : 500, fontFamily: font, cursor: 'pointer', background: v === n ? (n ? '#191F28' : '#FFFFFF') : 'transparent', color: v === n ? (n ? '#FFFFFF' : C.ink) : '#6B7684', boxShadow: v === n && !n ? '0 1px 2px rgba(0,0,0,.12)' : 'none' }}>{nm}</button>)}
                         </span>
                       </div>

@@ -46,12 +46,10 @@ export function Profile({ user, role, items = [], dot = false, onLogout }) {
   const pick = (fn) => () => { setOpen(false); fn(); };
   return (
     <div ref={box} style={{ position: 'relative', flex: 'none' }}>
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((x) => !x)} style={{ ...ghost, paddingLeft: 6 }} className="hdr-btn">
-        <span aria-hidden="true" style={{ position: 'relative', width: 32, height: 32, borderRadius: '50%', background: '#E8F3FF', color: '#1B64DA', fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-          {String(user.name || '').slice(0, 1)}
-          {dot && <i style={{ position: 'absolute', top: -1, right: -1, width: 10, height: 10, borderRadius: '50%', background: '#F57800', border: '2px solid #FFFFFF' }} />}
-        </span>
+      {/* 이름 첫 글자 동그라미 (「김」) 는 없앰 — 다른 데서 쓰이지 않는 장식 (사용자 2026-11-13). 알림 점은 이름 뒤로 */}
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((x) => !x)} style={ghost} className="hdr-btn">
         <span>{user.name}<span style={{ marginLeft: 4, fontSize: 13, fontWeight: 500, color: '#8B95A1' }}>{role}</span></span>
+        {dot && <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#F57800', flex: 'none' }} />}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (

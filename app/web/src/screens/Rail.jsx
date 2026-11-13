@@ -6,7 +6,7 @@ import GenDefRail from './gen/DefRail.jsx';
 import { wire, texts, els } from '../dc/wire.js';
 import { remaining } from '../data/api.js';
 import { FrameTitle } from './common.jsx';
-import { KeyAi } from './instAuthor/KeyPane.jsx';
+import { KeyAi } from './instAuthor/KeyAi.jsx';
 
 const SAVE = {
   saved: ['자동 저장됨', '#15C47E'],
@@ -51,23 +51,17 @@ function railOf(Gen, title) {
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
         // 도/서식 보관함 단추는 단계 바에 없다 — 편집기 꼬리줄에서 연다 (교관 2026-10-29 「여기엔 왜 있니」)
         'a#5': { hidden: true },
-        // 과제 출제 › 모범답안 칸 안 (embed): 제목 줄 (과제 이름 · 자동 저장 · 닫기) 은 출제 머리줄이 대신 — 단계 바만 (교관 2026-11-01 「들어가는 흐름이 어색」)
-        ...(ctx.embed || ctx.bare ? { 'div#1': { hidden: true } } : {}),
+        // 답안 평가 칸 안 (bare): 제목 줄 없이 단계 바만
+        ...(ctx.bare ? { 'div#1': { hidden: true } } : {}),
         ...(ctx.bare ? { 'nav:MDMP 단계': { hidden: true } } : {}), // 답안 평가 칸 안: 단계는 답안 평가의 단계 탭이 고른다
         // 반 가르기: 단계 바는 App.jsx 가 전체 폭 위에 하나 (full) 그린다 — 단계 화면 안의 것은 숨긴다
         ...(ctx.split && !self.props.full ? { 'nav:MDMP 단계': { hidden: true } } : {})
       }),
-      // 닫기 (오른쪽 끝): 남은 입력을 보내고 내 과제로 (모범답안: 답안 평가로)
-      // 과제 출제 › 모범답안 전체 화면 (iframe, embed=1): 닫기 = 출제 화면에 알림 (postMessage) — 출제 모범답안 단계로
-      $after: (key) => key === 'div#2' ? <FrameTitle key="title" title={name} task={task} /> : key === 'div#10' && ctx.embed ? [
-        <button key="close" type="button" aria-label="닫기 · 과제 출제" onClick={async () => { await ctx.store?.flush?.(); window.parent.postMessage({ type: 'mdmp-key-close' }, window.location.origin); }}
-          style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
-        </button>
-      ] : key === 'div#10' ? [
+      // 닫기 (오른쪽 끝): 남은 입력을 보내고 내 과제로 (모범답안: 연 곳 — 출제 · 답안 평가)
+      $after: (key) => key === 'div#2' ? <FrameTitle key="title" title={name} task={task} /> : key === 'div#10' ? [
         // 모범답안 (출제와 따로 연 전체 화면): 닫기 왼쪽에 「AI로 빈 칸 채우기」 (결과 공개 뒤에는 고칠 수 없어 없음)
         ctx.keyMode && !ctx.readOnly ? <KeyAi key="ai" taskId={task.id} empty={(sub.progress || []).length > 0 && sub.progress.every((p) => !p.have)} /> : null,
-        <a key="close" href={ctx.homeHref || '/'} aria-label={ctx.keyMode ? '닫기 · 답안 평가' : '닫기 · 내 과제'} onClick={() => ctx.store?.flush?.()}
+        <a key="close" href={ctx.homeHref || '/'} aria-label={ctx.keyMode ? '닫기 · 연 화면으로' : '닫기 · 내 과제'} onClick={() => ctx.store?.flush?.()}
           style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', color: '#191F28', fontSize: 14, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
         </a>

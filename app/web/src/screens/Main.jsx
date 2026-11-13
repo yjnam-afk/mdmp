@@ -226,7 +226,7 @@ function mainOf(Gen, def) {
         if (key === 'span#24') {
           const nOn = acts.filter((x, i) => isOn(i)).length;
           return [
-            <span key="done" style={{ flexBasis: '100%', fontSize: 14, fontWeight: 700, color: '#191F28', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#027648' : '#E45600' }}>{nOn}/{acts.length}</span></span>,
+            <span key="done" style={{ fontSize: 14, fontWeight: 700, color: '#191F28', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#027648' : '#E45600' }}>{nOn}/{acts.length}</span></span>,
             ...acts.map((a, i) => { const on = isOn(i); return (
               <label key={i} style={{ flex: 'none', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 7, minHeight: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 14, lineHeight: 1.3, color: on ? '#191F28' : '#4E5968', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer' }}>
                 <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#3182F6' }} />
