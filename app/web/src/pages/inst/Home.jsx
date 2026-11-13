@@ -180,7 +180,9 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
           const c = t.counts || {};
           return (
             <div key={t.id} role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
-              <button type="button" onClick={() => nav(`/i/${t.id}/${live ? 'InstQueue' : 'Author'}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
+              {/* 줄을 누르면 그 단계의 일: 출제 중 · 공개 예정 = 출제 · 진행 중 · 채점 = 답안 채점 · 완료 = 통계 (사용자 2026-11-13 「통계가 없어졌어」 —
+                   완료 과제는 「지금 할 일」 카드에 안 나오고 줄은 답안 채점으로만 가서 통계로 갈 길이 없었다) */}
+              <button type="button" onClick={() => nav(`/i/${t.id}/${t.status === 'released' ? 'Stats' : live ? 'InstQueue' : 'Author'}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
                 <span style={S2.tag(tbg, tfg)}>{tl}</span>
                 <span style={{ fontFamily: mono, fontSize: 13, color: S2.sub, flex: 'none' }}>{t.code}</span>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
@@ -194,6 +196,9 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
               <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 {/* 지우기는 학생에게 열리기 전 (출제 중 · 공개 예정) 만 — 열린 과제는 기록이라 못 지운다 (서버도 409). 「⋯」 → 시트 → 한 번 더 확인 */}
                 {!live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.`} onDelete={() => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message))} />}
+                {/* 열린 과제 「⋯」: 답안 채점 · 통계 (마감 뒤) · 학습자료 — 줄 클릭 말고도 가는 길 */}
+                {live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`}
+                  items={[['답안 채점', () => nav(`/i/${t.id}/InstQueue`)], ...(['closed', 'released'].includes(t.status) ? [['통계', () => nav(`/i/${t.id}/Stats`)]] : []), ['학습자료', () => nav(`/i/${t.id}/InstLearn`)]]} />}
               </span>
             </div>
           );
