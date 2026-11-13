@@ -545,3 +545,8 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
 .screen main div.cp-row > .cp-ratio { grid-row: 1; grid-column: 2; justify-self: start; width: 300px; max-width: 100%; }
 .screen main div.cp-row > .cp-lab { grid-column: 1; padding-top: 9px; font-size: 13px; font-weight: 600; color: #4E5968; }
 .screen main div.cp-row > textarea.cp-ta { grid-column: 2; font-size: 14px; }
+/* 과제 목록 표 (교관 · 학생 첫 화면 · 전체 과제): 좁은 화면 (세로 태블릿) 은 「기간」 · 「질문」 칸을 숨긴다 — 칸 폭 합이 화면보다 커 글이 서로 겹쳤다 (2026-11-13) */
+@media (orientation: portrait), (max-width: 760px) {
+  .tl-row { grid-template-columns: minmax(0, 1fr) 100px 96px 36px !important; }
+  .tl-row > :nth-child(3), .tl-row > :nth-child(5) { display: none !important; }
+}

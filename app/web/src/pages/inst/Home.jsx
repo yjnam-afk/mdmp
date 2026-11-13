@@ -166,14 +166,14 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
+        <div role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
           <span>과제</span><span>상태</span><span>기간</span><span style={{ textAlign: 'right' }}>제출</span><span style={{ textAlign: 'right' }}>질문</span><span />
         </div>
         {shown.map((t, i) => {
           const [tl, tbg, tfg] = TYPE[t.type], live = t.status !== 'draft' && t.status !== 'scheduled';
           const c = t.counts || {};
           return (
-            <div key={t.id} role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+            <div key={t.id} role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
               <button type="button" onClick={() => nav(`/i/${t.id}/${live ? 'InstQueue' : 'Author'}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
                 <span style={S2.tag(tbg, tfg)}>{tl}</span>
                 <span style={{ fontFamily: mono, fontSize: 13, color: S2.sub, flex: 'none' }}>{t.code}</span>
