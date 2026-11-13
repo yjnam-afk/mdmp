@@ -46,10 +46,10 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
   const rulTick = chromeless ? [7, 3] : [11, 4] // 큰 눈금 · 작은 눈금
   const rulTagT = chromeless ? 8 : 13           // 위쪽 방안 번호 — 띠 아래 변에서 띄우는 값
   const rulTagB = chromeless ? 12 : 18          // 아래쪽 방안 번호 — 띠 위 변에서 띄우는 값
-  ctx.fillStyle = '#22252b'
+  ctx.fillStyle = '#F2F4F6' // 밝은 띠 (사용자 2026-11-13 「편집기 테두리는 검은색이 안 어울린다」 — 앱의 회색 바탕 · 선 색)
   ctx.fillRect(0, 0, W, RULER); ctx.fillRect(0, H - RULER, W, RULER)
   ctx.fillRect(0, 0, RULER, H); ctx.fillRect(W - RULER, 0, RULER, H)
-  ctx.strokeStyle = '#14161a'; ctx.lineWidth = 1
+  ctx.strokeStyle = '#D1D6DB'; ctx.lineWidth = 1
   ctx.beginPath()
   ctx.moveTo(0, RULER + 0.5); ctx.lineTo(W, RULER + 0.5)
   ctx.moveTo(0, H - RULER - 0.5); ctx.lineTo(W, H - RULER - 0.5)
@@ -58,7 +58,7 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
   ctx.stroke()
   // 눈금 한 개 — 지도 쪽 변에서 자란다(목업 background-position 과 같은 방향).
   const tick = (x: number, y: number, side: 't' | 'b' | 'l' | 'r', len: number, alpha: number) => {
-    ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1
+    ctx.strokeStyle = `rgba(78,89,104,${alpha})`; ctx.lineWidth = 1
     ctx.beginPath()
     if (side === 't') { ctx.moveTo(Math.round(x) + 0.5, RULER); ctx.lineTo(Math.round(x) + 0.5, RULER - len) }
     else if (side === 'b') { ctx.moveTo(Math.round(x) + 0.5, H - RULER); ctx.lineTo(Math.round(x) + 0.5, H - RULER + len) }
@@ -68,7 +68,7 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
   }
   const tag = (text: string, x: number, y: number, align: CanvasTextAlign, bold: boolean) => {
     ctx.font = `${bold ? 'bold ' : ''}${rulFont}px monospace`
-    ctx.fillStyle = bold ? '#c9ccd2' : 'rgba(201,204,210,0.75)'
+    ctx.fillStyle = bold ? '#333D4B' : 'rgba(78,89,104,0.85)'
     ctx.textAlign = align; ctx.fillText(text, align === 'center' ? x : align === 'left' ? x + 3 : x - 3, y)
   }
   // 격자선을 화면 사각형에 클립(Liang-Barsky) — 회전 시 선이 대각선이 되므로

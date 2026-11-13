@@ -180,13 +180,8 @@ input, textarea, button, select { font-family: inherit; }
 .screen .ed-bar-sp { flex: 1 1 auto; }
 .screen .ed-bar-st { font-size: 12px; color: #6B7684; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .screen .ed-bar-x { height: 44px; min-width: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid #D1D6DB; background: transparent; color: #191F28; font-size: 14px; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; flex: none; cursor: pointer; }
-/* 지도 칸 안의 편집기 머리줄 (ed-bar-embed) 은 지도 위에 얹혀 어두운 그대로 */
-.screen.split .map-col .ov-embed .ed-bar.ed-bar-embed { background: #191F28; color: #FFFFFF; border-bottom: 0; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-ti span, .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-st { color: #D1D6DB; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs { background: rgba(255,255,255,0.08); }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs button { color: #E5E8EB; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs button.is-on { background: #FFFFFF; color: #191F28; box-shadow: none; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-x { border-color: #4E5968; color: #E5E8EB; }
+/* 지도 칸 안의 편집기 머리줄 (ed-bar-embed): 흰 바탕 · 회색 선, 탭 · 단추는 편집기 창과 같은 밝은 모양 (사용자 2026-11-13 「편집기 테두리는 검은색이 안 어울린다」 — 예전 어두운 바탕) */
+.screen.split .map-col .ov-embed .ed-bar.ed-bar-embed { background: #FFFFFF; color: #191F28; border-bottom: 1px solid #E5E8EB; }
 @media (max-width: 900px) { .screen .ed-bar-st { display: none; } .screen .ed-bar-tabs button { padding: 0 9px; font-size: 12px; } }
 /* 도/서식 편집기 (Overlay) 풀화면: 단계 바 없음 · 머리줄 (bar) · 지도가 나머지 전부 (시안의 유형 탭 · 이름 칸 · 함께 보이기 · 버전 기록 · 꼬리줄은 없다) */
 .screen.scr-Overlay nav[aria-label="MDMP 단계"] { display: none !important; }
@@ -397,8 +392,8 @@ input, textarea, button, select { font-family: inherit; }
 
 /* 왼쪽 칸 투명도 칩 (누르면 켜지고 다시 누르면 꺼진다) */
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; box-sizing: border-box; gap: 4px; } /* 네 칸씩 두 줄 같은 너비. 한 줄에 우겨 넣으면 「지속지원지휘통제작전지역」 처럼 글이 겹치고, 남는 대로 접으면 둘째 줄 이름표만 길어졌다 (2026-11-13) */
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { min-width: 0; justify-content: center; height: 34px; padding: 0 10px; white-space: nowrap; border-radius: 10px; border: 1px solid #4E5968; background: transparent; color: #E5E8EB; font-size: 13px; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #FFFFFF; border-color: #FFFFFF; color: #191F28; font-weight: 700; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { min-width: 0; justify-content: center; height: 34px; padding: 0 10px; white-space: nowrap; border-radius: 10px; border: 1px solid #D1D6DB; background: #FFFFFF; color: #333D4B; font-size: 13px; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #191F28; border-color: #191F28; color: #FFFFFF; font-weight: 700; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button:disabled { opacity: 0.35; cursor: default; }
 /* 모바일 작업 시트 · 되돌리기 띠 */
 .m-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
