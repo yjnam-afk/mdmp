@@ -1,5 +1,5 @@
 // 교관 첫 화면 (과제 현황) · 전체 과제 (/i/tasks) — 학생 첫 화면은 pages/student/Home.jsx (같은 틀), 고르는 것은 pages/Home.jsx
-//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 단계마다 주 단추
+//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
 //     (출제 계속 · 공개 설정 · 답안 채점 → 결과 공개 · 통계 (pages/inst/Stats.jsx)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, StatePill, primaryBtn, CardActions, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
@@ -50,13 +50,14 @@ export function taskState(t) {
 }
 const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 
-// 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서
+// 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
 export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '완료']]; // 마지막 단계 = 완료 (결과를 공개한 과제) — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
 const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
+const StageDotsI = ({ i }) => <StageDots i={i} names={STAGES.map(([, n]) => n)} />;
 
 // 과제 카드 — 모든 단계가 같은 틀 (사용자 2026-11-11 「카드 크기도 안맞네」 · 「옵션은 왜 위치도 다르냐」):
-//   제목 줄 (타입 · 제목 · 상태 이름표) → 큰 글자 · 수치 줄 → (막대) → 아래 단추 줄 (선으로 나눔 — 왼쪽 도구 · 오른쪽 주 단추 · 「⋯」, 모든 카드 같은 자리).
-//   카드는 같은 줄에서 높이가 같고 (.now-grid stretch), 아래 단추 줄은 늘 바닥에 붙는다 (marginTop auto).
+//   제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 하나 → (막대) → 아래 도구 줄 (왼쪽 도구 · 오른쪽 끝 「⋯」, 모든 카드 같은 자리).
+//   카드는 같은 줄에서 높이가 같고 (.now-grid stretch), 아래 도구 줄은 늘 바닥에 붙는다 (marginTop auto).
 //   단계마다 (큰 글자 · 주 단추 · 막대):
 //     출제 중   비어 있는 항목 · 출제 계속 · —                    공개 예정  n일 뒤 공개 · 공개 설정 · —
 //     진행 중   제출 n / m명 · 답안 채점 (회색) · 제출률              채점       미채점 n · 2차 필요 · 채점 중 · 모두 채점함 · 답안 채점 → 결과 공개 · 채점률
@@ -76,18 +77,17 @@ function NowCard({ t, nav, onDeleted }) {
   let hero, caption, primary, strong = false, bar = null;
   if (st === 'draft') {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
-    // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
-    //   다른 카드처럼 큰 숫자 (미입력 n) + 짧은 이름 — 긴 항목 이름을 큰 글씨 자리에 늘어놓아 카드가 이상했다 (사용자 2026-11-13). 항목 이름은 수치 줄에
+    // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준 — t.missing). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
     const miss = t.missing || [];
-    hero = miss.length ? [miss.length, '필수 항목 미입력', S2.orange] : [null, '배포 준비 완료', S2.green];
-    caption = [miss.length ? fig('미입력', miss.length > 2 ? `${miss.slice(0, 2).join(', ')} 외 ${miss.length - 2}개` : miss.join(', '), S2.orange) : null, limit, target].filter(Boolean);
+    hero = [null, miss.length ? `필수 항목 ${miss.length}개 미입력` : '배포 준비 완료', miss.length ? S2.orange : S2.green];
+    caption = [limit, target, fig('학생', '비공개')];
     primary = miss.length ? ['Author', '출제 계속'] : ['Author?step=4', '배포'];
     strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
     caption = [fig('공개', dateOf(t.openAt) || '—'), limit, target];
-    primary = ['Author', '공개 설정'];
+    primary = ['Author?step=4', '공개 설정']; // 공개 시각을 바꾸는 곳 = 출제 4단계 배포
   } else if (st === 'open') {
     // 먼저 낸 답안은 마감 전에도 채점할 수 있다 — 미채점은 작은 글자로만 (채점은 다음 단계의 일)
     hero = [sub, `/ ${total}명 제출`, S2.blue];
@@ -116,20 +116,17 @@ function NowCard({ t, nav, onDeleted }) {
   // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 진행 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
   const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.` }
     : st === 'open' ? { items: [['지금 마감하기 (마감 시각 전에 끝내기)', () => go('Release')]] } : null;
-  // 카드 = 두 묶음 (사용자 2026-11-13 「그루핑 안 되는 화면이 제일 싫어」 — 상태 · 주 단추 · 도구가 카드 여기저기 흩어져 있었다):
-  //   위 = 정보 (유형 · 제목 · 상태 / 큰 수치 · 수치 줄 / 진행 막대) · 아래 = 누르는 것 모두 한 줄 (선으로 나눔: 왼쪽 도구 · 오른쪽 주 단추 · ⋯)
-  const ts = taskState(t);
-  const when = ts[3] && st !== 'scheduled' ? fig(st === 'released' ? '결과 공개' : '마감', ts[3]) : null;
   return (
-    <section style={{ ...S2.card, gap: 14, height: '100%' }}>
-      <TitleRow t={t} right={<StatePill s={ts} />} />
-      <HeroRow hero={hero} caption={[when, ...caption].filter(Boolean)} />
+    <section style={{ ...S2.card, gap: 12, height: '100%' }}>
+      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDotsI i={i} /><StateText t={t} /></span>} />
+      <HeroRow hero={hero} caption={caption} action={<button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
-      <CardActions tools={tools}>
-        <button type="button" style={primaryBtn(strong)} onClick={() => go(primary[0])}>{primary[1]}</button>
-        {menu ? <CardMenu style={{ height: 44, minWidth: 44, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span aria-hidden="true" style={{ width: 44 }} />}
-      </CardActions>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
+        {tools}
+        <span style={{ flex: 1 }} />
+        {menu ? <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span style={{ height: 36 }} />}
+      </div>
     </section>
   );
 }

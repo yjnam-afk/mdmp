@@ -61,6 +61,66 @@ test('출제: draft hidden from students, checks block publish, publish → open
   await call('POST', `/tasks/${t.id}/unrelease`, I);
 });
 
+// 단계 흐름 (사용자 2026-11-13 「단계 프로세스 검증은 한 번 더」): 출제 중 → 공개 예정 → 진행 중 → 채점 (마감) → 완료 (결과 공개)
+//   단계마다 과제 현황 카드가 쓰는 값 (missing · status · counts) · 배포 설정 (사전 열람 · 블라인드 · 2차 채점 표본) 이 맞게 도는지
+test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 완료 · 배포 설정', async () => {
+  const I = await demo('inst01'), S1 = await demo('stu02'), S2 = await demo('stu03');
+  const row = async (id) => (await call('GET', '/tasks', I)).body.find((x) => x.id === id);
+  // 출제 중: 빠진 필수 항목 (카드 「n개 미입력 · 출제 계속」) → 다 채우면 빈 목록 (카드 「배포 준비 완료 · 배포」)
+  const t = (await call('POST', '/tasks', I, { type: 'atk' })).body;
+  assert.ok((await row(t.id)).missing.length > 0, '출제 중 카드: 빠진 필수 항목');
+  await call('PUT', `/tasks/${t.id}`, I, { hqOrderNo: '제2호', area: '도엽 · 1:25,000', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
+  assert.deepEqual((await row(t.id)).missing, [], '다 채우면 배포 준비 완료');
+  assert.ok((await call('GET', `/tasks/${t.id}/checks`, I)).body.every((c) => c.step === 0 || c.step === 1), '점검 항목마다 단계');
+  // 공개 예정: 미래 공개 시각으로 배포 → scheduled · 학생은 목록에 보이지만 작성 · 문제지 내용은 아직 (사전 열람 꺼짐)
+  const openAt = new Date(Date.now() + 2500).toISOString();
+  assert.equal((await call('POST', `/tasks/${t.id}/publish`, I, { openAt })).body.status, 'scheduled');
+  assert.equal((await row(t.id)).status, 'scheduled');
+  const sv = (await call('GET', `/tasks/${t.id}`, S1)).body;
+  assert.equal(sv.preview, false); assert.equal(sv.hqOrder, '', '사전 열람이 아니면 문제지 내용을 보내지 않는다');
+  assert.equal((await call('GET', `/tasks/${t.id}/mine`, S1)).status, 403, '공개 전에는 작성 못 함');
+  // 사전 열람 허용 → 학생이 문제지를 볼 수 있다 (목록 · 한 과제 조회 둘 다)
+  await call('PUT', `/tasks/${t.id}`, I, { config: { opts: { 0: true, 1: true, 2: true, 3: true }, sample: 1 } });
+  assert.equal((await call('GET', `/tasks/${t.id}`, S1)).body.preview, true);
+  assert.ok((await call('GET', `/tasks/${t.id}`, S1)).body.hqOrder.length > 0);
+  assert.equal((await call('GET', '/tasks', S1)).body.find((x) => x.id === t.id).preview, true);
+  // 진행 중: 공개 시각이 지나면 저절로 open · 학생 둘 작성 · 제출
+  await new Promise((r) => setTimeout(r, 2800));
+  assert.equal((await row(t.id)).status, 'open');
+  for (const tok of [S1, S2]) {
+    const m = (await call('GET', `/tasks/${t.id}/mine`, tok)).body.submission;
+    await call('PUT', `/submissions/${m.id}/steps`, tok, { key: 'rcv', data: { guide: '지침' }, minutes: 1 });
+    assert.equal((await call('POST', `/submissions/${m.id}/submit`, tok)).status, 200);
+  }
+  assert.equal((await row(t.id)).counts.submitted, 2);
+  // 채점 (마감): 마감되는 순간 2차 채점 표본 (1건) · 블라인드라 이름 없음
+  assert.equal((await call('POST', `/tasks/${t.id}/close`, I)).body.status, 'closed');
+  let q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
+  assert.equal(q.rows.filter((r) => r.sample).length, 1, '표본 1건');
+  assert.ok(q.rows.every((r) => r.student === null), '블라인드 채점');
+  assert.equal(q.counts.ungraded, 2);
+  for (const r of q.rows) await call('PUT', `/submissions/${r.id}/grade`, I, { scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3 }, done: true });
+  q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
+  const smp = q.rows.find((r) => r.sample);
+  assert.equal(smp.status, '2차 필요', '표본은 1차 뒤 2차 필요');
+  assert.equal(q.counts.second, 1);
+  await call('PUT', `/submissions/${smp.id}/grade`, I, { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, done: true });
+  q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
+  assert.ok(q.rows.every((r) => r.status === '완료'), '2차까지 마치면 모두 완료');
+  assert.equal(q.rows.filter((r) => r.topPick).length, 1, '학습자료 후보 = 상위 10% (적어도 1건)');
+  // 다시 열어도 표본은 그대로 (한 번만 고름)
+  assert.deepEqual((await call('GET', `/tasks/${t.id}/queue`, I)).body.rows.filter((r) => r.sample).map((r) => r.id), [smp.id]);
+  // 완료: 결과 공개
+  assert.equal((await call('POST', `/tasks/${t.id}/release`, I, {})).body.task.status, 'released');
+  assert.equal((await row(t.id)).status, 'released');
+  // 공개 예정 되돌리기: 다시 출제 중으로
+  const t2 = (await call('POST', '/tasks', I, { type: 'def' })).body;
+  await call('PUT', `/tasks/${t2.id}`, I, { hqOrderNo: '제3호', area: '도엽', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
+  await call('POST', `/tasks/${t2.id}/publish`, I, { openAt: new Date(Date.now() + 3600000).toISOString() });
+  assert.equal((await call('POST', `/tasks/${t2.id}/unpublish`, I)).body.status, 'draft');
+  await call('DELETE', `/tasks/${t2.id}`, I);
+});
+
 test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 끝나면 보임', async () => {
   const I = await demo('inst01'), U = await demo('stu25'); // D-02 (마감) — stu25 답안은 미채점
   await call('POST', '/tasks/4/release', I, { missing: 'exclude' });

@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, StatePill, primaryBtn, CardActions, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -89,12 +89,13 @@ function Bell({ list, seen, now }) {
 }
 
 // 학생 단계는 셋 (사용자 2026-11-12 「학생이 평가 대기 · 평가 완료 스텝을 다 알아야 해? 출제됐고, 풀었고, 결과 나왔네 — 이게 끝」):
-//   작성 (공개 예정 · 진행 중) › 제출 (결과 공개 전) › 결과 — 단계 막대 (교관 첫 화면과 같은 틀). 미제출은 막대 끝 따로
+//   작성 (공개 예정 · 진행 중) › 제출 (결과 공개 전) › 결과 — 단계 막대 · 카드의 작은 단계 표시 (교관 첫 화면과 같은 틀). 미제출은 막대 끝 따로
 const STU_STAGES = [['작성', ['공개 예정', '진행 중']], ['제출', ['평가 대기']], ['결과', ['평가 완료']]];
 const STU_NAMES = STU_STAGES.map(([n]) => n);
 const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
+const stageOf = (v) => Math.max(0, STU_STAGES.findIndex(([, sts]) => sts.includes(v.status))); // 미제출 = 작성에서 멈춤
 
-// 과제 카드 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 상태 이름표) → 큰 글자 · 수치 줄 → (막대) → 아래 단추 줄 (도구 · 주 단추)
+// 과제 카드 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 → (막대) → 아래 도구 줄
 //   공개 예정 n일 뒤 공개 · (단추 없음)              진행 중  지금 단계 (n단계 이름) · 작성 시작 / 이어서 작성 · 산출물 막대
 //   평가 대기 제출 완료 · 제출 답안 보기 (회색)         평가 완료 등급 · 점수 · 합격 · 평가 결과 · 피드백     미제출  마감 · 작성한 답안 보기 (회색)
 //   주 단추: 지금 할 일 (작성 · 새 결과) = 연한 파랑 · 나머지 = 회색 (교관과 같은 규칙)
@@ -123,17 +124,15 @@ function NowCard({ t, v, nav }) {
   }
   const strong = st === '진행 중' || st === '평가 완료';
   return (
-    <section style={{ ...S2.card, gap: 14, height: '100%' }}>
-      {/* 교관 카드와 같은 두 묶음: 위 = 정보 (유형 · 제목 · 상태 / 큰 수치 / 막대) · 아래 = 누르는 것 한 줄 (사용자 2026-11-13 「그루핑 안 되는 화면이 제일 싫어」) */}
-      <TitleRow t={t} right={<StatePill s={v.state} />} />
-      <HeroRow hero={hero} caption={caption} />
+    <section style={{ ...S2.card, gap: 12, height: '100%' }}>
+      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_NAMES} /><StateLabel s={v.state} /></span>} />
+      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
-      <CardActions tools={[
-        <button key="q" type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>,
-        st === '평가 완료' && <button key="l" type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>
-      ].filter(Boolean)}>
-        {v.primary && <button type="button" style={primaryBtn(strong)} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>}
-      </CardActions>
+      {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
+        <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
+        {st === '평가 완료' && <button type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>}
+      </div>
     </section>
   );
 }
