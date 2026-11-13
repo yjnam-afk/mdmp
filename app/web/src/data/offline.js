@@ -96,7 +96,10 @@ const nativeFetch = window.fetch.bind(window);
 const NO_CACHE = /^\/api\/(public|build|live)\b/;
 const isServerPath = (u) => u.startsWith('/api/') || u.startsWith('/tiles/') || (u.startsWith('/fonts/') && /\.pbf(\?|$)/.test(u));
 const HEAD_TIMEOUT = 8000; // 망에는 붙었는데 서버에 길이 없는 경우 (손님 Wi-Fi) — 응답 머리가 올 때까지만 기다린다
-const cacheKey = (u) => u;
+// 로그인마다 따로 (토큰 앞부분): 예전에는 주소만이라 한 태블릿에서 계정을 바꾸면 연결이 끊긴 순간 앞 계정의 내 정보 · 과제 목록이 보였다
+//   (사용자 2026-11-13 「계정이 어드민과 태블릿이 따로 노는 것 같은데」). 토큰 이름은 data/api.js 와 같다
+const TOKEN_KEY = ROLE === 'instructor' ? 'mdmp.token.inst' : 'mdmp.token';
+const cacheKey = (u) => String(lsGet(TOKEN_KEY) || '').slice(0, 16) + '|' + u;
 const WRITE_PATH = /^\/api\/submissions\/\d+\/(steps|overlays|orgs|coa\/|submit)/;
 const WRITE_TIMEOUT = 12000;
 
