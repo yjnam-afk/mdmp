@@ -15,7 +15,7 @@ const H = `http://127.0.0.1:${PORT}`;
 let proc;
 
 before(async () => {
-  const env = { ...process.env, PORT: String(PORT), MDMP_DATA_DIR: DIR, MDMP_AUTO_BACKUP: '0', MDMP_LLM_URL: '' };
+  const env = { ...process.env, PORT: String(PORT), MDMP_INST_PORT: '0', MDMP_DATA_DIR: DIR, MDMP_AUTO_BACKUP: '0', MDMP_LLM_URL: '' };
   delete env.MDMP_DEMO_LOGIN;
   proc = spawn(process.execPath, [path.join(here, '..', 'src', 'index.js')], { env, stdio: 'pipe' });
   for (let i = 0; i < 60; i++) { try { await fetch(H + '/api/me'); return; } catch { await new Promise((r) => setTimeout(r, 200)); } }

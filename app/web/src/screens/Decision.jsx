@@ -7,7 +7,7 @@ import { register } from './registry.jsx';
 import GenDecision from './gen/Decision.jsx';
 import GenDefDecision from './gen/DefDecision.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, Panel } from './common.jsx';
+import { C } from './common.jsx';
 
 const filled = (x) => (typeof x === 'string' ? x.trim() !== '' : typeof x === 'number' ? !Number.isNaN(x) : false);
 const num = (x) => (x === '' || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x));

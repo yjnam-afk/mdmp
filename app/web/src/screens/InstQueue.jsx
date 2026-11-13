@@ -16,7 +16,7 @@ import { ScreenCtx } from '../data/ctx.js';
 import { api, mdhm } from '../data/api.js';
 import { readBlind, writeBlind } from '../data/blind.js';
 import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
-import { C, mono, TYPE, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
+import { C, mono, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 
 // 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 

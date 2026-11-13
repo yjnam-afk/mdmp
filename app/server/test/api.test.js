@@ -15,7 +15,7 @@ const B = `http://127.0.0.1:${PORT}/api`;
 let proc;
 
 before(async () => {
-  proc = spawn(process.execPath, [path.join(here, '..', 'src', 'index.js')], { env: { ...process.env, PORT: String(PORT), MDMP_DATA_DIR: DIR }, stdio: 'pipe' });
+  proc = spawn(process.execPath, [path.join(here, '..', 'src', 'index.js')], { env: { ...process.env, PORT: String(PORT), MDMP_DATA_DIR: DIR, MDMP_INST_PORT: String(PORT + 2000) }, stdio: 'pipe' });
   for (let i = 0; i < 60; i++) { try { await fetch(B + '/me'); return; } catch { await new Promise((r) => setTimeout(r, 200)); } }
   throw new Error('server did not start');
 });
@@ -116,4 +116,38 @@ test('통계: 채점 마친 답안 기준 점수 · 등급 분포 · 영역 · �
   assert.equal(r.body.areas.length, 6);
   assert.ok(r.body.ai && r.body.ai.n > 0);
   assert.equal((await call('GET', '/tasks/1/stats', await login('stu01'))).status, 403);
+});
+
+// 배포 설정 (2026-11-13 「살려」) · 배포를 막는 조건 · 브라우저 포트 나눔
+test('배포 설정: 작성 과정 기록 끄기 · 블라인드 채점 · 배포 막는 조건 (카드 missing)', async () => {
+  const I = await login('inst01'), S = await login('stu01');
+  const t = (await call('POST', '/tasks', I, { type: 'def' })).body;
+  await call('PUT', `/tasks/${t.id}`, I, { hqOrderNo: '제9호', area: '도엽', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용',
+    config: { opts: { 0: true, 1: false, 2: true, 3: false }, sample: 0 } });
+  const row = async () => (await call('GET', '/tasks', I)).body.find((x) => x.id === t.id);
+  assert.deepEqual((await row()).missing, []);
+  // 치명적 오류 기준이 없으면 카드도 배포 못 함 (출제 화면 배포 단계와 같은 기준 · 가중치 합계는 서버가 늘 100 으로 막는다)
+  const rub = (await call('GET', `/tasks/${t.id}`, I)).body.rubric;
+  assert.equal((await call('PUT', `/tasks/${t.id}/rubric`, I, { ...rub, fatal: [] })).status, 200);
+  assert.deepEqual((await row()).missing, ['치명적 오류 기준']);
+  await call('PUT', `/tasks/${t.id}/rubric`, I, rub);
+  assert.equal((await call('POST', `/tasks/${t.id}/publish`, I, {})).body.status, 'open');
+  const m = (await call('GET', `/tasks/${t.id}/mine`, S)).body.submission;
+  await call('PUT', `/submissions/${m.id}/steps`, S, { key: 'rcv', data: { guide: 'x' }, minutes: 3 });
+  await call('POST', `/submissions/${m.id}/submit`, S);
+  const d = (await call('GET', `/submissions/${m.id}`, I)).body;
+  assert.equal(d.record, false); assert.deepEqual(d.submission.stepTimes, {}, '기록 끔 — 소요시간 없음');
+  assert.equal(d.submission.history, undefined, '기록 끔 — 수정 이력 안 보냄');
+  assert.equal(d.blind, true); assert.equal(d.submission.student, null, '블라인드 — 이름 안 보냄');
+  assert.ok((await call('GET', `/tasks/${t.id}/queue`, I)).body.rows.every((r) => r.student === null));
+});
+
+test('브라우저 포트 나눔: 학생 포트의 /inst 는 교관 포트로 · 교관 포트의 학생 주소는 /inst/ 로 · API 는 그대로', async () => {
+  const P1 = `http://127.0.0.1:${PORT}`, P2 = `http://127.0.0.1:${PORT + 2000}`;
+  const r1 = await fetch(P1 + '/inst/', { redirect: 'manual' });
+  assert.equal(r1.status, 302); assert.equal(r1.headers.get('location'), `${P2}/inst/`);
+  const r2 = await fetch(P2 + '/', { redirect: 'manual' });
+  assert.equal(r2.status, 302); assert.equal(r2.headers.get('location'), `${P2}/inst/`);
+  assert.equal((await fetch(P2 + '/api/public')).status, 200);
+  assert.notEqual((await fetch(P1 + '/', { redirect: 'manual' })).status, 302, '학생 주소는 그대로');
 });

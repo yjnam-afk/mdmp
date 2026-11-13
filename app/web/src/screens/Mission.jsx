@@ -51,7 +51,6 @@ const S_STYLE = {
   // 준수 · 금지 · 사실 및 가정 카드: 제목을 다른 카드 제목 (h2 16px 굵게) 과 같게 (사용자 2026-11-12 「폰트 크기 정리」)
   lab3: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'grid', gridTemplateColumns: 'auto 1fr', gridTemplateRows: 'auto 1fr', alignItems: 'baseline', columnGap: '6px', rowGap: '8px', padding: '10px 14px 12px', fontSize: '16px', fontWeight: '700' }
 };
-const filledT = (x) => !!String(x || '').trim();
 const smallBtn = { height: 32, padding: '0 6px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
 // 전술임무과업 (교리 목록 — 전술적 임무과업 28개를 대상별 세 묶음으로; 공격 · 방어 · 지연 같은 작전 형태는 과업이 아니라 뺀다, 교관 2026-10-29 「저렇게 많았어?」)
 //   카드 안에서 고른다 (msn.tasks[i].tmtName) · 옛 답안의 tmt (예시 칩 번호) 도 읽는다

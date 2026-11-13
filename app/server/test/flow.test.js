@@ -13,7 +13,7 @@ const PORT = 18900 + Math.floor(Math.random() * 400);
 const B = `http://127.0.0.1:${PORT}/api`;
 let proc;
 before(async () => {
-  proc = spawn(process.execPath, [path.join(here, '..', 'src', 'index.js')], { env: { ...process.env, PORT: String(PORT), MDMP_DATA_DIR: DIR }, stdio: 'pipe' });
+  proc = spawn(process.execPath, [path.join(here, '..', 'src', 'index.js')], { env: { ...process.env, PORT: String(PORT), MDMP_DATA_DIR: DIR, MDMP_INST_PORT: '0' }, stdio: 'pipe' });
   for (let i = 0; i < 60; i++) { try { await fetch(B + '/public'); return; } catch { await new Promise((r) => setTimeout(r, 200)); } }
   throw new Error('server did not start');
 });

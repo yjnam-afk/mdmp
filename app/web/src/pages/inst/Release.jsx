@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
-import { C, mono, card, btn, chip, h2, TYPE, STATUS, Frame, Notice, ConfirmButton, Loading, S2 } from '../ui.jsx';
+import { C, mono, card, btn, h2, STATUS, Frame, Notice, ConfirmButton, Loading, S2 } from '../ui.jsx';
 
 const ITEMS = [
   ['grade', '등급 · 총점', '총점 · 최종 등급 · 치명적 오류 · 학급 점수 분포'],
