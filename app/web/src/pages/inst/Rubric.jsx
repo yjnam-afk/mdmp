@@ -13,10 +13,9 @@ import { C, font, mono, btn, smallBtn, chip, Notice, Loading, TYPE, FrameTitle }
 
 const cell = { padding: '8px 10px', borderTop: `1px solid ${C.line}`, fontSize: 13, lineHeight: 1.45, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' };
 const LV_BG = { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' };
-// 보기 표 (사용자 2026-11-11 「변경된 루브릭 화면의 텍스트가 너무 가독성이 떨어지네」): 14px · 줄 간격 1.65 · 칸 배경색 없이 흰 바탕 —
-//   등급은 머리 줄의 색 점으로만 (칸마다 파랑 · 회색 · 주황 바탕이 글을 흐렸다) · 머리 줄은 밝게
-const vcell = { padding: '14px 16px', borderTop: `1px solid ${C.line}`, fontSize: 14, lineHeight: 1.65, color: '#333D4B', minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere', background: '#FFFFFF' };
 const LV_DOT = { A: '#3182F6', B: '#03B26C', C: '#F08C00', D: '#E5484D' };
+// 등급 표 (네모 글자) — 줄 맨 앞 · 머리 줄 범례가 같은 모양
+const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#FFFFFF', background: LV_DOT[k], position: 'relative', top: 1 }}>{k}</span>;
 
 // ── 읽기 전용 표
 export function RubricMatrix({ rubric, type }) {
@@ -27,20 +26,34 @@ export function RubricMatrix({ rubric, type }) {
   const n = (v) => items.filter((x) => wOf(x) === v).length;
   const changed = Object.keys(rubric?.itemW || {}).length;
   const sum = areas.reduce((x, a) => x + (Number(a.w) || 0), 0);
+  // 보기 (사용자 2026-11-13 「루브릭 화면이 눈에 잘 안 들어오고」): 다섯 칸 매트릭스는 칸이 좁아 문장이 6~7줄로 접혔다 →
+  //   영역마다 한 덩어리: 왼쪽 = 번호 · 영역 이름 · 비중 (막대) · 무엇을 보는지 / 오른쪽 = 등급 넷을 한 줄씩 (등급 표 · 기준 문장을 넓게)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-      <div className="rb-grid" role="table" aria-label="루브릭" style={{ display: 'grid', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
-        <div role="row" style={{ display: 'contents' }}>
-          <div role="columnheader" style={{ ...vcell, borderTop: 'none', background: '#F7F8FA', color: C.ink, fontWeight: 700, fontSize: 13 }}>평가 영역 <span style={{ fontWeight: 500, color: '#6B7684' }}>· 합계 {sum}%</span></div>
-          {LEVELS.map(([k, g, n]) => <div role="columnheader" key={k} style={{ ...vcell, borderTop: 'none', background: '#F7F8FA', color: C.ink, fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: LV_DOT[k], flex: 'none' }} />{k} · {n} <span style={{ fontWeight: 500, fontSize: 12, color: '#8B95A1' }}>{g}</span></div>)}
+      <div role="table" aria-label="루브릭" style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
+        <div role="row" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 13, color: C.sub }}>
+          <b role="columnheader" style={{ color: C.ink }}>평가 영역 {areas.length}개 · 비중 합계 <span style={{ color: sum === 100 ? C.ink : C.red }}>{sum}%</span></b>
+          <span style={{ flex: 1 }} />
+          {LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>)}
         </div>
         {areas.map((a, i) => (
-          <div role="row" key={i} style={{ display: 'contents' }}>
-            <div role="rowheader" style={vcell}>
-              <b style={{ fontSize: 15, color: C.ink }}>{a.name}</b> <span style={{ fontWeight: 700, color: C.green, fontSize: 14 }}>{a.w}%</span>
-              {a.desc && <div style={{ fontSize: 13, color: '#6B7684', marginTop: 4, lineHeight: 1.55 }}>{a.desc}</div>}
+          <div role="row" key={i} className="rb-area" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 240px) minmax(0, 1fr)', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+            <div role="rowheader" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6, background: '#FBFBFC', borderRight: `1px solid ${C.line}` }}>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <b style={{ fontSize: 16, color: C.ink, flex: 1, minWidth: 0 }}>{a.name}</b>
+                <b style={{ fontSize: 16, color: C.ink, fontVariantNumeric: 'tabular-nums' }}>{a.w}%</b>
+              </span>
+              <span aria-hidden="true" style={{ height: 4, borderRadius: 2, background: '#E5E8EB', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${Math.min(100, (Number(a.w) || 0) * 2.5)}%`, background: '#4E5968' }} /></span>
+              {a.desc && <span style={{ fontSize: 13, color: '#6B7684', lineHeight: 1.5 }}>{a.desc}</span>}
             </div>
-            {LEVELS.map(([k]) => <div role="cell" key={k} style={{ ...vcell, color: a.levels?.[k] ? '#333D4B' : '#B0B8C1', whiteSpace: 'pre-wrap' }}>{a.levels?.[k] || '—'}</div>)}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {LEVELS.map(([k], li) => (
+                <div role="cell" key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 16px', borderTop: li ? `1px solid #F2F4F6` : 'none', fontSize: 14, lineHeight: 1.6 }}>
+                  <Grade k={k} />
+                  <span style={{ flex: 1, minWidth: 0, color: a.levels?.[k] ? '#333D4B' : '#B0B8C1', whiteSpace: 'pre-wrap', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{a.levels?.[k] || '—'}</span>
+                </div>
+              ))}
+            </div>
           </div>
         ))}
       </div>

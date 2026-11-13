@@ -9,6 +9,11 @@ body { margin: 0; background: #F7F8FA; font-family: Pretendard, 'Pretendard Vari
 a { color: #2272EB; }
 a:hover { color: #1B64DA; }
 input, textarea, button, select { font-family: inherit; }
+/* 글자 크기 체계 (사용자 2026-11-13 「폰트 정리」) — 20 머리줄 제목 · 16 카드 제목 · 단추 · 15 목록 제목 · 14 본문 · 입력 · 13 이름표 · 칸 글 · 12 표 머리 · 보조.
+   크기를 안 적은 단추 · 입력 (「문제지 ▸」 등) 은 브라우저 기본 13.3px 이 아니라 둘레 글자를 따른다 (:where — 다른 규칙이 늘 이긴다) */
+:where(input, textarea, button, select) { font-size: inherit; }
+/* 꼬리줄 「이전 · …」 (시안 15px 보통) 을 「다음 · …」 (16px 굵게) 과 같은 크기 · 굵기로 — 단추 둘이 다른 글꼴로 보였다 */
+.screen footer :is(a, button)[style*="border: 1px solid"][style*="font-size: 15px"] { font-size: 16px !important; font-weight: 600 !important; }
 ::placeholder { color: #6B7684; }
 /* 태블릿 세로(800×1280) · 가로(1280×800) 모두: the prototype screens (drawn at a fixed 800×1280) fill the device —
    width follows the screen, height is the viewport (zoomed page: main.jsx fit()); header / footer stay, the body scrolls */
@@ -230,7 +235,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-row > .pp-line { order: 1; } .screen.split .split-row > .split-main { order: 2; }
 /* 1 · 2단계 문제지 접힘: 왼쪽 끝 짙은 띠 「문제지 ▸」 (세로 화면: 위쪽 짙은 줄) — 머리줄과 같은 색 (교관 2026-10-30 「문제지 접기펼치기 어디갔어」) */
 .screen.split .split-row > .pp-col.folded { flex: 0 0 auto; min-width: 0; min-height: 0; background: #191F28; }
-.screen.split .pp-col.folded > .pp-unfold { flex: 1 1 auto; width: 46px; margin: 0; padding: 0; border: 0; background: #191F28; color: #E5E8EB; font: 700 14px/1 inherit; font-family: inherit; letter-spacing: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.screen.split .pp-col.folded > .pp-unfold { flex: 1 1 auto; width: 46px; margin: 0; padding: 0; border: 0; background: #191F28; color: #E5E8EB; font-weight: 700; font-size: 14px; line-height: 1; font-family: inherit; /* 「font: 700 14px/1 inherit」 은 틀린 문법이라 통째로 무시됐다 */ letter-spacing: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .screen.split .pp-col.folded > .pp-unfold > .pp-unfold-h { writing-mode: vertical-rl; }
 .screen.split .pp-unfold-v { display: none; }
 @media (orientation: portrait) {

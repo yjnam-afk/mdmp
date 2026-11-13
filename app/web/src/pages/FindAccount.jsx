@@ -9,13 +9,14 @@ import { ROLE } from '../role.js';
 
 const font = "Pretendard, 'Pretendard Variable', system-ui, 'Malgun Gothic', sans-serif";
 const S = {
-  page: { minHeight: 'calc(100dvh / var(--z, 1))', background: '#F7F8FA', fontFamily: font, color: '#191F28', display: 'flex', flexDirection: 'column' },
+  // 높이 = 화면 · 스크롤 없음 (사용자 2026-11-13 「아이디찾기 비밀번호 설정 화면에는 스크롤 안 생기게」) — 자판이 올라와 화면이 줄어도 몸통만 줄고 페이지는 안 밀린다
+  page: { height: 'calc(100dvh / var(--z, 1))', overflow: 'hidden', background: '#F7F8FA', fontFamily: font, color: '#191F28', display: 'flex', flexDirection: 'column' },
   head: { height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px', background: '#FFFFFF', borderBottom: '1px solid #E5E8EB' },
   back: { width: 48, height: 48, border: 'none', background: 'none', color: '#191F28', cursor: 'pointer', borderRadius: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, display: 'flex', justifyContent: 'center', padding: '40px 24px' },
+  body: { flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', justifyContent: 'center', padding: '28px 24px 16px' },
   col: { width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column' },
-  h1: { margin: '0 0 8px', fontSize: 24, fontWeight: 700, lineHeight: 1.4 },
-  lead: { margin: '0 0 32px', fontSize: 15, lineHeight: 1.6, color: '#6B7684' },
+  h1: { margin: '0 0 6px', fontSize: 24, fontWeight: 700, lineHeight: 1.4 },
+  lead: { margin: '0 0 24px', fontSize: 15, lineHeight: 1.6, color: '#6B7684' },
   label: { display: 'block', margin: '0 0 8px', fontSize: 14, fontWeight: 600, color: '#4E5968' },
   input: (bad) => ({ width: '100%', height: 56, padding: '0 16px', boxSizing: 'border-box', border: `1px solid ${bad ? '#E5484D' : '#D1D6DB'}`, borderRadius: 12, fontSize: 17, fontFamily: font, background: '#FFFFFF', outline: 'none' }),
   seg: { display: 'flex', padding: 4, gap: 4, borderRadius: 12, background: '#E9ECEF' },
@@ -23,7 +24,7 @@ const S = {
   err: { margin: '8px 2px 0', fontSize: 14, color: '#E5484D' },
   primary: (dis) => ({ width: '100%', height: 56, border: 'none', borderRadius: 12, background: '#3182F6', color: '#FFFFFF', fontSize: 17, fontWeight: 700, fontFamily: font, cursor: dis ? 'default' : 'pointer', opacity: dis ? 0.4 : 1 }),
   secondary: { width: '100%', height: 56, border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 17, fontWeight: 600, fontFamily: font, cursor: 'pointer' },
-  field: { marginBottom: 24 }
+  field: { marginBottom: 20 }
 };
 
 function Shell({ title, onBack, children }) {

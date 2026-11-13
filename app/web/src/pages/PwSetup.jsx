@@ -32,9 +32,10 @@ export default function PwSetup({ user, onDone, onLogout }) {
   const enter = (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) save(); };
   const bad = (f) => (err?.field === f ? { borderColor: C.red } : null);
   return (
-    <div style={{ minHeight: '100vh', boxSizing: 'border-box', background: C.bg, color: C.ink, fontFamily: font, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, padding: '32px 16px' }}>
+    // 높이 = 화면 (배율 --z 를 나눈 100dvh) · 스크롤 없음 (사용자 2026-11-13 「비밀번호 설정 화면에는 스크롤 안 생기게」 — 100vh 에 배율이 곱해져 화면보다 길었다)
+    <div style={{ height: 'calc(100dvh / var(--z, 1))', overflow: 'hidden', boxSizing: 'border-box', background: C.bg, color: C.ink, fontFamily: font, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: '16px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700 }}>새 비밀번호 설정</h1>
+        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>새 비밀번호 설정</h1>
         <span style={{ fontSize: 15, color: '#6B7684', lineHeight: 1.5 }}>초기 비밀번호로 로그인했습니다. 계속하려면 새 비밀번호를 정하세요.</span>
       </div>
       <section aria-label="새 비밀번호 설정" style={{ width: 560, maxWidth: '100%', boxSizing: 'border-box', background: '#FFFFFF', borderRadius: 16, padding: '24px 28px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
