@@ -21,7 +21,7 @@ import { appUrl } from '../role.js';
 import { TaskRubric } from './instAuthor/TaskRubric.jsx';
 import { Targets } from './instAuthor/Targets.jsx';
 import { CloseAsk } from './instAuthor/CloseAsk.jsx';
-import { PubChecks } from './instAuthor/PubChecks.jsx';
+import { PubPane } from './instAuthor/PubChecks.jsx';
 import { FrameTitle, HDR } from './common.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -193,10 +193,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'section:평가 루브릭': { hidden: true },
       // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
       // 출제 점검 카드는 시안의 한 줄 목록 대신 묶음 카드 (아래 $after — instAuthor/PubChecks: 명령서 · 모범답안에서 빠진 것까지)
-      'section:배포 설정': { hidden: adv === 'eval' }, 'section:출제 점검': { hidden: true },
-      // 배포 설정 · 출제 점검 줄: 남은 높이에 끼워 줄이면 (flex 1 · minHeight 0) 출제 점검의 끝 줄 · 상태 줄이 카드 밖으로 나왔다 (사용자 2026-11-12 「배포 화면도 깨졌다」) — 내용만큼 늘고 화면이 스크롤
-      // 세로 화면 (폭 900 아래) 은 배포 설정 위 · 출제 점검 아래 (styles.css .ia-pub) — 나란히 두면 점검 글이 서너 줄로 접혔다
-      'div#114': { className: 'ia-pub', style: { flex: '1 0 auto', display: 'flex', gap: '10px', alignItems: 'stretch' } },
+      // 배포 단계는 시안의 배포 설정 · 출제 점검 두 칸 대신 루브릭 아래 카드와 같은 모양 (아래 $after div#114 — instAuthor/PubChecks PubPane ·
+      //   사용자 2026-11-13 「루브릭 하단에 정리한 방식 너무 좋다. 배포 화면도 그렇게 정리」)
+      'div#114': { hidden: true },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
       'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요? (가중치 · 치명적 오류 · 영역 설명 · 등급 기준 · AI 항목 가중치)')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
@@ -257,10 +256,13 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       if (key === 'div#3') return <FrameTitle key="title" title="과제 출제" task={t.status === 'draft' || !t.id ? null : t} />;
       // 출제 점검에서 문제지 항목을 누르면 그 탭으로 (pbKick 이 바뀌면 새로 열려 tab0 을 따른다)
       if (key === 'label#41') return <ProblemSheet key={'pb' + (s.pbKick || 0)} tab0={s.pbTab || 0} task={t} editable={editable} edit={c.edit} setTask={c.setTask} rerender={() => self.forceUpdate()} />;
-      if (key === 'section:출제 점검' && step === LAST) return (
-        <PubChecks key="pc" checks={c.checks} docRows={c.docRep?.rows} task={t} keyOut={c.keyOut} keyProg={c.keyProg} wSum={wSum} fatalN={(rub.fatal || []).length}
+      if (key === 'div#114' && step === LAST) return (
+        <PubPane key="pp" checks={c.checks} docRows={c.docRep?.rows} task={t} keyOut={c.keyOut} keyProg={c.keyProg} wSum={wSum} fatalN={(rub.fatal || []).length}
           go={go} goDoc={(tab) => { go(1); self.setState({ pbTab: tab, pbKick: (s.pbKick || 0) + 1 }); }}
           goKey={(screen) => openKey(screen)}
+          editable={editable} openLocal={toLocalDT(openAt)} onOpen={(x) => self.setState({ openEdit: fromLocalDT(x) })} closeAt={closeAt} hours={t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60)}
+          opts={v.opts.map((o, i) => { const on = !!cfg.opts[i]; return { name: o.name, sub: o.sub, on, pick: () => setCfg({ opts: { ...cfg.opts, [i]: !on } }) }; })}
+          sample={cfg.sample} smDown={() => setCfg({ sample: Math.max(0, cfg.sample - 1) })} smUp={() => setCfg({ sample: Math.min(10, cfg.sample + 1) })}
           readyText={readyTextV} readyBg={ready ? '#DFF5EA' : '#FFE0B0'} readyFg={ready ? '#027648' : '#C24700'} />
       );
       return null;

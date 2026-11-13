@@ -13,7 +13,7 @@ import { C, font, btn, smallBtn, chip, Notice, Loading, TYPE, FrameTitle } from 
 
 const LV_DOT = { A: '#3182F6', B: '#03B26C', C: '#F08C00', D: '#E5484D' };
 // 루브릭 아래 카드 (치명적 오류 · 공통 지표 · AI 비교 가중치) · 이름표
-const ExtraCard = ({ title, note, tone, action, children }) => (
+export const ExtraCard = ({ title, note, tone, action, children }) => (
   <section style={{ minWidth: 0, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -25,14 +25,14 @@ const ExtraCard = ({ title, note, tone, action, children }) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{children}</div>
   </section>
 );
-const TAG = {
+export const TAG = {
   fatal: { background: '#FFEEEE', color: '#8A1420', border: '1px solid #FBD0D3' },
   w3: { background: '#191F28', color: '#FFFFFF', border: '1px solid #191F28', fontWeight: 700 },
   w2: { background: '#FFFFFF', color: '#191F28', border: '1px solid #4E5968', fontWeight: 600 },
   w1: { background: '#F2F4F6', color: '#4E5968', border: '1px solid #F2F4F6' },
   w0: { background: '#FFFFFF', color: '#B0B8C1', border: '1px dashed #D1D6DB', textDecoration: 'line-through' }
 };
-const Tag = ({ kind, children }) => <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, lineHeight: 1.35, background: '#F2F4F6', color: '#333D4B', border: '1px solid #F2F4F6', ...(TAG[kind] || {}) }}>{children}</span>;
+export const Tag = ({ kind, children }) => <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, lineHeight: 1.35, background: '#F2F4F6', color: '#333D4B', border: '1px solid #F2F4F6', ...(TAG[kind] || {}) }}>{children}</span>;
 // 등급 표 (네모 글자) — 줄 맨 앞 · 머리 줄 범례가 같은 모양
 const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#FFFFFF', background: LV_DOT[k], position: 'relative', top: 1 }}>{k}</span>;
 
