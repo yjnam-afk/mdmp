@@ -38,6 +38,8 @@ const CHECK_STEP = (name) => (/^우리 부대/.test(name) ? 1 : /과제명|부�
 // 공개 시각 고르기 (datetime-local) ↔ 'MM-DD HH:MM'
 const p2 = (n) => String(n).padStart(2, '0');
 const toLocalDT = (mdhmS) => { const iso = fromMDHM(mdhmS); if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+// 「2026년 11월 13일 (금) 09:00」 — 공개 · 마감 칸 · 상태 줄 (브라우저 날짜칸의 「연도-월-일 --:--」 자리표시 대신)
+const fullDT = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const fromLocalDT = (v) => { const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || '')); return m ? `${m[1]}-${m[2]} ${m[3]}:${m[4]}` : ''; };
 function fromMDHM(s) {
   const m = /^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
@@ -110,9 +112,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const ready = editable && checks.filter((k) => !k[4]).every((k) => k[1]);
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
-  const closeAt = openIso ? mdhm(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : '공개 시각 형식 확인 (MM-DD HH:MM)';
+  // 마감 = 공개 + 제한시간 · 「2026년 11월 13일 (금) 12:00」 (사용자 2026-11-13 「마감 시간도 제대로 써줘」 — 「11-13 01:28」 이었다) · 공개를 비우면 배포한 때부터
+  const hrs = t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60);
+  const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포한 때부터 ${hrs}시간 뒤`;
   const stu = c.students?.length ?? 0;
-  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? mdhm(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? openAt + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '빨간 항목을 입력해야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
+  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(fromMDHM(openAt)) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '빨간 항목을 입력해야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
   const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
 
   return {
@@ -186,8 +190,10 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'label#41': { hidden: true },
       'textarea:출제 의도 · 기대하는 주공 축선 · 치명적 오류로 볼 판단 · 2차 채점자에게 전달할 기준': field(t.note, (x) => c.edit({ note: x })),
       // 공개 시각: 글칸 (MM-DD HH:MM) 대신 날짜 · 시각 고르기 (사용자 2026-11-12 「공개 시각 입력 방식은 텍스트필드 말고」) — 저장 형식은 그대로, 비우면 즉시 공개
-      'input#120': { type: 'datetime-local', value: toLocalDT(openAt), readOnly: !editable, defaultValue: undefined, onChange: (e) => self.setState({ openEdit: fromLocalDT(e.target.value) }),
-        style: { height: 44, boxSizing: 'border-box', padding: '0 12px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', color: '#191F28', background: editable ? '#FFFFFF' : '#F2F4F6' }, 'aria-label': '공개 시각 (비우면 즉시)' },
+      // 브라우저 날짜칸은 숨기고 (아래 $after 의 글 칸이 대신 — 누르면 날짜 · 시각 고르기) · 마감 이름표도 우리 글로
+      'input#120': { hidden: true }, 'span#122': { hidden: true },
+      // 공개 · 마감 두 칸은 같은 폭 (공개 칸의 「지우기」 때문에 넓어지지 않게)
+      'label#119': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } }, 'div#121': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
       'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
       'section:평가 루브릭': { hidden: true },
@@ -253,6 +259,18 @@ const Wired = wire(GenInstAuthor, (self, v) => {
           {s.closing && <CloseAsk task={t} onKeep={() => window.location.assign(appUrl('/'))} onCancel={() => self.setState({ closing: false })} />}
         </span>
       );
+      // 공개 시각 칸: 정한 시각을 글로 (「2026년 11월 13일 (금) 09:00」 · 비면 「지정 안 함 · 배포하면 바로 공개」) — 칸 위에 투명한 날짜칸을 겹쳐
+      //   누르면 단말의 날짜 · 시각 고르기가 열린다 · 「지우기」 = 바로 공개 (사용자 2026-11-13 「기본 플레이스홀더를 저런 식으로 넣지 말고」)
+      if (key === 'input#120') return (
+        <span key="openpick" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, height: 44, boxSizing: 'border-box', padding: '0 8px 0 12px', border: '1px solid #D1D6DB', borderRadius: 10, background: editable ? '#FFFFFF' : '#F2F4F6', fontSize: 15, color: openAt.trim() ? '#191F28' : '#6B7684' }}>
+          <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{openAt.trim() ? fullDT(fromMDHM(openAt)) : '지정 안 함 (배포 즉시 공개)'}</span>
+          {editable && <input type="datetime-local" aria-label="공개 시각 고르기" value={toLocalDT(openAt)} onChange={(e) => self.setState({ openEdit: fromLocalDT(e.target.value) })}
+            onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* 지원 안 함 */ } }}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none' }} />}
+          {editable && openAt.trim() && <button type="button" aria-label="공개 시각 지우기 (바로 공개)" title="지우기 (바로 공개)" onClick={() => self.setState({ openEdit: '' })} style={{ position: 'relative', zIndex: 1, flex: 'none', width: 24, height: 24, padding: 0, borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#4E5968', fontSize: 14, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>}
+        </span>
+      );
+      if (key === 'span#122') return <span key="closelab">마감 · 공개 후 제한시간 {hrs}시간</span>;
       // 출제 중 (초안) 에는 제목만 — 쓰는 중인 과제명이 자동 저장마다 머리줄에 따라 붙었다 (사용자 2026-11-12 「과제 출제 중에 과제명이 탑바에 붙어? 아직 저장도 안 했는데」)
       if (key === 'div#3') return <FrameTitle key="title" title="과제 출제" task={t.status === 'draft' || !t.id ? null : t} />;
       // 출제 점검에서 문제지 항목을 누르면 그 탭으로 (pbKick 이 바뀌면 새로 열려 tab0 을 따른다)
