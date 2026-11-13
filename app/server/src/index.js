@@ -66,6 +66,20 @@ app.use('/admin', express.static(path.join(here, '..', 'admin'), { setHeaders: (
 //   /app/student · /app/instructor   앱의 화면 자동 업데이트 (android WebUpdater — bundle.json 과 그 파일들)
 const appDist = (name) => path.join(here, '..', '..', 'web', 'dist-app', name);
 for (const role of ['student', 'instructor']) app.use(`/app/${role}`, express.static(appDist(role), { index: false, setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
+// 브라우저에서 학생 · 교관을 다른 포트로 (사용자 2026-11-13 「나눠」 — 같은 주소 (…:8787) 라 브라우저가 저장한 아이디를 학생 · 교관 로그인에 서로 채웠다):
+//   학생 http://<서버>:8787/ · 교관 http://<서버>:8788/inst/ (MDMP_INST_PORT, 0 = 나누지 않음). 화면 주소 (확장자 없는 페이지) 만 옮긴다 —
+//   API · 앱 화면 묶음 (/app) · 관리자 웹 · 그림 · 글꼴은 두 포트 모두 그대로. 포트가 없는 주소 (터널 등) 는 옮기지 않는다
+const PORT = Number(process.env.PORT || 8787);
+const INST_PORT = Number(process.env.MDMP_INST_PORT ?? PORT + 1);
+if (INST_PORT) app.use((req, res, next) => {
+  if (req.method !== 'GET' || /^\/(api|app|admin|tiles|fonts)(\/|$)/.test(req.path) || /\.[a-z0-9]+$/i.test(req.path)) return next();
+  const m = /^(.+):(\d+)$/.exec(req.headers.host || '');
+  if (!m) return next();
+  const inst = /^\/(inst|i|k|v)(\/|$)/.test(req.path), lp = req.socket.localPort;
+  if (lp === PORT && inst) return res.redirect(302, `${req.protocol}://${m[1]}:${INST_PORT}${req.originalUrl}`);
+  if (lp === INST_PORT && !inst) return res.redirect(302, `${req.protocol}://${m[1]}:${INST_PORT}/inst/`);
+  next();
+});
 // 나누기 전 주소 (교관 화면도 맨 위에 있었다 — 즐겨찾기 · 열린 탭): /i · /k · /v → /inst 아래로
 app.get(/^\/(i|k|v)\//, (req, res) => res.redirect(302, '/inst' + req.originalUrl));
 // 화면 주소는 그 묶음의 index.html · 없는 파일 (예: 예전 화면의 조각) 은 404
@@ -98,5 +112,5 @@ if (process.env.MDMP_AUTO_BACKUP !== '0') startAutoBackup();
 upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
 setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); }, 15000).unref();
-const port = Number(process.env.PORT || 8787);
-app.listen(port, () => console.log(`MDMP server http://localhost:${port}`));
+app.listen(PORT, () => console.log(`MDMP server http://localhost:${PORT}`));
+if (INST_PORT) app.listen(INST_PORT, () => console.log(`MDMP 교관 브라우저 http://localhost:${INST_PORT}/inst/`)).on('error', (e) => console.error('교관 포트', INST_PORT, e.message));
