@@ -141,7 +141,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         const on = (i === 1) === score;
         return { ...m, pick: () => { const x = i ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }, bg: on ? '#3182F6' : '#FFFFFF', fg: on ? '#FFFFFF' : '#191F28', fw: on ? '600' : '400' };
       }),
-      cois: coas.slice(0, 5).map((n) => ({ n })), chips: (v.chips || []).map((c, j) => (j === 3 ? { ...c, name: '방책 특성(적합성·실현가능성·수용성·차별성·완전성)' } : c)), // 방책 선별 기준 다섯 (교관 2026-10-30 ㅇㅇ)
+      cois: coas.slice(0, 5).map((n) => ({ n })), chips: (v.chips || []).map((c, j) => (j === 3 ? { ...c, name: '방책 특성' } : c)), // 방책 선별 기준 다섯 (교관 2026-10-30 ㅇㅇ)
       rows: crit.map((r, i) => ({ ph: rowPh(i), w: '' })),
       $t: texts({
         '방책 1': cols[0] ? `방책 ${cols[0]}` : '—', '방책 2': cols[1] ? `방책 ${cols[1]}` : '—', '방책 3': cols[2] ? `방책 ${cols[2]}` : '—',
@@ -190,6 +190,9 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'span#31': return { style: { fontFamily: "'IBM Plex Mono', monospace", textAlign: 'center', fontSize: '14px', color: wsum !== 100 ? C.red : C.ink, fontWeight: wsum !== 100 ? 700 : 400 }, title: '가중치 합계' };
           // 방책이 둘이면 시안의 셋째 칸 (머리 · 총계 · 우선순위) 은 숨긴다
           case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
+          // 제목 줄 = 제목 + 순위법 · 점수법 한 줄 — 「출처: …」 글은 바로 아래 출처 단추 넷과 같은 말이라 뺀다 (좁은 칸에서 제목이 두 줄로 접혔다 — 사용자 2026-11-13 「괴랄하게」)
+          case 'span#19': return { hidden: true };
+          case 'h2#18': return { style: { margin: '0', fontSize: '16px', flex: '1', minWidth: 0, whiteSpace: 'nowrap' } };
           case 'span#27': case 'span#34': return cols[2] === undefined ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
           case 'span#38': case 'span#39': case 'span#40': {
             const j = Number(key.slice(-1)) - 8;
