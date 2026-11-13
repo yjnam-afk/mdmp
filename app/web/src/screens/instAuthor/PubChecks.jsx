@@ -36,11 +36,9 @@ export function PubChecks({ checks, docRows, task, keyOut, keyProg, wSum, fatalN
   // 2 문제지: 서버 필수 + 명령서에서 못 읽은 것 + 현행작전평가
   const g2 = srv.filter((k) => !isTask(k.name));
   const doc = (docRows || []).filter((r) => r.ok !== 'ok' && r.fix && !DOC_SKIP.has(r.label));
-  const curOk = !!String(task.currentEval || '').trim();
   const issues2 = [
     ...g2.filter((k) => !k.ok).map((k) => row(k.name, k.note || '미입력', 'hard', () => go(1))),
     ...doc.map((r) => row(DOC_NAME[r.label] || r.label, r.value, 'soft', () => goDoc(r.tab ?? 1))),
-    ...(curOk ? [] : [row('현행작전평가', '미입력', 'soft', () => goDoc(0))])
   ];
   // 3 모범답안: 단계마다 빈 항목 (방책마다 따지는 것은 빈 방책 번호)
   // 빈 항목마다 이름표 하나 (「3단계 작전의 틀 (방책 2)」) — 누르면 그 단계 화면

@@ -105,7 +105,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const advChanged = {
     out: !same(cfg.outputs, base.outputs) || !same(cfg.layers, base.layers) || !same(cfg.refs, base.refs),
-    eval: !same(rub.areas.map((a) => a.w), R0.areas.map((a) => a.w)) || !same([...(rub.fatal || [])].sort(), [...R0.fatal].sort()) || !!String(t.note || '').trim()
+    eval: !same(rub.areas.map((a) => a.w), R0.areas.map((a) => a.w)) || !same([...(rub.fatal || [])].sort(), [...R0.fatal].sort())
   };
   const ready = editable && checks.filter((k) => !k[4]).every((k) => k[1]);
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
@@ -189,7 +189,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'input#120': { type: 'datetime-local', value: toLocalDT(openAt), readOnly: !editable, defaultValue: undefined, onChange: (e) => self.setState({ openEdit: fromLocalDT(e.target.value) }),
         style: { height: 44, boxSizing: 'border-box', padding: '0 12px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', color: '#191F28', background: editable ? '#FFFFFF' : '#F2F4F6' }, 'aria-label': '공개 시각 (비우면 즉시)' },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
-      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: adv !== 'eval', className: 'ia-memo' },
+      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
       'section:평가 루브릭': { hidden: true },
       // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
       // 출제 점검 카드는 시안의 한 줄 목록 대신 묶음 카드 (아래 $after — instAuthor/PubChecks: 명령서 · 모범답안에서 빠진 것까지)

@@ -292,7 +292,7 @@ function missionOf(Gen, def) {
         '필수 산출물 6종: 문제규정 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI · 사실·가정·제한사항 · 과업 목록': sub.outputs?.[2] ? `필수 산출물 ${sub.outputs[2].length}종: ${sub.outputs[2].map((x) => x.name).join(' · ')}` : undefined,
         '1단계 산출물 · 연결됨': guide.trim() ? '1단계 산출물 · 연결됨' : '1단계 산출물 · 아직 작성하지 않음',
         '[지휘관 최초 계획지침 본문이 표시됩니다]': guide.trim() ? guide : '1단계에서 지휘관 최초 계획지침을 작성하면 여기에 표시됩니다.',
-        '[현행작전평가 요약 — 아군 전투력 · 진행 중인 작전 · 가용 자산]': task.currentEval || '이 과제에는 현행작전평가 자료가 없습니다.',
+        '[현행작전평가 요약 — 아군 전투력 · 진행 중인 작전 · 가용 자산]': task.currentEval || task.brief?.friendly || '이 과제에는 현행작전평가 자료가 없습니다.',
         '가. 적 [적 상황 본문] 나. 우군 [인접 부대 본문]': s1 ? parts(subsOf(s1.body)) : '',
         '나. 예하부대 과업 제[ ]대대:': taskSub ? taskSub.label : '',
         '[대대 과업 문장]': taskSub ? units(taskSub.units) : '',

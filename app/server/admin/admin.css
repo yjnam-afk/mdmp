@@ -4,7 +4,7 @@
 :root{--ink:#161A23;--sub:#5B6472;--mute:#98A2B3;--bg:#F4F6FA;--card:#FFFFFF;--line:#E1E5EC;--line2:#ECEFF4;--hdr:#1B2030;--hdr2:#EEF1F6;--hdrline:#E1E5EC;--hdrtx:#161A23;--hdrsub:#6B7280;--ok:#2F5BEA;--okbg:#EAF0FF;--okln:#C3D2FA;--acc:#2F5BEA;--acc2:#2449C2;--succ:#16A34A;--succbg:#E6F7EC;--succtx:#15803D;--warn:#F59E0B;--warnbg:#FEF3DD;--warntx:#92400E;--bad:#DC2626;--badbg:#FDE8E8;--blue:#0E7490;--bluebg:#E0F2F7;--pur:#6D4AFF;--purbg:#EEEBFF;--sh:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.05);--mono:"Pretendard",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;font-size:14px;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh}
+body{min-height:100vh;word-break:keep-all;overflow-wrap:break-word} /* 단어 중간에서 줄을 바꾸지 않는다 (사용자 2026-11-13) */
 #app{margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:96px}
 button{font-family:inherit;font-size:14px;cursor:pointer;color:inherit}
 input,textarea,select{font-family:inherit;font-size:14px;color:var(--ink)}

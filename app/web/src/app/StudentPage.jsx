@@ -60,6 +60,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   const S = SCREENS[protoName(screen, A.task.type)];
   // 반 가르기 (styles.css .split): 문제지 반쪽 + 답안지 반쪽 — 그 밖 (도/서식 편집기 · 보관함) 은 전체 폭 (가로 2열 .l2 는 보관함 빼고)
   const split = SPLIT_SCREENS.includes(screen);
+  const noPane = screen === 'Order'; // 반 가르기 틀 (위 단계 줄) 은 쓰되 왼쪽 문제지 칸 없음
   // 도/서식 편집기 (Overlay) 는 편집기 자체가 화면을 채운다 — 2열 흐름 없음 (교관 2026-10-29 「편집기 툴 그대로 쓰면 안 돼, 전체를」)
   const l2 = screen === 'Library' || screen === 'Overlay' || split ? '' : ' l2';
   // 답안지 모드의 닫기: 연 곳으로 (과제 출제 3단계 산출물 · 답안 평가) — 연 쪽이 sessionStorage 에 적어 둔다 (keyBack)
@@ -141,8 +142,9 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
             <ProblemStrip onOpen={() => setPpOpen(true)} />
             <MapPane coa={mapCoa || coasOf(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} size={ppSize} />
             {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onFold={() => setPpOpen(false)} /></div>}
-          </> : <ProblemPane task={A.task} size={ppSize} onFold={(v) => setPpSize('fold', v, true)} />}
-          {hasMap || !ppSize.fold ? <PaneLine onSize={setPpSize} /> : null}
+          {/* 7단계 명령완성은 문제지 없이 명령서 칸만 (원본 시안대로 — 사용자 2026-11-13 「명령 완성 탭에도 문제지가 필요해?」 → 「빼」) */}
+          </> : noPane ? null : <ProblemPane task={A.task} size={ppSize} onFold={(v) => setPpSize('fold', v, true)} />}
+          {hasMap || (!noPane && !ppSize.fold) ? <PaneLine onSize={setPpSize} /> : null}
           <div className="split-main">{page}</div></div>{mobileUi}</> : page}
       </div>
     </ScreenCtx.Provider>
