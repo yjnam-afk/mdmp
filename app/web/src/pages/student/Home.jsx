@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -137,25 +137,30 @@ function NowCard({ t, v, nav }) {
   );
 }
 
-// 과제 목록 — 교관 「최근 과제」 와 같은 모양 (사용자 2026-11-12 「아직 학생, 교관 메인 스타일이 일치하지 않는데」):
-//   최근 과제 5개 + 「전체 과제 n개 보기 ›」 (누르면 이 자리에서 전체 · 찾기 · 10줄씩) · 칸 = 과제 · 상태 · 기간 · 결과 · 질문 (교관은 결과 대신 제출)
+// 과제 목록 — 교관 「과제 목록」 과 같은 모양 (사용자 2026-11-12 「아직 학생, 교관 메인 스타일이 일치하지 않는데」):
+//   단계 태그 (전체 · 작성 · 제출 · 결과 · 미제출 — 첫 화면 맨 위에 있던 것, 사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야」) 로 거름 ·
+//   5줄 + 「모두 보기 ›」 (누르면 이 자리에서 전체 · 찾기 · 10줄씩) · 칸 = 과제 · 상태 · 기간 · 결과 · 질문 (교관은 결과 대신 제출)
 //   줄을 누르면 그 과제의 다음 할 일 (작성 · 답안 보기 · 평가 결과 · 공개 전이면 교관에게 질문)
 const LIST_COLS = 'minmax(0, 1fr) 140px 190px 130px 120px 44px';
 function TaskList({ rows, nav }) {
   const [all, setAll] = useState(false);
+  const [f, setF] = useState(''); // '' = 전체 · 아니면 학생 단계 (미제출 포함)
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const qq = q.trim().toLowerCase();
-  const list = rows.filter(({ t }) => !all || !qq || `${t.code} ${t.title}`.toLowerCase().includes(qq))
+  const list = rows.filter(({ t, v }) => (!f || groupOf(f).includes(v.status)) && (!all || !qq || `${t.code} ${t.title}`.toLowerCase().includes(qq)))
     .sort((a, b) => String(b.t.openAt || '').localeCompare(String(a.t.openAt || '')) || b.t.id - a.t.id);
   const PER = all ? 10 : 5, pages = Math.max(1, Math.ceil(list.length / PER)), pg = all ? Math.min(page, pages - 1) : 0;
   const shown = list.slice(pg * PER, pg * PER + PER);
   return (
-    <section aria-label={all ? '전체 과제' : '최근 과제'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>{all ? '전체 과제' : '최근 과제'}</h2>
+    <section aria-label="과제 목록" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700 }}>과제 목록</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {[['', '전체'], ...[...STU_NAMES, '미제출'].map((k) => [k, k])].map(([k, n]) => { const c = k ? rows.filter((x) => groupOf(k).includes(x.v.status)).length : rows.length; if (k && !c) return null;
+          return <button key={k || 'all'} type="button" aria-pressed={f === k} style={S2.pill(f === k)} onClick={() => { setF(k); setPage(0); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{c}</span></button>; })}
+        <span style={{ flex: 1 }} />
         {all && <input aria-label="과제 검색" placeholder="번호 · 제목 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ height: 36, width: 200, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 14, fontFamily: font }} />}
-        <button type="button" style={linkBtn} onClick={() => { setAll(!all); setPage(0); setQ(''); }}>{all ? '최근 과제만 보기' : `전체 과제 ${rows.length}개 보기 ›`}</button>
+        <button type="button" style={linkBtn} onClick={() => { setAll(!all); setPage(0); setQ(''); }}>{all ? '5개만 보기' : `${f || '전체 과제'} ${list.length}개 모두 보기 ›`}</button>
       </div>
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
@@ -203,16 +208,11 @@ export default function StudentHome({ user, onLogout }) {
   const rows = (tasks || []).map((t) => ({ t, v: view(t) }));
   const pend = pendingCount(rows.filter((x) => x.t.mine?.id).map((x) => x.t.mine.id));
   // 지금 할 일 = 손댈 것이 있는 과제: 작성할 과제 (마감 가까운 순) → 아직 열어 보지 않은 평가 결과 (새 것부터 — 결과 화면을 열면 빠진다, 사용자 2026-11-12 「열어 보면 빠지게」)
-  const [stage, setStage] = useState(''); // '' = 지금 할 일 · 아니면 학생 단계 (미제출 포함)
   const todo = [
     ...rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9'))),
     ...rows.filter((x) => x.v.status === '평가 완료' && !x.t.mine?.resultSeenAt).sort((a, b) => String(b.t.releasedAt).localeCompare(String(a.t.releasedAt)))
   ];
-  // 단계로 고르면 그 단계 과제 전부 (결과는 쌓이니 최근 6개 — 나머지는 아래 전체 과제에서)
-  const picked = stage ? rows.filter((x) => groupOf(stage).includes(x.v.status)).sort((a, b) => String(b.t.openAt || '').localeCompare(String(a.t.openAt || ''))) : todo;
-  const cards = stage === '결과' ? picked.slice(0, 6) : picked;
-  const cnt = (k) => rows.filter((x) => groupOf(k).includes(x.v.status)).length;
-  const missed = cnt('미제출');
+  const cards = todo;
   return (
     // 상단 바는 스크롤 칸 안에 붙여 둔다 (sticky) — 교관 첫 화면과 같이 아래 카드와 좌우 끝이 같다
     <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', overflowY: 'auto', background: C.bg, color: C.ink, fontFamily: font }}>
@@ -225,14 +225,14 @@ export default function StudentHome({ user, onLogout }) {
       </header>
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
-          <StageBar now={todo.length} stages={STU_NAMES.map((k) => [k, k, cnt(k)])} stage={stage} onPick={setStage}
-            extra={missed > 0 && <button type="button" aria-pressed={stage === '미제출'} style={S2.pill(stage === '미제출', { height: 40, padding: '0 14px', marginLeft: 10 })} onClick={() => setStage(stage === '미제출' ? '' : '미제출')}>미제출<span style={{ opacity: 0.55, fontWeight: 500 }}>{missed}</span></button>} />
+          {/* 맨 위 = 지금 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 (교관 첫 화면과 같다) */}
+          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{todo.length}</span></h2>
         </div>
         {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}
         {error && <Notice kind="error">{error}</Notice>}
         {tasks && (cards.length
           ? <div className="now-grid">{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{stage ? `${stage} 과제가 없습니다` : '지금 할 일이 없습니다 — 작성할 과제 · 새 평가 결과가 없습니다'}</span></section>)}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일이 없습니다 — 작성할 과제 · 새 평가 결과가 없습니다'}</span></section>)}
         {tasks && <div style={{ marginTop: 12 }}><TaskList rows={rows} nav={nav} /></div>}
       </main>
     </div>

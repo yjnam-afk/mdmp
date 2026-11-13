@@ -7,7 +7,7 @@ import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
@@ -142,7 +142,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [err, setErr] = useState('');
-  const FIL = [['', '전체'], ['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '마감'], ['released', '완료']];
+  const FIL = [['', '전체'], ...STAGES]; // 단계 이름은 첫 화면과 같게 (출제 중 · 공개 예정 · 진행 중 · 채점 · 완료)
   const qq = q.trim().toLowerCase();
   const since = period === 'year' ? new Date(new Date().getFullYear(), 0, 1).toISOString() : period ? new Date(Date.now() - Number(period) * 86400000).toISOString() : '';
   const rows = tasks.filter((t) => (!f || t.status === f) && (!type || t.type === type) && (!since || String(t.openAt || t.createdAt || '') >= since)
@@ -151,22 +151,19 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const shown = rows.slice(pg * PER, pg * PER + PER);
   const sel = { height: 40, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 15, fontFamily: font };
   return (
-    <section aria-label={compact ? '최근 과제' : '전체 과제'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {compact ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>최근 과제</h2>
-          <button type="button" style={linkBtn} onClick={() => nav('/i/tasks')}>전체 과제 {tasks.length}개 보기 ›</button>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <section aria-label={compact ? '과제 목록' : '전체 과제'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* 단계 태그 = 이 목록을 거른다 — 첫 화면 맨 위에 있던 것을 목록으로 (사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야 하지 않나」) */}
+      {compact && <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700 }}>과제 목록</h2>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {FIL.map(([k, n]) => { const cnt = k ? tasks.filter((t) => t.status === k).length : tasks.length; if (k && !cnt) return null;
             return <button key={k || 'all'} type="button" aria-pressed={f === k} style={S2.pill(f === k)} onClick={() => { setF(k); setPage(0); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{cnt}</span></button>; })}
           <span style={{ flex: 1 }} />
+          {compact ? <button type="button" style={linkBtn} onClick={() => nav(`/i/tasks${f ? '?status=' + f : ''}`)}>{f ? `${FIL.find(([k]) => k === f)[1]} ${rows.length}개` : `전체 과제 ${tasks.length}개`} 모두 보기 ›</button> : <>
           <select aria-label="유형" value={type} onChange={(e) => { setType(e.target.value); setPage(0); }} style={sel}><option value="">공격 · 방어</option><option value="atk">공격</option><option value="def">방어</option></select>
           <select aria-label="기간" value={period} onChange={(e) => { setPeriod(e.target.value); setPage(0); }} style={sel}>{PERIODS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
           <input aria-label="과제 검색" placeholder="번호 · 제목 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ ...sel, width: 200, boxSizing: 'border-box' }} />
-        </div>
-      )}
+          </>}
+      </div>
       {err && <Notice kind="error">{err}</Notice>}
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
@@ -256,7 +253,6 @@ export function InstructorHome({ user, onLogout }) {
   const nav = useNavigate();
   const [tasks, setTasks] = useState(null);
   const [err, setErr] = useState('');
-  const [stage, setStage] = useState(''); // '' = 지금 할 일 · 아니면 단계 키
   const load = () => api.get('/tasks').then(setTasks).catch((e) => { setErr(e.message); setTasks([]); });
   useEffect(() => { load(); }, []);
   // 실시간: 제출 · 채점 · 상태 변경 · 질문 · 답변이 오면 목록을 다시 받음
@@ -264,26 +260,23 @@ export function InstructorHome({ user, onLogout }) {
   const all = tasks || [];
   const needs = (t) => { const c = t.counts || {}; return t.status === 'draft' || t.status === 'closed' || (t.questions?.open || 0) > 0 || (t.status === 'open' && (c.ungraded || 0) + (c.grading || 0) + (c.second || 0) > 0); };
   const nowList = all.filter(needs);
-  const sorted = (stage ? all.filter((t) => t.status === stage) : nowList).sort((a, b) => stageOf(a) - stageOf(b) || within(a) - within(b) || b.id - a.id);
-  // 결과 공개는 쌓인다 — 단계로 고르면 최근 6개 + 「모두 보기」 (전체 과제 · 결과 공개)
-  const shown = stage === 'released' ? sorted.slice(0, 6) : sorted;
-  const count = (k) => all.filter((t) => t.status === k).length;
+  const shown = nowList.sort((a, b) => stageOf(a) - stageOf(b) || within(a) - within(b) || b.id - a.id);
   return (
     // 상단 바는 스크롤 칸 안에 붙여 둔다 (sticky) — 오른쪽 스크롤 막대 폭만큼 상단 바만 넓어 아래 카드와 오른쪽 끝이 어긋났다
     <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', overflowY: 'auto', background: C.bg, color: C.ink, fontFamily: font }}>
       <Header user={user} onLogout={onLogout} title="과제 현황" nav={nav} qOpen={all.reduce((n, t) => n + (t.questions?.open || 0), 0)} />
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <StageBar now={nowList.length} stages={STAGES.map(([k, n]) => [k, n, count(k)])} stage={stage} onPick={setStage} />
+          {/* 맨 위 = 지금 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 */}
+          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{nowList.length}</span></h2>
           <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>
         </div>
         {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}
         {err && <Notice kind="error">{err}</Notice>}
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{stage ? `${STAGES.find(([k]) => k === stage)[1]} 단계의 과제가 없습니다` : '지금 할 일이 없습니다 — 출제 · 채점 · 결과 공개 · 답변할 질문이 없습니다'}</span></section>)}
-        {sorted.length > shown.length && <button type="button" style={{ ...linkBtn, alignSelf: 'center' }} onClick={() => nav('/i/tasks?status=released')}>완료 과제 {sorted.length}개 모두 보기 ›</button>}
-        {/* 최근 과제 5개 — 전체 (100개 넘어도) 는 「전체 과제 n개 보기 ›」 → /i/tasks */}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일이 없습니다 — 출제 · 채점 · 결과 공개 · 답변할 질문이 없습니다'}</span></section>)}
+        {/* 과제 목록 5줄 (단계 태그로 거름) — 전체 (100개 넘어도) 는 「모두 보기 ›」 → /i/tasks */}
         {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={all} nav={nav} onDeleted={load} compact /></div>}
       </main>
     </div>

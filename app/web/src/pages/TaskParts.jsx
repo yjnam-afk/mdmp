@@ -74,22 +74,6 @@ export function StageDots({ i, names }) {
     </span>
   );
 }
-// 단계 막대 (첫 화면 위): 지금 할 일 | 단계 › 단계 … (숫자 = 과제 수, 누르면 그 단계만 · 한 번 더 누르면 지금 할 일)
-export function StageBar({ now, stages, stage, onPick, extra }) {
-  const pill = (on) => S2.pill(on, { height: 40, padding: '0 14px' });
-  const n = (x) => <span style={{ opacity: 0.55, fontWeight: 500 }}>{x}</span>;
-  return (
-    <nav aria-label="과제 단계" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-      <button type="button" aria-pressed={!stage} style={pill(!stage)} onClick={() => onPick('')}>지금 할 일{n(now)}</button>
-      <span aria-hidden="true" style={{ width: 1, height: 24, background: '#D1D6DB', margin: '0 6px' }} />
-      {stages.map(([k, name, count], j) => <span key={k} style={{ display: 'contents' }}>
-        {j > 0 && <span aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 15 }}>›</span>}
-        <button type="button" aria-pressed={stage === k} style={pill(stage === k)} onClick={() => onPick(stage === k ? '' : k)}>{name}{n(count)}</button>
-      </span>)}
-      {extra}
-    </nav>
-  );
-}
 
 // 남은 날 (달력 기준): 오늘 = 0 · 내일 = 1 — 시간으로 올림하면 오늘 저녁 마감이 「D-1」 로 보였다 (2026-11-12)
 export const daysLeft = (iso) => { const d = new Date(iso), n = new Date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000); };
