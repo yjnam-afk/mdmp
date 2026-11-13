@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, StatePill, primaryBtn, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -92,7 +92,6 @@ function Bell({ list, seen, now }) {
 const STU_STAGES = [['작성', ['공개 예정', '진행 중']], ['제출', ['평가 대기']], ['결과', ['평가 완료']]];
 const STU_NAMES = STU_STAGES.map(([n]) => n);
 const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
-const stageOf = (v) => Math.max(0, STU_STAGES.findIndex(([, sts]) => sts.includes(v.status))); // 미제출 = 작성에서 멈춤
 
 // 과제 카드 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 → (막대) → 아래 도구 줄
 //   공개 예정 n일 뒤 공개 · (단추 없음)              진행 중  지금 단계 (n단계 이름) · 작성 시작 / 이어서 작성 · 산출물 막대
@@ -123,9 +122,10 @@ function NowCard({ t, v, nav }) {
   }
   const strong = st === '진행 중' || st === '평가 완료';
   return (
-    <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_NAMES} /><StateLabel s={v.state} /></span>} />
-      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
+    <section style={{ ...S2.card, gap: 14, height: '100%' }}>
+      {/* 교관 카드와 같은 세 줄 · 상태는 이름표 하나 (사용자 2026-11-13 「카드가 복작복작」 — 단계 점 · 색 글자 · 날짜가 제목 줄 오른쪽에 몰렸다) */}
+      <TitleRow t={t} right={<StatePill s={v.state} />} />
+      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={primaryBtn(strong)} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>

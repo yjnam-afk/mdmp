@@ -22,13 +22,23 @@ export function StateLabel({ s, size = 15, align = 'right' }) {
   );
 }
 
+// 카드 상태 = 이름표 하나 (사용자 2026-11-13 「카드가 복작복작」 · 「가독성, 시인성, 통일성」): 색 글자 + 단계 점 + 작은 날짜 셋이 제목 줄 오른쪽에
+//   몰려 있었다 → 상태 글자만 연한 바탕 이름표로 (단계는 위 단계 막대가, 날짜는 카드 수치 줄이 말한다). s = taskState 와 같은 [글자, 색, 풀이]
+const tintOf = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex + '1A' : '#F2F4F6');
+export function StatePill({ s }) {
+  const [txt, col, tip] = s;
+  return <span title={tip || undefined} style={{ flex: 'none', height: 28, padding: '0 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: col, background: tintOf(col) }}>{txt}</span>;
+}
+// 카드의 주 단추 — 모든 카드 같은 크기 (strong = 지금 처리할 일: 연한 파랑 · 그 밖: 회색)
+export const primaryBtn = (strong) => (strong ? S2.tint : S2.soft)({ height: 44, padding: '0 18px', fontSize: 15, fontWeight: 700 });
+
 // 카드 제목 줄: 타입 = 네모 태그 · 제목 · 상태 = 오른쪽 색 글자 (사용자 2026-11-11 「방어와 진행중 태그가 동일해서 헷갈려」 — 둘 다 둥근 알약이었다)
 export function TitleRow({ t, right }) {
   const [tl, tbg, tfg] = TYPE[t.type] || TYPE.atk;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <span style={S2.tag(tbg, tfg)}>{tl}</span>
-      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>[{t.code}] {t.title}</h2>
+      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>[{t.code}] {t.title}</h2>
       {right}
     </div>
   );
@@ -38,20 +48,20 @@ export function TitleRow({ t, right }) {
 export const linkBtn = { height: 36, padding: '0 12px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' };
 
 // 보조 수치: 이름표는 회색 · 숫자는 진하고 굵게 (사용자 「이거 다시 이렇게 되었네..」 — 회색 한 줄로 낮췄더니 다시 안 읽혔다)
-export const fig = (k, v, color) => <span key={k} style={{ whiteSpace: 'nowrap' }}>{k} <b style={{ fontSize: 15, fontWeight: 700, color: color || S2.ink }}>{v}</b></span>;
+export const fig = (k, v, color) => <span key={k} style={{ whiteSpace: 'nowrap' }}>{k} <b style={{ fontSize: 14, fontWeight: 700, color: color || S2.ink }}>{v}</b></span>;
 
 // 카드 가운데 줄: 큰 글자 (눈이 먼저 갈 곳 하나) + 작은 수치 줄 · 오른쪽 주 단추. hero = [큰 숫자 | null, 글자, 색]
 export function HeroRow({ hero, caption, action }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 16, minHeight: 56 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56 }}>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-          {hero[0] != null && <b style={{ fontSize: 34, fontWeight: 700, lineHeight: 1, color: hero[2], letterSpacing: '-0.02em' }}>{hero[0]}</b>}
-          <span style={{ fontSize: 17, fontWeight: 700, color: hero[0] == null ? hero[2] : S2.ink }}>{hero[1]}</span>
+          {hero[0] != null && <b style={{ fontSize: 30, fontWeight: 700, lineHeight: 1, color: hero[2], letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{hero[0]}</b>}
+          <span style={{ fontSize: 16, fontWeight: 700, color: hero[0] == null ? hero[2] : S2.ink }}>{hero[1]}</span>
         </div>
         <span style={{ fontSize: 13, color: S2.sub, display: 'flex', gap: '2px 14px', flexWrap: 'wrap', alignItems: 'baseline' }}>{caption}</span>
       </div>
-      {action}
+      {action && <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>{action}</span>}
     </div>
   );
 }

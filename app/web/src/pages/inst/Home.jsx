@@ -7,7 +7,7 @@ import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, StatePill, primaryBtn, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
@@ -53,7 +53,6 @@ const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 // 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
 export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '완료']]; // 마지막 단계 = 완료 (결과를 공개한 과제) — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
 const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
-const StageDotsI = ({ i }) => <StageDots i={i} names={STAGES.map(([, n]) => n)} />;
 
 // 과제 카드 — 모든 단계가 같은 틀 (사용자 2026-11-11 「카드 크기도 안맞네」 · 「옵션은 왜 위치도 다르냐」):
 //   제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 하나 → (막대) → 아래 도구 줄 (왼쪽 도구 · 오른쪽 끝 「⋯」, 모든 카드 같은 자리).
@@ -114,17 +113,20 @@ function NowCard({ t, nav, onDeleted }) {
   // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 진행 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
   const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.` }
     : st === 'open' ? { items: [['지금 마감하기 (마감 시각 전에 끝내기)', () => go('Release')]] } : null;
+  // 카드 세 줄 (사용자 2026-11-13 「카드가 복작복작」 · 「가독성, 시인성, 통일성」): ① 유형 · 제목 · 상태 이름표 ② 큰 수치 · 수치 줄 | 주 단추 · ⋯
+  //   ③ (있을 때만) 진행 막대 · 아래 도구. 날짜 (마감 · 결과 공개) 는 상태 옆 작은 글자 대신 수치 줄 맨 앞 — 출제 중 카드에 ⋯ 만 남은 빈 줄이 없다
+  const ts = taskState(t);
+  const when = ts[3] && st !== 'scheduled' ? fig(st === 'released' ? '결과 공개' : '마감', ts[3]) : null;
   return (
-    <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDotsI i={i} /><StateText t={t} /></span>} />
-      <HeroRow hero={hero} caption={caption} action={<button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
+    <section style={{ ...S2.card, gap: 14, height: '100%' }}>
+      <TitleRow t={t} right={<StatePill s={ts} />} />
+      <HeroRow hero={hero} caption={[when, ...caption].filter(Boolean)} action={<>
+        <button type="button" style={primaryBtn(strong)} onClick={() => go(primary[0])}>{primary[1]}</button>
+        {menu ? <CardMenu style={{ height: 44, minWidth: 44, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span aria-hidden="true" style={{ width: 44 }} />}
+      </>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
-        {tools}
-        <span style={{ flex: 1 }} />
-        {menu ? <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span style={{ height: 36 }} />}
-      </div>
+      {tools.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>{tools}</div>}
     </section>
   );
 }
