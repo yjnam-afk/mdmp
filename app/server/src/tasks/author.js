@@ -128,6 +128,12 @@ export function authorChecks(t) {
     ['제한시간', t.minutes >= 30, null, 0]
   ].map(([name, ok, note, step = 1]) => ({ name, ok, step, ...(note ? { note } : {}) }));
 }
+// 배포를 막는 것 모두 (과제 현황 출제 중 카드 — 출제 화면 배포 단계와 같은 기준): 서버 필수 항목 + 루브릭 (가중치 합계 100% · 치명적 오류 하나 이상)
+export function publishMissing(t) {
+  const rub = P(t.rubric, defaultRubric(t.type));
+  return [...authorChecks(t).filter((k) => !k.ok).map((k) => k.name),
+    ...((rub.areas || []).reduce((n, x) => n + (Number(x.w) || 0), 0) === 100 ? [] : ['루브릭 가중치']), ...((rub.fatal || []).length ? [] : ['치명적 오류 기준'])];
+}
 author.get('/tasks/:id/checks', need('instructor'), (req, res) => res.json(authorChecks(taskOf(req.params.id))));
 author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);

@@ -38,7 +38,7 @@ export function syncStatus(t) {
   return t;
 }
 // 마감된 순간 한 번: 2차 채점 표본 고르기 (배포 설정) — 마감 시각이 지나서 (위) · 「지금 마감하기」 (author close)
-export const onClosed = (t) => ensureSample(t);
+export const onClosed = (t) => ensureSample(t, true);
 export const taskOf = (id) => { const t = syncStatus(one('SELECT * FROM tasks WHERE id = ?', id)); if (!t) throw new HttpError(404, '과제가 없습니다'); return t; };
 
 export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];

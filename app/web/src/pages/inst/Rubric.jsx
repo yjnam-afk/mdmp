@@ -211,7 +211,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
                   <label key={k} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '5px 14px' }}>
                     <span style={{ paddingTop: 9 }}><Grade k={k} /></span>
                     <textarea aria-label={`${a.name || AREA_NAMES[i]} ${k} 수준`} placeholder={`${g} — 어떤 답안인지`} rows={1} value={a.levels?.[k] || ''} onChange={(e) => setLevel(i, k, e.target.value)}
-                      style={{ ...ta, minHeight: 40, height: 'auto', fontSize: 14, lineHeight: 1.5, resize: 'none', fieldSizing: 'content', overflow: 'hidden' }} />
+                      style={{ ...ta, minHeight: 40, height: 'auto', fontSize: 14, lineHeight: 1.5, resize: 'vertical', fieldSizing: 'content', overflow: 'auto' }} />
                   </label>
                 ))}
               </div>

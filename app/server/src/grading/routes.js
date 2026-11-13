@@ -14,9 +14,9 @@ grading.get('/tasks/:id/queue', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
   // 배포 설정: 2차 채점 표본 (마감 뒤 한 번 무작위로 골라 2차 요청) · 블라인드 채점 (이름을 보내지 않음)
-  const cfg = P(t.config, {}), sampled = ensureSample(t), blind = pubOpt(cfg, 0), need = needOf(cfg); // need: 줄마다 과제 설정을 다시 읽지 않게
+  const cfg = P(t.config, {}), sampled = ensureSample(t), blind = pubOpt(cfg, 0), needCfg = needOf(cfg); // needCfg: 줄마다 과제 설정을 다시 읽지 않게 (need = 권한 함수와 겹치지 않게)
   const rows = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((s) => {
-    const r = subRow(s, { blind, need });
+    const r = subRow(s, { blind, need: needCfg });
     const g = gradeOf(s.id);
     const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
     const weak = r.progress.filter((p) => p.have < p.req);

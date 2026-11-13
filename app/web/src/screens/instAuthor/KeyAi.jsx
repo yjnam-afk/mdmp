@@ -9,6 +9,8 @@ import { api } from '../../data/api.js';
 const btnS = (on) => ({ height: 44, padding: '0 14px', borderRadius: 10, border: on ? 'none' : '1px solid #D1D6DB', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' });
 
 export function KeyAi({ taskId, empty }) {
+  // 비어 있는지는 화면을 열 때 한 번만 본다 — 교관이 칸을 지워 다시 쓰는 중에 AI 가 저절로 다시 채우지 않게
+  const empty0 = useRef(empty).current;
   const [job, setJob] = useState(null);
   const timer = useRef(0);
   const poll = (was) => {
@@ -24,10 +26,10 @@ export function KeyAi({ taskId, empty }) {
     api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
       setJob(j);
       if (j.state === 'running') poll('running');
-      else if ((empty || j.stale) && j.state !== 'failed') start();
+      else if ((empty0 || j.stale) && j.state !== 'failed') start();
     }).catch(() => {});
     return () => clearTimeout(timer.current);
-  }, [taskId, empty]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = job?.state === 'running';
   const msg = running ? `AI가 채우는 중${job.step && job.step !== '시작' ? ` · ${job.step}` : ''}…`
     : job?.state === 'failed' ? 'AI 채우기 실패' : '';

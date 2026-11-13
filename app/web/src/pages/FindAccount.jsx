@@ -13,7 +13,7 @@ const S = {
   page: { height: 'calc(100dvh / var(--z, 1))', overflow: 'hidden', background: '#F7F8FA', fontFamily: font, color: '#191F28', display: 'flex', flexDirection: 'column' },
   head: { height: 64, flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px', background: '#FFFFFF', borderBottom: '1px solid #E5E8EB' },
   back: { width: 48, height: 48, border: 'none', background: 'none', color: '#191F28', cursor: 'pointer', borderRadius: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', justifyContent: 'center', padding: '28px 24px 16px' },
+  body: { flex: 1, minHeight: 0, overflowY: 'auto', /* 평소엔 다 들어가 스크롤 없음 · 자판이 올라와 좁아지면 몸통만 스크롤 */ display: 'flex', justifyContent: 'center', padding: '28px 24px 16px' },
   col: { width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column' },
   h1: { margin: '0 0 6px', fontSize: 24, fontWeight: 700, lineHeight: 1.4 },
   lead: { margin: '0 0 24px', fontSize: 15, lineHeight: 1.6, color: '#6B7684' },

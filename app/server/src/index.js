@@ -70,13 +70,14 @@ for (const role of ['student', 'instructor']) app.use(`/app/${role}`, express.st
 //   학생 http://<서버>:8787/ · 교관 http://<서버>:8788/inst/ (MDMP_INST_PORT, 0 = 나누지 않음). 화면 주소 (아래 page) 만 옮긴다 —
 //   API · 앱 화면 묶음 (/app) · 관리자 웹 · 그림 · 글꼴은 두 포트 모두 그대로. 포트가 없는 주소 (터널 등) 는 옮기지 않는다
 const PORT = Number(process.env.PORT || 8787);
-const INST_PORT = Number(process.env.MDMP_INST_PORT ?? PORT + 1);
+const INST_PORT = Number(process.env.MDMP_INST_PORT ?? PORT + 1) === PORT ? 0 : Number(process.env.MDMP_INST_PORT ?? PORT + 1); // 같은 포트면 나누지 않음
+let instUp = false; // 교관 포트가 실제로 열렸을 때만 옮긴다 (열지 못하면 교관 화면이 사라지지 않게)
 // 나누기 전 주소 (교관 화면도 맨 위에 있었다 — 즐겨찾기 · 열린 탭): /i · /k · /v → /inst 아래로 (거기서 교관 포트로)
 app.get(/^\/(i|k|v)\//, (req, res) => res.redirect(302, '/inst' + req.originalUrl));
 // 화면 주소는 그 묶음의 index.html · 없는 파일 (예: 예전 화면의 조각) 은 404 · 다른 쪽 포트로 들어온 화면 주소는 제 포트로 (other = [포트, 주소])
 const page = (dir, other) => (req, res) => {
   if (/\.[a-z0-9]+$/i.test(req.path)) return res.status(404).end();
-  const m = INST_PORT && /^(.+):(\d+)$/.exec(req.headers.host || '');
+  const m = instUp && /^(.+):(\d+)$/.exec(req.headers.host || '');
   if (m && req.socket.localPort === other[0]) return res.redirect(302, `${req.protocol}://${m[1]}:${INST_PORT}${other[1](req)}`);
   const f = path.join(dir, 'index.html');
   if (!fs.existsSync(f)) return res.status(503).type('text/plain; charset=utf-8').send('화면을 아직 빌드하지 않았습니다 (app/web 에서 npm run build)');
@@ -106,4 +107,4 @@ upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
 setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); }, 15000).unref();
 app.listen(PORT, () => console.log(`MDMP server http://localhost:${PORT}`));
-if (INST_PORT) app.listen(INST_PORT, () => console.log(`MDMP 교관 브라우저 http://localhost:${INST_PORT}/inst/`)).on('error', (e) => console.error('교관 포트', INST_PORT, e.message));
+if (INST_PORT) app.listen(INST_PORT, () => { instUp = true; console.log(`MDMP 교관 브라우저 http://localhost:${INST_PORT}/inst/`); }).on('error', (e) => console.error('교관 포트', INST_PORT, e.message, '— 교관 화면은 학생 포트의 /inst 그대로'));

@@ -87,7 +87,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   // 채점 기준 단계의 노란 점 = 루브릭을 기본값에서 바꿈
   const evalChanged = !same(rub.areas.map((a) => a.w), R0.areas.map((a) => a.w)) || !same([...(rub.fatal || [])].sort(), [...R0.fatal].sort());
   // 배포 가능 = 서버 필수 항목 (과제 · 문제지) + 루브릭 (가중치 100% · 치명적 오류) — 모범답안 · 명령서 확인 필요는 막지 않는다
-  const ready = editable && (c.checks || []).every((k) => k.ok) && wSum === 100 && (rub.fatal || []).length > 0;
+  const ready = editable && !!c.checks && c.checks.every((k) => k.ok) && wSum === 100 && (rub.fatal || []).length > 0;
   const readyBg = ready ? '#DFF5EA' : '#FFE0B0', readyFg = ready ? '#027648' : '#C24700';
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
@@ -283,8 +283,7 @@ export default function InstAuthorPage({ user }) {
   const loadChecks = useCallback((tid, doc = false) => Promise.all([
     api.get(`/tasks/${tid}/checks`).then(setChecks).catch(() => {}),
     ...(doc ? [api.get(`/tasks/${tid}/hq/report`).then(setDocRep).catch(() => setDocRep(null)),
-      // peek: 모범답안이 없으면 만들지 않는다 · stale=1: 명령서 변경만 물음
-      api.get(`/tasks/${tid}/keysub?peek=1&stale=1`).then((r) => setKeyStale(!!r.stale)).catch(() => {})] : [])
+      api.get(`/tasks/${tid}/keysub/ai`).then((r) => setKeyStale(!!r.stale)).catch(() => {})] : []) // 작은 응답 (AI 작업 상태 + stale)
   ]), []);
   useEffect(() => {
     (async () => {
