@@ -122,7 +122,7 @@ function showTempPw(title, users, extra) {
 /* 메뉴 두 단계 (사용자 2026-11-11): 계정 관리 › 학생 · 교관 계정 관리 · 접속 기록 / 데이터 관리 › 채점 학습 데이터 · 전체 백업 · 도식 레이어 */
 const WNAV = [
   ['계정 관리', [['students', '학생 계정 관리'], ['instructors', '교관 계정 관리'], ['logins', '접속 기록']]],
-  ['데이터 관리', [['learn', '채점 학습 데이터'], ['backup', '전체 백업'], ['layers', '도식 레이어']]]
+  ['데이터 관리', [['learn', '채점 학습 데이터'], ['layers', '도식 레이어'], ['backup', '전체 백업']]]
 ];
 function webShell(page, body) {
   return `<div class="ws"><header class="ws-top"><b class="ws-title">MDMP 훈련 관리자 콘솔</b><span class="ws-me">${esc(ME.name)} 교관 (관리자)</span><button class="btn sm" id="pwchg">비밀번호 변경</button><button class="btn sm" id="logout">로그아웃</button></header>
@@ -256,7 +256,7 @@ function acctPage(role) {
       ${ac.sel.size ? `<div class="bulk"><b>${ac.sel.size}명 선택</b><span class="sp flex1"></span>
         <button class="btn sm" id="bpw">비밀번호 초기화</button><button class="btn sm" id="boff">비활성화</button><button class="btn sm" id="bon">활성화</button><button class="btn sm" id="bdel">삭제</button><button class="btn sm" id="bclr">선택 해제</button></div>` : ''}
       <div class="wtbl"><table class="t"><thead><tr>${head}</tr></thead><tbody>
-        ${rows.map(u => `<tr class="rowlink ${ac.sel.has(u.id) ? 'sel' : ''}${u.active ? '' : ' off'}" data-urow="${esc(u.id)}" title="눌러서 정보 수정"><td class="ck"><input type="checkbox" data-uck="${esc(u.id)}" ${ac.sel.has(u.id) ? 'checked' : ''}></td><td>${esc(u.sn || '—')}</td><td>${esc(u.name)}${u.id === ME_ID ? ' <span class="muted">(나)</span>' : ''}</td>${inst ? `<td class="center">${u.admin ? '<span class="pill ok">관리자</span>' : '—'}</td>` : ''}<td class="center">${u.active ? '' : '<span class="pill gray">비활성</span>'}${u.lockedUntil ? `<span class="pill bad" title="비밀번호를 5번 틀려 ${fmtYMDHM(u.lockedUntil).slice(11)}까지 잠김">잠김</span>` : ''}${u.pwRequestAt ? `<span class="pill warn" title="${fmtYMDHM(u.pwRequestAt)} 태블릿에서 비밀번호 찾기 요청 — ⋯ › 비밀번호 초기화로 처리">비밀번호 찾기</span>` : ''}</td><td class="dt">${fmtYMDHM(u.createdAt)}</td><td class="dt">${fmtYMDHM(u.updatedAt)}</td><td class="right uacts">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="${cols}" class="center muted" style="padding:28px">${acFiltered() ? '조건에 맞는 계정이 없습니다.' : `등록된 ${ACC_N[role]}이 없습니다.`}</td></tr>`}
+        ${rows.map(u => `<tr class="rowlink ${ac.sel.has(u.id) ? 'sel' : ''}${u.active ? '' : ' off'}" data-urow="${esc(u.id)}" title="눌러서 정보 수정"><td class="ck"><input type="checkbox" data-uck="${esc(u.id)}" ${ac.sel.has(u.id) ? 'checked' : ''}></td><td>${esc(u.sn || '—')}</td><td>${esc(u.name)}${u.id === ME_ID ? ' <span class="muted">(나)</span>' : ''}</td>${inst ? `<td class="center">${u.admin ? '<span class="pill ok">관리자</span>' : '—'}</td>` : ''}<td class="center">${u.active ? '' : '<span class="pill gray">비활성</span>'}${u.lockedUntil ? `<span class="pill bad" title="비밀번호를 5번 틀려 ${fmtYMDHM(u.lockedUntil).slice(11)}까지 잠김">잠김</span>` : ''}${u.pwRequestAt ? `<span class="pill warn" title="${fmtYMDHM(u.pwRequestAt)} 태블릿에서 비밀번호 찾기 요청 (⋯ › 비밀번호 초기화에서 처리)">비밀번호 찾기</span>` : ''}</td><td class="dt">${fmtYMDHM(u.createdAt)}</td><td class="dt">${fmtYMDHM(u.updatedAt)}</td><td class="right uacts">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="${cols}" class="center muted" style="padding:28px">${acFiltered() ? '조건에 맞는 계정이 없습니다.' : `등록된 ${ACC_N[role]}이 없습니다.`}</td></tr>`}
       </tbody></table></div>
       ${pagerHtml(ac.page, pages)}</div>`;
     },
@@ -428,7 +428,7 @@ function openBulk() {
       const r = await api('POST', '/users/bulk', { rows: checked.filter(x => !x.why).map(({ line, sn, name }) => ({ line, sn, name })) });
       if (r.initPw) INIT_PW = r.initPw;
       closeModal(); await reload();
-      showTempPw(`일괄 등록 — ${r.made.length}명 등록`, r.made, r.late.length ? `<div class="tiny" style="color:var(--bad);margin:0 0 10px;line-height:1.6">${r.late.map(esc).join('<br>')}</div>` : '');
+      showTempPw(`일괄 등록 결과: ${r.made.length}명 등록`, r.made, r.late.length ? `<div class="tiny" style="color:var(--bad);margin:0 0 10px;line-height:1.6">${r.late.map(esc).join('<br>')}</div>` : '');
     } catch (e) { fail(e); if ($('#bkok')) $('#bkok').disabled = false; }
   };
 }
@@ -495,7 +495,7 @@ PAGES.learn = {
     const T = DATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + t.withAi, 0);
     const { R, pages, rows } = lpage(T), allOn = R.length && R.every(t => LSEL.has(t.task)), any = Object.values(LF).some(Boolean);
     return `<div class="page"><div class="ptitle"><h1>채점 학습 데이터</h1><span class="sp flex1"></span><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
-    ${critLine('채점이 확정되고 AI 판정이 있는 학생 답안 · 아이디 · 이름 제외', DATA.rules)}
+    ${critLine('채점이 확정되고 AI 판정이 있는 학생 답안 (개인정보 제외)', DATA.rules)}
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
       <label class="fi"><span>과제</span>${sel('data-lf', 'released', [['', '전체'], ['1', '결과 공개된 과제']], LF.released)}</label>
@@ -505,7 +505,7 @@ PAGES.learn = {
     </div>
     <div class="wtbl"><table class="t"><thead><tr><th class="ck"><input type="checkbox" id="lall" ${allOn ? 'checked' : ''} ${R.length ? '' : 'disabled'}></th><th>과제</th><th class="center" style="width:100px">상태</th><th class="center" style="width:110px">채점 확정</th><th class="center" style="width:110px">학습 대상</th><th class="center" style="width:110px" title="비교한 평가 영역 중 AI 등급과 교관 확정 등급이 같은 비율">등급 일치</th></tr></thead>
       <tbody>${rows.map(t => `<tr class="${LSEL.has(t.task) ? 'sel' : ''}"><td class="ck"><input type="checkbox" data-lt="${esc(t.task)}" ${LSEL.has(t.task) ? 'checked' : ''}></td><td><b>${esc(t.task)}</b> ${esc(t.title)} <span class="muted">· ${t.op === 'def' ? '방어' : '공격'}</span></td><td class="center"><span class="muted">${TASK_ST[t.status] || t.status}</span></td><td class="center">${t.final}</td><td class="center">${t.withAi || '<span class="muted">0</span>'}</td><td class="center">${pct(t.agree, t.compared)}</td></tr>`).join('') || `<tr><td colspan="6" class="center muted" style="padding:28px">${any || LQ ? '조건에 맞는 과제가 없습니다.' : '제출된 답안이 없습니다.'}</td></tr>`}</tbody></table></div>${pagerHtml(LPG, pages)}
-    ${T.length && !n ? '<p class="fhint" style="margin:10px 2px 0">이 조건에 맞는 학습 대상이 없습니다 — AI 판정이 있는 답안을 확정하면 여기에 잡힙니다.</p>' : ''}</div>`;
+    ${T.length && !n ? '<p class="fhint" style="margin:10px 2px 0">조건에 맞는 학습 대상이 없습니다. AI 판정이 있는 답안의 채점을 확정하면 표시됩니다.</p>' : ''}</div>`;
   },
   bind() {
     bindCrit();
@@ -530,7 +530,7 @@ PAGES.layers = {
     const T = LDATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + t.drawn, 0);
     const { R, pages, rows } = lpage(T), allOn = R.length && R.every(t => LSEL.has(t.task)), any = Object.values(LF).some(Boolean);
     return `<div class="page"><div class="ptitle"><h1>도식 레이어</h1><span class="sp flex1"></span><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
-    ${critLine('채점이 확정된 답안의 승인 방책 도/서식 · 경위도 GeoJSON · 아이디 · 이름 제외', LDATA.rules)}
+    ${critLine('채점이 확정된 답안의 승인 방책 도/서식, 경위도 GeoJSON (개인정보 제외)', LDATA.rules)}
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
       <label class="fi"><span>과제</span>${sel('data-lf', 'released', [['', '전체'], ['1', '결과 공개된 과제']], LF.released)}</label>
@@ -563,16 +563,17 @@ PAGES.logins = {
   html() {
     const P = LOGS.policy || {}, any = ['q', 'result', 'surface', 'role', 'from', 'to'].some(k => LGF[k]);
     const rules = [
-      `비밀번호를 ${P.lockMax}번 틀리면 ${P.lockMin}분 동안 잠깁니다 — 태블릿 · 관리자 웹 같은 횟수. 계정 관리의 「⋯ › 잠금 해제」 나 비밀번호 초기화로 바로 풀립니다`,
-      `관리자 웹: ${P.webIdle}분 동안 쓰지 않거나 로그인한 지 ${Math.round(P.webMax / 60)}시간이 지나면 로그아웃 · 한 계정 한 기기`,
-      `교관 태블릿: ${Math.round(P.instIdle / 60)}시간 동안 쓰지 않으면 로그아웃`,
-      `학생 태블릿: 오프라인 작성이 있어 쉬는 시간으로는 끊지 않고, 로그인한 지 ${Math.round(P.stuMax / 1440)}일이 지나면 로그아웃 (보내지 못한 답안은 단말에 남습니다)`,
-      '비밀번호를 바꾸면 다른 기기는 로그아웃 · 관리자가 비밀번호를 초기화하거나 비활성화하면 그 계정의 모든 기기가 로그아웃',
-      `기록은 ${P.logKeep}일 보관합니다`
+      `비밀번호를 ${P.lockMax}회 틀리면 ${P.lockMin}분간 잠깁니다. 태블릿과 관리자 웹에 같은 기준을 적용합니다.`,
+      '잠긴 계정은 계정 관리의 「⋯ › 잠금 해제」 또는 비밀번호 초기화로 즉시 해제할 수 있습니다.',
+      `관리자 웹은 ${P.webIdle}분간 사용하지 않거나 로그인 후 ${Math.round(P.webMax / 60)}시간이 지나면 로그아웃됩니다. 한 계정은 한 기기에서만 로그인됩니다.`,
+      `교관 태블릿은 ${Math.round(P.instIdle / 60)}시간 동안 사용하지 않으면 로그아웃됩니다.`,
+      `학생 태블릿은 오프라인 작성을 고려해 미사용 시간으로는 로그아웃하지 않으며, 로그인 후 ${Math.round(P.stuMax / 1440)}일이 지나면 로그아웃됩니다. 전송하지 못한 답안은 단말에 남습니다.`,
+      '비밀번호를 변경하면 다른 기기는 로그아웃됩니다. 관리자가 비밀번호를 초기화하거나 계정을 비활성화하면 해당 계정의 모든 기기가 로그아웃됩니다.',
+      `접속 기록은 ${P.logKeep}일간 보관합니다.`
     ];
     const f = (k, n, opts) => `<label class="fi"><span>${n}</span><select class="in" data-gf="${k}">${opts.map(([v, t]) => `<option value="${v}" ${(LGF[k] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
     return `<div class="page"><div class="ptitle"><h1>접속 기록</h1></div>
-    ${critLine(`${P.lockMax}번 틀리면 ${P.lockMin}분 잠김 · 관리자 웹 ${P.webIdle}분 · 교관 ${Math.round(P.instIdle / 60)}시간 · 학생 ${Math.round(P.stuMax / 1440)}일`, rules)}
+    ${critLine(`${P.lockMax}회 실패 시 ${P.lockMin}분 잠금, 자동 로그아웃은 관리자 웹 ${P.webIdle}분, 교관 ${Math.round(P.instIdle / 60)}시간, 학생 ${Math.round(P.stuMax / 1440)}일`, rules)}
     <div class="toolbar fbar"><input class="in q" id="gq" placeholder="아이디 또는 성명" value="${esc(LGF.q || '')}">
       ${f('result', '결과', [['', '전체'], ['ok', '로그인'], ['fail', '실패'], ['locked', '잠김'], ['logout', '로그아웃'], ['expired', '자동 로그아웃']])}
       ${f('surface', '접속', [['', '전체'], ['app', '태블릿'], ['web', '관리자 웹']])}
@@ -599,13 +600,13 @@ PAGES.backup = {
   html() {
     const B = DATA.backup;
     const rules = [
-      '서버가 켜져 있는 동안 하루 한 번 자동으로 백업합니다 (서버 시각 기준, 그날 첫 백업 한 번)',
-      `최근 ${B.keep}개만 보관하고 오래된 것부터 지웁니다 — 「지금 백업」으로 만든 것도 같이 셉니다`,
-      '계정 · 과제 · 답안 · 채점이 모두 들어 있습니다 — 파일을 밖으로 옮길 때는 보안 규정을 따르세요',
-      '되살리기는 서버 담당자가 합니다 — 서버를 끄고 data 폴더의 mdmp.sqlite 를 백업 파일로 바꾼 뒤 다시 켭니다'
+      '서버가 켜져 있으면 하루 한 번 자동으로 백업합니다(서버 시각 기준).',
+      `최근 ${B.keep}개만 보관하며 오래된 파일부터 삭제합니다. 「지금 백업」으로 만든 파일도 개수에 포함됩니다.`,
+      '백업 파일에는 계정, 과제, 답안, 채점 정보가 모두 들어 있습니다. 외부로 반출할 때는 보안 규정을 따르십시오.',
+      '복원은 서버 관리자가 수행합니다. 서버를 끄고 data 폴더의 mdmp.sqlite를 백업 파일로 교체한 뒤 다시 켭니다.'
     ];
     return `<div class="page"><div class="ptitle"><h1>전체 백업</h1><span class="sp flex1"></span><button class="btn pri" id="bknow">지금 백업</button></div>
-    ${critLine(`매일 자동 · 최근 ${B.keep}개 보관 · 되살리기는 서버 담당자`, rules)}
+    ${critLine(`매일 자동 백업, 최근 ${B.keep}개 보관, 복원은 서버 관리자가 수행`, rules)}
     <div class="wtbl"><table class="t"><thead><tr><th>만든 시각</th><th class="center" style="width:80px">종류</th><th class="right" style="width:90px">크기</th><th style="width:110px"></th></tr></thead><tbody>
       ${B.list.map(b => `<tr><td>${fmtYMDHM(Date.parse(b.at))}</td><td class="center">${/-\d{6}\.sqlite$/.test(b.name) ? '수동' : '자동'}</td><td class="right">${fmtSize(b.size)}</td><td class="right"><button class="lk" data-bk="${esc(b.name)}">내려받기</button></td></tr>`).join('') || '<tr><td colspan="4" class="center muted" style="padding:28px">백업 파일이 없습니다.</td></tr>'}
       </tbody></table></div></div>`;

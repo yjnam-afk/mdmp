@@ -18,6 +18,8 @@ function fit() {
   const SCALE = 1.1;
   let z = Math.max(0.6, Math.min(2.5, (w >= h ? Math.min(w / 1160, h / 700) : w / 720) * SCALE));
   // 다른 화면 안의 칸 (과제 출제 › 모범답안 iframe): 칸이 작아 글씨가 0.7 배로 작았다 — 0.9 배 아래로는 줄이지 않는다 (넘치면 칸 안에서 스크롤)
+  // 칸 크기에 맞춘 배율 그대로 — 바깥 배율로 키우면 (2026-11-13 시도) 칸에 비해 글이 커서 화면이 빽빽했다 (「폰트가 커지면서 화면이 더 어질어질」).
+  //   대신 모범답안 단계는 출제 단계 줄을 숨겨 칸을 키웠다 (screens/InstAuthor.jsx)
   try { if (window.self !== window.top) z = Math.max(z, 0.9); } catch { /* 다른 출처 */ }
   const r = document.documentElement;
   r.style.zoom = String(z);

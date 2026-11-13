@@ -27,7 +27,7 @@ accounts.post('/login/demo', (req, res) => {
   if (!DEMO_LOGIN || !DEMO_ACCOUNTS.includes(serial)) throw new HttpError(403, '빠른 로그인을 쓸 수 없습니다');
   const u = one('SELECT * FROM users WHERE serial = ?', serial);
   if (!u) throw new HttpError(404, '계정이 없습니다');
-  if (!u.active) throw new HttpError(403, '사용 중지된 계정입니다 · 교관에게 문의하세요');
+  if (!u.active) throw new HttpError(403, '사용 중지된 계정입니다. 교관에게 문의하세요');
   roleCheck(u, req.body?.role);
   const token = startSession(req, u, 'app');
   res.json({ token, user: userRow(u) });
@@ -44,7 +44,7 @@ accounts.post('/login', (req, res) => {
     logLogin(req, { user: u, serial, surface: 'app', result: more.startsWith('비밀번호를') ? 'locked' : 'fail', reason: u ? '비밀번호 틀림' : '없는 아이디' });
     throw new HttpError(more.startsWith('비밀번호를') ? 423 : 401, more.startsWith('비밀번호를') ? more : '아이디 또는 비밀번호가 올바르지 않습니다' + more);
   }
-  if (!u.active) { logLogin(req, { user: u, surface: 'app', result: 'fail', reason: '사용 중지된 계정' }); throw new HttpError(403, '사용 중지된 계정입니다 · 교관에게 문의하세요'); }
+  if (!u.active) { logLogin(req, { user: u, surface: 'app', result: 'fail', reason: '사용 중지된 계정' }); throw new HttpError(403, '사용 중지된 계정입니다. 교관에게 문의하세요'); }
   roleCheck(u, role);
   const token = startSession(req, u, 'app');
   res.json({ token, user: userRow(u) });

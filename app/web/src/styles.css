@@ -400,8 +400,8 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { flex: none; }
 
 /* 왼쪽 칸 투명도 칩 (누르면 켜지고 다시 누르면 꺼진다) */
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: flex; width: 100%; box-sizing: border-box; gap: 4px; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { flex: 1 1 0; min-width: 0; justify-content: center; height: 34px; padding: 0 4px; border-radius: 10px; border: 1px solid #4E5968; background: transparent; color: #E5E8EB; font-size: 13px; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; gap: 4px; } /* 칸이 좁으면 두 줄 — 한 줄에 우겨 넣어 「지속지원지휘통제작전지역」 처럼 글이 겹쳤다 (2026-11-13) */
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { flex: 1 0 auto; justify-content: center; height: 34px; padding: 0 10px; white-space: nowrap; border-radius: 10px; border: 1px solid #4E5968; background: transparent; color: #E5E8EB; font-size: 13px; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #FFFFFF; border-color: #FFFFFF; color: #191F28; font-weight: 700; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button:disabled { opacity: 0.35; cursor: default; }
 /* 모바일 작업 시트 · 되돌리기 띠 */
@@ -480,6 +480,9 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 @media (orientation: landscape) and (min-width: 1100px) { .iw-grid { grid-template-columns: 1fr 1fr; } }
 
 /* 루브릭 매트릭스 (pages/inst/Rubric.jsx): 영역 칸 + 등급 수준 네 칸 */
+/* 루브릭 보기 · 고치기: 아래 카드 (치명적 오류 · 공통 지표 · AI 가중치) 는 세로 화면에서 위아래 · 영역 줄도 좁으면 위아래 */
+@media (orientation: portrait) { .rb-extra { grid-template-columns: 1fr !important; } }
+@media (max-width: 640px) { .rb-area { grid-template-columns: 1fr !important; } }
 .rb-grid { grid-template-columns: minmax(200px, 0.9fr) repeat(4, minmax(0, 1fr)); }
 @media (orientation: portrait) { .rb-grid { grid-template-columns: minmax(150px, 1fr) repeat(4, minmax(0, 1fr)); } }
 /* 답안 평가: 그 영역의 루브릭 수준 네 칸 (답안 위) */

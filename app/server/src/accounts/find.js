@@ -35,7 +35,7 @@ find.post('/find/id', (req, res) => {
   const name = String(req.body?.name || '').trim().slice(0, 30), role = String(req.body?.role || '');
   limit(req, 'name:' + role + name);
   if (!name) throw new HttpError(400, '성명을 입력하세요');
-  if (!ROLE_N[role]) throw new HttpError(400, '학생장교 · 교관 중에서 고르세요');
+  if (!ROLE_N[role]) throw new HttpError(400, '학생장교 또는 교관을 고르세요');
   const L = all('SELECT serial FROM users WHERE name = ? AND role = ? AND active = 1 ORDER BY serial', name, role);
   if (!L.length) throw new HttpError(404, `일치하는 ${ROLE_N[role]} 계정이 없습니다. 성명을 확인하거나 ${role === 'student' ? '교관' : '관리자'}에게 문의하세요.`);
   res.json({ ids: L.map((u) => maskId(u.serial)) });
