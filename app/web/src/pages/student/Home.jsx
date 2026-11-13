@@ -36,7 +36,8 @@ function view(t) {
   const primary = status === '진행 중' ? (m ? [`이어서 작성 · ${step.n}단계`, path(step.screen)] : ['작성 시작', path('Main')])
     : status === '평가 완료' ? ['평가 결과 · 피드백', path('Result')]
     : status === '평가 대기' ? ['제출 답안 보기', path('Order')]
-    : status === '미제출' && m ? ['작성한 답안 보기', path('Order')] : null;
+    : status === '미제출' && m ? ['작성한 답안 보기', path('Order')]
+    : status === '공개 예정' && t.preview ? ['문제지 미리 보기', path('Preview')] : null; // 사전 열람 허용 (배포 설정) — 작성은 공개 뒤
   const used = submitted && m.startedAt ? Math.round((Date.parse(m.submittedAt) - Date.parse(m.startedAt)) / 60000) + '분' : '—';
   return { status, state, primary, step, have, req, prog, m, path, used };
 }

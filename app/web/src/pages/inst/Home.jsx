@@ -76,10 +76,12 @@ function NowCard({ t, nav, onDeleted }) {
   let hero, caption, primary, strong = false, bar = null;
   if (st === 'draft') {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
-    const miss = [['상급부대 명령', t.hqOrderNo || t.hqOrder], ['작전 부대', t.unit]].filter(([, v]) => !v).map(([k]) => k);
-    hero = [null, miss.length ? `${miss.join(' · ')} 미입력` : '공개할 준비 완료', miss.length ? S2.orange : S2.green];
+    // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
+    const miss = t.missing || [];
+    hero = [null, miss.length ? `${miss.slice(0, 2).join(', ')}${miss.length > 2 ? ` 외 ${miss.length - 2}개` : ''} 미입력` : '배포 준비 완료', miss.length ? S2.orange : S2.green];
     caption = [limit, target, fig('학생', '비공개')];
-    primary = ['Author', '출제 계속'];
+    primary = miss.length ? ['Author', '출제 계속'] : ['Author?step=4', '배포'];
+    strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];

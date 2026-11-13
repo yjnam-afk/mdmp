@@ -63,7 +63,9 @@ function Queue() {
   const [q, setQ] = useState(null);
   const [err, setErr] = useState('');
   const [f, setF] = useState('전체');
-  const [blind, setBlind] = useState(readBlind);
+  const [blindPref, setBlind] = useState(readBlind);
+  // 블라인드 채점 (배포 설정) 인 과제는 이름을 늘 가린다 — 서버도 이름을 보내지 않는다. 아니면 이 화면의 「이름 보기」 대로
+  const blind = q?.blind ? true : blindPref;
   const [details, setDetails] = useState({});
   const [selId, setSelId] = useState(() => (ctx?.params?.sub ? Number(ctx.params.sub) : null));
   const detail = (id) => { if (!id || details[id]) return; api.get(`/submissions/${id}`).then((d) => alive.current && setDetails((m) => ({ ...m, [id]: d }))).catch(() => {}); };
@@ -122,7 +124,7 @@ function Queue() {
             제출 <b style={{ color: S2.ink }}>{c.submitted}/{c.total}</b>{avg !== null && <> · 평균 <b style={{ color: S2.blue }}>{avg}</b></>}{cmp ? <> · 2차 일치도 <b style={{ color: S2.ink }}>{Math.round(same / cmp * 100)}%</b></> : null}
           </span>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: S2.sub, cursor: 'pointer' }}>
-            <input type="checkbox" checked={!blind} onChange={() => { writeBlind(!blind); setBlind(!blind); }} style={{ width: 18, height: 18 }} />이름 보기
+            {q?.blind ? '블라인드 채점' : <><input type="checkbox" checked={!blind} onChange={() => { writeBlind(!blind); setBlind(!blind); }} style={{ width: 18, height: 18 }} />이름 보기</>}
           </label>
         </div>
         <div className="q-split">
@@ -186,7 +188,7 @@ function Queue() {
               <span>답안</span><span>단계별 산출물</span><span>AI 채점</span><span>상태</span><span style={{ textAlign: 'right' }}>점수</span>
             </div>
             {shown.map((r, i) => {
-              const note = weakNote(r.progress) || (r.secondReq ? '2차 채점 요청' : '');
+              const note = weakNote(r.progress) || (r.sample ? '2차 채점 표본' : r.secondReq ? '2차 채점 요청' : '') || (r.topPick ? '학습자료 후보' : '');
               const ai = AI[r.ai];
               return (
                 // 줄을 누르면 오른쪽 미리보기 → 그 아래 「이 답안 평가하기」 (줄마다 단추를 두지 않는다 — 사용자 「오른쪽에서 버튼 하나로」)

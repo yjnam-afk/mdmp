@@ -2,7 +2,7 @@
 import { one, run, now, P } from '../db.js';
 import { emit } from '../live.js';
 import { HttpError } from '../http.js';
-import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, pubOpt } from '../../../shared/mdmp.js';
 
 export const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (고르는 기능 없앰 — 교관 2026-11-01 「없애」 · 옛 과제의 config.outputs 는 무시)
   // 적 방책 (0번): 예전 출제 화면은 끌 수만 있었다 (교관 제공이라 늘 false 로 저장) — 교관이 새로 고른 적 (enemyLayer) 이 없으면 요구로 본다
@@ -19,6 +19,13 @@ export const taskRow = (t, full = false) => t && ({
   need: needOf(P(t.config, {})),
   ...(full ? { key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
 });
+// 학생에게 보내는 과제 줄: 공개 예정이면서 사전 열람이 아니면 문제지 내용 (상급부대 명령 · 적 상황 · 작전지역 · 핵심 항목) 은 빼고 · preview = 미리 볼 수 있음
+export const studentTaskRow = (t) => {
+  const r = taskRow(t);
+  if (t.status !== 'scheduled') return r;
+  if (canPreview(t)) return { ...r, preview: true };
+  return { ...r, hqOrder: '', enemyInfo: '', area: '', currentEval: '', scenario: '', hq: null, brief: {}, preview: false };
+};
 // time-driven status: 공개 예정 → 진행 중 at open_at, 진행 중 → 마감 at close_at
 export function syncStatus(t) {
   if (!t) return t;
@@ -35,7 +42,9 @@ export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];
 // 학생에게 보이는 과제: 공개된 것 중 대상이면 (대상 지정이 없으면 모두)
 export const forStudent = (t, uid) => STUDENT_VISIBLE.includes(t.status) && (P(t.targets, []).length === 0 || P(t.targets, []).includes(uid));
 // 학생이 상급부대 계획 (명령서 · 별지 그림) 을 읽을 수 있는가 — 공개 예정인 과제는 아직
-export const canReadOrder = (t, uid) => forStudent(t, uid) && t.status !== 'scheduled';
+// 사전 열람 허용 (배포 설정) 이면 공개 예정 과제도 문제지는 읽을 수 있다 (작성은 공개 뒤 — answers 가 막는다)
+export const canPreview = (t) => t.status === 'scheduled' && pubOpt(P(t.config, {}), 1);
+export const canReadOrder = (t, uid) => forStudent(t, uid) && (t.status !== 'scheduled' || canPreview(t));
 // 출제 중 · 공개 예정 (학생이 아직 쓰지 않음): 시나리오 · 상급부대 계획을 바꿀 수 있다
 export const isBeforeOpen = (t) => ['draft', 'scheduled'].includes(t.status);
 

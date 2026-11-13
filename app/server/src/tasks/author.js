@@ -93,7 +93,7 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
   if (b.config !== undefined) { if (!b.config || typeof b.config !== 'object' || JSON.stringify(b.config).length > 20000) throw new HttpError(400, '출제 설정이 올바르지 않습니다');
     // 요구 산출물 · 도/서식 = what students' steps count: fixed once they write
     const was = P(t.config, {});
-    f.config = J(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config);
+    f.config = J({ ...(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config), ...(was.sampled ? { sampled: was.sampled } : {}) }); // 고른 2차 채점 표본은 그대로
   }
   if (b.type && !live && b.type !== t.type) {
     const nt = b.type === 'def' ? 'def' : 'atk';

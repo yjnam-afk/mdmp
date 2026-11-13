@@ -66,7 +66,9 @@ function instructorOf(Gen, def) {
 
     // header
     const blindQ = ctx.params.blind;
-    const blind = blindQ !== undefined ? blindQ === '1' || blindQ === 'true' : readBlind(); // 답안 목록의 「블라인드 채점」 과 같은 값 (data/blind.js)
+    // 블라인드 채점 (배포 설정) 인 과제는 늘 이름을 가린다 (서버도 이름을 보내지 않음) · 아니면 답안 목록의 「이름 보기」 와 같은 값 (data/blind.js)
+    const blind = d?.blind ? true : blindQ !== undefined ? blindQ === '1' || blindQ === 'true' : readBlind();
+    const record = d?.record !== false; // 작성 과정 기록 (배포 설정) 을 끈 과제: 재생 · 소요시간 없음
     const go = (id) => { if (id != null && d && id !== sub.id) ctx.nav('Instructor', { sub: id, ...(blindQ !== undefined ? { blind: blindQ } : {}) }); };
     const pos = d ? d.position : { index: -1, total: 0 };
     const status = st.statusLabel || sub.statusLabel || '';
@@ -245,7 +247,7 @@ function instructorOf(Gen, def) {
           case 'div#41': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', columnGap: 12, rowGap: 6, padding: '12px 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF' } };
           case 'span#42': return { style: { gridColumn: 1, gridRow: 1, fontSize: 13, fontWeight: 700, color: '#2272EB', minWidth: 0 } };
           case 'span#43': { const t = lines[idx[0]]; return { style: { gridColumn: '1 / -1', gridRow: 2, fontSize: 15, lineHeight: 1.6, color: t && t[1] === NA ? '#6B7684' : '#191F28', minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' } }; }
-          case 'button:작성 과정 재생': return { onClick: () => loaded && self.setState({ replay: true }), disabled: !loaded };
+          case 'button:작성 과정 재생': return record ? { onClick: () => loaded && self.setState({ replay: true }), disabled: !loaded } : { hidden: true };
           // the 소요시간 row holds the 「AI 비교」 button too: label left, buttons right
           case 'div#45': return { style: { display: 'flex', alignItems: 'center', gap: '8px' } };
           // with AI 제안 lines the rubric is taller: the section scrolls inside itself (the page does not)

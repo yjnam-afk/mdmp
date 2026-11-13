@@ -15,7 +15,7 @@ import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm } from '../data/api.js';
 import { useLive } from '../data/live.js';
-import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS, PUB_OPTS_DEFAULT, PUB_SAMPLE_DEFAULT } from '../../../shared/mdmp.js';
 import ProblemSheet from '../pages/problem/ProblemSheet.jsx';
 import { appUrl } from '../role.js';
 import { TaskRubric } from './instAuthor/TaskRubric.jsx';
@@ -50,7 +50,7 @@ function fromMDHM(s) {
 const DEFAULT_CONFIG = () => {
   const outputs = {};
   Object.values(OUTPUT_NAMES).forEach((names, si) => names.forEach((_, i) => { outputs[si + '-' + i] = true; }));
-  return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [true, true, true, true, true, true, true, true], opts: { 0: true, 1: false, 2: true, 3: true }, sample: 3 };
+  return { outputs, refs: { 0: true, 1: true, 2: false, 3: false }, layers: [true, true, true, true, true, true, true, true], opts: { ...PUB_OPTS_DEFAULT }, sample: PUB_SAMPLE_DEFAULT }; // 배포 설정 기본값 = 서버와 같은 값 (shared)
 };
 
 const Wired = wire(GenInstAuthor, (self, v) => {

@@ -451,3 +451,13 @@ export function coaDeleteSteps(steps, n) {
   if (d) { if (String(d.approved) === n) delete d.approved; else if (d.approved) d.approved = ren(d.approved); if (Array.isArray(d.crit)) d.crit = d.crit.map((r) => (r && r.vals && typeof r.vals === 'object' ? { ...r, vals: mapObj(r.vals) } : r)); }
   return steps;
 }
+
+// 배포 설정 (과제 출제 › 배포): 옵션 넷 · 2차 채점 표본 — 출제 화면 · 서버가 같은 기본값 (사용자 2026-11-13 「살려」 — 저장만 되고 아무 데도 쓰이지 않았다)
+//   0 블라인드 채점 (채점 화면에 이름 대신 답안 코드 · 서버도 이름을 보내지 않음) · 1 학생 사전 열람 (공개 예정 과제의 문제지 보기 · 작성은 공개 뒤)
+//   2 학습자료 후보 자동 추천 (채점 마친 답안 상위 10%) · 3 작성 과정 기록 (단계별 소요시간 · 수정 이력 · 평가 화면 재생)
+export const PUB_OPTS_DEFAULT = { 0: true, 1: false, 2: true, 3: true };
+export const PUB_SAMPLE_DEFAULT = 3;
+export const pubOpt = (config, i) => { const v = config?.opts?.[i]; return v === undefined || v === null ? PUB_OPTS_DEFAULT[i] : !!v; };
+export const pubSample = (config) => { const n = Number(config?.sample); return Number.isInteger(n) && n >= 0 ? Math.min(10, n) : PUB_SAMPLE_DEFAULT; };
+// 상위 10% (적어도 1건): 채점 마친 답안 [{ id, score }] → 후보 id 집합
+export const topTenth = (rows) => { const done = rows.filter((r) => Number.isFinite(r.score)).sort((a, b) => b.score - a.score); return new Set(done.slice(0, done.length ? Math.max(1, Math.ceil(done.length / 10)) : 0).map((r) => r.id)); };

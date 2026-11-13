@@ -4,7 +4,7 @@ import express from 'express';
 import { one, all, run, tx, now, J, P } from '../db.js';
 import { emit } from '../live.js';
 import { HttpError } from '../http.js';
-import { MAP_LAYERS, coaAddSteps, coaDeleteSteps } from '../../../shared/mdmp.js';
+import { MAP_LAYERS, coaAddSteps, coaDeleteSteps, pubOpt } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { taskRow, taskOf, forStudent } from '../tasks/model.js';
 import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo } from './model.js';
@@ -59,10 +59,12 @@ answers.put('/submissions/:id/steps', need(), (req, res) => {
   if (!data || typeof data !== 'object' || JSON.stringify(data).length > (key === 'ord' ? 3000000 : 300000)) throw new HttpError(400, '입력이 올바르지 않습니다');
   const steps = P(s.steps, {});
   steps[key] = Object.assign({}, steps[key] || {}, data);
+  // 작성 과정 기록 (배포 설정) 을 끈 과제는 단계별 소요시간 · 수정 이력을 남기지 않는다
+  const rec = pubOpt(P(taskOf(s.task_id).config, {}), 3);
   const times = P(s.step_times, {});
-  if (minutes) times[key] = (times[key] || 0) + Math.min(5, Number(minutes) || 0);
+  if (minutes && rec) times[key] = (times[key] || 0) + Math.min(5, Number(minutes) || 0);
   const hist = P(s.history, []);
-  hist.push({ at: now(), key, fields: Object.keys(data).slice(0, 8) });
+  if (rec) hist.push({ at: now(), key, fields: Object.keys(data).slice(0, 8) });
   run('UPDATE submissions SET steps = ?, step_times = ?, history = ?, updated_at = ? WHERE id = ?', J(steps), J(times), J(hist.slice(-2000)), now(), s.id);
   const row = subRow(one('SELECT * FROM submissions WHERE id = ?', s.id));
   res.json({ ok: true, updatedAt: row.updatedAt, progress: row.progress, outputs: row.outputs });

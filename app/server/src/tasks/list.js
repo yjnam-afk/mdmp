@@ -4,7 +4,8 @@ import { one, all, P } from '../db.js';
 import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
-import { taskRow, syncStatus, taskOf, forStudent } from './model.js';
+import { authorChecks } from './author.js';
+import { taskRow, studentTaskRow, syncStatus, taskOf, forStudent } from './model.js';
 import { subRow } from '../answers/model.js';
 import { gradeOf, queueCounts } from '../grading/model.js';
 
@@ -12,7 +13,7 @@ export const taskList = express.Router();
 taskList.get('/tasks', need(), (req, res) => {
   let rows = all('SELECT * FROM tasks ORDER BY id').map(syncStatus);
   if (req.user.role === 'student') rows = rows.filter((t) => forStudent(t, req.user.id));
-  rows = rows.map((t) => taskRow(t, req.user.role === 'instructor'));
+  rows = rows.map((t) => (req.user.role === 'instructor' ? taskRow(t, true) : studentTaskRow(t))); // 학생: 공개 예정 과제는 사전 열람일 때만 문제지 내용
   for (const t of rows) if (req.user.role === 'student') { t.questions = one("SELECT COUNT(*) total, SUM(answer IS NOT NULL) answered FROM questions WHERE task_id = ? AND student_id = ?", t.id, req.user.id); t.questions.answered = t.questions.answered || 0; }
   if (req.user.role === 'student') {
     for (const t of rows) {
@@ -22,6 +23,8 @@ taskList.get('/tasks', need(), (req, res) => {
       if (t.status === 'released' && t.mine?.status === 'submitted' && t.release?.items?.grade && !(t.release.excluded || []).includes(t.mine.id)) { const g = gradeOf(t.mine.id); if (g && g.done) { const r = computeGrade(P(g.scores, {}), P(g.tags, []), (t.rubric || RUBRIC_DEFAULT[t.type]).areas); t.grade = { total: r.total, grade: r.grade, pass: r.pass }; } }
     }
   } else {
+    // 출제 중 카드: 서버 출제 점검 그대로 (빠진 필수 항목 · 다 됐으면 「배포」 단추 — 사용자 2026-11-13 「공개할 준비 완료인데 왜 출제 계속이지」)
+    for (const t of rows) if (t.status === 'draft') t.missing = authorChecks(taskOf(t.id)).filter((k) => !k.ok).map((k) => k.name);
     for (const t of rows) { t.counts = queueCounts(t.id); t.questions = one("SELECT COUNT(*) total, SUM(answer IS NULL) open FROM questions WHERE task_id = ?", t.id); t.questions.open = t.questions.open || 0; }
   }
   res.json(rows);

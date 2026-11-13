@@ -26,6 +26,7 @@ import { startLive, stopLive } from './data/live.js';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
+import Preview from './pages/student/Preview.jsx';
 import { Loading, Problem } from './app/shared.jsx';
 import { useSession } from './app/useSession.js';
 import { useDcLinks } from './app/useDcLinks.js';
@@ -68,6 +69,7 @@ export default function App() {
       <Route path="/s/:taskId/Result" element={stud(<Result user={user} />)} />
       <Route path="/s/:taskId/Learn" element={stud(<Learn user={user} />)} />
       <Route path="/s/:taskId/QnA" element={stud(<StudentQnA user={user} />)} />
+      <Route path="/s/:taskId/Preview" element={stud(<Preview />)} />
       <Route path="/s/:taskId/:screen" element={stud(<StudentPage user={user} />)} />
       <Route path="/p/:name" element={<Proto />} />
       <Route path="*" element={<Navigate to="/" replace />} />
