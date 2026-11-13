@@ -223,9 +223,11 @@ input, textarea, button, select { font-family: inherit; }
 /* 문제지 반쪽: 탭 줄 · 교관 문제지 (ProblemSheet student) 는 좁으니 지도 | 패널을 위 · 아래로, 탭은 한 줄 */
 .screen.split .pp > .pp-head { padding: 5px 8px !important; }
 .screen.split .pp > .pp-head button { height: 34px !important; padding: 0 8px !important; }
-.screen.split .pp .pb-split { flex-direction: column; }
-.screen.split .pp .pb-split > div:first-child { flex: 2 1 0; min-height: 260px; }
-.screen.split .pp .pb-split > div:not(:first-child) { flex: 1 1 160px; min-height: 160px; overflow: auto; }
+/* 문제지 칸: 지도는 정한 높이, 오른쪽 패널 (적 상황 글 · 적 부대) 은 그 아래로 이어지고 탭 전체가 스크롤. 둘이 높이를 나눠 쓰면
+   지도가 줄지 않아 아래 글 상자를 덮었다 (사용자 2026-11-13 「적 상황 정보가 이상하다」) */
+.screen.split .pp .pb-split { flex-direction: column; overflow-y: auto; }
+.screen.split .pp .pb-split > div:first-child { flex: none !important; height: 320px; } /* !important: 칸의 인라인 flex 를 이긴다 (예전 규칙이 안 먹어 지도가 37px 넘쳤다) */
+.screen.split .pp .pb-split > div:not(:first-child) { flex: none !important; min-height: 0 !important; overflow: visible !important; }
 .screen.split .pp .pb-head > .pb-sum { flex: 1 1 260px; }
 .screen.split .pp .pb-head > .pb-tabs { flex: 1 0 100%; order: 1; }
 .screen.split .pp .pb-head > .pb-tabs button { height: 36px !important; font-size: 13px !important; }

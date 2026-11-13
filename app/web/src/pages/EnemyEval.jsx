@@ -154,7 +154,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
       </div>
       <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
         {/* 적 편제 — 세로 들여쓰기 나무 (연대 ▸ 대대 ▸ 중대 …) */}
-        {at === 'oob' && !eo.length && none(editable ? '없음 · 아래 「부대 추가」로 넣으세요' : '없음 · 명령서 1. 상황 가. 적군에서 읽은 적 부대가 없습니다')}
+        {at === 'oob' && !eo.length && none(editable ? '적 편제가 없습니다. 아래 「부대 추가」로 넣으세요.' : '명령서에서 읽은 적 편제가 없습니다.')}
         {at === 'oob' && rows.map(({ u, i, d, guides, last, kids, c }) => (
           <div key={i} role={editable ? 'button' : undefined} aria-pressed={editable ? sel === i : undefined} onClick={editable ? () => setSel(sel === i ? null : i) : undefined}
             style={{ display: 'flex', alignItems: 'center', minHeight: 44, paddingLeft: 6, paddingRight: 4, borderBottom: `1px solid ${C.line}`, cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : d === 0 ? '#F9FAFB' : '#FFFFFF' }}>
@@ -176,7 +176,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
           </div>
         ))}
         {/* 적 부대 배치 — 적 작전예상도의 적 부호 */}
-        {at === 'units' && !eu.length && none(editable ? '없음 · 아래 「적 부대 추가」로 넣으세요 (적 작전예상도에 부호가 찍힙니다)' : '없음 · 적 작전예상도 (부록 나 정보 별지)에 적 부호가 없습니다')}
+        {at === 'units' && !eu.length && none(editable ? '적 부대가 없습니다. 아래 「적 부대 추가」로 넣으면 적 작전예상도에 부호가 찍힙니다.' : '명령서의 적 작전예상도에 표시된 적 부대가 없습니다.')}
         {at === 'units' && eu.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
