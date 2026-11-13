@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, linkBtn, fig, Pager, span, dateOf, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -93,61 +93,45 @@ function Bell({ list, seen, now }) {
 const STU_STAGES = [['작성', ['공개 예정', '진행 중']], ['제출', ['평가 대기']], ['결과', ['평가 완료']]];
 const STU_NAMES = STU_STAGES.map(([n]) => n);
 const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
+const stageOf = (v) => Math.max(0, STU_STAGES.findIndex(([, sts]) => sts.includes(v.status))); // 미제출 = 작성에서 멈춤
 
 // 과제 카드 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 → (막대) → 아래 도구 줄
 //   공개 예정 n일 뒤 공개 · (단추 없음)              진행 중  지금 단계 (n단계 이름) · 작성 시작 / 이어서 작성 · 산출물 막대
 //   평가 대기 제출 완료 · 제출 답안 보기 (회색)         평가 완료 등급 · 점수 · 합격 · 평가 결과 · 피드백     미제출  마감 · 작성한 답안 보기 (회색)
 //   주 단추: 지금 할 일 (작성 · 새 결과) = 연한 파랑 · 나머지 = 회색 (교관과 같은 규칙)
-// 1 ~ 7단계 진행 (넓은 카드 가운데): 끝난 단계 = 파란 ✓ · 지금 단계 = 노란 번호 (작성 화면 단계 줄과 같은 색) · 남은 단계 = 회색 테두리 — 누르면 그 단계로
-function StepTrack({ prog, cur, onPick }) {
-  return (
-    <div role="list" aria-label="작성 단계" style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }}>
-      <span aria-hidden="true" style={{ position: 'absolute', top: 15, left: `${50 / STEPS.length}%`, right: `${50 / STEPS.length}%`, height: 2, background: C.line }} />
-      {STEPS.map((st) => {
-        const p = prog.find((x) => x.n === st.n), done = !!p && p.req > 0 && p.have >= p.req, now = st.n === cur;
-        return (
-          <button key={st.n} type="button" role="listitem" onClick={() => onPick(st.screen)} title={p ? `${st.name} · 산출물 ${p.have}/${p.req}` : st.name}
-            style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', cursor: 'pointer', minWidth: 0 }}>
-            <span style={{ width: 32, height: 32, borderRadius: '50%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700,
-              background: now ? '#FFBD51' : done ? S2.blue : '#FFFFFF', color: now ? S2.ink : done ? '#FFFFFF' : S2.sub, border: now || done ? 'none' : `1.5px solid ${C.input}` }}>{done && !now ? '✓' : st.n}</span>
-            <span style={{ fontSize: 13, fontWeight: now ? 700 : 500, color: now ? S2.ink : S2.sub, whiteSpace: 'nowrap' }}>{st.name}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// 지금 할 일 카드 — 넓은 한 장 (사용자 2026-11-13 「학생 내 과제의 카드 형태는 좀 맘에 안 들어」 → 넓은 한 장): 학생은 보통 진행 중 과제가 하나다
-//   위 = 유형 · 제목 · 상태 / 가운데 = 1 ~ 7단계 진행 (진행 중) · 등급 (결과) · 한 줄 (그 밖) / 아래 (선으로 나눔) = 수치 (산출물 · 남은 시간 · 제출 · 소요) | 질문 · 학습자료 · 주 단추
 function NowCard({ t, v, nav }) {
   const m = v.m, g = t.grade, q = t.questions || {}, st = v.status;
-  const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}> / {b}</span></>;
-  let mid, figs;
-  if (st === '진행 중' && m) {
-    mid = <StepTrack prog={v.prog} cur={v.step.n} onPick={(screen) => nav(v.path(screen))} />;
-    figs = [fig('산출물', of(v.have, v.req)), fig('남은 시간', <span style={{ fontFamily: mono }}>{remaining(m.startedAt, t.minutes)}</span>)];
-  } else if (st === '평가 완료' && g) {
-    mid = <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><b style={{ fontSize: 34, lineHeight: 1, color: g.pass ? S2.green : S2.red }}>{g.grade}</b><span style={{ fontSize: 17, fontWeight: 700 }}>{g.total}점 · {g.pass ? '합격' : '불합격'}</span></div>;
-    figs = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
+  const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
+  let hero, caption, bar = null;
+  if (st === '공개 예정') {
+    const dd = t.openAt ? daysLeft(t.openAt) : null;
+    hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
+    caption = [fig('공개', mdhm(t.openAt)), fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
+  } else if (st === '진행 중') {
+    hero = m ? [`${v.step.n}단계`, v.step.name, S2.blue] : [null, '작성 전', S2.sub];
+    caption = m ? [fig('남은 시간', <span style={{ fontFamily: mono }}>{remaining(m.startedAt, t.minutes)}</span>), fig('산출물', of(v.have, v.req))]
+      : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
+    if (m) bar = [Math.round((v.have / (v.req || 1)) * 100), `산출물 ${v.have} / ${v.req} · ${v.step.n}단계 ${v.step.name} 작성 중`];
+  } else if (st === '평가 대기') {
+    hero = [null, '제출 완료 · 결과 공개 전', S2.blue];
+    caption = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
+  } else if (st === '평가 완료') {
+    hero = g ? [g.grade, `${g.total}점 · ${g.pass ? '합격' : '불합격'}`, g.pass ? S2.green : S2.red] : [null, '결과 공개', S2.green];
+    caption = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
   } else {
-    const dd = st === '공개 예정' && t.openAt ? daysLeft(t.openAt) : null;
-    const line = st === '공개 예정' ? (dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개') : st === '진행 중' ? '작성 전' : st === '평가 대기' ? '제출 완료 · 결과 공개 전' : st === '평가 완료' ? '결과 공개' : m ? '제출 안 함 · 마감' : '작성 안 함 · 마감';
-    mid = <b style={{ fontSize: 17, color: v.state[1] }}>{line}</b>;
-    figs = st === '공개 예정' ? [fig('공개', mdhm(t.openAt)), fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')]
-      : st === '진행 중' ? [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')]
-      : st === '미제출' ? [fig('마감', mdhm(t.closeAt))] : [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
+    hero = [null, m ? '제출 안 함 · 마감' : '작성 안 함 · 마감', S2.red];
+    caption = [fig('마감', mdhm(t.closeAt))];
   }
   const strong = st === '진행 중' || st === '평가 완료';
   return (
-    <section style={{ ...S2.card, gap: 18 }}>
-      <TitleRow t={t} right={<StateLabel s={v.state} />} />
-      {mid}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 14, borderTop: '1px solid #F2F4F6', flexWrap: 'wrap' }}>
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: '4px 18px', flexWrap: 'wrap', alignItems: 'baseline', fontSize: 13, color: S2.sub }}>{figs}</span>
+    <section style={{ ...S2.card, gap: 12, height: '100%' }}>
+      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_NAMES} /><StateLabel s={v.state} /></span>} />
+      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
+      {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
+      {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
         {st === '평가 완료' && <button type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>}
-        {v.primary && <button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 22px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>}
       </div>
     </section>
   );
@@ -247,7 +231,7 @@ export default function StudentHome({ user, onLogout }) {
         {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}
         {error && <Notice kind="error">{error}</Notice>}
         {tasks && (cards.length
-          ? <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>
+          ? <div className="now-grid">{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>
           : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일이 없습니다 — 작성할 과제 · 새 평가 결과가 없습니다'}</span></section>)}
         {tasks && <div style={{ marginTop: 12 }}><TaskList rows={rows} nav={nav} /></div>}
       </main>
