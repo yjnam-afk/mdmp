@@ -94,13 +94,43 @@ function prompt2(ctx, a) {
     + 'sync 는 통합전투력운용도표 — 여섯 줄 (지휘통제 · 정보 · 기동 · 화력 · 방호 · 작전지속지원) × rows 의 사건 수만큼, 칸마다 그 사건 때 그 기능이 할 일 한 줄. '
     + 'sust 는 통합지속지원도표 — 네 줄 (보급 · 수송 · 정비 · 의무) × rows 의 사건 수만큼. 칸 앞에 기능 이름을 붙이지 말 것.\ncells 는 고른 틀의 세 구성요소 순서대로, 구성요소 이름이 아니라 그 안에서 누가 어디서 무엇을 하는지 (예: 「1중대: 봉평 북쪽 고지 방어 · 적 주력 저지」). rows 는 결정적 사건 위주 3~5줄.';
 }
-function prompt3(ctx, a, b) {
+// d = { coas: 답안지의 방책 번호들, rank: 순위법인가, names: 이미 있는 평가요소 이름, concepts: 방책마다 작전개념 }
+function prompt3(ctx, a, b, d) {
+  const n = d.coas.length;
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 지휘관 의도: ${s_(a.intent)}\n방책 1 작전개념:\n${s_(b.concept)}\n보완된 방책:\n${s_(b.revised)}\n\n`
+    + `비교할 방책 (${d.coas.map((k) => '방책 ' + k).join(' · ')}):\n${d.concepts}\n\n`
     + '5·6단계(방책비교 · 승인)와 7단계(작전명령) 모범답안을 쓴다. 방책은 하나(방책 1)를 승인한다.\n'
-    + '출력 형식 (JSON만):\n{"pro":"방책 1 장점","con":"방책 1 단점","crit":[{"name":"평가요소","w":30,"score":4}],"recommend":"건의 방책 · 근거","decision":"지휘관 결심","adjust":"조정 · 보완된 방책 사항",'
+    + '출력 형식 (JSON만):\n{"pros":{"1":{"pro":"방책 1 장점","con":"방책 1 단점"},"2":{"pro":"…","con":"…"}},"crit":[{"name":"평가요소","w":30,"vals":{"1":4,"2":3}}],"recommend":"건의 방책 · 근거","decision":"지휘관 결심","adjust":"조정 · 보완된 방책 사항",'
     + '"ord":{"sitEnemy":"1. 상황 가. 적군","sitOwn":"나. 아군","sitAttach":"다. 배속 및 파견","mission":"2. 임무 (한 문장)","intent":"3.가 지휘관 의도 — 목적","keytasks":"핵심과업","endstate":"최종상태",'
-    + '"concept":"작전개념","subTasks":"1중대: 과업\\n2중대: 과업\\n3중대: 과업\\n…","coord":"3.다 협조지시","sustain":"4. 지속지원","c2":"5. 지휘 및 통신"}}\ncrit 는 4~5개, w 합계 100, score 1~5.\n'
+    + '"concept":"작전개념","subTasks":"1중대: 과업\\n2중대: 과업\\n3중대: 과업\\n…","coord":"3.다 협조지시","sustain":"4. 지속지원","c2":"5. 지휘 및 통신"}}\n'
+    + `pros 는 방책마다 (${d.coas.join(', ')}). crit 는 ${d.names.length ? `이 평가요소를 이 순서 그대로: ${d.names.join(' / ')}` : '4~5개'}, w 합계 100. `
+    + `vals 는 방책마다 (${d.coas.join(', ')}) ${d.rank ? `순위 1~${n} (1 = 가장 유리, 한 줄 안에서 같은 순위 없이)` : '점수 1~5 (클수록 유리)'}.\n`
     + 'subTasks 는 우리 대대가 예하 중대 (1 · 2 · 3중대 · 화기중대 · 배속 부대 등) 에 주는 과업 — 줄마다 「부대: 과업」. 우리 대대 이름 (제1대대 등) 을 부대로 쓰지 말 것. 방책 1 의 작전의 틀 · 작전개념과 맞출 것.';
+}
+
+// 5단계 평가요소 비교표: 교관이 쓴 이름 · 가중치 · 점수는 그대로, 빈 칸만 AI 값으로.
+//   가중치 = 이미 쓴 가중치를 뺀 나머지 (100 까지) 를 빈 줄에 AI 가중치 비율로 · 점수법 = 1~5 · 순위법 = 그 줄에서 아직 안 쓴 순위를 AI 순서대로
+const blank = (v) => v === undefined || v === null || String(v).trim() === '';
+const nameKey = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
+export function fillCrit(cur, ai, coas, rank) {
+  const rows = Array.isArray(cur) && cur.some((x) => s_(x?.name)) ? cur.map((x) => ({ ...x, vals: { ...(x?.vals || {}) } })) : ai.map((x) => ({ name: x.name, w: '', vals: {} }));
+  const pick = (r, i) => ai.find((x) => nameKey(x.name) === nameKey(r.name)) || ai[i] || {};
+  const fixed = rows.reduce((n, r) => n + (blank(r.w) ? 0 : Number(r.w) || 0), 0);
+  const open = rows.map((r, i) => (blank(r.w) ? i : -1)).filter((i) => i >= 0);
+  if (open.length && fixed < 100) {
+    const base = open.map((i) => pick(rows[i], i).w || 1), tot = base.reduce((x, y) => x + y, 0);
+    let left = 100 - fixed;
+    open.forEach((i, j) => { const v = j === open.length - 1 ? left : Math.round(((100 - fixed) * base[j]) / tot); rows[i].w = v; left -= v; });
+  }
+  rows.forEach((r, i) => {
+    const a = pick(r, i).vals || {};
+    if (rank) {
+      const used = new Set(coas.map((k) => Number(r.vals[k])).filter((v) => v > 0));
+      const free = coas.map((_, n) => n + 1).filter((v) => !used.has(v));
+      coas.filter((k) => blank(r.vals[k])).sort((x, y) => (a[x] ?? 99) - (a[y] ?? 99)).forEach((k, n) => { if (free[n]) r.vals[k] = String(free[n]); });
+    } else coas.forEach((k) => { if (blank(r.vals[k])) r.vals[k] = String(Math.min(5, Math.max(1, Math.round(a[k] || 3)))); });
+  });
+  return rows;
 }
 
 async function runFill(taskId) {
@@ -120,7 +150,13 @@ async function runFill(taskId) {
   step('3 · 4단계');
   const b = parseJSON(await chat(SYSTEM, prompt2(ctx, a), 6000));
   step('5 ~ 7단계');
-  const c = parseJSON(await chat(SYSTEM, prompt3(ctx, a, b), 3500));
+  // 5단계 비교표: 답안지에 이미 있는 방책 · 비교 방법 · 평가요소 이름에 맞춰 묻는다 (빈 가중치 · 점수만 채운다 — 사용자 2026-11-13 「순위별, 점수별 가중치는 다 채워줘야」)
+  const pre = P(s.steps, {});
+  const coasK = Array.isArray(pre.coa?.coas) && pre.coa.coas.length ? pre.coa.coas.map(String) : ['1'];
+  const rank = pre.dec?.method === 'rank';
+  const names = (Array.isArray(pre.dec?.crit) ? pre.dec.crit : []).map((x) => s_(x?.name)).filter(Boolean);
+  const concepts = coasK.map((k) => `방책 ${k}: ${s_(pre.coa?.concept?.[k]) || (k === '1' ? '위 방책 1 작전개념' : '작전개념 없음 (방책 1 과 다른 대안으로 가정)')}`).join('\n');
+  const c = parseJSON(await chat(SYSTEM, prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 4500));
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
   const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;
@@ -173,10 +209,12 @@ async function runFill(taskId) {
   const syncN = grid(b.sync, 6), sustN = grid(b.sust, 4);
   st.war = { ...cw, ...(empty(cw.sync?.['1']) && Object.keys(syncN).length ? { sync: { ...(cw.sync || {}), 1: syncN } } : {}), ...(empty(cw.sust?.['1']) && Object.keys(sustN).length ? { sust: { ...(cw.sust || {}), 1: sustN } } : {}), rows: { ...(cw.rows || {}), ...(empty(cw.rows?.['1']) ? { 1: rows } : {}) }, revised: { ...(cw.revised || {}), ...(empty(cw.revised?.['1']) ? { 1: s_(b.revised) } : {}) } };
   const cd = cur.dec || {};
-  const crit = (Array.isArray(c.crit) ? c.crit : []).slice(0, 6).map((x) => ({ name: s_(x?.name), w: Number(x?.w) || 20, vals: { 1: String(Number(x?.score) || 3) } })).filter((x) => x.name);
+  const aiCrit = (Array.isArray(c.crit) ? c.crit : []).slice(0, 6).map((x) => ({ name: s_(x?.name), w: Number(x?.w) || 0,
+    vals: Object.fromEntries(coasK.map((k) => [k, Number(x?.vals?.[k] ?? (k === '1' ? x?.score : undefined))]).filter(([, v]) => Number.isFinite(v) && v > 0)) })).filter((x) => x.name);
+  const aiPro = (k) => (c.pros && typeof c.pros === 'object' ? c.pros[k] : null) || (k === '1' ? { pro: c.pro, con: c.con } : null) || {};
   st.dec = { ...fill(cd, { recommend: s_(c.recommend), decision: s_(c.decision), adjust: s_(c.adjust) }), approved: cd.approved || '1', method: cd.method || 'score',
-    pros: { ...(cd.pros || {}), ...(empty(cd.pros?.['1']?.pro) && empty(cd.pros?.['1']?.con) ? { 1: { pro: s_(c.pro), con: s_(c.con) } } : {}) },
-    crit: (cd.crit || []).some((x) => s_(x?.name)) ? cd.crit : crit };
+    pros: { ...(cd.pros || {}), ...Object.fromEntries(coasK.map((k) => [k, fill(cd.pros?.[k], { pro: s_(aiPro(k).pro), con: s_(aiPro(k).con) })])) },
+    crit: fillCrit(cd.crit, aiCrit, coasK, rank) };
   const o = c.ord || {};
   // 7단계: 명령서 문서 (doc) 를 이미 쓴 답안지는 그대로 — 문서가 없을 때만 항목 글
   if (!cur.ord?.doc) st.ord = fill(cur.ord, { sitEnemy: s_(o.sitEnemy), sitOwn: s_(o.sitOwn), sitAttach: s_(o.sitAttach), mission: s_(o.mission), intent: s_(o.intent),
