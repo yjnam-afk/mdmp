@@ -8,6 +8,7 @@ import GenDecision from './gen/Decision.jsx';
 import GenDefDecision from './gen/DefDecision.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
+import { decRank, approvedCoa } from '../../../shared/mdmp.js';
 
 const filled = (x) => (typeof x === 'string' ? x.trim() !== '' : typeof x === 'number' ? !Number.isNaN(x) : false);
 const num = (x) => (x === '' || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x));
@@ -19,11 +20,8 @@ const KEY_ONE_HIDE = new Set(['span#25', 'span#26', 'span#27', 'input:방책 1',
 const chipBtn = { height: 36, padding: '0 12px', borderRadius: 999, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, color: C.ink };
 
 // 승인 방책 = 6단계 「승인 방책」 칩으로 고른 것 (1순위라도 학생이 직접 고른다 — 교관 2026-10-30 ㅇㅇ) · 안 골랐으면 결심 글의 「방책 n」
-export function approvedCoa(dec = {}, coas = []) {
-  if (dec.approved && coas.includes(String(dec.approved))) return String(dec.approved);
-  const m = String(dec.decision || '').match(/방책\s*(\d+)/);
-  return m && coas.includes(m[1]) ? m[1] : null;
-}
+//   규칙은 shared/mdmp.js approvedCoa 하나 (채점 · 교관 보기와 같게)
+export { approvedCoa };
 
 function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화면 (안의 approve(k) 와 이름이 겹치지 않게)
   return wire(Gen, (self, v) => {
@@ -41,7 +39,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const cols = keyOne ? [] : coas.slice(0, 5); // 실제 방책 수만큼 (빈 「—」 칸 없음)
     const tpl = cols.length ? `minmax(0, 1fr) 64px repeat(${cols.length}, 72px)` : 'minmax(0, 1fr) 64px';
     const save = (p) => store.saveStep('dec', p);
-    const method = (readOnly ? self.state.method : undefined) ?? (d.method === 'score' ? 'score' : 'rank');
+    const method = (readOnly ? self.state.method : undefined) ?? (decRank(d) ? 'rank' : 'score'); // 채점 글 (shared/mdmp.js) 과 같은 규칙
     const score = method === 'score';
 
     // 평가요소 rows (5 empty rows of 가중치 20 until the student writes)

@@ -46,6 +46,33 @@ export function situationText(o = {}) {
 export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
 
 export const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
+// 5단계 방책비교: 방법을 고르지 않았으면 순위법 (학생 화면 기본값) · 총계 = Σ 가중치 × 값 (순위법은 작을수록 · 점수법은 클수록 앞)
+//   학생 화면 · AI 비교 글 · 교관 보기가 같이 쓴다 (코드 점검 2026-11-13 — 화면과 채점이 서로 다른 방법 · 총계로 읽었다)
+export const decRank = (d) => d?.method !== 'score';
+// 승인 방책 (6단계): 「승인 방책」 칩 → 결심 글의 「방책 n」 — 둘 다 없으면 null (7단계는 「아직 승인 안 함」 으로 본다)
+// 보여 줄 방책 (mainCoaOf): 승인 방책 → 건의 글 → 4단계 분석 방책 → last (기본 첫 방책 · 1)
+//   7단계 · AI 비교 · 도식 글 · 교관 답안 보기 · 학습자료 · 학생 결과가 같이 쓴다 (코드 점검 2026-11-13 — 화면마다 규칙이 넷이라
+//   칩과 결심 글이 다르면 서로 다른 방책을 띄우고 비교했다). coas 를 주면 그 안의 번호만
+const coaIn = (k, coas) => (k && (!coas || !coas.length || coas.includes(k)) ? k : null);
+const coaInText = (s, coas) => coaIn(String(s || '').match(/방책\s*(\d+)/)?.[1], coas);
+export function approvedCoa(dec = {}, coas = null) {
+  return coaIn(dec?.approved != null && dec.approved !== '' ? String(dec.approved) : null, coas) || coaInText(dec?.decision, coas);
+}
+// 7단계 작전개념 → [[구성요소 이름 | null, 글] …]: 작전명령서 문서에서 뽑은 것은 글 한 덩어리 (concept = [전체, '', ''] — OrderEditor
+//   fieldsOfDoc) 라 구성요소로 쪼개지 않는다 ([[null, 전체]]). 세 칸에 나눠 쓴 예전 답안 · 3단계에서 넘어온 것은 구성요소마다
+//   (코드 점검 2026-11-13 — 전체가 첫 구성요소 이름 밑으로 들어가고 나머지 둘은 「(미기재)」로 AI 에 갔다)
+export function ordConcept(concept, names = []) {
+  const c = (Array.isArray(concept) ? concept : []).map((x) => String(x ?? '').trim());
+  if (!c.some(Boolean)) return [];
+  if (c[0] && !c.slice(1).some(Boolean)) return [[null, c[0]]];
+  return [0, 1, 2].map((i) => [names[i] || String(i + 1), c[i] || '']);
+}
+export function mainCoaOf(steps = {}, coas = null, last = null) {
+  const list = coas || (Array.isArray(steps?.coa?.coas) ? steps.coa.coas.map(String) : null);
+  return approvedCoa(steps?.dec || {}, list) || coaInText(steps?.dec?.recommend, list) || coaIn(steps?.war?.coa != null ? String(steps.war.coa) : null, list) || last || list?.[0] || '1';
+}
+const decNum = (x) => { const n = Number(String(x ?? '').trim()); return String(x ?? '').trim() !== '' && Number.isFinite(n) ? n : 0; };
+export const decTotal = (crit, k) => (Array.isArray(crit) ? crit : []).reduce((s, r) => s + decNum(r?.w) * decNum(r?.vals?.[k]), 0);
 const all = (...v) => v.every(filled);
 // 방책마다 따지는 산출물: { done, miss: 빈 방책 번호 } (miss 는 방책이 둘 이상이고 빈 것이 있을 때만)
 const per = (coas, ok) => { const miss = coas.filter((k) => !ok(k)); return { done: !miss.length, ...(miss.length && coas.length > 1 ? { miss } : {}) }; };
@@ -236,10 +263,11 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   // 5·6단계 — 방책별 장점 · 단점 · 평가요소 · 가중치 비교표 · 총계 · 우선순위 · 건의 방책 · 근거 · 방책승인 · 지휘관 결심 · 조정 · 보완
   const crit = Array.isArray(d.crit) ? d.crit : [];
   for (const k of coas) out.push(it(4, `dec.pros.${k}`, `장점 · 단점 (방책 ${k})`, s_(d.pros?.[k]?.pro) || s_(d.pros?.[k]?.con) ? `장점: ${s_(d.pros?.[k]?.pro) || '(미기재)'} / 단점: ${s_(d.pros?.[k]?.con) || '(미기재)'}` : ''));
-  out.push(it(4, 'dec.crit', '평가요소 · 가중치 비교표', crit.length ? `${d.method === 'rank' ? '순위법' : '점수법'} · ` + crit.map((x) => `${s_(x.name) || '(미기재)'}${x.w != null && d.method !== 'rank' ? ` (${x.w})` : ''}` + (coas.some((k) => s_(x.vals?.[k])) ? ' [' + coas.map((k) => `방책${k}:${s_(x.vals?.[k]) || '-'}`).join(' ') + ']' : '')).join(' · ') : ''));
+  // 비교 방법 · 총계는 학생 화면 (Decision.jsx) 과 같은 규칙 (decRank · decTotal) — 전에는 방법을 안 고른 답안을 점수법으로 읽어 우선순위가 반대였다
+  const rank = decRank(d);
+  out.push(it(4, 'dec.crit', '평가요소 · 가중치 비교표', crit.length ? `${rank ? '순위법' : '점수법'} · ` + crit.map((x) => `${s_(x.name) || '(미기재)'}${x.w != null && s_(String(x.w)) ? ` (가중치 ${x.w})` : ''}` + (coas.some((k) => s_(x.vals?.[k])) ? ' [' + coas.map((k) => `방책${k}:${s_(x.vals?.[k]) || '-'}`).join(' ') + ']' : '')).join(' · ') : ''));
   if (crit.some((x) => coas.some((k) => s_(x.vals?.[k])))) {
-    const rank = d.method === 'rank';
-    const tot = Object.fromEntries(coas.map((k) => [k, crit.reduce((n, x) => n + (rank ? Number(x.vals?.[k]) || 0 : (Number(x.w) || 0) * (Number(x.vals?.[k]) || 0)), 0)]));
+    const tot = Object.fromEntries(coas.map((k) => [k, decTotal(crit, k)]));
     const order = [...coas].sort((a, b) => (rank ? tot[a] - tot[b] : tot[b] - tot[a]));
     out.push(it(4, 'dec.total', '총계 · 우선순위', coas.map((k) => `방책 ${k}: ${tot[k]} (${order.indexOf(k) + 1}순위)`).join(' · ')));
   } else out.push(it(4, 'dec.total', '총계 · 우선순위', ''));
@@ -256,7 +284,8 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   out.push(it(5, 'ord.intent', '3.가 (1) 지휘관 의도 · 목적', o.intent));
   out.push(it(5, 'ord.keytasks', '3.가 (2) 주요과업', o.keytasks));
   out.push(it(5, 'ord.endstate', '3.가 (3) 최종상태', o.endstate));
-  out.push(it(5, 'ord.concept', '3.가 (4) 작전개념', (o.concept || []).some(s_) ? `${ofw[0]} — ` + (o.concept || []).map((x, i) => `${ofw[1][i] || i + 1}: ${s_(x) || '(미기재)'}`).join(' / ') : ''));
+  const oc = ordConcept(o.concept, ofw[1]);
+  out.push(it(5, 'ord.concept', '3.가 (4) 작전개념', oc.length ? (oc.length === 1 && !oc[0][0] ? s_(oc[0][1]) : `${ofw[0]} — ` + oc.map(([n, x]) => `${n}: ${s_(x) || '(미기재)'}`).join(' / ')) : ''));
   out.push(it(5, 'ord.subTasks', '3.나 예하부대 과업', o.subTasks));
   out.push(it(5, 'ord.coord', '3.다 협조지시', o.coord));
   out.push(it(5, 'ord.sustain', '4. 지속지원', o.sustain));

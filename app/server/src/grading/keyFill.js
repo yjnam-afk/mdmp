@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
-import { COA_FW, STEPS, filled } from '../../../shared/mdmp.js';
+import { COA_FW, STEPS, filled, decRank } from '../../../shared/mdmp.js';
 import { chat, parseJSON, compareEnabled } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
@@ -153,7 +153,7 @@ async function runFill(taskId) {
   // 5단계 비교표: 답안지에 이미 있는 방책 · 비교 방법 · 평가요소 이름에 맞춰 묻는다 (빈 가중치 · 점수만 채운다 — 사용자 2026-11-13 「순위별, 점수별 가중치는 다 채워줘야」)
   const pre = P(s.steps, {});
   const coasK = Array.isArray(pre.coa?.coas) && pre.coa.coas.length ? pre.coa.coas.map(String) : ['1'];
-  const rank = pre.dec?.method === 'rank';
+  const rank = decRank(pre.dec); // 방법을 안 골랐으면 순위법 — 학생 화면 · 채점 글과 같은 규칙
   const names = (Array.isArray(pre.dec?.crit) ? pre.dec.crit : []).map((x) => s_(x?.name)).filter(Boolean);
   const concepts = coasK.map((k) => `방책 ${k}: ${s_(pre.coa?.concept?.[k]) || (k === '1' ? '위 방책 1 작전개념' : '작전개념 없음 (방책 1 과 다른 대안으로 가정)')}`).join('\n');
   const c = parseJSON(await chat(SYSTEM, prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 4500));
@@ -212,7 +212,7 @@ async function runFill(taskId) {
   const aiCrit = (Array.isArray(c.crit) ? c.crit : []).slice(0, 6).map((x) => ({ name: s_(x?.name), w: Number(x?.w) || 0,
     vals: Object.fromEntries(coasK.map((k) => [k, Number(x?.vals?.[k] ?? (k === '1' ? x?.score : undefined))]).filter(([, v]) => Number.isFinite(v) && v > 0)) })).filter((x) => x.name);
   const aiPro = (k) => (c.pros && typeof c.pros === 'object' ? c.pros[k] : null) || (k === '1' ? { pro: c.pro, con: c.con } : null) || {};
-  st.dec = { ...fill(cd, { recommend: s_(c.recommend), decision: s_(c.decision), adjust: s_(c.adjust) }), approved: cd.approved || '1', method: cd.method || 'score',
+  st.dec = { ...fill(cd, { recommend: s_(c.recommend), decision: s_(c.decision), adjust: s_(c.adjust) }), approved: cd.approved || '1', method: cd.method || (rank ? 'rank' : 'score'),
     pros: { ...(cd.pros || {}), ...Object.fromEntries(coasK.map((k) => [k, fill(cd.pros?.[k], { pro: s_(aiPro(k).pro), con: s_(aiPro(k).con) })])) },
     crit: fillCrit(cd.crit, aiCrit, coasK, rank) };
   const o = c.ord || {};

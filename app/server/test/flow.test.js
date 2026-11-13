@@ -39,6 +39,9 @@ test('출제: draft hidden from students, checks block publish, publish → open
   assert.ok((await fillKey(call, I, t.id)).every((p) => p.have >= p.req), '시험용 모범답안이 다 채워짐');
   const p = (await call('POST', `/tasks/${t.id}/publish`, I, {})).body;
   assert.equal(p.status, 'open');
+  // 마감 = 공개 + 제한시간 (배포 화면의 「배포 후 n시간」) — 비어 있으면 교관이 마감할 때까지 학생이 계속 썼다
+  assert.ok(p.closeAt, '배포하면 마감 시각이 정해진다');
+  assert.ok(Math.abs(Date.parse(p.closeAt) - Date.now() - (p.minutes || 0) * 60000) < 120000, '마감 = 공개 + 제한시간');
   assert.equal((await call('PUT', `/tasks/${t.id}`, I, { scenario: '바꿈' })).body.scenario, '시험 시나리오', 'scenario is fixed once open');
   const mine = (await call('GET', `/tasks/${t.id}/mine`, S)).body.submission;
   assert.equal((await call('PUT', `/submissions/${mine.id}/steps`, S, { key: 'rcv', data: { guide: 'x' } })).status, 200);

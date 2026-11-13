@@ -8,7 +8,7 @@ import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf } from '../grading/model.js';
-import { taskRow, taskOf, changed } from './model.js';
+import { taskRow, taskOf, changed, forStudent } from './model.js';
 
 export const release = express.Router();
 const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
@@ -93,11 +93,15 @@ release.get('/tasks/:id/result', need('student'), (req, res) => {
 // ── 학생 · 학습자료: the registered 자료집 of a released task (공개 범위 학급 공유 이상) — 교관 큐레이션은 grading/learn.js
 release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   const t = taskOf(req.params.id);
+  // 대상 학생만 (과제 · 결과 조회와 같은 확인 — 코드 점검 2026-11-13: 대상이 아닌 학생도 과제 번호만 알면 자료집을 받았다)
+  if (!forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   const items = P(t.release, {}).items || {};
   if (t.status !== 'released' || items.learn === false) throw new HttpError(403, '학습자료가 아직 공개되지 않았습니다');
   const L = one('SELECT * FROM learn WHERE task_id = ?', t.id);
   const d = P(L?.data, {});
   if (!L?.registered_at || !(d.book || []).length || (d.bookScope ?? d.scope ?? 1) < 1) throw new HttpError(404, '공개된 학습 자료집이 없습니다');
   const mine = one('SELECT id FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id)?.id;
-  res.json({ task: taskRow(t), registeredAt: L.registered_at, scope: d.bookScope ?? d.scope ?? 1, book: d.book.map((x) => ({ ...x, mine: x.id === mine, student: d.bookOpt?.[0] === false ? x.student : undefined })), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
+  res.json({ task: taskRow(t), registeredAt: L.registered_at, scope: d.bookScope ?? d.scope ?? 1, book: d.book.map((x) => ({ ...x, mine: x.id === mine,
+    // 「학생 식별정보 제거」를 끈 자료집만 이름 — 화면 (pages/student/Learn.jsx) 은 student.name 을 읽는다 (교관 화면은 이름 글자를 저장 · 예전엔 늘 빈 값)
+    student: d.bookOpt?.[0] === false && x.student ? { name: typeof x.student === 'string' ? x.student : String(x.student.name || '') } : undefined })), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
 });

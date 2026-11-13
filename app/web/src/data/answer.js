@@ -5,7 +5,7 @@
 // key: the task's 답안지 (교관 모범답안, GET /tasks/:id/keysub) — same form, same screens, same autosave.
 import { useEffect, useState } from 'react';
 import { api, getToken } from './api.js';
-import { progress, stepOutputs, coaAddSteps, coaDeleteSteps, coaRenumber } from '../../../shared/mdmp.js';
+import { progress, stepOutputs, coaAddSteps, coaDeleteSteps, coaRenumber, mainCoaOf } from '../../../shared/mdmp.js';
 import { offlineOn, isNetError, enqueue, outboxAll, outboxFor, outboxCount, outboxDelete, outboxReject, putCache } from './offline.js';
 
 const stores = new Map();
@@ -19,11 +19,9 @@ export const totalPending = () => pendingSids().reduce((n, sid) => n + Object.ke
 // 답안의 방책 번호들 (3단계 steps.coa.coas · 없으면 1 · 2 · 3) — 도/서식 편집기 · 보관함 · 지도 칸 머리줄
 export const coasOf = (sub) => { const c = sub?.steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };
 // 방책 번호 전부: 3단계 방책 + 도/서식을 그린 방책 (공통 빼고), 차례대로 — 답안 평가 · 평가 결과의 방책 고르기
-// 승인된 방책 (5·6단계 결심 → 건의 → 4단계 분석 방책 → 1) — 답안 목록 · 학습자료 · 학생 평가 결과 · 학습자료집
-export function approvedCoaOf(steps = {}) {
-  const pick = (s) => { const m = String(s || '').match(/방책\s*(\d)/); return m ? m[1] : null; };
-  return pick(steps.dec?.decision) || pick(steps.dec?.recommend) || (steps.war?.coa ? String(steps.war.coa) : null) || '1';
-}
+// 승인된 방책 (승인 칩 → 결심 → 건의 → 4단계 분석 방책 → 첫 방책) — 답안 목록 · 학습자료 · 학생 평가 결과 · 학습자료집
+//   규칙은 shared/mdmp.js mainCoaOf 하나 (7단계 · AI 비교 · 교관 답안 보기와 같게 — 전에는 승인 칩을 보지 않았다)
+export const approvedCoaOf = (steps = {}) => mainCoaOf(steps);
 export const coasAll = (sub) => {
   const c = sub.steps?.coa?.coas;
   const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']);

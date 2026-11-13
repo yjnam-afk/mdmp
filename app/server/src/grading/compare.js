@@ -7,7 +7,7 @@
 // 문제지 (상급부대 명령 · 적 상황 · 우리 부대) 도 함께 보낸다 — 답안지와 달라도 문제지 상황에서 타당한 방책 · 판단은 상이 대신 부분.
 // 한 번 더 (7번째): 답안 전체를 훑어 루브릭의 치명적 오류 (의도–실시 불일치 · 필수과업 누락 …) 에 해당하는지 근거와 함께 제안.
 // The result is a suggestion the instructor confirms ([확인]) — it never writes the grade itself.
-import { GRADES, answerItems, verdictGrade, itemWeight, levelsText } from '../../../shared/mdmp.js';
+import { GRADES, answerItems, verdictGrade, itemWeight, levelsText, mainCoaOf } from '../../../shared/mdmp.js';
 import { drawingItems } from './drawText.js';
 
 const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
@@ -80,7 +80,7 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
   const key = keySteps || keyDraw ? [...(keySteps ? answerItems(keySteps, keyCoas || coas, def) : []), ...(keyDraw ? drawingItems(keySteps || {}, keyDraw.overlays, keyDraw.orgs) : [])] : [];
   // 답안지가 방책 하나 (모범답안 = 승인 방책) 면 학생의 승인 방책과 견준다 — 「작전개념 (방책 1)」 → 「작전개념 (방책 n)」
   const kc = keyCoas || [];
-  const appr = String(steps?.dec?.approved || coas[0] || '1');
+  const appr = mainCoaOf(steps, coas); // 승인 방책 — 7단계 · 교관 보기와 같은 규칙 (shared/mdmp.js · 전에는 결심 글을 보지 않았다)
   const relabel = kc.length === 1 && kc[0] !== appr ? (l) => l.replace(`(방책 ${kc[0]})`, `(방책 ${appr})`) : (l) => l;
   const keyBy = new Map(key.map((x) => [relabel(x.label), x.text]));
   const ctx = { code: task.code, title: task.title, type: task.type, problem: String(problem || '').trim().slice(0, 6000) };

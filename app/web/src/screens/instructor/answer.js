@@ -1,5 +1,5 @@
 // 답안 평가 (Instructor) 가 보는 학생 답안: 단계별 답 줄 · 방책 · 단계별 소요시간 칸 · 교관 주석 메모 핀 번호 · 작성 과정 (재생) 기록
-import { answerItems } from '../../../../shared/mdmp.js';
+import { answerItems, mainCoaOf } from '../../../../shared/mdmp.js';
 import { coasAll } from '../../data/answer.js';
 
 export const LAY = [['enemy', '적 방책'], ['friendly', '기동'], ['intel', '정보'], ['fire', '화력'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
@@ -31,12 +31,8 @@ export function renumber(ann) {
 }
 export const annCount = (ann) => (ann?.geo?.shapes || []).length + Object.values(ann?.text || {}).reduce((x, l) => x + (l || []).length, 0);
 
-// the 방책 to show first: the approved one (「방책 n 승인」), else the war-gamed one, else 1
-export function mainCoa(sub) {
-  const d = sub.steps?.dec || {};
-  const m = s(d.decision).match(/방책\s*(\d)/) || s(d.recommend).match(/방책\s*(\d)/);
-  return m ? m[1] : s(sub.steps?.war?.coa) || '1';
-}
+// the 방책 to show first: shared/mdmp.js mainCoaOf (승인 칩 → 결심 → 건의 → 분석 방책 — 전에는 승인 칩을 보지 않았다)
+export const mainCoa = (sub) => mainCoaOf(sub?.steps || {});
 
 // ── the student's answer per tab (rubric area) as read-only lines [label, text] — shared answerItems: 학생 화면의 항목 이름
 //    그대로 · AI 비교와 같은 항목 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)

@@ -159,9 +159,12 @@ author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
   const miss = publishMissing(t);
   if (miss.length) throw new HttpError(400, '배포할 수 없습니다. 채우지 않은 항목: ' + miss.join(', '));
   const b = req.body || {};
-  const openAt = b.openAt ? new Date(b.openAt).toISOString() : now();
-  const closeAt = b.closeAt ? new Date(b.closeAt).toISOString() : null;
-  if (Number.isNaN(Date.parse(openAt)) || (closeAt && (Number.isNaN(Date.parse(closeAt)) || closeAt <= openAt))) throw new HttpError(400, '공개 · 마감 시각을 확인하세요 (마감은 공개 뒤)');
+  const iso = (v) => { const ms = Date.parse(v); if (Number.isNaN(ms)) throw new HttpError(400, '공개 · 마감 시각을 확인하세요 (마감은 공개 뒤)'); return new Date(ms).toISOString(); };
+  const openAt = b.openAt ? iso(b.openAt) : now();
+  // 마감 = 공개 + 제한시간 (배포 화면이 보여 주는 「배포 후 n시간」 그대로) — 전에는 마감 시각을 비워 두어 교관이 「지금 마감」을 누를
+  //   때까지 학생이 계속 쓰고 낼 수 있었다 (코드 점검 2026-11-13). 따로 준 마감이 있으면 그것
+  const closeAt = b.closeAt ? iso(b.closeAt) : new Date(Date.parse(openAt) + Math.max(30, Number(t.minutes) || 0) * 60000).toISOString();
+  if (closeAt <= openAt) throw new HttpError(400, '공개 · 마감 시각을 확인하세요 (마감은 공개 뒤)');
   run('UPDATE tasks SET status = ?, open_at = ?, close_at = ? WHERE id = ?', openAt <= now() ? 'open' : 'scheduled', openAt, closeAt, t.id);
   changed(t.id);
   res.json(taskRow(taskOf(t.id), true));

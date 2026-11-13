@@ -1,7 +1,7 @@
 // 도/서식 → AI 비교용 글 (교관 2026-10-30 「도식도 AI 평가해야」): 그림을 그대로 견주지 않고, 그린 부호 · 통제수단을 한 줄씩
 // 「종류 이름 @ 위치 (MGRS 100 m)」 로 풀어 답안지 (모범답안) 의 같은 층과 항목별로 비교하게 한다 (compare.js — 3단계 방책수립 탭).
 // 층: 학생이 그리는 도/서식 (기동 · 정보 · 화력 · 방호 · 지속지원 · 지휘통제) + 전투편성 (부대 · 역할 · 상급 부대 · 임무) · 방책은 승인 방책 (없으면 1).
-import { LAYERS, STUDENT_LAYERS, latestOverlays } from '../../../shared/mdmp.js';
+import { LAYERS, STUDENT_LAYERS, latestOverlays, mainCoaOf } from '../../../shared/mdmp.js';
 
 // 경위도 → MGRS (52S, 100 m — 4 + 4 자리) — web/src/geo/lib/utm.ts latLonToMgrs 와 같은 식 (WGS84 · UTM 52 존 · 중앙 경도 129°)
 const A = 6378137, K0 = 0.9996, E2 = 0.00669438, EP2 = E2 / (1 - E2);
@@ -39,7 +39,8 @@ function shapeLine(s) {
   const nm = nameOf(s);
   return `${kind}${nm ? ' 「' + nm + '」' : ''}${s.type === 'unit' && s.side === 'red' ? ' (적)' : ''}${where ? ' @ ' + where : ''}`;
 }
-const coaOf = (steps, overlays) => { const a = steps?.dec?.approved; if (a) return String(a); const f = overlays.find((o) => o.layer === 'friendly' && o.coa !== 'common'); return f ? String(f.coa) : '1'; };
+// 승인 방책 (shared/mdmp.js mainCoaOf — 7단계 · AI 비교 · 교관 보기와 같은 규칙) · 그것도 없으면 기동 층을 그린 첫 방책
+const coaOf = (steps, overlays) => mainCoaOf(steps, null, overlays.find((o) => o.layer === 'friendly' && o.coa !== 'common')?.coa?.toString() || null);
 
 // [{ tab: 2, key, label, text }] — 답안 항목 (shared answerItems) 과 같은 모양
 export function drawingItems(steps = {}, overlays = [], orgs = []) {

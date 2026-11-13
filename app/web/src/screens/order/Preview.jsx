@@ -3,7 +3,7 @@ import { approvedCoa } from '../Decision.jsx';
 import { fieldsOfDoc } from '../../pages/student/OrderEditor.jsx';
 import { GeoMap } from '../../map/geo.jsx';
 import { Sym, sidcOf } from '../TaskOrg.jsx';
-import { ANNEXES, latestOverlays, missionSentence, situationText } from '../../../../shared/mdmp.js';
+import { ANNEXES, latestOverlays, missionSentence, situationText, ordConcept } from '../../../../shared/mdmp.js';
 import { FW, filled, latestOrg } from './text.js';
 
 // 전투편성표 (미리보기 부록 1) — 교관이 보여 준 실제 양식 (교관 2026-10-30 「전투편성은 이렇게 생겼어」): 열 = 임무부대 (대대본부 아래 기동부대 · 역할 이름),
@@ -49,7 +49,7 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
   const org = latestOrg(sub.orgs || [], appr);
   const concept = Array.isArray(o.concept) ? o.concept : ['', '', ''];
   const fwi = def ? 0 : Math.min(2, Math.max(0, Number(o.fw) || 0));
-  const mission = o.mission ?? ms;
+  const mission = filled(o.mission) ? o.mission : ms; // 문서의 임무 칸이 비면 2단계 임무진술 (진행률 · 채점 글과 같게 — 빈 글이면 「미작성」 이었다)
   const lo = latestOverlays(sub.overlays || [], appr || undefined);
   const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : lo[kind]) || null);
   const annexOn = ANNEXES.map((_, i) => !!annexDoc[i] && (o.annex?.[i] ?? true) !== false);
@@ -67,8 +67,11 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
           <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(1) 지휘관 의도 · 목적</div>{body(o.intent, 42)}
           <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(2) 주요과업</div>{body(o.keytasks, 42)}
           <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(3) 최종상태</div>{body(o.endstate, 42)}
-          <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념 — {FWS[fwi][0]}</div>
-          {FWS[fwi][1].map((n, i) => <div key={n} style={{ paddingLeft: 42 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{body(concept[i], 0)}</div>)}
+          {/* 작전명령서 문서에서 뽑은 작전개념은 글 한 덩어리 — 구성요소로 쪼개지 않는다 (shared ordConcept · 채점 글과 같게) */}
+          {(() => { const oc = ordConcept(concept, FWS[fwi][1]); return oc.length === 1 && !oc[0][0]
+            ? <><div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념</div>{body(oc[0][1], 42)}</>
+            : <><div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념 — {FWS[fwi][0]}</div>
+              {FWS[fwi][1].map((n, i) => <div key={n} style={{ paddingLeft: 42 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{body(concept[i], 0)}</div>)}</>; })()}
           {filled(dec.adjust) && <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>지휘관 조정 · 보완 사항 — {dec.adjust}</div>}
           <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14, marginTop: 6 }}>나. 예하부대 과업</div>{body(o.subTasks, 28)}
           <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14, marginTop: 6 }}>다. 협조지시</div>{body(o.coord, 28)}
