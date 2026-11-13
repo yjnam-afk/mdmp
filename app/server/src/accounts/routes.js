@@ -1,9 +1,9 @@
 // 태블릿 로그인 API: 로그인 · 빠른 로그인 (개발용) · 로그아웃 · 내 정보 · 비밀번호 설정
 import express from 'express';
 import { one, run } from '../db.js';
-import { HttpError } from '../http.js';
+import { HttpError, asyncRoute } from '../http.js';
 import { logLogin, lockGate, loginFail, startSession, tokenOf } from './policy.js';
-import { checkPwOk, changePassword } from './password.js';
+import { checkPwAsync, changePassword } from './password.js';
 import { userBySerial } from './users.js';
 import { need } from './session.js';
 
@@ -34,12 +34,12 @@ accounts.post('/login/demo', (req, res) => {
 });
 
 // 로그인 — 잠긴 계정은 비밀번호가 맞아도 막는다 · 틀리면 횟수 (5번이면 10분 잠김) · 성공 · 실패 · 잠김은 접속 기록에
-accounts.post('/login', (req, res) => {
+accounts.post('/login', asyncRoute(async (req, res) => {
   const { serial, password, role } = req.body || {};
   const u = userBySerial(serial);
   const locked = lockGate(u);
   if (locked) { logLogin(req, { user: u, serial, surface: 'app', result: 'locked', reason: '잠긴 계정' }); throw new HttpError(423, locked); }
-  if (!u || !checkPwOk(password || '', u.pw)) {
+  if (!u || !(await checkPwAsync(password || '', u.pw))) {
     const more = loginFail(u);
     logLogin(req, { user: u, serial, surface: 'app', result: more.startsWith('비밀번호를') ? 'locked' : 'fail', reason: u ? '비밀번호 틀림' : '없는 아이디' });
     throw new HttpError(more.startsWith('비밀번호를') ? 423 : 401, more.startsWith('비밀번호를') ? more : '아이디 또는 비밀번호가 올바르지 않습니다' + more);
@@ -48,7 +48,7 @@ accounts.post('/login', (req, res) => {
   roleCheck(u, role);
   const token = startSession(req, u, 'app');
   res.json({ token, user: userRow(u) });
-});
+}));
 accounts.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE token = ?', tokenOf(req)); logLogin(req, { user: req.user, surface: 'app', result: 'logout' }); res.json({ ok: true }); });
 accounts.get('/me', need(), (req, res) => res.json(userRow(req.user)));
 accounts.post('/password', need(), (req, res) => { changePassword(req.user, req.body, tokenOf(req)); res.json({ ok: true, user: userRow(one('SELECT * FROM users WHERE id = ?', req.user.id)) }); });

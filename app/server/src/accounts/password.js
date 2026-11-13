@@ -23,3 +23,17 @@ export function changePassword(u, body, keepToken = '') {
   endOtherSessions(u.id, keepToken); // 로그인 정책: 비밀번호를 바꾸면 다른 기기는 로그아웃
 }
 export function checkPwOk(pw, stored) { try { return checkPw(pw, stored); } catch { return false; } }
+// 로그인용 (비동기 — libuv 스레드에서 계산): scryptSync 는 한 번에 수십 ms 동안 서버 전체를 붙잡는다. 수업 시작에 100명이 한꺼번에
+//   로그인하면 그동안 다른 요청 (실시간 연결 · 과제 열기) 까지 멈췄다 (부하 시험 2026-11-13: 로그인 중앙 8.7초 · 최대 22초)
+export function checkPwAsync(pw, stored) {
+  return new Promise((resolve) => {
+    try {
+      const [salt, h] = String(stored).split(':');
+      crypto.scrypt(String(pw), salt, 32, (err, key) => {
+        if (err || !h) return resolve(false);
+        const a = Buffer.from(key.toString('hex')), b = Buffer.from(h);
+        resolve(a.length === b.length && crypto.timingSafeEqual(a, b));
+      });
+    } catch { resolve(false); }
+  });
+}

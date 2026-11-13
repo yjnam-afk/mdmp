@@ -7,10 +7,10 @@
 // 이 파일: 로그인 · 로그아웃 · 접속 기록 · 내 정보 · 비밀번호 변경. 계정 관리는 users.js · 데이터 내보내기는 data.js · 백업은 backup.js
 import express from 'express';
 import { one, run } from '../db.js';
-import { HttpError } from '../http.js';
+import { HttpError, asyncRoute } from '../http.js';
 import { idKey } from '../../../shared/account.js';
 import { POLICY, logLogin, lockGate, loginFail, startSession, tokenOf, loginLog, webIdleMsg } from '../accounts/policy.js';
-import { checkPwOk, INIT_PW, changePassword } from '../accounts/password.js';
+import { checkPwAsync, INIT_PW, changePassword } from '../accounts/password.js';
 import { userBySerial } from '../accounts/users.js';
 import { isAdmin, endSessions, needAdmin } from './guard.js';
 import { adminUsers } from './users.js';
@@ -27,7 +27,7 @@ const meOut = (u) => ({ id: String(u.id), sn: u.serial, name: u.name });
 const idleOut = () => ({ min: POLICY.webIdle, grace: POLICY.webGrace, msg: webIdleMsg() });
 
 // ADM-01 로그인 — 검사 순서: 아이디 (미등록 · 사용 중지) → 학생 · 권한 → 비밀번호 빈칸 → 비밀번호 일치 → 초기 비밀번호 (태블릿에서 먼저)
-admin.post('/login', (req, res) => {
+admin.post('/login', asyncRoute(async (req, res) => {
   const sn = String(req.body?.serial || '').trim(), pw = String(req.body?.password || '');
   const u = idKey(sn) ? userBySerial(sn) : null;
   const fail = (m) => { throw new HttpError(401, m); };
@@ -39,12 +39,12 @@ admin.post('/login', (req, res) => {
   // 잠금 (로그인 정책): 잠긴 계정은 비밀번호가 맞아도 막는다 · 틀리면 횟수 — 태블릿과 같은 횟수
   const locked = lockGate(u);
   if (locked) { log('locked', '잠긴 계정'); throw new HttpError(423, locked); }
-  if (!checkPwOk(pw, u.pw)) { const more = loginFail(u), lk = more.startsWith('비밀번호를'); log(lk ? 'locked' : 'fail', '비밀번호 틀림'); throw new HttpError(lk ? 423 : 401, lk ? more : '비밀번호가 맞지 않습니다.' + more); }
+  if (!(await checkPwAsync(pw, u.pw))) { const more = loginFail(u), lk = more.startsWith('비밀번호를'); log(lk ? 'locked' : 'fail', '비밀번호 틀림'); throw new HttpError(lk ? 423 : 401, lk ? more : '비밀번호가 맞지 않습니다.' + more); }
   if (u.pw_temp) { log('fail', '초기 비밀번호 상태'); fail(TEMP_MSG); }
   endSessions(u.id, 'web'); // 웹은 한 기기 — 앞서 로그인한 웹 콘솔은 다음 동작에서 로그아웃
   const token = startSession(req, u, 'web');
   res.json({ token, me: { ...meOut(u), idle: idleOut() } });
-});
+}));
 // { idle: true } = 화면의 미사용 팝업에 답이 없어 끊음 → 접속 기록에 「자동 로그아웃」
 admin.post('/logout', (req, res) => {
   const t = tokenOf(req), s = t && one("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.surface = 'web'", t);

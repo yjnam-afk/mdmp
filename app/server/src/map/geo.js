@@ -68,6 +68,7 @@ const PASS = ['content-type', 'content-length', 'content-encoding', 'cache-contr
 // 받은 타일은 서버 디스크에 남긴다 — 태블릿 여러 대가 같은 작전지역을 받아도 지도 서버에는 한 번만 묻는다
 const TILE_CACHE = path.join(DATA_DIR, 'tile-cache');
 const TILE_TYPE = { '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.pbf': 'application/x-protobuf' };
+const inflight = new Map(); // cacheFile → { n: 같이 기다리는 수, p: Promise<{ code, headers, buf } | null>, done }
 const keepTile = (file, buf) => { const tmp = `${file}.${process.pid}.${Date.now()}`; fs.promises.mkdir(path.dirname(file), { recursive: true }).then(() => fs.promises.writeFile(tmp, buf)).then(() => fs.promises.rename(tmp, file)).catch(() => fs.promises.rm(tmp, { force: true }).catch(() => {})); };
 export function tileProxy(req, res, next) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -79,24 +80,51 @@ export function tileProxy(req, res, next) {
   if (decoded.includes('..') || decoded.includes('\\') || decoded.includes('\0')) return res.status(400).json({ error: '잘못된 타일 경로입니다' });
   const cacheFile = req.method === 'GET' && TILE_TYPE[path.extname(decoded).toLowerCase()] ? path.join(TILE_CACHE, decoded) : null;
   if (cacheFile && fs.existsSync(cacheFile)) { res.set('Content-Type', TILE_TYPE[path.extname(decoded).toLowerCase()]); res.set('Cache-Control', 'public, max-age=86400'); return fs.createReadStream(cacheFile).on('error', () => res.destroy()).pipe(res); }
+  // 같은 타일을 받는 중이면 그 결과를 같이 쓴다 (부하 시험 2026-11-13: 처음 100대가 같은 작전지역을 열면 타일마다 지도 서버에 100번
+  //   물어 3000건 중 2143건이 시간 초과였다)
+  const plain = cacheFile && !req.headers['if-none-match'] && !req.headers['if-modified-since'] && !req.tileRetry;
+  const wait = plain ? inflight.get(cacheFile) : null;
+  if (wait) {
+    wait.n++;
+    return wait.p.then((r) => {
+      // 같이 받던 요청이 실패하면 (지도 서버 시간 초과 등) 한 번은 직접 다시 받는다 — 실패가 기다리던 태블릿 모두에게 번지지 않게
+      if (!r) { req.tileRetry = true; return tileProxy(req, res, next); }
+      res.status(r.code); for (const [h, v] of Object.entries(r.headers)) res.setHeader(h, v);
+      res.end(r.buf);
+    });
+  }
+  let share = null;
+  if (plain) {
+    let done; share = { n: 0, p: new Promise((r) => { done = r; }) };
+    share.done = (r) => { inflight.delete(cacheFile); done(r); };
+    inflight.set(cacheFile, share);
+  }
   let target;
-  try { target = new URL(TILE_SERVER + pathname); } catch { return res.status(503).json({ error: '타일 서버 주소가 올바르지 않습니다' }); }
+  try { target = new URL(TILE_SERVER + pathname); } catch { share?.done(null); return res.status(503).json({ error: '타일 서버 주소가 올바르지 않습니다' }); }
   const headers = { 'user-agent': 'mdmp-tile-proxy', accept: req.headers.accept || '*/*' };
   for (const h of ['if-none-match', 'if-modified-since']) if (req.headers[h]) headers[h] = req.headers[h];
   const lib = target.protocol === 'https:' ? https : http;
   const up = lib.request(target, { method: req.method, headers, agent: agents[target.protocol], timeout: TIMEOUT_MS }, (ur) => {
     const code = ur.statusCode || 502;
-    if (code >= 500) { ur.resume(); return res.status(502).json({ error: `타일 서버 오류 (${code})` }); }
+    if (code >= 500) { ur.resume(); share?.done(null); return res.status(502).json({ error: `타일 서버 오류 (${code})` }); }
     res.status(code);
-    for (const h of PASS) if (ur.headers[h] !== undefined) res.setHeader(h, ur.headers[h]);
-    if (code === 200 && !ur.headers['cache-control']) res.setHeader('Cache-Control', 'public, max-age=86400');
-    ur.on('error', () => res.destroy());
+    const out = {};
+    for (const h of PASS) if (ur.headers[h] !== undefined) { res.setHeader(h, ur.headers[h]); out[h] = ur.headers[h]; }
+    if (code === 200 && !ur.headers['cache-control']) { res.setHeader('Cache-Control', 'public, max-age=86400'); out['cache-control'] = 'public, max-age=86400'; }
+    ur.on('error', () => { share?.done(null); res.destroy(); });
     const ct = String(ur.headers['content-type'] || '');
-    if (cacheFile && code === 200 && (ct.startsWith('image/') || ct.includes('protobuf'))) { const parts = []; ur.on('data', (d) => parts.push(d)); ur.on('end', () => keepTile(cacheFile, Buffer.concat(parts))); }
+    const parts = [];
+    if (share || (cacheFile && code === 200)) ur.on('data', (d) => parts.push(d));
+    ur.on('end', () => {
+      const buf = Buffer.concat(parts);
+      if (cacheFile && code === 200 && (ct.startsWith('image/') || ct.includes('protobuf'))) keepTile(cacheFile, buf);
+      share?.done({ code, headers: out, buf });
+    });
     ur.pipe(res);
   });
   up.on('timeout', () => up.destroy(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })));
-  up.on('error', (e) => { if (res.headersSent) return res.destroy(); res.status(502).json({ error: e.code === 'ETIMEDOUT' ? '타일 서버 응답 시간 초과' : `타일 서버에 연결할 수 없습니다 (${e.code || e.message})` }); });
-  res.on('close', () => { if (!res.writableFinished) up.destroy(); });
+  up.on('error', (e) => { share?.done(null); if (res.headersSent) return res.destroy(); res.status(502).json({ error: e.code === 'ETIMEDOUT' ? '타일 서버 응답 시간 초과' : `타일 서버에 연결할 수 없습니다 (${e.code || e.message})` }); });
+  // 받는 쪽이 끊겨도 같이 기다리는 요청이 있으면 지도 서버 요청은 끝까지 받는다
+  res.on('close', () => { if (!res.writableFinished && !(share && share.n > 0)) up.destroy(); });
   up.end();
 }
