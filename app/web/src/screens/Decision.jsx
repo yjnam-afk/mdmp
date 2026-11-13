@@ -164,8 +164,8 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
           // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
           case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
-          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };
-          case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center', gridRow: '1 / 3' } }; // 장점 · 단점 칸은 위아래 한 줄씩 (사용자 2026-11-13) · 칸 모양은 그대로
+          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px 40px minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };
+          case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center', gridColumn: '1', gridRow: '1 / 3' } }; // 장점 · 단점 칸은 위아래 한 줄씩 「장점 | 칸」 (사용자 2026-11-13) · 칸 모양은 그대로
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
           case 'a:다음 · 명령 완성': return approveMode || keyOne ? undefined : { href: 'Approve.dc.html' };
           case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
@@ -210,6 +210,8 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       },
       $after: (key, idx) => {
         if (key === 'label#45' && approveMode) return apprChips; // 지휘관 결심 칸 바로 위
+        // 장점 · 단점 칸 앞 이름 (사용자 2026-11-13 「채우고 나니 어떤 게 어떤 건지 모르겠네」) — 칸 모양은 그대로
+        if (key === 'span#13' || key === 'textarea#14') return <span key={'pl' + key} style={{ fontSize: 13, fontWeight: 600, color: '#4E5968', alignSelf: 'center' }}>{key === 'span#13' ? '장점' : '단점'}</span>;
         // 순위법 · 점수법: 비교표 카드 머리줄 (교관 2026-10-30 「평가요소 가중치 비교표에 위치해야겠는데」) — 시안의 맨 위 제목 줄 단추는 제목 줄과 함께 숨는다
         if (key === 'span#19' && !approveMode && !keyOne) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #D1D6DB', borderRadius: 10, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #D1D6DB' : 'none', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
         const i = idx && idx[0];

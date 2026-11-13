@@ -31,6 +31,8 @@ const METHOD_NOTE = [
 ];
 const EMPTY_ROW = { time: '', own: '', enemy: '', counter: '', key: false };
 const filled = (x) => typeof x === 'string' && x.trim() !== '';
+// 기록표 묶음의 칸 이름: 이 칸 뒤에 붙이는 [다음 칸 이름, 줄] (사건 n 이 1줄)
+const REC_NAME = { 'span#36': ['시간 · 사건', 2], 'textarea:시간 및 사건': ['아군 행동', 3], 'textarea:아군 행동': ['적 대응', 4], 'textarea:적 대응': ['아군 역대응 · 결과', 5] };
 const card = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 10px' };
 
 // latest 적 방책 도/서식 for the COA: one named 최유력 / 최위험 if there is one, else the latest
@@ -117,7 +119,6 @@ function wargameOf(Gen, def) {
     const setEtc = (list) => { if (!readOnly) save({ etc: { ...etcAll, [coa]: list } }); };
     // 서식 칸 폭 (ResizeObserver) ≥ 600px 이면 기록표를 시안의 매트릭스로, 좁으면 사건 한 장씩 세로
     const panelPx = Number(self.state.panelPx) || 0;
-    const wide = true; // 기록표는 늘 매트릭스 (교관 2026-10-30 「이거 왜 매트릭스가 아냐」 — 태블릿에서 서식 칸이 600px 아래라 사건 카드로 바뀌었다)
     const panelRef = (el) => { if (!el || self._ro) return; self._ro = new ResizeObserver((es) => { const px = Math.round(es[0].contentRect.width); if (px !== self.state.panelPx) self.setState({ panelPx: px }); }); self._ro.observe(el); };
     const mp = ctx.mapPane || null; // 지도 칸 (있으면 편집기 창 대신 칸이 그 층으로)
     // 그리기는 전체 화면 편집기에서만 (왼쪽 칸은 보기 — 교관 2026-10-30 「작은 화면으로는 못 그리게」): 칸도 그 층으로 맞춰 두고 연다
@@ -165,8 +166,9 @@ function wargameOf(Gen, def) {
     const fireFilled = fireRows.filter((r) => ['means', 'prio', 'dp', 'cond'].some((k) => filled(r[k]))).length;
     const outs = OUT.map(([k, name]) => (k === 'sync' ? chipOf({ name }, syncCount, SYNC_FN.length * COLS.length) : k === 'fire' ? chipOf({ name }, fireCount ? fireFilled : 0, fireCount) : k === 'sust' ? chipOf({ name }, sustCount, SUST_FN.length * COLS.length) : { name, st: etcList.length ? `${etcList.length}장` : '없음', bg: etcList.length ? C.greenL : '#FFFFFF', bd: etcList.length ? C.green : '#D1D6DB', sc: etcList.length ? '#2272EB' : '#4E5968' }));
     // minmax(0, 1fr): 칸이 글 길이만큼 늘어 카드 밖으로 밀리지 않게 · 삭제 칸은 작은 회색 ✕ (교관 2026-10-30 「삭제 버튼 이게 뭐냐」)
-    const matCols = '28px repeat(4, minmax(0, 1fr)) 52px'; // 줄 삭제는 따로 칸 없이 첫 칸 (시간 · 사건) 안 오른쪽 × — 5단계 평가요소와 같은 모양 (교관 2026-10-30)
-    const evIn = (enemy) => ({ gridColumn: wide ? 'auto' : '1 / -1', width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
+    const evIn = (enemy) => ({ gridColumn: 'auto', width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
+    // 기록표 칸: 원래 칸 모양 (evIn) 에 자리 (둘째 열 · r 번째 줄) 와 글 길이만큼 늘어나는 높이만
+    const recIn = (enemy, r) => ({ ...evIn(enemy), gridColumn: 2, gridRow: r, minHeight: 40, lineHeight: 1.4, fieldSizing: 'content', overflow: 'hidden' });
     const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
     // 작성 창의 본문 — 표적 찍기는 창 안이 아니라 칩 옆 (창 위에 편집기가 또 뜨지 않게)
@@ -282,7 +284,7 @@ function wargameOf(Gen, def) {
     return {
       steps: v.steps,
       methods: v.methods.map((m, i) => ({ ...m, pick: () => { if (!readOnly) put({ method: i }); }, bg: method === i ? '#3182F6' : '#FFFFFF', fg: method === i ? '#FFFFFF' : '#191F28', fw: method === i ? '600' : '400' })),
-      events: Array.from({ length: n }, (_, i) => ({ n: wide ? i + 1 : `사건 ${i + 1}`, ev: v.events[i] ? v.events[i].ev : '시간 · 사건' })),
+      events: Array.from({ length: n }, (_, i) => ({ n: `사건 ${i + 1}`, ev: v.events[i] ? v.events[i].ev : '시간 · 사건' })),
       outs,
       $t: texts({
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
@@ -320,18 +322,16 @@ function wargameOf(Gen, def) {
           case 'div#21': return { style: { display: 'none' } };
           case 'dc-import#22': return { data: {}, still: true, lite: true };
           case 'a:지도 열기': return { onClick: (e) => { e.preventDefault(); toLayer('friendly'); } };
-          // 사건 한 장: 머리줄 (사건 n · 결정적 · ✕) 아래 네 칸 세로 (판 폭 440px — 시안의 가로 4칸은 안 들어간다)
-          case 'textarea:시간 및 사건': return { ...field(row(i).time, (x) => setRow(i, { time: x }), readOnly), rows: wide ? 2 : 1, style: { ...evIn(false), ...(!readOnly && n > 4 ? { paddingRight: 34 } : {}) }, title: '시간 · 사건' };
-          case 'textarea:아군 행동': return { ...field(row(i).own, (x) => setRow(i, { own: x }), readOnly), rows: 2, style: evIn(false), title: '아군 행동' };
-          case 'textarea:적 대응': return { ...field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly), rows: 2, style: evIn(true), title: '적 대응' };
-          case 'textarea:아군 역대응 및 결과': return { ...field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly), rows: 2, style: evIn(false), title: '아군 역대응 · 결과' };
-          // 기록표 줄: 삭제 ✕ 칸 하나 더 (머리줄도)
-          // 판이 넓으면 (≥ 640px) 시안의 매트릭스 (# · 시간·사건 · 아군 행동 · 적 대응 · 역대응 · 결정적 [· ✕]) — 좁으면 사건 한 장씩 세로 (교관 2026-10-30 「기록표는 매트릭스가 맞는 것 같다」)
-          // 머리 줄 글자는 시안 그대로 12px · 굵게 · 회색 (style 을 통째로 바꾸며 빠져 칸 글자보다 큰 16px 보통으로 보였다 — 사용자 2026-11-13 「폰트 정리」)
-          case 'div#28': return wide ? { style: { display: 'grid', gridTemplateColumns: matCols, gap: '8px', alignItems: 'center', fontSize: '12px', fontWeight: '600', color: '#4E5968' } } : { style: { display: 'none' }, 'aria-hidden': true };
-          case 'div#35': return wide ? { className: 'war-row', style: { position: 'relative', display: 'grid', gridTemplateColumns: matCols, gap: '8px', alignItems: 'stretch' } } : { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', gap: '6px 8px', alignItems: 'center', padding: '8px 10px', border: `1px solid ${row(i).key ? C.green : C.line}`, borderRadius: '12px', background: row(i).key ? '#F2F4F6' : '#F9FAFB' } };
-          case 'span#36': return { style: { fontSize: '13px', fontWeight: 700, color: C.ink, alignSelf: wide ? 'center' : undefined } };
-          case 'label#37': return wide ? { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${row(i).key ? C.green : '#F2F4F6'}`, borderRadius: '10px', background: row(i).key ? C.greenL : 'transparent', cursor: readOnly ? 'default' : 'pointer' } } : { style: { gridRow: 1, gridColumn: 2, display: 'inline-flex', alignItems: 'center', gap: '4px', height: '30px', padding: '0 8px', border: `1px solid ${row(i).key ? C.green : '#F2F4F6'}`, borderRadius: '10px', background: row(i).key ? C.greenL : '#FFFFFF', fontSize: '12px', cursor: readOnly ? 'default' : 'pointer' } };
+          // 기록표: 사건마다 한 묶음 (사용자 2026-11-13 「아군행동 적대응은 아직 별로」 — 좁은 칸 넷이 가로로 서서 글이 다섯 줄씩 접혔다)
+          //   맨 위 「사건 n | 결정적 지점」, 아래로 「이름 | 입력칸」 네 줄 (통합전투력운용도표와 같은 배치) · 입력칸 모양은 그대로
+          case 'textarea:시간 및 사건': return { ...field(row(i).time, (x) => setRow(i, { time: x }), readOnly), rows: 1, style: recIn(false, 2), title: '시간 · 사건' };
+          case 'textarea:아군 행동': return { ...field(row(i).own, (x) => setRow(i, { own: x }), readOnly), rows: 1, style: recIn(false, 3), title: '아군 행동' };
+          case 'textarea:적 대응': return { ...field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly), rows: 1, style: recIn(true, 4), title: '적 대응' };
+          case 'textarea:아군 역대응 및 결과': return { ...field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly), rows: 1, style: recIn(false, 5), title: '아군 역대응 · 결과' };
+          case 'div#28': return { style: { display: 'none' }, 'aria-hidden': true }; // 열 머리 없음 — 칸마다 이름
+          case 'div#35': return { style: { position: 'relative', display: 'grid', gridTemplateColumns: '120px minmax(0, 1fr)', gap: '8px', alignItems: 'center', padding: '12px 0', borderTop: i ? `1px solid ${C.line}` : 'none' } };
+          case 'span#36': return { style: { gridColumn: 1, gridRow: 1, fontSize: '14px', fontWeight: 700, color: C.ink } };
+          case 'label#37': return { style: { gridColumn: 2, gridRow: 1, justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: '6px', height: '34px', padding: '0 10px', boxSizing: 'border-box', border: `1px solid ${row(i).key ? C.green : '#D1D6DB'}`, borderRadius: '10px', background: row(i).key ? C.greenL : '#FFFFFF', fontSize: '13px', color: C.ink, cursor: readOnly ? 'default' : 'pointer' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '40px', borderRadius: '10px', border: '1px dashed #B0B8C1', background: 'transparent', fontSize: '14px', color: '#4E5968', opacity: readOnly ? 0.5 : 1 } };
           case 'span#41': return { style: { display: 'none' }, 'aria-hidden': true };
@@ -354,9 +354,12 @@ function wargameOf(Gen, def) {
       $after: (key, idx) => {
         if (key === 'div#4') return [stageBar, sheetEl];
         if (key === 'div#17') return prepHead; // 참조 방책도 안내 상자 없음 (교관 2026-10-30 ✕ — 왼쪽 칸에 방책도가 늘 있다)
-        if (key === 'input:결정적 지점' && !wide) return <span key="kl">결정적</span>;
-        // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30)
-        if (key === 'label#37' && !readOnly && n > 4) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" className="war-del" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} style={{ position: 'absolute', top: 4, left: 'calc(28px + 8px + (100% - 28px - 52px - 40px) / 4 - 38px)', width: 36, height: 36, padding: 0, borderRadius: 8, border: 'none', background: 'transparent', color: '#8B95A1', fontSize: 18, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>×</button>; }
+        if (key === 'input:결정적 지점') return <span key="kl">결정적 지점</span>;
+        // 기록표 칸 이름: 앞 칸 바로 뒤에 다음 칸의 이름 (자리는 줄 번호로 정한다)
+        const recName = REC_NAME[key];
+        if (recName) return <span key={'rn' + key} style={{ gridColumn: 1, gridRow: recName[1], fontSize: 13, fontWeight: 600, color: C.sub }}>{recName[0]}</span>;
+        // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30) · 묶음 오른쪽 위
+        if (key === 'label#37' && !readOnly && n > 4) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" className="war-del" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} style={{ position: 'absolute', top: 11, right: 0, width: 36, height: 36, padding: 0, borderRadius: 8, border: 'none', background: 'transparent', color: '#8B95A1', fontSize: 18, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>×</button>; }
 
         if (key === 'div#39') return [
           resCard('sync', syncGrid), resCard('fire', fireBody), resCard('sust', sustBody) // 기타 결과물 없음 — 학교 서식이 정해지면 그 이름으로 (교관 2026-10-30 「기타 결과물이 뭔지도 모르겠고」)
