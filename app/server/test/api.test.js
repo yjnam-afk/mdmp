@@ -34,6 +34,18 @@ test('login: wrong password refused, roles enforced', async () => {
   assert.equal((await call('GET', '/tasks/1/queue', stu)).status, 403);
 });
 
+test('출제: 유형을 바꾸면 기본 제목 · 번호가 따라가고, 교관이 고친 제목은 그대로', async () => {
+  const t = await login('inst01');
+  const d = (await call('POST', '/tasks', t, { type: 'def' })).body;
+  assert.match(d.code, /^D-/); assert.equal(d.title, '대대 방어 작전명령');
+  const a = (await call('PUT', `/tasks/${d.id}`, t, { type: 'atk' })).body;
+  assert.match(a.code, /^A-/); assert.equal(a.title, '대대 공격 작전명령'); assert.equal(a.type, 'atk');
+  await call('PUT', `/tasks/${d.id}`, t, { title: '연대 공격 연습' });
+  const b = (await call('PUT', `/tasks/${d.id}`, t, { type: 'def' })).body;
+  assert.match(b.code, /^D-/); assert.equal(b.title, '연대 공격 연습');
+  await call('DELETE', `/tasks/${d.id}`, t);
+});
+
 test('student answer: steps saved, progress counted, 도/서식 and 전투편성 versions, submit locks', async () => {
   const t = await login('stu03');
   const m = (await call('GET', '/tasks/2/mine', t)).body;

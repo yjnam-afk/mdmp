@@ -40,9 +40,11 @@ function taskFields(b, t) {
   }
   return out;
 }
+const CODE_PREFIX = { def: 'D-', atk: 'A-' };
+const DEFAULT_TITLE = { def: '대대 방어 작전명령', atk: '대대 공격 작전명령' };
 const nextCode = (type) => {
   const used = new Set(all('SELECT code FROM tasks').map((x) => x.code));
-  for (let i = 1; ; i++) { const c = (type === 'def' ? 'D-' : 'A-') + String(i).padStart(2, '0'); if (!used.has(c)) return c; }
+  for (let i = 1; ; i++) { const c = CODE_PREFIX[type === 'def' ? 'def' : 'atk'] + String(i).padStart(2, '0'); if (!used.has(c)) return c; }
 };
 author.post('/tasks', need('instructor'), (req, res) => {
   const b = req.body || {};
@@ -50,7 +52,7 @@ author.post('/tasks', need('instructor'), (req, res) => {
   const f = taskFields({ ...b, type }, null);
   const r = run(`INSERT INTO tasks (code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, status, targets, created_by, created_at)
     VALUES (?, ?, ?, '보병학교', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
-  nextCode(type), f.title || (type === 'def' ? '대대 방어 작전명령' : '대대 공격 작전명령'), type, f.unit || '보병대대(증강)', f.minutes || 180,
+  nextCode(type), f.title || DEFAULT_TITLE[type], type, f.unit || '보병대대(증강)', f.minutes || 180,
   f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type)), f.targets || '[]', req.user.id, now());
   changed(r.lastInsertRowid, 'instructor');
   res.json(taskRow(taskOf(r.lastInsertRowid), true));
@@ -93,7 +95,13 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
     const was = P(t.config, {});
     f.config = J(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config);
   }
-  if (b.type && !live && b.type !== t.type) f.rubric = J(defaultRubric(b.type === 'def' ? 'def' : 'atk'));
+  if (b.type && !live && b.type !== t.type) {
+    const nt = b.type === 'def' ? 'def' : 'atk';
+    f.rubric = J(defaultRubric(nt));
+    // 유형을 바꾸면 기본 제목 · 번호도 따라간다 (D-06 이 공격인데 「대대 방어 작전명령」 이던 버그 — 사용자 2026-11-13). 교관이 고친 제목 · 번호는 그대로
+    if (b.title === undefined && t.title === DEFAULT_TITLE[t.type]) f.title = DEFAULT_TITLE[nt];
+    if (t.code.startsWith(CODE_PREFIX[t.type])) f.code = nextCode(nt);
+  }
   if (b.closeAt !== undefined) {
     if (b.closeAt !== null && Number.isNaN(Date.parse(b.closeAt))) throw new HttpError(400, '마감 시각이 올바르지 않습니다');
     f.close_at = b.closeAt;
