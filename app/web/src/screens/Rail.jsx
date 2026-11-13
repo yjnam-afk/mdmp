@@ -54,6 +54,9 @@ function railOf(Gen, title) {
         // 답안 평가 칸 안 (bare): 제목 줄 없이 단계 바만
         ...(ctx.bare ? { 'div#1': { hidden: true } } : {}),
         ...(ctx.bare ? { 'nav:MDMP 단계': { hidden: true } } : {}), // 답안 평가 칸 안: 단계는 답안 평가의 단계 탭이 고른다
+        // 출제 2단계 (모범답안): 1~7단계는 출제 단계 바의 「② 모범답안」 칸 안에 (app/StudentPage · AuthorStages) — 바 두 줄이 되지 않게
+        //   머리줄 (제목 · AI 채우기 · 닫기) 은 두고 단계 줄 (div#14) 만 숨긴다
+        ...(ctx.authorBar ? { 'div#14': { hidden: true }, 'nav:MDMP 단계': { style: { width: '100%', height: 'auto', boxSizing: 'border-box', background: '#FFFFFF', color: '#191F28', display: 'flex', flexDirection: 'column', flex: 'none' } } } : {}),
         // 반 가르기: 단계 바는 App.jsx 가 전체 폭 위에 하나 (full) 그린다 — 단계 화면 안의 것은 숨긴다
         ...(ctx.split && !self.props.full ? { 'nav:MDMP 단계': { hidden: true } } : {})
       }),

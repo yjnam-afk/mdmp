@@ -110,7 +110,14 @@ export function stepOutputs(steps = {}, overlays = [], orgs = [], need = null) {
 function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
   const r = steps.rcv || {}, m = steps.msn || {}, c = steps.coa || {}, w = steps.war || {}, d = steps.dec || {}, o = steps.ord || {};
   const coas = Array.isArray(c.coas) && c.coas.length ? c.coas : ['1', '2', '3'];
-  const kinds = new Set([...overlays.map((x) => x.layer), ...(orgs.length ? ['org'] : [])]);
+  // 그린 것이 있는 도/서식만 (방책 · 층마다 마지막 판에 부호 · 선이 하나라도) — 전에는 빈 판도 「있음」 으로 셌다
+  //   (사용자 2026-11-13 「배포 단계에서 도식도 확인 안 되는 듯」: 3단계 화면은 「현재 0 (부족)」 인데 배포 점검은 통과)
+  const lastOv = new Map();
+  for (const x of overlays) { const k = x.layer + '|' + x.coa; const p = lastOv.get(k); if (!p || (x.version || 0) >= (p.version || 0)) lastOv.set(k, x); }
+  const drawn = (x) => (Array.isArray(x.shapes) && x.shapes.length > 0) || (Array.isArray(x.strokes) && x.strokes.length > 0);
+  const lastOrg = new Map();
+  for (const x of orgs) { const p = lastOrg.get(x.coa); if (!p || (x.version || 0) >= (p.version || 0)) lastOrg.set(x.coa, x); }
+  const kinds = new Set([...[...lastOv.values()].filter(drawn).map((x) => x.layer), ...([...lastOrg.values()].some((x) => Array.isArray(x.units) && x.units.length) ? ['org'] : [])]);
   const cp = Array.isArray(c.cp) ? c.cp : [];
   const rows = Object.values(w.rows || {}).flat();
   // 통합전투력운용도표: 방책마다 { [coa]: { 'r-c': text } } (옛 평평한 모양도 읽는다) — 한 방책이라도 24칸을 다 채우면 됨

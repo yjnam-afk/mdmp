@@ -40,12 +40,15 @@ function Header({ user, onLogout, title, nav, qOpen = 0 }) {
 export function taskState(t) {
   const st = t.status;
   const dleft = st === 'open' && t.closeAt ? daysLeft(t.closeAt) : null;
-  const [txt, col] = st === 'open' ? [dleft == null ? '진행 중' : dleft > 0 ? `마감 D-${dleft}` : '오늘 마감', dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue]
-    : st === 'closed' ? ['마감', S2.orange] : st === 'released' ? ['완료', S2.green] : st === 'scheduled' ? ['공개 예정', S2.blue] : ['출제 중', S2.sub];
+  // 상태 글자 = 단계 이름 (STAGES — 과제 목록 태그와 같은 말 · 사용자 2026-11-13 「출제 - 채점 등등의 단계」: 카드는 「마감 D-1」 「마감」,
+  //   목록 태그는 「진행 중」 「채점」 이라 서로 달랐다). 남은 날 · 날짜는 그 아래 작은 글자로
+  const txt = (STAGES.find(([k]) => k === st) || STAGES[0])[1];
+  const col = st === 'open' ? (dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue)
+    : st === 'closed' ? S2.orange : st === 'released' ? S2.green : st === 'scheduled' ? S2.blue : S2.sub;
   const tip = [t.openAt && `시작 ${mdhm(t.openAt)}`, t.closeAt && `마감 ${mdhm(t.closeAt)}`, t.releasedAt && `결과 공개 ${mdhm(t.releasedAt)}`].filter(Boolean).join(' · ');
-  // 상태 글자 아래 작은 날짜 — 날짜만 (위 글자가 무슨 날인지 말한다: 마감 D-n → 마감일 · 결과 공개 → 공개한 날 · 공개 예정 → 시작일)
-  // (사용자 「마감일은 마감 크게 쓴거 밑으로 작게」 · 「여기도 공개 저기도 공개」 — 「… 공개」 를 또 붙여 같은 말이 겹쳤다)
-  const small = (st === 'open' || st === 'closed') && t.closeAt ? dateOf(t.closeAt) : st === 'released' && t.releasedAt ? dateOf(t.releasedAt) : st === 'scheduled' && t.openAt ? dateOf(t.openAt) : '';
+  const small = st === 'open' && t.closeAt ? `${dleft > 0 ? `마감 D-${dleft}` : '오늘 마감'} · ${dateOf(t.closeAt)}`
+    : st === 'closed' && t.closeAt ? `${dateOf(t.closeAt)} 마감` : st === 'released' && t.releasedAt ? `${dateOf(t.releasedAt)} 결과 공개`
+      : st === 'scheduled' && t.openAt ? `${dateOf(t.openAt)} 공개` : '';
   return [txt, col, tip, small];
 }
 const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
@@ -78,10 +81,13 @@ function NowCard({ t, nav, onDeleted }) {
   if (st === 'draft') {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
     // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준 — t.missing). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
+    // 출제 흐름 (사용자 2026-11-13): ① 문제 만들기 (과제 · 문제지 · 채점 기준) → ② 모범답안 → 배포 확인 · 최종 배포. 배포는 출제의 마지막
+    //   동작이라 카드에는 「출제 계속」 하나만 (「배포는 이미 누르고 과제 출제가 끝나는데 과제 현황에 왜 배포」) — 큰 글자는 지금 어디까지 왔는지
     const miss = t.missing || [];
-    hero = [null, miss.length ? `미입력 ${miss.length}개` : '배포 준비 완료', miss.length ? S2.orange : S2.green];
+    const keyMiss = miss.includes('모범답안'), probMiss = miss.filter((x) => x !== '모범답안');
+    hero = probMiss.length ? [null, `문제 만들기 · 미입력 ${probMiss.length}개`, S2.orange] : keyMiss ? [null, '모범답안 작성 중', S2.orange] : [null, '배포 확인만 남음', S2.green];
     caption = [limit, target, fig('학생', '비공개')];
-    primary = miss.length ? ['Author', '출제 계속'] : ['Author?step=4', '배포'];
+    primary = ['Author', '출제 계속'];
     strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;

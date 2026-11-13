@@ -20,6 +20,7 @@ import { TaskRubric } from './instAuthor/TaskRubric.jsx';
 import { Targets } from './instAuthor/Targets.jsx';
 import { CloseAsk } from './instAuthor/CloseAsk.jsx';
 import { PubChecks } from './instAuthor/PubChecks.jsx';
+import { AuthorStages, NextStageAsk } from './instAuthor/AuthorStages.jsx';
 import { FrameTitle, HDR } from './common.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -90,6 +91,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   // 배포 가능 = 서버 필수 항목 (과제 · 문제지) + 루브릭 (가중치 100% · 치명적 오류) + 모범답안 다 쓰기 (서버 publishMissing 과 같은 기준 — 사용자 2026-11-13
   //   「아직 작성 안 된 상태에서 배포가 되네???」). 명령서에서 못 읽은 것 · 명령서 변경은 막지 않는다
   const keyDone = keyReq > 0 && keyHave >= keyReq;
+  // ① 문제 만들기의 미입력 (서버 점검 · 루브릭) — 단계 바 · 「2단계로 진행할까요?」 창
+  const probMiss = (c.checks || []).filter((k) => !k.ok).length + (wSum === 100 ? 0 : 1) + ((rub.fatal || []).length ? 0 : 1);
+  const probDone = !!c.checks && probMiss === 0;
   const ready = editable && !!c.checks && c.checks.every((k) => k.ok) && wSum === 100 && (rub.fatal || []).length > 0 && keyDone;
   const readyBg = ready ? '#DFF5EA' : '#FFE0B0', readyFg = ready ? '#027648' : '#C24700';
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
@@ -109,8 +113,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     }),
     // prototype step 0 = 과제 · 문제지 sections · step 1 = 요구 산출물 (안 씀) · step 2 = 루브릭 · 배포
     is0: adv === 'eval' || (!adv && step < 2), is1: false, is2: adv === 'eval' || at(2),
-    prev: () => go(step - 1), noPrev: step === 0, prevFg: step === 0 ? '#B0B8C1' : '#191F28',
-    next: async () => { await c.flush(); go(step + 1); }, notLast: step < LAST, isLast: step === LAST, nextName: STEPS[Math.min(LAST, step + 1)],
+    // 「다음」: ① 의 마지막 (채점 기준) 에서는 「2단계로 진행할까요?」 → 예 = 모범답안 · 배포의 「이전」 = 모범답안 (7단계)
+    prev: () => (step === LAST ? openKey('Order') : go(step - 1)), noPrev: step === 0, prevFg: step === 0 ? '#B0B8C1' : '#191F28',
+    next: async () => { await c.flush(); if (step === LAST - 1) self.setState({ askNext: true }); else go(step + 1); }, notLast: step < LAST, isLast: step === LAST, nextName: step === LAST - 1 ? '2단계 모범답안' : STEPS[Math.min(LAST, step + 1)],
     queueHref: `/i/${t.id}/InstQueue`,
     types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? (i ? '#194AA6' : '#A51926') : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : '#191F28' })),
     units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#191F28' : '#FFFFFF', fg: t.unit === u ? '#FFFFFF' : '#191F28', bd: t.unit === u ? '#191F28' : '#D1D6DB' })),
@@ -196,22 +201,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     $after: (key, idx) => {
       // 머리 줄 아래: 단계 1 과제 · 2 문제지 · 3 채점 기준 · 4 배포 (3 은 루브릭을 기본값에서 바꾸면 노란 점)
       // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
+      // 단계 바 하나: ① 문제 만들기 (과제 · 문제지 · 채점 기준) › ② 모범답안 › 배포 (instAuthor/AuthorStages — 모범답안 화면도 같은 바)
       if (key === 'header#2') return [
-        <nav key="steps" aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>
-          {STEPS.map((name, i) => {
-            const on = step === i, ch = i === 2 && evalChanged;
-            return (
-              <button key={name} type="button" aria-current={on ? 'step' : undefined} onClick={() => go(i)}
-                style={{ flex: 1, minWidth: 0, height: 44, padding: '0 8px', borderRadius: 10, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
-                  background: on ? '#E8F3FF' : 'transparent', color: '#191F28' }}>
-                <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
-                  background: on ? '#FFBD51' : 'transparent', color: on ? '#191F28' : '#6B7684', border: on ? 'none' : '1.5px solid #D1D6DB' }}>{i + 1}</span>{name}
-                {ch && <span aria-label="변경됨" title="기본값에서 바꿈" style={{ width: 7, height: 7, borderRadius: '50%', background: '#FFBD51' }} />}
-              </button>
-            );
-          })}
-        </nav>,
-        null
+        <AuthorStages key="steps" at={step === LAST ? 'pub' : 'prob'} taskId={t.id} probStep={step} onProb={go} onKey={() => openKey()} onPub={() => go(LAST)}
+          probDone={probDone} keyHave={keyHave} keyReq={keyReq} />,
+        s.askNext ? <NextStageAsk key="ask" missing={probMiss} onNo={() => self.setState({ askNext: false })} onYes={() => { self.setState({ askNext: false }); openKey(); }} /> : null
       ];
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
       if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
@@ -221,13 +215,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       if (key === 'div#6') return (
         <span key="close" style={{ display: 'contents' }}>
           {/* 모범답안 작성 (출제와 따로 · 학생과 같은 전체 화면) — 어느 출제 단계에서나. 작성 n / m 은 다 쓰면 회색 · 남으면 주황 */}
-          {t.id && (
-            <button type="button" onClick={() => openKey()} title="학생과 같은 1 ~ 7단계 화면에서 모범답안을 씁니다 · 닫으면 이 화면으로"
-              style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #191F28', background: '#191F28', color: '#FFFFFF', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' }}>
-              모범답안 작성
-              {c.keyStale ? <span style={{ fontSize: 13, fontWeight: 500, color: '#FFBD51' }}>명령서 변경</span> : keyReq > 0 && <span style={{ fontSize: 13, fontWeight: 500, color: keyHave >= keyReq ? '#B0B8C1' : '#FFBD51', fontVariantNumeric: 'tabular-nums' }}>{keyHave}/{keyReq}</span>}
-            </button>
-          )}
+          {/* 머리줄의 「모범답안 작성」 단추는 단계 바의 「② 모범답안」 으로 옮겼다 · 명령서가 바뀌었으면 여기 한 줄로 알린다 */}
+          {t.id && c.keyStale && <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: '#E45600', whiteSpace: 'nowrap' }}>명령서 변경 · 모범답안을 열면 다시 채웁니다</span>}
           <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign(appUrl('/')); else self.setState({ closing: true }); }}
             style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기

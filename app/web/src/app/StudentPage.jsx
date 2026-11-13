@@ -7,6 +7,7 @@ import ProblemPane, { PaneLine, ProblemStrip, usePaneSize } from '../pages/stude
 import MapPane from '../pages/student/MapPane.jsx';
 import { STUDENT_SCREENS, protoName, Loading, Problem, ErrorPage, useQuery } from './shared.jsx';
 import { MissMarks } from './MissMarks.jsx';
+import { AuthorStages } from '../screens/instAuthor/AuthorStages.jsx';
 
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
@@ -68,6 +69,8 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   let back = `/i/${taskId}/InstQueue`;
   try { back = sessionStorage.getItem('mdmp.keyBack.' + taskId) || back; } catch { /* 비공개 창 */ }
   const ctx = {
+    // authorBar: 출제 2단계 (모범답안 · 배포 전) — 1~7단계를 출제 단계 바 안에 (screens/Rail 은 제 단계 바를 숨긴다)
+    authorBar: keyMode && ['draft', 'scheduled'].includes(A.task.status),
     role: 'student', keyMode, split: split && !bare, bare, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
     readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
     nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
@@ -139,7 +142,11 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   return (
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '')}>
-        {split ? <><TopRail active={RAIL_STEP[screen]} full /><div className="split-row">
+        {split ? <><TopRail active={RAIL_STEP[screen]} full />
+          {/* 모범답안 (출제 2단계): 출제 화면과 같은 단계 바 — ① 문제 만들기 › ② 모범답안 › 배포 (screens/instAuthor/AuthorStages) */}
+          {ctx.authorBar && <AuthorStages at="key" taskId={taskId} probDone
+            keySteps={Object.entries(RAIL_STEP).map(([scr, n]) => { const p = (A.sub?.progress || []).find((x) => String(x.n) === n) || {}; return { n, name: p.name || scr, on: scr === screen, done: p.req > 0 && p.have >= p.req, go: () => ctx.nav(scr) }; })} />}
+          <div className="split-row">
           {/* 왼쪽 칸 (모든 단계 같은 규칙 — 교관 2026-10-30 「UI 통일성」): 짙은 머리줄 · 같은 폭 · 경계는 얇은 선 (끌면 폭).
               1 · 2단계 = 문제지 (늘 펼침) · 3단계부터 = 방책도 편집기, 문제지는 편집기 머리줄 「문제지」 로 같은 자리 · 같은 머리줄로 덮어 열고 「✕ 닫기」 */}
           {hasMap ? <>
