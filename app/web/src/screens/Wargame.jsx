@@ -20,7 +20,7 @@ import { latestOverlays, LAYERS } from '../../../shared/mdmp.js';
 // 절차 탭 없음 — 카드 네 장 (1 준비 · 2 기록표 · 3 결과물 · 4 보완) 을 세로로, 서식 칸 안에서 스크롤 (교관 2026-10-30 「여기 스텝이 필요해?」 → 없어도 됨)
 const STAGE_NOTE = [
   '분석할 방책 · 워게임 방법 · 적 방책을 정하고, 참조 도/서식(기동 · 적 방책)을 확인합니다.',
-  '사건 순서대로 아군 행동 → 적 대응 → 아군 역대응을 기록하고 결정적 지점을 표시합니다.',
+  '사건 순서대로 아군 행동 → 적 대응 → 아군 역대응을 기록하고 결정적 사건을 표시합니다.',
   '통합전투력운용도표를 채우고 통합화력 · 통합지속지원 도표(도/서식)를 작성합니다.',
   '워게임 결과로 방책을 수정 · 보완하고 방책수립 도/서식에 반영합니다.'
 ];
@@ -104,10 +104,16 @@ function wargameOf(Gen, def) {
     // 결과물 표의 열 = 기록표의 시간 · 사건 (워게임을 사건 순서로 돌렸으니 결과물도 사건별로) — 사건이 하나도 없으면 국면 4개
     const evCols = padded().map((r, i) => ({ key: 'e' + i, label: filled(r.time) ? r.time.trim() : filled(r.own) ? r.own.trim() : '', i })).filter((e) => e.label);
     // 결과물 표의 열 = 기록표의 줄 (1 · 2 · 3 · 4 …) — 사건을 적으면 「1. 그 사건」 (국면 이름 기본값 없음 — 교관 2026-10-30 「기본값은 일단 1,2,3,4」)
-    const COLS = padded().map((rw, i) => { const t = filled(rw.time) ? rw.time.trim() : filled(rw.own) ? rw.own.trim() : ''; return { key: 'e' + i, label: t ? `${i + 1}. ${t}` : String(i + 1) }; });
+    const ALL_COLS = padded().map((rw, i) => { const t = filled(rw.time) ? rw.time.trim() : filled(rw.own) ? rw.own.trim() : ''; return { key: 'e' + i, label: t ? `${i + 1}. ${t}` : String(i + 1), dec: !!rw.key }; });
+    // 결정적 사건 (사용자 2026-11-13 「결정적 지점 체크하면 뭐가 어떻게 되는겨?」 → 「뜻을 주기」): 기록표에서 표시한 사건이 있으면
+    //   결과물 표 (통합전투력운용도표 · 통합지속지원도표) 는 그 사건만으로 쓴다 — 표시가 없으면 모든 사건 (예전 그대로).
+    //   이미 적은 칸이 있는 사건은 표시를 풀어도 계속 보인다 (적은 것이 사라지지 않게)
+    const decN = ALL_COLS.filter((c) => c.dec).length;
+    const colsFor = (vals) => (decN ? ALL_COLS.filter((c) => c.dec || Object.entries(vals || {}).some(([k, x]) => filled(x) && k.endsWith('-' + c.key))) : ALL_COLS);
     const colsNote = evCols.length ? `열 = 2. 기록표의 사건 ${evCols.length}개` : '기록표에 사건을 적으면 열이 그 사건으로 바뀝니다 (지금은 국면 4개)';
 
     const putSync = (next) => save({ sync: { ...(syncLegacy ? { [coas[0]]: syncStore } : syncStore), [coa]: next } });
+    const COLS = colsFor(sync);
     const syncCount = Object.entries(sync).filter(([k, v]) => filled(v) && COLS.some((c) => k.endsWith('-' + c.key))).length;
     const cellKeys = def ? ['input:적 접근', 'input:전초 · 저지', 'input:주전투 교전', 'input:역습 · 재편성'] : ['input:접적 이동', 'input:돌파', 'input:목표 확보', 'input:재편성'];
 
@@ -144,11 +150,12 @@ function wargameOf(Gen, def) {
     // 통합전투력운용도표 · 통합지속지원도표: 사건마다 한 묶음, 기능마다 한 줄 「기능 | 입력칸」 (사용자 2026-11-13 「한 줄에 꾸겨 넣을 게 아니라 각 필드별 한 줄씩」).
     //   칸 모양 (테두리 · 글자) 은 예전 표와 같다 — 배치만 (「ui 스타일을 바꾸지 마」). 묶음 사이는 장점 · 단점 줄과 같은 옅은 선
     const cellIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
-    const byEvent = (key, fns, valOf, put, ph = () => '') => (
+    const byEvent = (key, cols, fns, valOf, put, ph = () => '') => (
       <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-        {COLS.map((c, ci) => (
+        {decN > 0 && <span style={{ fontSize: 13, color: C.sub }}>기록표에서 표시한 결정적 사건 {decN}개로 작성합니다</span>}
+        {cols.map((c, ci) => (
           <div key={c.key} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 0', borderTop: ci ? '1px solid #F2F4F6' : 'none' }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, wordBreak: 'keep-all' }}>{c.label}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, wordBreak: 'keep-all' }}>{c.label}{decN > 0 && !c.dec && <span style={{ fontWeight: 400, color: C.sub }}> · 결정적 사건 아님 (적은 칸이 있어 보임)</span>}</span>
             {fns.map((fn, r) => (
               <div key={fn} style={{ display: 'grid', gridTemplateColumns: '104px minmax(0, 1fr)', gap: 8, alignItems: 'center' }}>
                 <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fn}</b>
@@ -159,12 +166,13 @@ function wargameOf(Gen, def) {
         ))}
       </div>
     );
-    const syncGrid = byEvent('sync-grid', SYNC_FN, (k) => sync[k] || '', (k, x) => putSync({ ...sync, [k]: x }));
+    const syncGrid = byEvent('sync-grid', COLS, SYNC_FN, (k) => sync[k] || '', (k, x) => putSync({ ...sync, [k]: x }));
     const setSust = (k, x) => { if (readOnly) return; save({ sust: { ...sustAll, [coa]: { ...sust, [k]: x } } }); };
-    const sustCount = Object.values(sust).filter(filled).length;
+    const SUST_COLS = colsFor(sust);
+    const sustCount = Object.entries(sust).filter(([k, v]) => filled(v) && SUST_COLS.some((c) => k.endsWith('-' + c.key))).length;
     const chipOf = (o, cnt, max) => (cnt >= max && max > 0 ? { ...o, st: '작성 완료', bg: C.greenL, bd: C.green, sc: '#2272EB' } : cnt > 0 ? { ...o, st: '작성 중', bg: '#F9FAFB', bd: '#FFBD51', sc: '#E45600' } : { ...o, st: '미작성', bg: '#FFFFFF', bd: '#D1D6DB', sc: '#4E5968' });
     const fireFilled = fireRows.filter((r) => ['means', 'prio', 'dp', 'cond'].some((k) => filled(r[k]))).length;
-    const outs = OUT.map(([k, name]) => (k === 'sync' ? chipOf({ name }, syncCount, SYNC_FN.length * COLS.length) : k === 'fire' ? chipOf({ name }, fireCount ? fireFilled : 0, fireCount) : k === 'sust' ? chipOf({ name }, sustCount, SUST_FN.length * COLS.length) : { name, st: etcList.length ? `${etcList.length}장` : '없음', bg: etcList.length ? C.greenL : '#FFFFFF', bd: etcList.length ? C.green : '#D1D6DB', sc: etcList.length ? '#2272EB' : '#4E5968' }));
+    const outs = OUT.map(([k, name]) => (k === 'sync' ? chipOf({ name }, syncCount, SYNC_FN.length * COLS.length) : k === 'fire' ? chipOf({ name }, fireCount ? fireFilled : 0, fireCount) : k === 'sust' ? chipOf({ name }, sustCount, SUST_FN.length * SUST_COLS.length) : { name, st: etcList.length ? `${etcList.length}장` : '없음', bg: etcList.length ? C.greenL : '#FFFFFF', bd: etcList.length ? C.green : '#D1D6DB', sc: etcList.length ? '#2272EB' : '#4E5968' }));
     // minmax(0, 1fr): 칸이 글 길이만큼 늘어 카드 밖으로 밀리지 않게 · 삭제 칸은 작은 회색 ✕ (교관 2026-10-30 「삭제 버튼 이게 뭐냐」)
     const evIn = (enemy) => ({ gridColumn: 'auto', width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
     // 기록표 칸: 원래 칸 모양 (evIn) 에 자리 (둘째 열 · r 번째 줄) 와 글 길이만큼 늘어나는 높이만
@@ -182,14 +190,14 @@ function wargameOf(Gen, def) {
             {fireRows.map((r) => [
               <div key={r.id + 'no'} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, lineHeight: 1.3 }}><b style={{ fontSize: 13 }}>{r.no}</b><span style={{ fontSize: 12, color: C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${r.kind} · ${r.mgrs}`}>{r.kind} · {r.mgrs}</span></div>,
               ...ins.map(([k, n]) => (k === 'dp' && evCols.length
-                ? <select key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} disabled={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn}><option value="">사건 고르기</option>{evCols.map((e) => <option key={e.key} value={`${e.i + 1}. ${e.label}`}>{e.i + 1}. {e.label}</option>)}{r[k] && !evCols.some((e) => `${e.i + 1}. ${e.label}` === r[k]) && <option value={r[k]}>{r[k]}</option>}</select>
+                ? <select key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} disabled={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={tIn}><option value="">사건 고르기</option>{evCols.map((e) => <option key={e.key} value={`${e.i + 1}. ${e.label}`}>{e.i + 1}. {e.label}{padded()[e.i].key ? ' (결정적 사건)' : ''}</option>)}{r[k] && !evCols.some((e) => `${e.i + 1}. ${e.label}` === r[k]) && <option value={r[k]}>{r[k]}</option>}</select>
                 : <textarea rows={1} key={r.id + k} aria-label={`${r.no} ${n}`} value={r[k] || ''} readOnly={readOnly} onChange={(e) => setFire(r.id, k, e.target.value)} style={{ ...tIn, ...(k === 'prio' ? { textAlign: 'center' } : {}) }} />))
             ])}
           </div>
         ); })()}
       </div>
     );
-    const sustBody = byEvent('sust', SUST_FN, (k) => sust[k] || '', (k, x) => setSust(k, x), (fn, ci) => (ci === 0 ? SUST_PH[fn] : ''));
+    const sustBody = byEvent('sust', SUST_COLS, SUST_FN,(k) => sust[k] || '', (k, x) => setSust(k, x), (fn, ci) => (ci === 0 ? SUST_PH[fn] : ''));
 
     const etcBody = (
       <div key="etc" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -293,7 +301,7 @@ function wargameOf(Gen, def) {
         1: coas[0], 2: coas[1] ?? '—', 3: coas[2] ?? '—',
         [`참조 도/서식 · 적 방책(최유력) + ${def ? '방어' : '아군'} 방책 1`]: `참조 도/서식 · 적 방책(${worst ? '최위험' : '최유력'}) + ${def ? '방어' : '아군'} 방책 ${coa}`,
         '저장된 버전을 겹쳐 보며 작성합니다. 수정은 편집기에서 합니다.': refNote,
-        '방책 1 워게임 · 3개 사건 기록': readOnly ? `제출한 답안 · 읽기 전용 · 방책 ${coa} ${written}개 사건` : `방책 ${coa} 워게임 · ${written}개 사건 기록${keys ? ` · 결정적 지점 ${keys}` : ''}`
+        '방책 1 워게임 · 3개 사건 기록': readOnly ? `제출한 답안 · 읽기 전용 · 방책 ${coa} ${written}개 사건` : `방책 ${coa} 워게임 · ${written}개 사건 기록${keys ? ` · 결정적 사건 ${keys}` : ''}`
       }),
       $el: (key, idx) => {
         const i = idx && idx[0];
@@ -332,7 +340,7 @@ function wargameOf(Gen, def) {
           case 'div#35': return { style: { position: 'relative', display: 'grid', gridTemplateColumns: '120px minmax(0, 1fr)', gap: '8px', alignItems: 'center', padding: '12px 0', borderTop: i ? `1px solid ${C.line}` : 'none' } };
           case 'span#36': return { style: { gridColumn: 1, gridRow: 1, fontSize: '14px', fontWeight: 700, color: C.ink } };
           case 'label#37': return { style: { gridColumn: 2, gridRow: 1, justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: '6px', height: '34px', padding: '0 10px', boxSizing: 'border-box', border: `1px solid ${row(i).key ? C.green : '#D1D6DB'}`, borderRadius: '10px', background: row(i).key ? C.greenL : '#FFFFFF', fontSize: '13px', color: C.ink, cursor: readOnly ? 'default' : 'pointer' } };
-          case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly };
+          case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly, 'aria-label': '결정적 사건', title: '표시한 사건으로 결과물 (통합전투력운용도표 · 통합지속지원도표) 을 작성합니다' };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '40px', borderRadius: '10px', border: '1px dashed #B0B8C1', background: 'transparent', fontSize: '14px', color: '#4E5968', opacity: readOnly ? 0.5 : 1 } };
           case 'span#41': return { style: { display: 'none' }, 'aria-hidden': true };
           case 'div#44': case 'div#50': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 국면 4열 — 사건 열 표로
@@ -354,7 +362,7 @@ function wargameOf(Gen, def) {
       $after: (key, idx) => {
         if (key === 'div#4') return [stageBar, sheetEl];
         if (key === 'div#17') return prepHead; // 참조 방책도 안내 상자 없음 (교관 2026-10-30 ✕ — 왼쪽 칸에 방책도가 늘 있다)
-        if (key === 'input:결정적 지점') return <span key="kl">결정적 지점</span>;
+        if (key === 'input:결정적 지점') return <span key="kl">결정적 사건</span>;
         // 기록표 칸 이름: 앞 칸 바로 뒤에 다음 칸의 이름 (자리는 줄 번호로 정한다)
         const recName = REC_NAME[key];
         if (recName) return <span key={'rn' + key} style={{ gridColumn: 1, gridRow: recName[1], fontSize: 13, fontWeight: 600, color: C.sub }}>{recName[0]}</span>;

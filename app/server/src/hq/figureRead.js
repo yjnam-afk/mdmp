@@ -170,9 +170,13 @@ export async function readFigures(bundle, dir, units, { shapes: withShapes = tru
   const lat0 = g.points.length ? g.points.reduce((a, p) => a + p.ll[1], 0) / g.points.length : 37.6;
   const titles = new Map();
   const pictures = new Set();   // 표 · 조직도 그림 (kind: picture — 전투편성표 …): 지도가 아니다
-  const walk = (l) => { for (const x of l || []) { titles.set(x.id, String(x.title || x.id)); if (x.kind === 'picture') pictures.add(x.id); walk(x.sheets); } };
+  // 전투편성 부록의 그림은 지도가 아니다 (전투편성표 · 편성도 — figures.js taskOrgTable 이 표로 바꾼다)
+  const walk = (l, org = false) => { for (const x of l || []) { const o = org || /편성/.test(String(x.title || '')); titles.set(x.id, String(x.title || x.id)); if (x.kind === 'picture' || o) pictures.add(x.id); walk(x.sheets, o); } };
   walk(bundle.manual_opord?.annexes);
-  const sids = Object.keys(bundle.sheetImages || {}).filter((sid) => !pictures.has(sid) && fs.existsSync(path.join(dir, sid + '.jpg')));
+  // 문서 목차에 없는 그림도 빼고 (사용자 2026-11-13 「anx-a0 맞춘 지명 0개 — 이건 뭐지?」): 전투편성 그림을 표로 바꾸면 목차에서 빠지는데
+  //   그림 파일 (sheetImages) 은 남아 지도 맞춤을 다시 시도했다 — 지명이 없어 실패하고 이름 대신 내부 번호 (anx-a0) 로 보였다
+  const listed = (sid) => !titles.size || titles.has(sid);
+  const sids = Object.keys(bundle.sheetImages || {}).filter((sid) => listed(sid) && !pictures.has(sid) && fs.existsSync(path.join(dir, sid + '.jpg')));
   const fits = {};
   for (const sid of sids) {
     const file = path.join(dir, sid + '.jpg');

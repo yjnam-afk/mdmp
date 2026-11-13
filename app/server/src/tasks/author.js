@@ -10,6 +10,7 @@ import { defaultRubric } from '../grading/rubrics.js';
 import { BRIEF_KEYS, okLL } from '../hq/bundle.js';
 import { imgDir } from '../hq/store.js';
 import { drawArea, DEPTH_KEYS } from '../hq/area.js';
+import { importReport } from '../hq/importDoc.js';
 import { taskRow, taskOf, isBeforeOpen, changed, changedTask, onClosed } from './model.js';
 import { subRow } from '../answers/model.js';
 
@@ -126,8 +127,17 @@ export function authorChecks(t) {
     // with an imported order the student's unit must be picked from its 예하부대 과업
     //   (이름이 「우리 부대 (예하부대 과업)」 이라 명령서에서 과업이 빠진 것처럼 읽혔다 — 사용자 2026-11-12) → 「우리 부대 선택」 · 고르지 않음 / 고른 부대
     ...(br.units?.length ? [['우리 부대 선택', br.units.some((u) => u.unit && u.unit === br.oursUnit), br.oursUnit || '고르지 않음 · 문제지 › 작전지역 지도']] : []),
-    ['제한시간', t.minutes >= 30, null, 0]
-  ].map(([name, ok, note, step = 1]) => ({ name, ok, step, ...(note ? { note } : {}) }));
+    ['제한시간', t.minutes >= 30, null, 0],
+    ...docChecks(t)
+  ].map(([name, ok, note, step = 1, tab]) => ({ name, ok, step, ...(note ? { note } : {}), ...(tab != null ? { tab } : {}) }));
+}
+// 명령서를 가져온 과제: 문제지에 있어야 하는 것 (명령서에서 못 읽었으면 교관이 넣는다) 도 필수 — 출제 점검은 입력 / 미입력 둘만
+//   (사용자 2026-11-13 「입력 / 미입력만 보이면 되지, 확인 필요는 뭐지? 필수는 다 필수 아니야?」). 작전지역 근사 (warn) 는 입력된 것으로 본다.
+//   표제 · 임무 · 적군 · 우리 부대는 위 줄과 같은 것이라 뺀다. 별지 그림 지도 맞춤 · 명령서 변경 같은 알림은 점검이 아니다
+const DOC_CHECK = { '본문 1~5항': '본문 1~5항', '지휘관 의도': '지휘관 의도', '예하부대 과업': '예하부대 과업', '적 부대 배치': '적 부대 배치', 작전지역: '작전지역 경계', 관심지역: '관심지역 경계' };
+function docChecks(t) {
+  if (!t.hq_bundle) return [];
+  return importReport(t.id).filter((r) => DOC_CHECK[r.label]).map((r) => [DOC_CHECK[r.label], r.ok !== 'no', r.ok === 'no' ? r.value : null, 1, r.tab ?? 1]);
 }
 // 모범답안 (is_key 답안) 이 다 써졌는가: 출제 화면 머리줄 「모범답안 작성 n/m」 과 같은 셈 (subRow.progress)
 export function keyComplete(t) {

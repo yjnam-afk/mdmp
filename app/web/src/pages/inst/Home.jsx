@@ -79,7 +79,7 @@ function NowCard({ t, nav, onDeleted }) {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
     // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준 — t.missing). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
     const miss = t.missing || [];
-    hero = [null, miss.length ? `필수 항목 ${miss.length}개 미입력` : '배포 준비 완료', miss.length ? S2.orange : S2.green];
+    hero = [null, miss.length ? `미입력 ${miss.length}개` : '배포 준비 완료', miss.length ? S2.orange : S2.green];
     caption = [limit, target, fig('학생', '비공개')];
     primary = miss.length ? ['Author', '출제 계속'] : ['Author?step=4', '배포'];
     strong = !miss.length;

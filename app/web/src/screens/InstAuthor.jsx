@@ -97,7 +97,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const hrs = t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60);
   const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포 후 ${hrs}시간`;
   const stu = c.students?.length ?? 0;
-  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(openIso) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '필수 미입력 항목을 채워야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
+  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(openIso) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '미입력 항목을 채워야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
   const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
 
   return {
@@ -253,7 +253,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 출제 점검에서 문제지 항목을 누르면 그 탭으로 (pbKick 이 바뀌면 새로 열려 tab0 을 따른다)
       if (key === 'label#41') return <ProblemSheet key={'pb' + (s.pbKick || 0)} tab0={s.pbTab || 0} task={t} editable={editable} edit={c.edit} setTask={c.setTask} rerender={() => self.forceUpdate()} />;
       if (key === 'section:출제 점검' && step === LAST) return (
-        <PubChecks key="pc" editable={editable} keyStale={c.keyStale} checks={c.checks} docRows={c.docRep?.rows} keyOut={c.keyOut} keyHave={keyHave} keyReq={keyReq} wSum={wSum} fatalN={(rub.fatal || []).length}
+        <PubChecks key="pc" editable={editable} checks={c.checks} keyOut={c.keyOut} keyHave={keyHave} keyReq={keyReq} wSum={wSum} fatalN={(rub.fatal || []).length}
           go={go} goDoc={(tab) => { go(1); self.setState({ pbTab: tab, pbKick: (s.pbKick || 0) + 1 }); }}
           goKey={(screen) => openKey(screen)}
           readyText={readyTextV} readyBg={readyBg} readyFg={readyFg} />
@@ -280,12 +280,10 @@ export default function InstAuthorPage({ user }) {
   const pending = useRef({});
   const timer = useRef(0);
   const id = task?.id;
-  // 출제 점검: 서버 필수 항목 (자동 저장마다) · doc = 명령서가 바뀌었을 때만 (문서 가져오기 · 처음 열 때) 명령서 읽기 결과 + 「명령서 변경」
-  const [docRep, setDocRep] = useState(null);
+  // 출제 점검: 서버 필수 항목 (자동 저장마다 — 명령서에서 못 읽은 문제지 칸도 서버 점검에 들어 있다) · doc = 명령서가 바뀌었을 때만 「명령서 변경」 (머리줄)
   const loadChecks = useCallback((tid, doc = false) => Promise.all([
     api.get(`/tasks/${tid}/checks`).then(setChecks).catch(() => {}),
-    ...(doc ? [api.get(`/tasks/${tid}/hq/report`).then(setDocRep).catch(() => setDocRep(null)),
-      api.get(`/tasks/${tid}/keysub/ai`).then((r) => setKeyStale(!!r.stale)).catch(() => {})] : []) // 작은 응답 (AI 작업 상태 + stale)
+    ...(doc ? [api.get(`/tasks/${tid}/keysub/ai`).then((r) => setKeyStale(!!r.stale)).catch(() => {})] : []) // 작은 응답 (AI 작업 상태 + stale)
   ]), []);
   useEffect(() => {
     (async () => {
@@ -294,7 +292,6 @@ export default function InstAuthorPage({ user }) {
         const t = taskId ? await api.get(`/tasks/${taskId}`) : await api.post('/tasks', { type: 'def' });
         if (!taskId) nav(`/i/${t.id}/Author`, { replace: true });
         setTask(t); loadChecks(t.id);
-        api.get(`/tasks/${t.id}/hq/report`).then(setDocRep).catch(() => setDocRep(null));
         // 모범답안 진행 · 항목 · 명령서 변경 (한 번에 — 이 응답이 stale 도 준다)
         api.get(`/tasks/${t.id}/keysub`).then((r) => { setKeyProg(r.submission?.progress || []); setKeyOut(r.submission?.outputs || null); setKeyStale(!!r.stale); }).catch(() => setKeyProg([]));
       } catch (e) { setErr(e.message); }
@@ -321,7 +318,7 @@ export default function InstAuthorPage({ user }) {
   if (err) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
   if (!task) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: '#4E5968' }}>불러오는 중…</div>;
   const ctx = {
-    user, task, checks, docRep, students, keyProg, keyOut, keyStale, save, savedAt, msg, now,
+    user, task, checks, students, keyProg, keyOut, keyStale, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id, true); }, // 문제지 (문서 가져오기 · 보관함 · 그림 판독) — 명령서가 바뀌었을 수 있다
     edit: (patch, nowSave) => {
       setTask((t) => ({ ...t, ...patch }));
