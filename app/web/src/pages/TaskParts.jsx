@@ -24,10 +24,10 @@ export function StateLabel({ s, size = 15, align = 'right' }) {
 
 // 카드 상태 = 이름표 하나 (사용자 2026-11-13 「카드가 복작복작」 · 「가독성, 시인성, 통일성」): 색 글자 + 단계 점 + 작은 날짜 셋이 제목 줄 오른쪽에
 //   몰려 있었다 → 상태 글자만 연한 바탕 이름표로 (단계는 위 단계 막대가, 날짜는 카드 수치 줄이 말한다). s = taskState 와 같은 [글자, 색, 풀이]
-const tintOf = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex + '1A' : '#F2F4F6');
+// 바탕은 흰색 · 색은 글자에만 (사용자 2026-11-13 「색이 왜 갑자기 튀냐」 — 연한 색 바탕이었다)
 export function StatePill({ s }) {
   const [txt, col, tip] = s;
-  return <span title={tip || undefined} style={{ flex: 'none', height: 28, padding: '0 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: col, background: tintOf(col) }}>{txt}</span>;
+  return <span title={tip || undefined} style={{ flex: 'none', height: 28, padding: '0 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: col, background: '#FFFFFF', border: '1px solid #E5E8EB' }}>{txt}</span>;
 }
 // 카드의 주 단추 — 모든 카드 같은 크기 (strong = 지금 처리할 일: 연한 파랑 · 그 밖: 회색)
 export const primaryBtn = (strong) => (strong ? S2.tint : S2.soft)({ height: 44, padding: '0 18px', fontSize: 15, fontWeight: 700 });

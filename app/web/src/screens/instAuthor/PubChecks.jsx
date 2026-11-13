@@ -6,20 +6,21 @@ import { STEPS as MDMP_STEPS } from '../../../../shared/mdmp.js';
 
 const INK = '#191F28', SUB = '#4E5968', MUTE = '#8B95A1', LINE = '#E5E8EB';
 const TONE = {
-  ok: { bg: '#F2F4F6', fg: '#333D4B', dot: '#4E5968' },
-  hard: { bg: '#FFFFFF', fg: '#8A1420', dot: '#BC1B2A' },
-  soft: { bg: '#FFFFFF', fg: '#191F28', dot: '#C24700' }
+  ok: { bg: '#F2F4F6', fg: '#4E5968', dot: '#E5E8EB' },
+  hard: { bg: '#191F28', fg: '#FFFFFF', dot: '#191F28' },
+  soft: { bg: '#FFFFFF', fg: '#191F28', dot: '#4E5968' }
 };
 // 명령서 읽기 결과 줄 중 서버 점검과 겹치는 것 (표제 = 명령 번호 · 임무 · 적군 = 적 상황 · 우리 부대) 은 뺀다 · 지도 위 경계는 이름을 또렷이
 const DOC_SKIP = new Set(['표제', '임무', '적군', '우리 부대']);
 const DOC_NAME = { 작전지역: '작전지역 경계', 관심지역: '관심지역 경계' };
 // 이름표 (루브릭 AI 비교 항목과 같은 모양): 된 항목 = 회색 · 챙길 것 = 주황 · 필수 = 빨강
 const TAG_BASE = { display: 'inline-flex', alignItems: 'center', minHeight: 30, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, fontWeight: 600, lineHeight: 1.35, fontFamily: 'inherit', textAlign: 'left' };
-// 차분하게 (사용자 2026-11-13 「학생장교들이 쓰기엔 너무 발랄해지고 있다」): 바탕은 흰색 · 회색만, 색은 테두리와 글자에만
+// 새 색을 쓰지 않는다 (사용자 2026-11-13 「색이 왜 갑자기 튀냐」 — 주황 띠 · 빨간 테두리가 앱에 없던 색이었다): 루브릭 AI 비교 항목 이름표와 같은 흑백 단계
+//   입력 완료 = 회색 바탕 · 확인 필요 = 흰 바탕 진한 테두리 · 필수 미입력 = 진한 바탕
 const TAGS = {
   ok: { background: '#F2F4F6', color: '#4E5968', border: '1px solid #F2F4F6', fontWeight: 500 },
-  soft: { background: '#FFFFFF', color: '#191F28', border: '1px solid #8B95A1', boxShadow: 'inset 3px 0 0 #C24700' },
-  hard: { background: '#FFFFFF', color: '#8A1420', border: '1px solid #BC1B2A', boxShadow: 'inset 3px 0 0 #BC1B2A' }
+  soft: { background: '#FFFFFF', color: '#191F28', border: '1px solid #4E5968' },
+  hard: { background: '#191F28', color: '#FFFFFF', border: '1px solid #191F28' }
 };
 // 빈 방책 번호 (miss) · 없는 도/서식 이름 (lack)
 const coaTxt = (x) => (x.miss?.length ? ` (방책 ${x.miss.join(', ')})` : x.lack?.length ? ` (${x.lack.join(', ')} 없음)` : '');
