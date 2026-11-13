@@ -17,7 +17,8 @@ export function subRow(s, opts = {}) {
   return {
     id: s.id, taskId: s.task_id, code: s.code, status: s.status, steps, stepTimes: P(s.step_times, {}), history: opts.history ? P(s.history, []) : undefined,
     startedAt: s.started_at, updatedAt: s.updated_at, submittedAt: s.submitted_at, minutes: minutesOf(s),
-    progress: progress(steps, ov, og, req), // 모범답안도 학생과 같은 칸 · 같은 개수 (사용자 2026-11-12 「점수에 필요없어도 학생 답안과 동일하게」) outputs: stepOutputs(steps, ov, og, req),
+    // 모범답안도 학생과 같은 칸 · 같은 개수 (사용자 2026-11-12 「점수에 필요없어도 학생 답안과 동일하게」)
+    progress: progress(steps, ov, og, req), outputs: stepOutputs(steps, ov, og, req),
     overlays: opts.full ? ov : undefined, orgs: opts.full ? og : undefined,
     student: opts.blind ? null : stu
   };

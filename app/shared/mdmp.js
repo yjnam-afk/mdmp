@@ -47,6 +47,8 @@ export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], 
 
 const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
 const all = (...v) => v.every(filled);
+// 방책마다 따지는 산출물: { done, miss: 빈 방책 번호 } (miss 는 방책이 둘 이상이고 빈 것이 있을 때만)
+const per = (coas, ok) => { const miss = coas.filter((k) => !ok(k)); return { done: !miss.length, ...(miss.length && coas.length > 1 ? { miss } : {}) }; };
 
 // latest version per (layer, coa) of saved 도/서식; 'common' counts for every COA
 export function latestOverlays(overlays = [], coa) {
@@ -105,9 +107,10 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
     ],
     3: [
       { name: '상대적 전투력 비교', done: cp.length >= 4 && cp.slice(0, 4).every((x) => x && all(x.own, x.enemy, x.ratio, x.eval)) },
-      { name: '작전의 틀', done: coas.every((k) => (c.cells?.[k] || []).filter(filled).length === 3) },
-      { name: '작전개념', done: coas.every((k) => filled(c.concept?.[k])) },
-      { name: `도/서식 ${layers.length}종`, done: layers.every((l) => kinds.has(l.key)) }
+      // miss = 빈 방책 번호 (배포 단계 출제 점검 「작전의 틀 — 방책 2」)
+      { name: '작전의 틀', ...per(coas, (k) => (c.cells?.[k] || []).filter(filled).length === 3) },
+      { name: '작전개념', ...per(coas, (k) => filled(c.concept?.[k])) },
+      { name: `도/서식 ${layers.length}종`, done: layers.every((l) => kinds.has(l.key)), lack: layers.filter((l) => !kinds.has(l.key)).map((l) => l.name) }
     ],
     4: [
       { name: '행동–대응–역대응 기록표', done: rows.some((x) => x && all(x.time, x.own, x.enemy, x.counter)) },
@@ -118,9 +121,10 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
       { name: '보완된 방책', done: Object.values(w.revised || {}).some(filled) }
     ],
     5: [
-      { name: '방책별 장 · 단점', done: coas.every((k) => all(d.pros?.[k]?.pro, d.pros?.[k]?.con)) },
+      { name: '방책별 장 · 단점', ...per(coas, (k) => all(d.pros?.[k]?.pro, d.pros?.[k]?.con)) },
       // 방책이 하나 (모범답안) 면 견줄 칸이 없다 — 평가요소 이름 · 가중치만
-      { name: '평가요소 · 가중치 비교표', done: crit.length > 0 && crit.every((x) => filled(x.name) && (coas.length === 1 ? filled(String(x.w ?? '')) : coas.every((k) => filled(String(x.vals?.[k] ?? ''))))) },
+      { name: '평가요소 · 가중치 비교표', done: crit.length > 0 && crit.every((x) => filled(x.name) && (coas.length === 1 ? filled(String(x.w ?? '')) : coas.every((k) => filled(String(x.vals?.[k] ?? ''))))),
+        ...(crit.length && coas.length > 1 ? { miss: coas.filter((k) => !crit.every((x) => filled(String(x.vals?.[k] ?? '')))) } : {}) },
       { name: '건의 방책 · 근거', done: filled(d.recommend) }
     ],
     6: [

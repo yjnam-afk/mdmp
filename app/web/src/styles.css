@@ -28,6 +28,8 @@ input, textarea, button, select { font-family: inherit; }
 .screen .ia-grow { flex: 1 1 auto !important; height: auto !important; min-height: 200px; }
 .screen .ia-grid { overflow-y: auto !important; }
 @media (orientation: landscape) { .screen .ia-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+/* 과제 출제 › 배포: 배포 설정 | 출제 점검 — 세로 화면은 위아래 */
+@media (orientation: portrait), (max-width: 900px) { .screen .ia-pub { flex-direction: column !important; } }
 /* 작성 요구 도/서식: one row in landscape so the 단계별 요구 산출물 cards above show whole */
 @media (orientation: landscape) { .screen .ia-layers { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; } .screen .ia-layers > button { font-size: 12px !important; line-height: 1.25; text-align: left; padding: 0 8px !important; } }
 /* 과제 출제 › 문제지 (pages/inst/ProblemSheet.jsx): two columns in landscape, stacked in portrait */
