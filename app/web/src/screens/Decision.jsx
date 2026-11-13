@@ -164,8 +164,8 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
           // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
           case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
-          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };
-          case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center' } };
+          case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };
+          case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center', gridRow: '1 / 3' } }; // 장점 · 단점 칸은 위아래 한 줄씩 (사용자 2026-11-13) · 칸 모양은 그대로
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
           case 'a:다음 · 명령 완성': return approveMode || keyOne ? undefined : { href: 'Approve.dc.html' };
           case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };

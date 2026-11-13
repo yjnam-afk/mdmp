@@ -520,7 +520,7 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .ta-list textarea { field-sizing: content; min-height: 44px; }
 .ta-list textarea { height: auto !important; }
 /* 2단계 준수 · 금지 · 사실 및 가정: 원본처럼 세 칸 한 줄 (사용자 2026-11-12) — 아주 좁을 때 (520px 아래) 만 세로 */
-.screen.split .split-main main .msn-limits, .screen main .msn-limits { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.screen.split .split-main main .msn-limits, .screen main .msn-limits { grid-template-columns: 1fr !important; } /* 한 장씩 위아래 (사용자 2026-11-13 「준수사항, 금지사항 등도 한 줄씩」) · 카드 모양은 그대로 */
 .msn-limits > label > textarea { grid-column: 1 / -1; min-height: 96px; align-self: stretch; height: auto !important; }
 @container ans (max-width: 520px) { .screen.split .split-main main .msn-limits { grid-template-columns: 1fr !important; } }
 .msn-limits > label > textarea { field-sizing: content; }
