@@ -29,6 +29,16 @@ export function StatePill({ s }) {
   const [txt, col, tip] = s;
   return <span title={tip || undefined} style={{ flex: 'none', height: 28, padding: '0 10px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: col, background: '#FFFFFF', border: '1px solid #E5E8EB' }}>{txt}</span>;
 }
+// 카드 아래 단추 줄 — 누르는 것은 모두 여기 한 줄 (위 정보와 선으로 나눔): 왼쪽 도구 (질문 · 학습자료) · 오른쪽 주 단추 (· ⋯). 늘 카드 바닥
+export function CardActions({ tools = [], children }) {
+  return (
+    <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid #F2F4F6', display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
+      {tools}
+      <span style={{ flex: 1 }} />
+      {children}
+    </div>
+  );
+}
 // 카드의 주 단추 — 모든 카드 같은 크기 (strong = 지금 처리할 일: 연한 파랑 · 그 밖: 회색)
 export const primaryBtn = (strong) => (strong ? S2.tint : S2.soft)({ height: 44, padding: '0 18px', fontSize: 15, fontWeight: 700 });
 

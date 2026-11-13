@@ -7,7 +7,7 @@ import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, StatePill, primaryBtn, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, StatePill, primaryBtn, CardActions, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
@@ -113,20 +113,20 @@ function NowCard({ t, nav, onDeleted }) {
   // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 진행 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
   const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.` }
     : st === 'open' ? { items: [['지금 마감하기 (마감 시각 전에 끝내기)', () => go('Release')]] } : null;
-  // 카드 세 줄 (사용자 2026-11-13 「카드가 복작복작」 · 「가독성, 시인성, 통일성」): ① 유형 · 제목 · 상태 이름표 ② 큰 수치 · 수치 줄 | 주 단추 · ⋯
-  //   ③ (있을 때만) 진행 막대 · 아래 도구. 날짜 (마감 · 결과 공개) 는 상태 옆 작은 글자 대신 수치 줄 맨 앞 — 출제 중 카드에 ⋯ 만 남은 빈 줄이 없다
+  // 카드 = 두 묶음 (사용자 2026-11-13 「그루핑 안 되는 화면이 제일 싫어」 — 상태 · 주 단추 · 도구가 카드 여기저기 흩어져 있었다):
+  //   위 = 정보 (유형 · 제목 · 상태 / 큰 수치 · 수치 줄 / 진행 막대) · 아래 = 누르는 것 모두 한 줄 (선으로 나눔: 왼쪽 도구 · 오른쪽 주 단추 · ⋯)
   const ts = taskState(t);
   const when = ts[3] && st !== 'scheduled' ? fig(st === 'released' ? '결과 공개' : '마감', ts[3]) : null;
   return (
     <section style={{ ...S2.card, gap: 14, height: '100%' }}>
       <TitleRow t={t} right={<StatePill s={ts} />} />
-      <HeroRow hero={hero} caption={[when, ...caption].filter(Boolean)} action={<>
-        <button type="button" style={primaryBtn(strong)} onClick={() => go(primary[0])}>{primary[1]}</button>
-        {menu ? <CardMenu style={{ height: 44, minWidth: 44, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span aria-hidden="true" style={{ width: 44 }} />}
-      </>} />
+      <HeroRow hero={hero} caption={[when, ...caption].filter(Boolean)} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
-      {tools.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>{tools}</div>}
+      <CardActions tools={tools}>
+        <button type="button" style={primaryBtn(strong)} onClick={() => go(primary[0])}>{primary[1]}</button>
+        {menu ? <CardMenu style={{ height: 44, minWidth: 44, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span aria-hidden="true" style={{ width: 44 }} />}
+      </CardActions>
     </section>
   );
 }

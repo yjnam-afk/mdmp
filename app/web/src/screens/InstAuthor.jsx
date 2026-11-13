@@ -205,7 +205,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'span#15': { hidden: true }, 'span#66': { hidden: true }, 'span#89': { hidden: true }, 'span#97': { hidden: true }, 'span#116': { hidden: true },
       // 저장은 자동 (그리고 「다음」마다) — 임시 저장 버튼은 없다. 학생 화면 미리보기는 마지막 「배포」 단계에서 최종 화면 보기
       'button:임시 저장': { hidden: true },
-      'a:학생 화면 미리보기': { hidden: step !== LAST, href: '#', onClick: (e) => { e.preventDefault(); go(1); } },
+      'a:학생 화면 미리보기': { hidden: true }, // 문제지 단계가 학생이 보는 그대로 — 미리보기 단추 없앰 (사용자 2026-11-13 「학생화면 미리보기가 필요하나」)
       'a#145': { href: '#', onClick: async (e) => { e.preventDefault(); if (ready && openIso) await c.publish(openAt.trim() ? openIso : null); } },
     }),
     $after: (key, idx) => {

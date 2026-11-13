@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, StatePill, primaryBtn, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
+import { StateLabel, StatePill, primaryBtn, CardActions, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageBar, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -123,15 +123,16 @@ function NowCard({ t, v, nav }) {
   const strong = st === '진행 중' || st === '평가 완료';
   return (
     <section style={{ ...S2.card, gap: 14, height: '100%' }}>
-      {/* 교관 카드와 같은 세 줄 · 상태는 이름표 하나 (사용자 2026-11-13 「카드가 복작복작」 — 단계 점 · 색 글자 · 날짜가 제목 줄 오른쪽에 몰렸다) */}
+      {/* 교관 카드와 같은 두 묶음: 위 = 정보 (유형 · 제목 · 상태 / 큰 수치 / 막대) · 아래 = 누르는 것 한 줄 (사용자 2026-11-13 「그루핑 안 되는 화면이 제일 싫어」) */}
       <TitleRow t={t} right={<StatePill s={v.state} />} />
-      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={primaryBtn(strong)} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
+      <HeroRow hero={hero} caption={caption} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
-      {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
-        <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
-        {st === '평가 완료' && <button type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>}
-      </div>
+      <CardActions tools={[
+        <button key="q" type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>,
+        st === '평가 완료' && <button key="l" type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>
+      ].filter(Boolean)}>
+        {v.primary && <button type="button" style={primaryBtn(strong)} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>}
+      </CardActions>
     </section>
   );
 }
