@@ -21,6 +21,7 @@ import { Targets } from './instAuthor/Targets.jsx';
 import { CloseAsk } from './instAuthor/CloseAsk.jsx';
 import { PubChecks } from './instAuthor/PubChecks.jsx';
 import { AuthorStages, NextStageAsk } from './instAuthor/AuthorStages.jsx';
+import { Loading } from '../app/shared.jsx';
 import { FrameTitle, HDR } from './common.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -306,7 +307,7 @@ export default function InstAuthorPage({ user }) {
     if (id && Object.keys(patch).length) fetch(`/api/tasks/${id}`, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + getToken() }, body: JSON.stringify(patch) }).catch(() => {});
   }, [id]);
   if (err) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
-  if (!task) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: '#4E5968' }}>불러오는 중…</div>;
+  if (!task) return <Loading text="과제를 불러오는 중…" />;
   const ctx = {
     user, task, checks, students, keyProg, keyOut, keyStale, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id, true); }, // 문제지 (문서 가져오기 · 보관함 · 그림 판독) — 명령서가 바뀌었을 수 있다

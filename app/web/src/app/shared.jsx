@@ -9,7 +9,13 @@ export const protoName = (screen, type) => (type === 'def' ? 'Def' + screen : sc
 
 const page = { fontFamily: "Pretendard, 'Pretendard Variable', system-ui, 'Malgun Gothic', sans-serif", color: '#191F28' };
 
-export const Loading = ({ text = '불러오는 중…' }) => <div style={{ ...page, padding: 40, textAlign: 'center', color: '#4E5968' }}>{text}</div>;
+// 불러오는 중 (사용자 2026-11-13 「불러오는 중 화면 디자인 좀 이쁘게」): 화면 가운데 돌아가는 원 + 글자 · 0.2초 뒤에 나타남 (빨리 끝나면 깜빡이지 않게)
+export const Loading = ({ text = '불러오는 중…' }) => (
+  <div role="status" aria-live="polite" className="ld-page" style={page}>
+    <span className="ld-spin" aria-hidden="true" />
+    <span className="ld-text">{text}</span>
+  </div>
+);
 
 // 오류 화면 (사용자 2026-11-13 「잘못된 접근, 네트워크 오류 등의 오류 페이지가 단 한 개도 없구나」): 종류마다 표시 · 제목 · 설명 한 줄
 //   흰 카드 하나 · 회색 글 (앱의 차분한 톤). 연결 · 서버 · 화면 오류는 「다시 시도」 (새로 읽기), 모두 「처음 화면으로」

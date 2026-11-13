@@ -86,7 +86,13 @@ export function Frame({ title, sub, task, menu, current, right, children, footer
     </div>
   );
 }
-export const Loading = ({ text = '불러오는 중…' }) => <div style={{ padding: 40, textAlign: 'center', color: C.sub, fontFamily: font }}>{text}</div>;
+// 불러오는 중 — 칸 안 (목록 · 카드 자리): 작은 원 + 글자 (app/shared.jsx Loading 은 화면 전체)
+export const Loading = ({ text = '불러오는 중…' }) => (
+  <div role="status" aria-live="polite" className="ld-box" style={{ fontFamily: font }}>
+    <span className="ld-spin ld-sm" aria-hidden="true" />
+    <span className="ld-text">{text}</span>
+  </div>
+);
 export const Notice = ({ kind = 'info', children }) => {
   const [bg, fg, bd] = kind === 'error' ? [C.redBg, C.red, '#FEAFB4'] : kind === 'warn' ? [C.warnBg, '#C24700', '#FFBD51'] : kind === 'ok' ? ['#E8F3FF', C.greenD, '#90C2FF'] : ['#FFFFFF', C.sub, C.line];
   return <div role={kind === 'error' ? 'alert' : 'status'} style={{ background: bg, color: fg, border: `1px solid ${bd}`, borderRadius: 12, padding: '10px 14px', fontSize: 13 }}>{children}</div>;

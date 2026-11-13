@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
-import { C, font, mono, TYPE, Notice, Frame, S2, QCount } from '../ui.jsx';
+import { C, font, mono, TYPE, Notice, Frame, S2, QCount, Loading } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
@@ -220,7 +220,7 @@ export function InstTasks() {
     <Frame title="전체 과제" right={<button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {err && <Notice kind="error">{err}</Notice>}
-        {tasks === null ? <span style={{ color: C.sub }}>불러오는 중…</span> : <TaskList tasks={tasks} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
+        {tasks === null ? <Loading /> : <TaskList tasks={tasks} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
       </div>
     </Frame>
   );
@@ -277,7 +277,7 @@ export function InstructorHome({ user, onLogout }) {
           <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{nowList.length}</span></h2>
           <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>
         </div>
-        {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}
+        {tasks === null && <Loading />}
         {err && <Notice kind="error">{err}</Notice>}
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>

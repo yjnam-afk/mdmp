@@ -3,7 +3,7 @@
 // images = 지도에 맞춘 별지 그림 (적 상황판 등 — 도식이 크게 편집에서 안 보였다, 사용자 2026-11-12) · bundle with the drawing only; keep: order — the order text edited meanwhile stays). New sheets with something drawn start out shown to students (server rule).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
-import { C, font, FrameTitle } from '../ui.jsx';
+import { C, font, FrameTitle, Loading } from '../ui.jsx';
 import { boundsArea } from '../../map/geo.jsx';
 import { sidcOf, Sym } from '../EnemyEval.jsx';
 
@@ -99,7 +99,7 @@ export default function HqSheets({ task, onTask, onClose, only, title = '투명�
         </button>
       </header>
       <div style={{ flex: 1, minHeight: 0 }}>
-        {bundle === undefined ? <span style={{ display: 'block', padding: 20, color: C.sub }}>불러오는 중…</span> : (
+        {bundle === undefined ? <Loading /> : (
           <Suspense fallback={<span style={{ display: 'block', padding: 20, color: C.sub }}>편집기 여는 중…</span>}>
             <GeoEditor images={images} docKey={'hqsheets' + task.id} memoryKey={'hq' + task.id} value={d?.layers?.length ? { shapes: d.shapes, layers: d.layers, name: '투명도' } : { shapes: [], layers: IPB_SHEETS, name: '투명도' }}
               area={area} height="100%" hideSave onSave={save} onChange={change} style={{ height: '100%' }} defaultUnitSide="red"

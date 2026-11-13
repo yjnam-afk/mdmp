@@ -10,7 +10,7 @@ import { api, mdhm, hhmm, remaining } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
-import { C, font, mono, TYPE, Notice, S2, QCount } from '../ui.jsx';
+import { C, font, mono, TYPE, Notice, S2, QCount, Loading } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
@@ -228,7 +228,7 @@ export default function StudentHome({ user, onLogout }) {
           {/* 맨 위 = 지금 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 (교관 첫 화면과 같다) */}
           <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{todo.length}</span></h2>
         </div>
-        {tasks === null && <span style={{ color: C.sub }}>불러오는 중…</span>}
+        {tasks === null && <Loading />}
         {error && <Notice kind="error">{error}</Notice>}
         {tasks && (cards.length
           ? <div className="now-grid">{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>

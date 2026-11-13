@@ -2,7 +2,7 @@
 // 공격 · 방어 filter, 가져오기 → POST /tasks/:id/hq/from/:src (order · 투명도 · 학생 공개 choice) and closes.
 import { useEffect, useState } from 'react';
 import { api } from '../../data/api.js';
-import { C, font, mono, btn, smallBtn, Notice, FrameTitle } from '../ui.jsx';
+import { C, font, mono, btn, smallBtn, Notice, FrameTitle, Loading } from '../ui.jsx';
 
 const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
 
@@ -30,7 +30,7 @@ export default function ScenarioShelf({ task, onTask, onClose }) {
       </header>
       <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 10, alignContent: 'start' }}>
         {err && <div style={{ gridColumn: '1 / -1' }}><Notice kind="error">{err}</Notice></div>}
-        {!list && !err && <span style={{ color: C.sub }}>불러오는 중…</span>}
+        {!list && !err && <Loading />}
         {list && !shown.length && <span style={{ color: C.sub }}>없음</span>}
         {shown.map((s) => {
           const mine = s.usedBy.some((u) => u.id === task.id);

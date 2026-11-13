@@ -14,7 +14,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { hqBundle, enemySheets, useHqImages } from '../../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../../map/geo.jsx';
-import { C, ConfirmButton, FrameTitle } from '../ui.jsx';
+import { C, ConfirmButton, FrameTitle, Loading } from '../ui.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor } from '../../data/tacLayers.js';
@@ -49,7 +49,7 @@ const MenuBody = ({ icon, sub, danger, children }) => <>
 </>;
 const MenuItem = ({ onClick, ...rest }) => <button type="button" role="menuitem" onClick={onClick} style={MI} className="hdr-item"><MenuBody {...rest} /></button>;
 const MenuHead = ({ children }) => <span style={{ padding: '8px 12px 2px', fontSize: 12, fontWeight: 600, color: '#8B95A1' }}>{children}</span>;
-const wait = <div style={{ flex: 1, color: C.sub, fontSize: 13, padding: 12 }}>불러오는 중…</div>;
+const wait = <div style={{ flex: 1, padding: 12 }}><Loading /></div>;
 
 // 명령서 읽기 결과 창 (가져오기 뒤): 「작전명령서 입력 완료 / 아래 항목은 직접 입력해주세요. / 항목 : 사유」 — 사용자 2026-11-12 문구 그대로.
 //   교관이 할 일만 (fix 가 있는 못 읽은 줄) · 바로가기 버튼 없음 · 할 일이 없으면 창을 안 띄운다 (todoRows)
