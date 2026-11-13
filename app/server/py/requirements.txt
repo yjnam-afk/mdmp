@@ -1,0 +1,9 @@
+# server/py 스크립트가 쓰는 Python 패키지 (문서 가져오기 · 작전지역 분석 · 별지 그림 · 전투편성 판독)
+# start-server.cmd 가 server/.venv 가 없을 때 한 번 설치한다. 폐쇄망이면 인터넷 PC 에서
+#   pip download -r requirements.txt -d wheels  →  옮겨서  pip install --no-index --find-links wheels -r requirements.txt
+numpy==2.5.4
+pillow==13.0.0
+pdfplumber==0.11.10
+pydantic==2.14.3
+pypdfium2==5.15.2
+shapely==2.2.0

@@ -16,7 +16,16 @@ const aoZonesRun = (input) => new Promise((resolve) => {
   const file = path.join(dir, 'in.json');
   fs.writeFileSync(file, JSON.stringify(input));
   runPython('aozones/read.py', [file], { timeout: 60000, maxBuffer: 64 * 1024 * 1024, venv: true },
-    (err, stdout) => { fs.rm(dir, { recursive: true, force: true }, () => {}); try { resolve(JSON.parse(String(stdout).trim().split('\n').pop())); } catch { resolve(null); } });
+    (err, stdout, stderr) => {
+      fs.rm(dir, { recursive: true, force: true }, () => {});
+      try { resolve(JSON.parse(String(stdout).trim().split('\n').pop())); } catch {
+        // 말없이 넘어가지 않는다 (사용자 2026-11-13 「적지종심지역 같은 게 표시가 안 되잖아」 — 서버 Python 에 shapely 가 없어 구역이 하나도 안 나왔다)
+        const why = /No module named '?(\w+)/.exec(String(stderr))?.[1];
+        const error = why ? `작전지역 분석을 하지 못했습니다: 서버 Python 에 ${why} 가 없습니다 (app/server/py/requirements.txt 설치 필요)` : `작전지역 분석을 하지 못했습니다${err ? ` (${String(err.message || err).split('\n')[0].slice(0, 120)})` : ''}`;
+        console.error('aozones', error, String(stderr).slice(-400));
+        resolve({ error });
+      }
+    });
 });
 export const DEPTH_KEYS = ['security_depth_km', 'mba_depth_km', 'forward_limit_km'];
 // IPB 1 작전지역 분석 (aetem IpbDashboard ① 그대로 — ipb_ao · ipb_zones 의 자동 도형 auto-…만 바꾼다, 교관이 그린 건 그대로):
@@ -92,7 +101,9 @@ export async function drawArea(id) {
   // aetem 은 시트 이름이 정확히 「작전투명도」인 것을 읽는다
   const layers0 = (b0.drawing?.layers || []).map((l) => (/^작전\s*투명도$/.test(String(l.name || '').trim()) ? { ...l, name: '작전투명도' } : l));
   const shapes0 = (b0.drawing?.shapes || []).filter((x) => !(['ipb_ao', 'ipb_zones'].includes(x.layer) && /^auto-/.test(x.id)));
-  const z = await aoZonesRun({ shapes: shapes0, layers: layers0, battalion: bn, params: { company_cover_km: km || 0.01, ...depths }, ...(br.aoManual?.length >= 3 ? { ao: { points: br.aoManual } } : {}) });
+  const z0 = await aoZonesRun({ shapes: shapes0, layers: layers0, battalion: bn, params: { company_cover_km: km || 0.01, ...depths }, ...(br.aoManual?.length >= 3 ? { ao: { points: br.aoManual } } : {}) });
+  const runError = z0?.error || null;
+  const z = runError ? null : z0;
   if (z && br.aoiManual?.length >= 3) z.aoi = br.aoiManual;
   // 그 사이 바뀐 과제 위에
   const t = taskOf(id);
@@ -143,6 +154,7 @@ export async function drawArea(id) {
   // 늘 남긴다 (면이 없어도 — 경고문 · 면이 닫히는 대대 목록을 화면이 보여 준다)
   const aoZones = z ? { battalion: bn, source: sector ? z.sector_source : 'none', aoSource: z.ao_source, aoiSource: br.aoiManual ? 'operator' : 'auto',
     aoPts: area.find((x) => x.id === 'auto-z-ao')?.points.length ?? 0, sectorPts: sector ? sector.length : 0, sectorKm2: sector ? z.sector_area_km2 : null, aoiPts: sector ? (z.aoi || []).length : 0,
-    params: z.params, zones: sector ? (z.zones || []).map((q) => ({ kind: q.kind, label: q.label, area_km2: q.area_km2, color: q.color })) : [], warnings: z.warnings || [], battalions: Object.keys(z.sectors || {}), guess: guess ? { src: guess.src, note: guess.note } : null } : null;
+    params: z.params, zones: sector ? (z.zones || []).map((q) => ({ kind: q.kind, label: q.label, area_km2: q.area_km2, color: q.color })) : [], warnings: z.warnings || [], battalions: Object.keys(z.sectors || {}), guess: guess ? { src: guess.src, note: guess.note } : null }
+    : runError ? { battalion: bn, source: 'none', zones: [], warnings: [], battalions: [], error: runError, guess: guess ? { src: guess.src, note: guess.note } : null } : null;
   saveHq(t, { ...b, drawing: d, aoZones }, null, false);
 }

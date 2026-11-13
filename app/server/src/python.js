@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 export const PY_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'py');
 const VENV_PY = path.join(PY_DIR, '..', '.venv', 'Scripts', 'python.exe');
 
-export function runPython(script, args, { timeout, maxBuffer, venv = false }, done) {
-  const exe = venv && fs.existsSync(VENV_PY) ? VENV_PY : (process.env.MDMP_PYTHON || 'python');
+// server/.venv 가 있으면 모든 스크립트가 그것을 쓴다 (패키지 목록 py/requirements.txt — start-server.cmd 가 처음 한 번 만든다).
+//   예전에는 venv: true 인 스크립트만 — 시스템 Python 에 shapely 가 없으면 작전지역 구역이 말없이 빠졌다 (사용자 2026-11-13)
+export function runPython(script, args, { timeout, maxBuffer }, done) {
+  const exe = process.env.MDMP_PYTHON || (fs.existsSync(VENV_PY) ? VENV_PY : 'python');
   return execFile(exe, ['-I', path.join(PY_DIR, script), ...args], { timeout, maxBuffer, env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' } }, done);
 }
