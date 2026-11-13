@@ -86,8 +86,10 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // 채점 기준 단계의 노란 점 = 루브릭을 기본값에서 바꿈
   const evalChanged = !same(rub.areas.map((a) => a.w), R0.areas.map((a) => a.w)) || !same([...(rub.fatal || [])].sort(), [...R0.fatal].sort());
-  // 배포 가능 = 서버 필수 항목 (과제 · 문제지) + 루브릭 (가중치 100% · 치명적 오류) — 모범답안 · 명령서 확인 필요는 막지 않는다
-  const ready = editable && !!c.checks && c.checks.every((k) => k.ok) && wSum === 100 && (rub.fatal || []).length > 0;
+  // 배포 가능 = 서버 필수 항목 (과제 · 문제지) + 루브릭 (가중치 100% · 치명적 오류) + 모범답안 다 쓰기 (서버 publishMissing 과 같은 기준 — 사용자 2026-11-13
+  //   「아직 작성 안 된 상태에서 배포가 되네???」). 명령서에서 못 읽은 것 · 명령서 변경은 막지 않는다
+  const keyDone = keyReq > 0 && keyHave >= keyReq;
+  const ready = editable && !!c.checks && c.checks.every((k) => k.ok) && wSum === 100 && (rub.fatal || []).length > 0 && keyDone;
   const readyBg = ready ? '#DFF5EA' : '#FFE0B0', readyFg = ready ? '#027648' : '#C24700';
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
@@ -95,7 +97,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const hrs = t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60);
   const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포 후 ${hrs}시간`;
   const stu = c.students?.length ?? 0;
-  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(openIso) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '빨간 항목을 입력해야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
+  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(openIso) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '필수 미입력 항목을 채워야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
   const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
 
   return {

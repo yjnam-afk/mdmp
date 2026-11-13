@@ -2,7 +2,7 @@
 //   네 줄 — 과제 · 문제지 · 명령서 · 모범답안 · 채점 기준. 줄 = 제목 칸 (회색 바탕 · 오른쪽 선) | 이름표 (루브릭 AI 비교 항목과 같은 모양 —
 //   「1 계획·명령수령 | 이름표」). 사유가 있는 항목은 「이름표 설명」 한 줄씩. 누르면 그 자리로.
 //   이름표는 흑백 세 단계 (사용자 2026-11-13 「색이 왜 갑자기 튀냐」 — 앱에 없던 색을 쓰지 않는다): 입력 완료 = 회색 바탕 · 확인 필요 = 흰 바탕 진한 테두리
-//   (배포는 된다 — 명령서에서 못 읽은 것 · 모범답안 빈 칸) · 필수 미입력 = 진한 바탕 (배포를 막는다 — 서버 점검 · 루브릭)
+//   (배포는 된다 — 명령서에서 못 읽은 것 · 명령서 변경) · 필수 미입력 = 진한 바탕 (배포를 막는다 — 서버 점검 · 루브릭 · 모범답안 빈 칸)
 import { STEPS as MDMP_STEPS } from '../../../../shared/mdmp.js';
 import { C } from '../../pages/ui.jsx';
 import { TAG, TAG_BASE } from '../../pages/inst/Rubric.jsx';
@@ -25,7 +25,8 @@ export function PubChecks({ checks, docRows, keyOut, keyHave, keyReq, wSum, fata
   const g1 = srv.filter((k) => k.step === 0), g2 = srv.filter((k) => k.step !== 0);
   const doc = (docRows || []).filter((r) => r.ok !== 'ok' && r.fix && !DOC_SKIP.has(r.label));
   // 모범답안: 빈 항목마다 이름표 하나 (「3단계 작전의 틀 (방책 2)」) — 누르면 그 단계 화면
-  const keyIssues = MDMP_STEPS.flatMap((st) => (keyOut?.[st.n] || []).filter((x) => !x.done).map((x) => row(`${st.n}단계 ${x.name}${coaTxt(x)}`, '', 'soft', () => goKey(st.screen))));
+  // 모범답안 빈 항목은 배포를 막는다 (사용자 2026-11-13 「아직 작성 안 된 상태에서 배포가 되네???」 — 서버 publishMissing 의 「모범답안」)
+  const keyIssues = MDMP_STEPS.flatMap((st) => (keyOut?.[st.n] || []).filter((x) => !x.done).map((x) => row(`${st.n}단계 ${x.name}${coaTxt(x)}`, '', 'hard', () => goKey(st.screen))));
   const groups = [
     { n: 1, name: '과제', issues: g1.filter((k) => !k.ok).map((k) => row(k.name, k.note || '미입력', 'hard', () => go(0))), done: g1.filter((k) => k.ok).map((k) => k.name), open: () => go(0) },
     { n: 2, name: '문제지 · 명령서', open: () => go(1),
@@ -76,7 +77,7 @@ export function PubChecks({ checks, docRows, keyOut, keyHave, keyReq, wSum, fata
         ))}
       </div>
       <div style={{ marginTop: 'auto', padding: '10px 12px', borderRadius: 10, background: readyBg, color: readyFg, fontSize: 13, lineHeight: 1.45 }}>
-        {readyText}{softN > 0 && hardN === 0 && editable && <span style={{ display: 'block', fontSize: 12, opacity: 0.85 }}>확인 필요 항목이 있어도 배포할 수 있습니다. 문제지는 배포 후 수정할 수 없고, 모범답안은 결과 공개 전까지 수정할 수 있습니다.</span>}
+        {readyText}{softN > 0 && hardN === 0 && editable && <span style={{ display: 'block', fontSize: 12, opacity: 0.85 }}>확인 필요 항목이 있어도 배포할 수 있습니다. 문제지는 배포 후 수정할 수 없습니다.</span>}
       </div>
     </section>
   );

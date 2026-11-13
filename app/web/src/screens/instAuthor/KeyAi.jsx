@@ -12,6 +12,8 @@ export function KeyAi({ taskId, empty }) {
   // 비어 있는지는 화면을 열 때 한 번만 본다 — 교관이 칸을 지워 다시 쓰는 중에 AI 가 저절로 다시 채우지 않게
   const empty0 = useRef(empty).current;
   const [job, setJob] = useState(null);
+  // 이 화면에서 시작한 작업만 「실패」로 보인다. 예전 실패 (다른 때 · 서버에 남은 기록) 를 열자마자 띄우지 않는다 (사용자 2026-11-13 「버튼 누르고 실패해야 실패 아님?」)
+  const mine = useRef(false);
   const timer = useRef(0);
   const poll = (was) => {
     clearTimeout(timer.current);
@@ -24,12 +26,11 @@ export function KeyAi({ taskId, empty }) {
       }
     }).catch(() => {});
   };
-  const start = () => api.post(`/tasks/${taskId}/keysub/ai`, {}).then((j) => { setJob(j); poll('running'); }).catch((e) => setJob({ state: 'failed', error: e.message }));
+  const start = () => { mine.current = true; return api.post(`/tasks/${taskId}/keysub/ai`, {}).then((j) => { setJob(j); poll('running'); }).catch((e) => setJob({ state: 'failed', error: e.message })); };
   useEffect(() => {
     api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
       setJob(j);
-      if (j.state === 'running') poll('running');
-      else if ((empty0 || j.stale) && j.state !== 'failed') start();
+      if (j.state === 'running') { mine.current = true; poll('running'); } else if (empty0 || j.stale) start(); // 비었거나 명령서가 바뀌었으면 열 때 한 번 (예전에 실패했어도 다시)
     }).catch(() => {});
     return () => clearTimeout(timer.current);
   }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,7 +38,7 @@ export function KeyAi({ taskId, empty }) {
   const [doneAt] = useState(() => { try { return sessionStorage.getItem('mdmp.aiDone.' + taskId); } catch { return null; } });
   const justDone = job?.state === 'done' && !!job.at && doneAt === job.at;
   const msg = running ? `AI가 채우는 중${job.step && job.step !== '시작' ? ` · ${job.step}` : ''}…`
-    : job?.state === 'failed' ? 'AI 채우기 실패'
+    : job?.state === 'failed' && mine.current ? 'AI 채우기에 실패했습니다. 다시 누르세요.'
     : justDone ? 'AI가 빈 칸을 채웠습니다. 확인 후 수정하세요.' : ''; // 문구: 사용자 2026-11-13
   // 명령서가 바뀌어 다시 채운 뒤: 교관이 고친 칸은 그대로 두었다 — 옛 명령서 기준이니 확인하라고 (단계마다 칸 수)
   const kept = job?.state === 'done' && job.refilled ? job.kept || [] : [];
@@ -56,7 +57,7 @@ export function KeyAi({ taskId, empty }) {
           <button type="button" onClick={setSeen} style={{ alignSelf: 'flex-end', height: 36, padding: '0 14px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>확인</button>
         </span>
       )}
-      {msg && <span role="status" title={job?.state === 'failed' ? job.error || '' : undefined} style={{ fontSize: 13, color: job?.state === 'failed' ? '#D22030' : '#4E5968', whiteSpace: 'nowrap' }}>{msg}</span>}
+      {msg && <span role="status" title={job?.state === 'failed' ? job.error || '' : undefined} style={{ fontSize: 13, color: job?.state === 'failed' && mine.current ? '#D22030' : '#4E5968', whiteSpace: 'nowrap' }}>{msg}</span>}
       <button type="button" disabled={running} onClick={start} title="문제지로 빈 칸 · 방책도를 AI가 채웁니다 (이미 쓴 칸은 그대로)" style={{ ...btnS(!running), opacity: running ? 0.5 : 1 }}>{running ? '채우는 중…' : 'AI로 빈 칸 채우기'}</button>
     </span>
   );

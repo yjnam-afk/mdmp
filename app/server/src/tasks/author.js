@@ -11,6 +11,7 @@ import { BRIEF_KEYS, okLL } from '../hq/bundle.js';
 import { imgDir } from '../hq/store.js';
 import { drawArea, DEPTH_KEYS } from '../hq/area.js';
 import { taskRow, taskOf, isBeforeOpen, changed, changedTask, onClosed } from './model.js';
+import { subRow } from '../answers/model.js';
 
 export const author = express.Router();
 
@@ -128,18 +129,25 @@ export function authorChecks(t) {
     ['제한시간', t.minutes >= 30, null, 0]
   ].map(([name, ok, note, step = 1]) => ({ name, ok, step, ...(note ? { note } : {}) }));
 }
-// 배포를 막는 것 모두 (과제 현황 출제 중 카드 — 출제 화면 배포 단계와 같은 기준): 서버 필수 항목 + 루브릭 (가중치 합계 100% · 치명적 오류 하나 이상)
+// 모범답안 (is_key 답안) 이 다 써졌는가: 출제 화면 머리줄 「모범답안 작성 n/m」 과 같은 셈 (subRow.progress)
+export function keyComplete(t) {
+  const s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
+  return !!s && subRow(s, { blind: true }).progress.every((p) => p.have >= p.req);
+}
+// 배포를 막는 것 모두 (과제 현황 출제 중 카드 · 출제 화면 배포 단계 · 배포 요청이 같은 기준): 서버 필수 항목 + 루브릭 (가중치 합계 100% · 치명적 오류 하나 이상)
+//   + 모범답안 다 쓰기 (사용자 2026-11-13 「아직 작성 안 된 상태에서 배포가 되네???」 — 모범답안이 비어 AI 비교 · 채점 기준이 없는 과제가 나갔다)
 export function publishMissing(t) {
   const rub = P(t.rubric, defaultRubric(t.type));
   return [...authorChecks(t).filter((k) => !k.ok).map((k) => k.name),
-    ...((rub.areas || []).reduce((n, x) => n + (Number(x.w) || 0), 0) === 100 ? [] : ['루브릭 가중치']), ...((rub.fatal || []).length ? [] : ['치명적 오류 기준'])];
+    ...((rub.areas || []).reduce((n, x) => n + (Number(x.w) || 0), 0) === 100 ? [] : ['루브릭 가중치']), ...((rub.fatal || []).length ? [] : ['치명적 오류 기준']),
+    ...(keyComplete(t) ? [] : ['모범답안'])];
 }
 author.get('/tasks/:id/checks', need('instructor'), (req, res) => res.json(authorChecks(taskOf(req.params.id))));
 author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (!isBeforeOpen(t)) throw new HttpError(409, '이미 공개된 과제입니다');
-  const miss = authorChecks(t).filter((c) => !c.ok).map((c) => c.name);
-  if (miss.length) throw new HttpError(400, '입력하지 않은 항목이 있습니다: ' + miss.join(', '));
+  const miss = publishMissing(t);
+  if (miss.length) throw new HttpError(400, '배포할 수 없습니다. 채우지 않은 항목: ' + miss.join(', '));
   const b = req.body || {};
   const openAt = b.openAt ? new Date(b.openAt).toISOString() : now();
   const closeAt = b.closeAt ? new Date(b.closeAt).toISOString() : null;

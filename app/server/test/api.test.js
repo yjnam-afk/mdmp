@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fillKey } from './keyfill.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mdmp-test-'));
@@ -125,6 +126,8 @@ test('배포 설정: 작성 과정 기록 끄기 · 블라인드 채점 · 배�
   await call('PUT', `/tasks/${t.id}`, I, { hqOrderNo: '제9호', area: '도엽', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용',
     config: { opts: { 0: true, 1: false, 2: true, 3: false }, sample: 0 } });
   const row = async () => (await call('GET', '/tasks', I)).body.find((x) => x.id === t.id);
+  assert.deepEqual((await row()).missing, ['모범답안']);
+  await fillKey(call, I, t.id);
   assert.deepEqual((await row()).missing, []);
   // 치명적 오류 기준이 없으면 카드도 배포 못 함 (출제 화면 배포 단계와 같은 기준 · 가중치 합계는 서버가 늘 100 으로 막는다)
   const rub = (await call('GET', `/tasks/${t.id}`, I)).body.rubric;

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fillKey } from './keyfill.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mdmp-flow-'));
@@ -33,6 +34,9 @@ test('출제: draft hidden from students, checks block publish, publish → open
   assert.equal((await call('POST', `/tasks/${t.id}/publish`, I, {})).status, 400, 'checks fail on an empty scenario');
   await call('PUT', `/tasks/${t.id}`, I, { scenario: '시험 시나리오', hqOrderNo: '제1호', area: '도엽 · 1:25,000', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
   assert.ok((await call('GET', `/tasks/${t.id}/checks`, I)).body.every((c) => c.ok));
+  const r0 = await call('POST', `/tasks/${t.id}/publish`, I, {});
+  assert.equal(r0.status, 400); assert.match(r0.body.error || '', /모범답안/, '모범답안이 비면 배포 못 함');
+  assert.ok((await fillKey(call, I, t.id)).every((p) => p.have >= p.req), '시험용 모범답안이 다 채워짐');
   const p = (await call('POST', `/tasks/${t.id}/publish`, I, {})).body;
   assert.equal(p.status, 'open');
   assert.equal((await call('PUT', `/tasks/${t.id}`, I, { scenario: '바꿈' })).body.scenario, '시험 시나리오', 'scenario is fixed once open');
@@ -70,6 +74,8 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   const t = (await call('POST', '/tasks', I, { type: 'atk' })).body;
   assert.ok((await row(t.id)).missing.length > 0, '출제 중 카드: 빠진 필수 항목');
   await call('PUT', `/tasks/${t.id}`, I, { hqOrderNo: '제2호', area: '도엽 · 1:25,000', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
+  assert.deepEqual((await row(t.id)).missing, ['모범답안'], '모범답안만 남음');
+  await fillKey(call, I, t.id);
   assert.deepEqual((await row(t.id)).missing, [], '다 채우면 배포 준비 완료');
   assert.ok((await call('GET', `/tasks/${t.id}/checks`, I)).body.every((c) => c.step === 0 || c.step === 1), '점검 항목마다 단계');
   // 공개 예정: 미래 공개 시각으로 배포 → scheduled · 학생은 목록에 보이지만 작성 · 문제지 내용은 아직 (사전 열람 꺼짐)
@@ -116,6 +122,7 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   // 공개 예정 되돌리기: 다시 출제 중으로
   const t2 = (await call('POST', '/tasks', I, { type: 'def' })).body;
   await call('PUT', `/tasks/${t2.id}`, I, { hqOrderNo: '제3호', area: '도엽', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
+  await fillKey(call, I, t2.id);
   await call('POST', `/tasks/${t2.id}/publish`, I, { openAt: new Date(Date.now() + 3600000).toISOString() });
   assert.equal((await call('POST', `/tasks/${t2.id}/unpublish`, I)).body.status, 'draft');
   await call('DELETE', `/tasks/${t2.id}`, I);
