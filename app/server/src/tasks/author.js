@@ -10,7 +10,7 @@ import { defaultRubric } from '../grading/rubrics.js';
 import { BRIEF_KEYS, okLL } from '../hq/bundle.js';
 import { imgDir } from '../hq/store.js';
 import { drawArea, DEPTH_KEYS } from '../hq/area.js';
-import { taskRow, taskOf, isBeforeOpen, changed, changedTask } from './model.js';
+import { taskRow, taskOf, isBeforeOpen, changed, changedTask, onClosed } from './model.js';
 
 export const author = express.Router();
 
@@ -114,17 +114,19 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
   res.json(taskRow(taskOf(t.id), true));
 });
 // check list shown by 과제 출제 before 배포
+// step = 고치는 출제 단계 (0 과제 · 1 문제지) — 화면이 이름으로 가르지 않게 (출제 점검 · 과제 현황 카드 · 배포 막기가 같은 목록)
 export function authorChecks(t) {
+  const br = P(t.brief, {});
   return [
     // 훈련 시나리오명은 배포를 막지 않는다 (과제명이 있으면 됨 — 2026-10-28)
-    ['과제명', !!t.title.trim()], ['작전 부대', !!t.unit.trim()],
+    ['과제명', !!t.title.trim(), null, 0], ['작전 부대', !!t.unit.trim(), null, 0],
     ['상급부대 계획 · 명령 번호', !!t.hq_order_no.trim()], ['작전 지역', !!t.area.trim()],
-    ['상급부대 임무', !!String(P(t.brief, {}).mission || '').trim() || t.hq_order.trim().length >= 20], ['적 상황', !!String(P(t.brief, {}).enemy || '').trim() || !!t.hq_bundle || t.enemy_info.trim().length >= 10],
+    ['상급부대 임무', !!String(br.mission || '').trim() || t.hq_order.trim().length >= 20], ['적 상황', !!String(br.enemy || '').trim() || !!t.hq_bundle || t.enemy_info.trim().length >= 10],
     // with an imported order the student's unit must be picked from its 예하부대 과업
     //   (이름이 「우리 부대 (예하부대 과업)」 이라 명령서에서 과업이 빠진 것처럼 읽혔다 — 사용자 2026-11-12) → 「우리 부대 선택」 · 고르지 않음 / 고른 부대
-    ...(P(t.brief, {}).units?.length ? [['우리 부대 선택', P(t.brief, {}).units.some((u) => u.unit && u.unit === P(t.brief, {}).oursUnit), P(t.brief, {}).oursUnit || '고르지 않음 · 문제지 › 작전지역 지도']] : []),
-    ['제한시간', t.minutes >= 30]
-  ].map(([name, ok, note]) => ({ name, ok, ...(note ? { note } : {}) }));
+    ...(br.units?.length ? [['우리 부대 선택', br.units.some((u) => u.unit && u.unit === br.oursUnit), br.oursUnit || '고르지 않음 · 문제지 › 작전지역 지도']] : []),
+    ['제한시간', t.minutes >= 30, null, 0]
+  ].map(([name, ok, note, step = 1]) => ({ name, ok, step, ...(note ? { note } : {}) }));
 }
 author.get('/tasks/:id/checks', need('instructor'), (req, res) => res.json(authorChecks(taskOf(req.params.id))));
 author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
@@ -151,6 +153,7 @@ author.post('/tasks/:id/close', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (t.status !== 'open') throw new HttpError(409, '진행 중인 과제만 마감합니다');
   run("UPDATE tasks SET status = 'closed', close_at = ? WHERE id = ?", now(), t.id);
+  onClosed({ ...t, status: 'closed' });
   changed(t.id);
   res.json(taskRow(taskOf(t.id), true));
 });

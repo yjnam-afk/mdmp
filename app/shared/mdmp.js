@@ -45,7 +45,7 @@ export function situationText(o = {}) {
 // recommended object count per layer (도/서식 편집기 「권장 lo–hi · 현재 n」)
 export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
 
-const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
+export const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
 const all = (...v) => v.every(filled);
 // 방책마다 따지는 산출물: { done, miss: 빈 방책 번호 } (miss 는 방책이 둘 이상이고 빈 것이 있을 때만)
 const per = (coas, ok) => { const miss = coas.filter((k) => !ok(k)); return { done: !miss.length, ...(miss.length && coas.length > 1 ? { miss } : {}) }; };
@@ -124,7 +124,7 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
       { name: '방책별 장 · 단점', ...per(coas, (k) => all(d.pros?.[k]?.pro, d.pros?.[k]?.con)) },
       // 방책이 하나 (모범답안) 면 견줄 칸이 없다 — 평가요소 이름 · 가중치만
       { name: '평가요소 · 가중치 비교표', done: crit.length > 0 && crit.every((x) => filled(x.name) && (coas.length === 1 ? filled(String(x.w ?? '')) : coas.every((k) => filled(String(x.vals?.[k] ?? ''))))),
-        ...(crit.length && coas.length > 1 ? { miss: coas.filter((k) => !crit.every((x) => filled(String(x.vals?.[k] ?? '')))) } : {}) },
+        ...(crit.length ? { miss: per(coas, (k) => crit.every((x) => filled(String(x.vals?.[k] ?? '')))).miss } : {}) },
       { name: '건의 방책 · 근거', done: filled(d.recommend) }
     ],
     6: [

@@ -24,7 +24,8 @@ export function queueCounts(taskId) {
 // 모범답안을 AI 비교에 쓸 만큼 썼는가 — 필수 산출물 KEY_MIN 개 이상 (전체 33 중 ¼). 조회 때 생기는 빈 답안지 (방책 기본값만) 로 비교해 「완료」 가 찍혔다 (2026-11-11)
 export const KEY_MIN = 8;
 export const keyHave = (steps, overlays, orgs) => progress(steps || {}, overlays || [], orgs || []).reduce((n, p) => n + p.have, 0);
-// 2차 채점 표본 (배포 설정 · 원본 답안 채점 목록 「2차 채점 표본 3건 · 평가자 간 일치도 계산에 사용」): 마감된 과제에서 한 번만, 제출 답안 중 표본 수만큼
+// 2차 채점 표본 (배포 설정 · 원본 답안 채점 목록 「2차 채점 표본 3건 · 평가자 간 일치도 계산에 사용」): 마감되는 순간 (tasks/model onClosed) 한 번,
+//   이 기능 전에 마감된 과제는 채점 목록을 열 때 — 제출 답안 중 표본 수만큼
 //   무작위로 골라 1차 채점 줄에 2차 요청 (채점 줄이 없으면 빈 줄을 만든다 — 1차 채점이 그 줄을 이어 쓴다). 고른 답안은 config.sampled.
 //   결과를 공개한 과제 (지난 과제) 는 고르지 않는다 — 이미 끝난 채점의 상태가 바뀌지 않게
 export function ensureSample(t) {

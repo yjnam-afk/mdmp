@@ -5,7 +5,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES, cleanRubric, pubOpt, pubSample, topTenth } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
-import { taskRow, taskOf } from '../tasks/model.js';
+import { taskRow, taskOf, needOf } from '../tasks/model.js';
 import { subRow, ownSub } from '../answers/model.js';
 import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample } from './model.js';
 
@@ -14,9 +14,9 @@ grading.get('/tasks/:id/queue', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
   // 배포 설정: 2차 채점 표본 (마감 뒤 한 번 무작위로 골라 2차 요청) · 블라인드 채점 (이름을 보내지 않음)
-  const cfg = P(t.config, {}), sampled = ensureSample(t), blind = pubOpt(cfg, 0);
+  const cfg = P(t.config, {}), sampled = ensureSample(t), blind = pubOpt(cfg, 0), need = needOf(cfg); // need: 줄마다 과제 설정을 다시 읽지 않게
   const rows = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((s) => {
-    const r = subRow(s, { blind });
+    const r = subRow(s, { blind, need });
     const g = gradeOf(s.id);
     const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
     const weak = r.progress.filter((p) => p.have < p.req);
@@ -34,7 +34,8 @@ grading.get('/submissions/:id', need(), (req, res) => {
   if (req.user.role === 'student') return res.json(subRow(s, { full: true }));
   const t = taskOf(s.task_id);
   const ids = all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((x) => x.id);
-  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: pubOpt(P(t.config, {}), 3), blind: pubOpt(P(t.config, {}), 0) }), statusLabel: statusOf(s), sample: ensureSample(t).has(s.id) }, blind: pubOpt(P(t.config, {}), 0), record: pubOpt(P(t.config, {}), 3), grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), aiJob: one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
+  const cfg = P(t.config, {}), blind = pubOpt(cfg, 0), record = pubOpt(cfg, 3); // 배포 설정: 블라인드 채점 · 작성 과정 기록
+  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: record, blind }), statusLabel: statusOf(s), sample: ensureSample(t).has(s.id) }, blind, record, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), aiJob: one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
 });
 grading.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   const s = ownSub(req);

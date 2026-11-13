@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
-import { COA_FW } from '../../../shared/mdmp.js';
+import { COA_FW, STEPS, filled } from '../../../shared/mdmp.js';
 import { chat, parseJSON, compareEnabled } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
@@ -43,7 +43,7 @@ const writeSnap = (id, s) => { fs.mkdirSync(path.dirname(snapFile(id)), { recurs
 const same = (a, b) => J(a ?? null) === J(b ?? null);
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 // kept: AI 가 넣었다가 교관이 고친 칸 — 옛 명령서 기준이라 다시 채운 뒤 「직접 고친 칸」 으로 알린다 (사용자 2026-11-13 「응」)
-const filledV = (v) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : isObj(v) ? Object.values(v).some(filledV) : v != null && v !== false);
+const filledV = (v) => (isObj(v) ? Object.values(v).some(filledV) : filled(v)); // 공용 filled + 객체는 안의 값 하나라도
 function unAi(cur, snap, kept = []) {
   const o = JSON.parse(J(cur || {}));
   for (const [k, sv] of Object.entries(snap || {})) {
@@ -59,10 +59,11 @@ function unAi(cur, snap, kept = []) {
   }
   return o;
 }
-const STEP_N = { rcv: '1단계', msn: '2단계', coa: '3단계', war: '4단계', dec: '5 · 6단계', ord: '7단계' };
+// 단계 키 → 이름 (dec 는 5 · 6단계가 함께 쓴다) — 공용 STEPS 에서
+const STEP_N = STEPS.reduce((o, st) => ({ ...o, [st.key]: o[st.key] ? o[st.key].replace('단계', ` · ${st.n}단계`) : `${st.n}단계` }), {});
 // 지금 문제지가 AI 가 채울 때의 것과 다른가 (화면이 저절로 다시 채운다)
-export function keyStale(taskId) {
-  const t = taskOf(taskId), s = readSnap(t.id);
+export function keyStale(t) { // t = 과제 줄 (이미 읽은 것)
+  const s = readSnap(t.id);
   return !!s && s.rev !== hash(problemText(t));
 }
 
@@ -212,7 +213,7 @@ export function startKeyFill(taskId) {
   const id = taskOf(taskId).id;
   if (keyFillJobs.get(id)?.state === 'running') return keyFillJobs.get(id);
   keyFillJobs.set(id, { state: 'running', at: now(), step: '시작' });
-  runFill(id).then(() => { const j = keyFillJobs.get(id) || {}; keyFillJobs.set(id, { state: 'done', at: now(), drew: j.drew, refilled: j.refilled, kept: j.kept }); })
+  runFill(id).then(() => { const { step, ...j } = keyFillJobs.get(id) || {}; keyFillJobs.set(id, { ...j, state: 'done', at: now() }); }) // 돌며 모은 것 (drew · refilled · kept) 은 그대로
     .catch((e) => { console.error('keyFill', id, e); keyFillJobs.set(id, { state: 'failed', at: now(), error: String(e.message || e).slice(0, 200) }); });
   return keyFillJobs.get(id);
 }

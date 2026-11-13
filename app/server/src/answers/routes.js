@@ -32,7 +32,7 @@ answers.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   let s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
   // ?peek=1: 조회만 (답안 목록의 「모범답안 없음」 안내) — 없으면 만들지 않는다. 열어서 쓸 때만 만든다 (빈 답안지가 생겨 AI 가 그것과 비교했다)
-  if (req.query.peek === '1' && !s) return res.json({ submission: null });
+  if (req.query.peek === '1' && !s) return res.json({ submission: null, stale: false });
   if (!s) {
     run("INSERT INTO submissions (task_id, student_id, code, started_at, updated_at, is_key) VALUES (?, ?, '답안지', ?, ?, 1)", t.id, req.user.id, now(), now());
     s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
@@ -44,11 +44,12 @@ answers.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
     run('UPDATE submissions SET steps = ? WHERE id = ?', J({ ...st, coa: { ...(st.coa || {}), coas: ['1'] }, dec: { ...(st.dec || {}), approved: st.dec?.approved || '1' } }), s.id);
     s = one('SELECT * FROM submissions WHERE id = ?', s.id);
   }
-  res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }), stale: keyStale(t.id) }); // stale: 명령서가 AI 가 채울 때와 달라짐 (출제 화면 표시)
+  // stale: 명령서가 AI 가 채울 때와 달라짐 — 출제 화면만 쓴다 (peek 로 부르는 채점 화면은 ?stale=1 이 없으면 계산하지 않음)
+  res.json({ task: taskRow(t, true), submission: subRow(s, { full: true }), ...(req.query.peek !== '1' || req.query.stale === '1' ? { stale: keyStale(t) } : {}) });
 });
 // 모범답안 AI 채우기 (grading/keyFill.js): 시작 · 상태 — 빈 칸만 채운다
 answers.post('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json(startKeyFill(req.params.id)));
-answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json({ ...(keyFillJobs.get(taskOf(req.params.id).id) || { state: 'none' }), stale: keyStale(req.params.id) }));
+answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json({ ...(keyFillJobs.get(taskOf(req.params.id).id) || { state: 'none' }), stale: keyStale(taskOf(req.params.id)) }));
 
 // student: save one step's inputs (merged); minutes adds to that step's time log; history keeps a light edit log
 answers.put('/submissions/:id/steps', need(), (req, res) => {
@@ -60,7 +61,7 @@ answers.put('/submissions/:id/steps', need(), (req, res) => {
   const steps = P(s.steps, {});
   steps[key] = Object.assign({}, steps[key] || {}, data);
   // 작성 과정 기록 (배포 설정) 을 끈 과제는 단계별 소요시간 · 수정 이력을 남기지 않는다
-  const rec = pubOpt(P(taskOf(s.task_id).config, {}), 3);
+  const rec = pubOpt(P(one('SELECT config FROM tasks WHERE id = ?', s.task_id)?.config, {}), 3); // 설정만 (자주 도는 저장 — 과제 줄 전체를 다시 읽지 않는다)
   const times = P(s.step_times, {});
   if (minutes && rec) times[key] = (times[key] || 0) + Math.min(5, Number(minutes) || 0);
   const hist = P(s.history, []);

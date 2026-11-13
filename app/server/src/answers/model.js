@@ -12,15 +12,16 @@ const minutesOf = (s) => s.submitted_at ? Math.round((Date.parse(s.submitted_at)
 export function subRow(s, opts = {}) {
   const steps = P(s.steps, {});
   const ov = overlaysOf(s.id), og = orgsOf(s.id);
-  const stu = one('SELECT id, serial, name FROM users WHERE id = ?', s.student_id);
-  const req = needOf(P(one('SELECT config FROM tasks WHERE id = ?', s.task_id)?.config, {}));
+  // opts.need = 부르는 쪽이 이미 구한 요구 산출물 (채점 목록 — 줄마다 과제 설정을 다시 읽지 않게) · 블라인드면 이름 조회도 하지 않는다
+  const stu = opts.blind ? null : one('SELECT id, serial, name FROM users WHERE id = ?', s.student_id);
+  const req = opts.need || needOf(P(one('SELECT config FROM tasks WHERE id = ?', s.task_id)?.config, {}));
   return {
     id: s.id, taskId: s.task_id, code: s.code, status: s.status, steps, stepTimes: P(s.step_times, {}), history: opts.history ? P(s.history, []) : undefined,
     startedAt: s.started_at, updatedAt: s.updated_at, submittedAt: s.submitted_at, minutes: minutesOf(s),
     // 모범답안도 학생과 같은 칸 · 같은 개수 (사용자 2026-11-12 「점수에 필요없어도 학생 답안과 동일하게」)
     progress: progress(steps, ov, og, req), outputs: stepOutputs(steps, ov, og, req),
     overlays: opts.full ? ov : undefined, orgs: opts.full ? og : undefined,
-    student: opts.blind ? null : stu
+    student: stu
   };
 }
 export function ownSub(req) {

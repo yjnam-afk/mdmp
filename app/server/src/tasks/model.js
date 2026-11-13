@@ -1,6 +1,7 @@
 // 과제 (tasks 줄) 공통: 화면으로 보내는 모양 · 시각에 따른 상태 · 학생에게 보이는지 · 바뀌었음 알림
 import { one, run, now, P } from '../db.js';
 import { emit } from '../live.js';
+import { ensureSample } from '../grading/model.js';
 import { HttpError } from '../http.js';
 import { RUBRIC_DEFAULT, pubOpt } from '../../../shared/mdmp.js';
 
@@ -33,9 +34,11 @@ export function syncStatus(t) {
   let st = t.status;
   if (st === 'scheduled' && t.open_at && t.open_at <= n) st = 'open';
   if (st === 'open' && t.close_at && t.close_at <= n) st = 'closed';
-  if (st !== t.status) { run('UPDATE tasks SET status = ? WHERE id = ?', st, t.id); t.status = st; emit('task', { taskId: t.id, status: st }); }
+  if (st !== t.status) { run('UPDATE tasks SET status = ? WHERE id = ?', st, t.id); t.status = st; if (st === 'closed') onClosed(t); emit('task', { taskId: t.id, status: st }); }
   return t;
 }
+// 마감된 순간 한 번: 2차 채점 표본 고르기 (배포 설정) — 마감 시각이 지나서 (위) · 「지금 마감하기」 (author close)
+export const onClosed = (t) => ensureSample(t);
 export const taskOf = (id) => { const t = syncStatus(one('SELECT * FROM tasks WHERE id = ?', id)); if (!t) throw new HttpError(404, '과제가 없습니다'); return t; };
 
 export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];
