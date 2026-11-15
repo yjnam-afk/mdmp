@@ -124,6 +124,7 @@ function overlayOf(Gen, def) {
     const enemyIds = bundle ? enemySheets(bundle, task) : [];
     // 작전지역 · 관심지역 층 (1단계 화면과 같은 규칙 — screens/Main.jsx aoIds)
     const aoIds = bundle ? aoSheets(bundle, enemyIds) : [];
+    const hasEnemyHq = enemyIds.length > 0 && hqOverlays(bundle, enemyIds).length > 0; // 교관이 준 적 상황 투명도가 있는가
     // reference layers: 상급부대 투명도 (적 상황 sheets when 적 방책 is open) + the other layers checked in 함께 보이기
     const refAll = layerData(sub.overlays, s.coa);
     // 편제는 한 번 놓으면 그 방책의 모든 층에서 쓴다 (교관 2026-10-29): 기동 방책도의 편제 부대 (oobId) 를 다른 층에 참조로 늘 얹는다
@@ -140,6 +141,9 @@ function overlayOf(Gen, def) {
       // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
       // 방책도 밑에는 작전지역 · 관심지역 경계만 (교관 2026-10-30 「작전지역, 관심지역만 확인하면 되는거 아녔나」) — 칸의 「작전지역」 칩으로 켜고 끈다 (처음엔 켬) · 적 방책 탭은 상급부대 적 상황 그대로
       ...(bundle && s.vis.hq !== false ? hqOverlays(bundle, isEnemy ? [...enemyIds, ...aoIds] : aoIds).map((o) => ({ ...o, label: isEnemy && enemyIds.includes(o.id) ? `상급부대 적 상황 (참고) · ${o.label}` : '작전지역 · 관심지역', opacity: isEnemy && enemyIds.includes(o.id) ? 0.55 : 0.8 })) : []),
+      // 지도 칸 (3 ~ 6단계): 적 방책도 아 방책과 같이 보인다 (사용자 2026-11-15 「적방책, 아방책 다 보여야지」) — 학생이 그린 적 방책 층 (아래 MAP_LAYERS) 에 더해
+      //   교관이 준 상급부대 적 상황 투명도도 「적 방책」 칩으로 켜고 끈다 (처음엔 켬). 전에는 적 방책 탭을 열었을 때만 보였고, 학생이 적 방책을 안 그렸으면 칩이 꺼진 채 눌리지도 않았다
+      ...(embedded && !isEnemy && hasEnemyHq && s.vis.enemy !== false ? hqOverlays(bundle, enemyIds).map((o) => ({ ...o, label: `상급부대 적 상황 · ${o.label}`, opacity: 0.6 })) : []),
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && s.vis[k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${TAB_NAME[k]} (${coaLabel(refAll[k].coa)})`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
     ];
@@ -198,7 +202,7 @@ function overlayOf(Gen, def) {
     //   모든 방책 공통 · 사용자 2026-11-12 「적 방책은 어디 간거야」) · 저장 상태 · ✕ 닫기.
     //   닫기 = 자동 저장 버전을 이 방책의 도/서식으로 고정하고 3단계로 (저장 단추 없음 — 버전은 뒤에서만 센다)
     const sheets = MAP_LAYERS;
-    const hasOf = (k) => (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
+    const hasOf = (k) => (embedded && k === 'enemy' && hasEnemyHq) || (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
     const status = given ? '교관 제공 · 보기 전용' : ctx.readOnly ? '제출한 답안 · 보기 전용'
       : s.saving ? '저장 중…' : s.pending ? '이 단말에 저장됨 · 곧 서버에' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '지도에 그리면 자동 저장';
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };

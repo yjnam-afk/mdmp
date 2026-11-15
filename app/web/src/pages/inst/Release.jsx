@@ -77,7 +77,10 @@ export default function Page() {
   ];
   const checks = [
     [left === 0, left === 0 ? `제출 답안 ${s.submitted}건 채점 완료` : `채점이 끝나지 않은 답안 ${left}건 (채점 중 ${s.grading} · 미채점 ${s.ungraded})`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
-    [s.second === 0, s.second === 0 ? '2차 채점 남은 답안 없음' : `2차 채점 남은 답안 ${s.second}건 (1차 등급으로 공개)`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
+    // 2차 채점 (2026-11-15): 학생 점수는 늘 1차 — 교관이 요청한 2차 · 표본 2차가 남았거나 1차 · 2차 차이가 크면 (협의 필요) 알리기만 한다
+    [s.second === 0, s.second === 0 ? '교관이 요청한 2차 채점 남은 답안 없음' : `교관이 요청한 2차 채점이 남은 답안 ${s.second}건 (1차 등급으로 공개)`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
+    ...(s.sampleLeft ? [[false, `2차 채점 표본 ${s.sampleLeft}건의 2차 채점이 남았습니다 (일치도 확인용 · 공개는 1차 등급 그대로)`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
+    ...(s.review ? [[false, `1차 · 2차 채점 차이가 큰 답안 ${s.review}건 — 협의 필요`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
     [!!s.learnRegistered || !items.learn, s.learnRegistered ? `학습 자료집 등록 ${mdhm(s.learnRegistered)}` : items.learn ? '학습 자료집 미등록' : '학습자료 비공개', [['학습자료', `/i/${id}/InstLearn`]]]
   ];
   const live = st === 'closed' || st === 'released';
@@ -123,7 +126,7 @@ export default function Page() {
             <span>{s.learnRegistered ? `등록 ${mdhm(s.learnRegistered)}` : '미등록'}</span>
             <span style={{ flex: 1 }} />
             {/* 같은 화면 이름 하나: 공개 전 = 답안 채점 · 공개 뒤 = 답안 확인 (읽기 전용) */}
-            <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue${st === 'released' ? '?view=1' : ''}`)}>{st === 'released' ? '답안 확인' : '답안 채점'}</button>
+            <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue${st === 'released' ? '?view=1' : ''}`)}>{st === 'released' ? '답안 확인' : '답안 목록'}</button>
           </div>
         </section>
       )}
@@ -201,7 +204,7 @@ export default function Page() {
 
           {st === 'released' && (
             <section style={card}>
-              <h2 style={h2}>공개 중</h2>
+              <h2 style={h2}>결과 공개 중</h2>
               <span style={{ fontSize: 14 }}>결과 공개 <b style={{ fontFamily: mono }}>{mdhm(task.releasedAt)}</b> · 공개 항목 {ITEMS.filter(([k]) => savedItems[k]).map(([, t]) => t).join(' · ') || '없음'} · 미채점 답안 {rel.missing === 'wait' ? '공개 보류' : '공개에서 제외'}</span>
             </section>
           )}

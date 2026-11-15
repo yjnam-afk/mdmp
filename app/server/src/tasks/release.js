@@ -7,7 +7,7 @@ import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
-import { gradeOf } from '../grading/model.js';
+import { gradeOf, sampledOf, secondOf } from '../grading/model.js';
 import { taskRow, taskOf, changed, forStudent } from './model.js';
 
 export const release = express.Router();
@@ -16,14 +16,19 @@ function releaseState(t) {
   const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
   const targets = P(t.targets, []);
   const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
-  let done = 0, grading = 0, second = 0;
+  // 2차 채점: 교관이 직접 요청한 것만 「2차 필요」 로 센다 — 표본 2차는 남은 수 (sampleLeft) · 차이가 큰 답안 (review) 을 안내만 (grading/model.js 규칙)
+  const sampled = sampledOf(t.id), areas = P(t.rubric, RUBRIC_DEFAULT[t.type]).areas;
+  let done = 0, grading = 0, second = 0, sampleLeft = 0, review = 0;
   for (const s of subs) {
     const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
     if (!g || !g.done) { if (g) grading++; continue; }
-    if (g.second_req && !(g2 && g2.done)) second++; else done++;
+    if (g.second_req && !sampled.has(s.id) && !(g2 && g2.done)) { second++; continue; }
+    done++;
+    if (sampled.has(s.id) && !(g2 && g2.done)) sampleLeft++;
+    if (secondOf(s, sampled, areas).cmp?.review) review++;
   }
   const L = one('SELECT registered_at FROM learn WHERE task_id = ?', t.id);
-  return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, learnRegistered: L?.registered_at || null };
+  return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, sampleLeft, review, learnRegistered: L?.registered_at || null };
 }
 // 아직 안 낸 학생 (진행 중 — 작성 마감 화면, 사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
 //   대상 학생 (지정이 없으면 사용 중인 학생 전원) 중 제출 안 한 사람 — 작성 중 (산출물 n/m · 마지막 저장) · 시작 안 함

@@ -16,8 +16,8 @@ export const label = { display: 'flex', flexDirection: 'column', gap: 4, fontSiz
 export const h2 = { margin: 0, fontSize: 16, fontWeight: 700 };
 export const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
 export const STATUS = {
-  draft: ['출제 중', '#F2F4F6', '#333D4B'], scheduled: ['공개 예정', '#C9E2FF', '#194AA6'], open: ['진행 중', '#FFE0B0', '#C24700'],
-  closed: ['마감 · 채점', '#E8F3FF', '#027648'], released: ['결과 공개', '#DFF5EA', '#027648']
+  draft: ['출제 중', '#F2F4F6', '#333D4B'], scheduled: ['공개 예정', '#C9E2FF', '#194AA6'], open: ['공개 중', '#FFE0B0', '#C24700'],
+  closed: ['평가 중', '#E8F3FF', '#027648'], released: ['평가 완료', '#DFF5EA', '#027648'] // 교관 첫 화면 단계 이름과 같게 (pages/inst/Home.jsx STAGES)
 };
 // 시안 (AETEM 작전 계획 실습) 부품 — 사용자 2026-11-11 「너무 전체적으로 밋밋하네」: 색만 옮기고 부품 모양은 안 옮겼던 것.
 //   알약 탭 (고른 것 검정 채움 · 숫자 옅게) · 보조 단추는 회색 채움 (테두리 없음) · 주 단추 파랑 채움 · 카드 안 정보는 회색 칸 · 상태는 색 글자.

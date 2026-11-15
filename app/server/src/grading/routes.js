@@ -7,7 +7,7 @@ import { computeGrade, RUBRIC_DEFAULT, GRADES, cleanRubric, pubOpt, pubSample, t
 import { need } from '../accounts/session.js';
 import { taskRow, taskOf, needOf } from '../tasks/model.js';
 import { subRow, ownSub } from '../answers/model.js';
-import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample } from './model.js';
+import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf } from './model.js';
 
 export const grading = express.Router();
 grading.get('/tasks/:id/queue', need('instructor'), (req, res) => {
@@ -20,7 +20,8 @@ grading.get('/tasks/:id/queue', need('instructor'), (req, res) => {
     const g = gradeOf(s.id);
     const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
     const weak = r.progress.filter((p) => p.have < p.req);
-    return { ...r, outputs: undefined, status: statusOf(s), score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), sample: sampled.has(s.id), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`),
+    const sec = secondOf(s, sampled, rubric.areas);
+    return { ...r, outputs: undefined, status: statusOf(s, sampled), second: sec.state, review: !!sec.cmp?.review, score2: sec.cmp ? sec.cmp.second.total : null, score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), sample: sampled.has(s.id), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`),
       ai: g?.ai ? 'done' : one('SELECT state FROM ai_jobs WHERE submission_id = ?', s.id)?.state || null }; // 답안 목록의 AI 채점 칸 (done · queued · running · wait_key · failed)
   });
   // 학습자료 후보 자동 추천 (배포 설정): 채점 마친 답안 상위 10%

@@ -50,7 +50,7 @@ function KeyNotice({ taskId, waiting }) {
 
 const FILTERS = [
   ['전체', () => true], ['미채점', (r) => r.status === '미채점'], ['채점 중', (r) => r.status === '채점 중'], ['2차 필요', (r) => r.status === '2차 필요'],
-  ['완료', (r) => r.status === '완료'], ['단계 부실', (r) => r.weak.length > 0]
+  ['완료', (r) => r.status === '완료'], ['2차 남음', (r) => r.second === 'wait' && r.status !== '2차 필요'], ['협의 필요', (r) => r.review], ['단계 부실', (r) => r.weak.length > 0]
 ];
 
 function Queue() {
@@ -88,7 +88,8 @@ function Queue() {
   }, [task?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ctx || ctx.role !== 'instructor' || !task) return null;
   // 머리줄 한 줄: 답안 채점 | 타입 · [번호] 과제명 (Frame task) — 제목은 첫 화면 단추 「답안 채점」 과 같은 말
-  const head = { title: view ? '답안 확인' : '답안 채점', task };
+  // 화면 이름 (사용자 2026-11-15 「채점 / 평가 이름 혼용」): 목록 = 답안 목록 · 답안 하나 = 답안 평가 — 「응시 현황」 「평가하기」 어느 단추로 와도 같은 이름
+  const head = { title: view ? '답안 확인' : '답안 목록', task };
   if (!q) return <Frame {...head}>{err ? <Notice kind="error">{err}</Notice> : <Loading />}</Frame>;
 
   const rows = q.rows, c = q.counts;
@@ -162,7 +163,7 @@ function Queue() {
               );
             })()}
             {/* 붙는 말 (있을 때만): 치명적 오류 상한 · 2차 채점 요청 */}
-            {(sel.grade?.includes('(상한)') || sel.secondReq) && <span style={{ fontSize: 13, fontWeight: 600, color: S2.red }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', sel.secondReq && '2차 채점 요청됨'].filter(Boolean).join(' · ')}</span>}
+            {(sel.grade?.includes('(상한)') || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: sel.grade?.includes('(상한)') || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', sel.review ? `1차 · 2차 차이 큼 (2차 ${sel.score2}점) · 협의 필요` : sel.second === 'done' ? `2차 채점 마침${sel.score2 != null ? ` · 2차 ${sel.score2}점` : ''}` : sel.second === 'wait' && (sel.sample ? '2차 채점 표본 · 2차 남음' : '2차 채점 요청됨')].filter(Boolean).join(' · ')}</span>}
             {sd && (() => {
               // 산출물 한 줄: 다 썼으면 「모두 작성 n/n」 · 아니면 「n/m · 빠진 단계: …」 (단계 이름만)
               const out = stepOutputs(sd.submission.steps || {}, sd.submission.overlays || [], sd.submission.orgs || []);
@@ -179,7 +180,10 @@ function Queue() {
             })()}
             {view
               ? <button type="button" style={S2.soft({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => navTo(`/v/${task.id}/${sel.id}/Main`)}>답안 보기</button>
-              : <button type="button" style={S2.tint({ height: 48, fontSize: 16 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>이 답안 평가하기</button>}
+              // 단추 이름 = 답안 채점 상태 (사용자 2026-11-15 「완료된거 선택해도 왜 평가하기 버튼이 나오냐」): 완료 = 평가 결과 보기 (회색 — 할 일이 아님 ·
+              //   같은 평가 화면이라 거기서 고칠 수는 있다) · 채점 중 = 이어서 평가하기 · 2차 필요 = 2차 평가하기 · 미채점 = 이 답안 평가하기
+              : <button type="button" style={(sel.status === '완료' ? S2.soft : S2.tint)({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>
+                {sel.status === '완료' ? '평가 결과 보기' : sel.status === '채점 중' ? '이어서 평가하기' : sel.status === '2차 필요' ? '2차 평가하기' : '이 답안 평가하기'}</button>}
           </aside>
         )}
         {shown.length ? (
@@ -188,7 +192,9 @@ function Queue() {
               <span>답안</span><span>단계별 산출물</span><span>AI 채점</span><span>상태</span><span style={{ textAlign: 'right' }}>점수</span>
             </div>
             {shown.map((r, i) => {
-              const note = weakNote(r.progress) || (r.sample ? '2차 채점 표본' : r.secondReq ? '2차 채점 요청' : '') || (r.topPick ? '학습자료 후보' : '');
+              // 2차 채점: 차이가 크면 협의 필요 (빨강) · 2차를 마쳤으면 2차 점수 · 남았으면 표본 / 요청
+              const sec2 = r.review ? `1차 · 2차 차이 큼 (2차 ${r.score2}점) · 협의 필요` : r.second === 'done' ? `2차 채점 마침${r.score2 != null ? ` · 2차 ${r.score2}점` : ''}` : r.second === 'wait' ? (r.sample ? '2차 채점 표본 · 2차 남음' : '2차 채점 요청') : '';
+              const note = (r.review ? sec2 : '') || weakNote(r.progress) || sec2 || (r.topPick ? '학습자료 후보' : '');
               const ai = AI[r.ai];
               return (
                 // 줄을 누르면 오른쪽 미리보기 → 그 아래 「이 답안 평가하기」 (줄마다 단추를 두지 않는다 — 사용자 「오른쪽에서 버튼 하나로」)
@@ -196,7 +202,7 @@ function Queue() {
                   style={{ width: '100%', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 60, padding: '8px 20px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: r.id === selId ? '#EEF5FF' : '#FFFFFF', boxShadow: r.id === selId ? `inset 3px 0 0 ${S2.blue}` : 'none', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: S2.ink }}>
                   <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <b style={{ fontSize: 15, fontWeight: 600, fontFamily: blind ? mono : 'inherit' }}>{nameOf(r)}</b>
-                    {note && <span title={r.weak.join('\n') || undefined} style={{ fontSize: 12, color: r.weak.length ? S2.orange : S2.blue, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</span>}
+                    {note && <span title={r.weak.join('\n') || undefined} style={{ fontSize: 12, color: r.review ? S2.red : r.weak.length ? S2.orange : S2.blue, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</span>}
                   </span>
                   <span style={{ display: 'flex', gap: 4 }}>
                     {r.progress.map((p) => { const bad = p.have < p.req; return <span key={p.n} title={`${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}`} style={{ width: 14, height: 14, boxSizing: 'border-box', borderRadius: '50%', background: bad ? '#FFFFFF' : S2.blue, border: `2px solid ${bad ? S2.orange : S2.blue}` }} />; })}

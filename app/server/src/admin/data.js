@@ -6,13 +6,13 @@ import { needAdmin } from './guard.js';
 import { backupInfo, dayOf } from './backup.js';
 
 export const adminData = express.Router();
-//   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (2차가 요청됐으면 2차 확정까지),
-//   최종 등급 = 2차가 있으면 2차 · 없으면 1차, AI 판정이 있는 답안만 학습 대상, 비교는 AI · 교관 등급이 둘 다 있는 평가 영역만,
+//   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (교관이 2차를 요청했으면 2차 확정까지 · 표본 2차는 기다리지 않음),
+//   최종 등급 = 1차 (학생 결과 · 통계와 같다 — 2026-11-15, 예전에는 2차가 있으면 2차) · 2차 등급은 비교용으로 따로 (second), AI 판정이 있는 답안만 학습 대상, 비교는 AI · 교관 등급이 둘 다 있는 평가 영역만,
 //   학생 · 교관 아이디 · 이름은 넣지 않는다 (답안 번호만)
 export const LEARN_RULES = [
   '제출한 학생 답안만 포함합니다. 모범답안과 미제출 답안은 제외합니다.',
-  '채점이 확정된 답안만 포함합니다. 2차 채점을 요청한 답안은 2차 채점까지 확정되어야 합니다.',
-  '최종 등급은 2차 채점이 있으면 2차 등급, 없으면 1차 등급입니다.',
+  '채점이 확정된 답안만 포함합니다. 교관이 2차 채점을 요청한 답안은 2차 채점까지 확정되어야 합니다. 자동 표본의 2차 채점은 기다리지 않습니다.',
+  '최종 등급은 1차 채점 등급입니다. 학생 결과와 같습니다. 2차 채점 등급은 비교용으로 따로 기록합니다.',
   'AI 판정이 있는 답안만 학습 대상입니다. 교관만 채점한 답안은 건수에만 포함합니다.',
   '평가 영역별로 AI 등급과 교관 등급이 모두 있는 경우만 비교하며, 두 등급이 같으면 일치로 봅니다.',
   '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록합니다.'
@@ -27,12 +27,15 @@ const learnFilter = (q = {}) => ({
 });
 const localDay = (iso) => dayOf(new Date(iso));
 // 제출한 학생 답안 (모범답안 제외) — 최신 과제 먼저 (시작일 — id 순은 옛 과제를 나중에 넣으면 위로 왔다)
-const submittedAnswers = () => all(`SELECT s.id, s.code, s.steps, s.task_id, t.code AS task_code, t.title, t.type, t.status AS task_status, t.rubric
+const submittedAnswers = () => all(`SELECT s.id, s.code, s.steps, s.task_id, t.code AS task_code, t.title, t.type, t.status AS task_status, t.rubric, t.config
     FROM submissions s JOIN tasks t ON t.id = s.task_id WHERE s.is_key = 0 AND s.status = 'submitted' ORDER BY t.open_at DESC, t.id DESC, s.code`);
 // 답안별 1차 · 2차 채점
 const gradeMaps = () => [new Map(all("SELECT * FROM grades WHERE kind = 'first'").map((g) => [g.submission_id, g])), new Map(all("SELECT * FROM grades WHERE kind = 'second'").map((g) => [g.submission_id, g]))];
-// 확정된 채점: 1차 완료 (2차를 요청했으면 2차도 완료) — 최종 = 2차가 있으면 2차 · 없으면 1차. 확정 전이면 null
-const finalGrade = (a, b) => (!a || !a.done || (a.second_req && !(b && b.done)) ? null : (a.second_req && b ? b : a));
+// 확정된 채점: 1차 완료 (교관이 2차를 요청했으면 2차도 완료 — 표본 2차는 기다리지 않는다) — 최종 = 1차 (grading/model.js 규칙). 확정 전이면 null
+const isSample = (s) => (P(s.config, {}).sampled || []).includes(s.id);
+const finalGrade = (a, b, sample = false) => (!a || !a.done || (a.second_req && !sample && !(b && b.done)) ? null : a);
+// 2차 채점 등급 (마쳤을 때만) — 비교용
+const secondGrades = (b, areas) => (b && b.done ? areas.map((ar, i) => { const v = P(b.scores, {})[i]; return { area: ar.name, grade: Number.isInteger(v) ? GRADE_N[v] : null }; }) : null);
 function learnSet(F = learnFilter()) {
   const subs = submittedAnswers();
   const [g1, g2] = gradeMaps();
@@ -41,7 +44,7 @@ function learnSet(F = learnFilter()) {
     if ((F.op && s.type !== F.op) || (F.released && s.task_status !== 'released')) continue;
     const T = tasks.get(s.task_id) || { task: s.task_code, title: s.title, op: s.type, status: s.task_status, submitted: 0, final: 0, withAi: 0, compared: 0, agree: 0 };
     tasks.set(s.task_id, T); T.submitted++;
-    const a = g1.get(s.id), fin = finalGrade(a, g2.get(s.id));
+    const a = g1.get(s.id), fin = finalGrade(a, g2.get(s.id), isSample(s));
     if (!fin) continue; // 확정 전
     const day = localDay(fin.updated_at);
     if ((F.from && day < F.from) || (F.to && day > F.to)) continue; // 채점일 기간 밖
@@ -60,7 +63,7 @@ function learnSet(F = learnFilter()) {
     if ((F.agree === 'diff' && !diff) || (F.agree === 'same' && (!cmp.length || diff))) continue; // 일치 조건
     T.withAi++; T.compared += cmp.length; T.agree += cmp.filter((x) => x.agree).length;
     if (F.tasks.length && !F.tasks.includes(s.task_code)) continue; // 내보낼 과제만 (표의 건수는 그대로)
-    rows.push({ task: s.task_code, op: s.type, answer: s.code, finalBy: fin.kind === 'second' ? '2차' : '1차', aiModel: ai.model || null, aiAt: ai.at || null,
+    rows.push({ task: s.task_code, op: s.type, answer: s.code, finalBy: '1차', second: secondGrades(g2.get(s.id), areas), aiModel: ai.model || null, aiAt: ai.at || null,
       areas: out, aiItems: (ai.items || []).map((it) => ({ tab: it.tab, item: it.item, verdict: it.verdict, note: it.note })), fatalByAi: ai.fatal || null, gradedAt: fin.updated_at });
   }
   return { tasks: [...tasks.values()], rows };
@@ -109,7 +112,7 @@ function layerSet(F = learnFilter()) {
     if ((F.op && s.type !== F.op) || (F.released && s.task_status !== 'released')) continue;
     const T = tasks.get(s.task_id) || { task: s.task_code, title: s.title, op: s.type, status: s.task_status, submitted: 0, final: 0, drawn: 0, features: 0 };
     tasks.set(s.task_id, T); T.submitted++;
-    const a = g1.get(s.id), fin = finalGrade(a, g2.get(s.id));
+    const a = g1.get(s.id), fin = finalGrade(a, g2.get(s.id), isSample(s));
     if (!fin) continue; // 확정 전
     const day = localDay(fin.updated_at); // 학습 데이터와 같은 날짜 기준 (서버 시각) — 예전에는 UTC 날짜라 아침 9시 전 채점이 전날로 들어갔다
     if ((F.from && day < F.from) || (F.to && day > F.to)) continue;
@@ -123,7 +126,7 @@ function layerSet(F = learnFilter()) {
     T.drawn++; T.features += layers.reduce((n, l) => n + l.geojson.features.length, 0);
     if (F.tasks.length && !F.tasks.includes(s.task_code)) continue;
     const areas = P(s.rubric, {}).areas || [], sc = P(fin.scores, {}), ai = P(a.ai, null);
-    rows.push({ task: s.task_code, op: s.type, answer: s.code, coa, finalBy: fin.kind === 'second' ? '2차' : '1차',
+    rows.push({ task: s.task_code, op: s.type, answer: s.code, coa, finalBy: '1차', second: secondGrades(g2.get(s.id), areas),
       grades: areas.map((ar, i) => ({ area: ar.name, instructor: Number.isInteger(sc[i]) ? GRADE_N[sc[i]] : null, ai: ai?.areas?.[i]?.grade ?? null })), layers });
   }
   return { tasks: [...tasks.values()], rows };

@@ -1,25 +1,44 @@
 // 채점 (grades 줄) 공통: 1차 · 2차 채점 읽기 · 화면으로 보내는 모양 · 답안 목록의 채점 상태 · 모범답안을 충분히 썼는가
 import { one, all, run, now, J, P } from '../db.js';
-import { progress, pubSample } from '../../../shared/mdmp.js';
+import { progress, pubSample, secondCompare, RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
 
 export const gradeOf = (sid, kind = 'first') => one('SELECT * FROM grades WHERE submission_id = ? AND kind = ?', sid, kind);
 // ai = the AI 비교 result (grading/ai.js POST /submissions/:id/compare) — instructor screens only; students get their results through tasks/release.js's own picked fields
 export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, annotations: P(g.annotations, {}), candidate: !!g.candidate, secondReq: !!g.second_req, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
-export function statusOf(s) {
+// 2차 채점 규칙 (사용자 2026-11-15 — 원본 「2차 채점 표본 · 평가자 간 일치도 계산에 사용」 대로 일치도 확인용):
+//   · 학생 점수 · 통계 · 내보내기의 최종 등급은 늘 1차 채점 (2차는 비교용으로 따로)
+//   · 교관이 직접 켠 「2차 채점 요청」 은 2차가 끝날 때까지 「2차 필요」 (결과 공개 전에 끝낼 일)
+//   · 마감 때 자동으로 고른 표본 (config.sampled) 은 막지 않는다 — 1차만 마치면 「완료」, 2차는 남은 일로만 센다 (sampleLeft). 교관이 한 명이면 2차를 할 사람이 없다
+//   · 둘 다 마친 답안은 비교 (shared secondCompare) — 차이가 크면 「협의 필요」 (review · 막지 않음, 1차 채점관이 보고 고친다)
+export const sampledOf = (taskId) => new Set(P(one('SELECT config FROM tasks WHERE id = ?', taskId)?.config, {}).sampled || []);
+export function statusOf(s, sampled = sampledOf(s.task_id)) {
   if (s.status !== 'submitted') return '작성 중';
   const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
   // AI 채점 결과만 있는 줄은 아직 교관이 손대지 않은 답안이다
   if (!g || (!g.done && !g.comment && !Object.keys(P(g.scores, {})).length && !P(g.tags, []).length)) return '미채점';
-  if (g.second_req && !(g2 && g2.done)) return '2차 필요';
+  if (g.second_req && !sampled.has(s.id) && !(g2 && g2.done)) return '2차 필요';
   return g.done ? '완료' : '채점 중';
+}
+// 답안의 2차 채점 상태: state = null (2차 대상 아님) · 'wait' (2차 남음) · 'done' · cmp = 둘 다 마쳤을 때 비교 (secondCompare)
+export function secondOf(s, sampled, areas) {
+  const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
+  const asked = !!(g && g.second_req) || sampled.has(s.id);
+  if (!asked && !(g2 && g2.done)) return { state: null, cmp: null };
+  if (!(g2 && g2.done)) return { state: 'wait', cmp: null };
+  return { state: 'done', cmp: g && g.done ? secondCompare({ scores: P(g.scores, {}), tags: P(g.tags, []) }, { scores: P(g2.scores, {}), tags: P(g2.tags, []) }, areas) : null };
 }
 export function queueCounts(taskId) {
   const subs = all('SELECT * FROM submissions WHERE task_id = ? AND is_key = 0', taskId);
-  const st = subs.map(statusOf);
+  const tk = one('SELECT type, rubric, config FROM tasks WHERE id = ?', taskId) || {};
+  const sampled = new Set(P(tk.config, {}).sampled || []), areas = P(tk.rubric, RUBRIC_DEFAULT[tk.type] || RUBRIC_DEFAULT.atk).areas;
+  const st = subs.map((s) => statusOf(s, sampled));
+  const sec = subs.filter((s) => s.status === 'submitted').map((s) => secondOf(s, sampled, areas));
   // the task's 대상 학생 (none chosen = every student)
   const targets = P(one('SELECT targets FROM tasks WHERE id = ?', taskId)?.targets, []);
   const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
-  return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length };
+  return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length,
+    // 표본 2차가 남은 수 (막지 않음 — 안내만) · 1차 · 2차 차이가 커 협의가 필요한 수
+    sampleLeft: subs.filter((s, i) => s.status === 'submitted' && sampled.has(s.id) && st[i] === '완료' && !gradeOf(s.id, 'second')?.done).length, review: sec.filter((x) => x.cmp?.review).length };
 }
 // 모범답안을 AI 비교에 쓸 만큼 썼는가 — 필수 산출물 KEY_MIN 개 이상 (전체 33 중 ¼). 조회 때 생기는 빈 답안지 (방책 기본값만) 로 비교해 「완료」 가 찍혔다 (2026-11-11)
 export const KEY_MIN = 8;

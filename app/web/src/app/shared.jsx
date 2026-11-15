@@ -24,13 +24,13 @@ const KIND = {
   forbidden: ['403', '열 수 없는 화면입니다', '이 계정으로는 볼 수 없는 화면입니다.'],
   network: ['연결 오류', '서버에 연결할 수 없습니다', '네트워크 연결을 확인한 뒤 다시 시도하세요.'],
   server: ['서버 오류', '일시적인 오류가 발생했습니다', '잠시 후 다시 시도하세요.'],
-  crash: ['화면 오류', '화면을 표시하지 못했습니다', '다시 시도해도 같으면 교관에게 알려 주세요.'],
+  crash: ['화면 오류', '화면을 표시하지 못했습니다', '입력한 내용은 자동 저장되어 있습니다. 「다시 시도」 를 눌러 주세요. 계속 같은 화면이 나오면 관리자에게 알려 주세요.'],
   other: ['', '화면을 열 수 없습니다', '']
 };
 const RETRY = new Set(['network', 'server', 'crash']);
 // 서버에 닿지 못함 (fetch TypeError · 시간 초과) · 5xx · 404 · 403 · 그 밖 (서버가 준 까닭을 그대로)
 export const errorKind = (e) => (!e ? 'other' : e instanceof TypeError || e.name === 'AbortError' ? 'network' : e.status === 404 ? 'notFound' : e.status === 403 ? 'forbidden' : e.status >= 500 ? 'server' : 'other');
-export function ErrorPage({ kind = 'notFound', detail = '' }) {
+export function ErrorPage({ kind = 'notFound', detail = '', tech = '' }) {
   const [code, title, desc] = KIND[kind] || KIND.other;
   const btn = { height: 44, padding: '0 18px', borderRadius: 10, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textDecoration: 'none' };
   const more = detail && detail !== desc ? detail : '';
@@ -41,6 +41,9 @@ export function ErrorPage({ kind = 'notFound', detail = '' }) {
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{title}</h1>
         {desc && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: '#4E5968' }}>{desc}</p>}
         {more && <p style={{ margin: 0, padding: '10px 12px', borderRadius: 10, background: '#F7F8FA', fontSize: 14, lineHeight: 1.5, color: '#333D4B' }}>{more}</p>}
+        {/* 코드 오류의 원문 (「box is not defined」 같은 말) 은 사용자에게 보이지 않는다 — 관리자에게 전할 때만 펼쳐 보는 작은 줄 (사용자 2026-11-15 「유저 프렌들리한 오류 페이지」) */}
+        {tech && <details style={{ fontSize: 12, color: '#8B95A1' }}><summary style={{ cursor: 'pointer', padding: '4px 0' }}>관리자에게 전할 오류 정보</summary>
+          <p style={{ margin: '4px 0 0', padding: '8px 10px', borderRadius: 8, background: '#F7F8FA', fontFamily: "'IBM Plex Mono', monospace", lineHeight: 1.5, wordBreak: 'break-all', userSelect: 'all' }}>{tech}</p></details>}
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           {RETRY.has(kind) && <button type="button" onClick={() => window.location.reload()} style={{ ...btn, border: 'none', background: '#3182F6', color: '#FFFFFF' }}>다시 시도</button>}
           <Link to="/" style={{ ...btn, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>처음 화면으로</Link>
@@ -57,7 +60,7 @@ export class ErrorBoundary extends Component {
   constructor(p) { super(p); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
   componentDidCatch(error, info) { console.error('화면 오류', error, info?.componentStack); }
-  render() { return this.state.error ? <ErrorPage kind="crash" detail={String(this.state.error?.message || '')} /> : this.props.children; }
+  render() { return this.state.error ? <ErrorPage kind="crash" tech={`${new Date().toLocaleString('ko-KR')} · ${window.location.pathname} · ${String(this.state.error?.message || '').slice(0, 200)}`} /> : this.props.children; }
 }
 
 export function useQuery() { const loc = useLocation(); return useMemo(() => Object.fromEntries(new URLSearchParams(loc.search)), [loc.search]); }

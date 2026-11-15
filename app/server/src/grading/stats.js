@@ -5,7 +5,7 @@ import express from 'express';
 import { all, P } from '../db.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES, CUTS } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
-import { gradeOf, queueCounts } from './model.js';
+import { gradeOf, queueCounts, sampledOf, secondOf } from './model.js';
 import { taskRow, taskOf } from '../tasks/model.js';
 
 export const stats = express.Router();
@@ -30,9 +30,22 @@ stats.get('/tasks/:id/stats', need('instructor'), (req, res) => {
   const tagNames = [...new Set([...(rubric.fatal || []), ...rows.flatMap((x) => x.tags)])];
   let areaPairs = 0, areaSame = 0;
   for (const x of withAi) for (const [i, g] of Object.entries(x.scores)) { if (x.aiScores[i] == null) continue; areaPairs += 1; if (Number(x.aiScores[i]) === Number(g)) areaSame += 1; }
+  // 1차 · 2차 일치도 (2차까지 마친 답안): 영역 등급 일치율 · 같은 종합 등급 · 평균 총점 차이 · 협의 필요 (차이 큰 답안)
+  const sampled = sampledOf(t.id);
+  const pairs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id)
+    .map((s) => ({ s, c: secondOf(s, sampled, areas).cmp })).filter((x) => x.c);
+  const cmpN = pairs.reduce((n, x) => n + x.c.compared, 0);
   res.json({
     task: taskRow(t, true),
     counts: queueCounts(t.id),
+    second: pairs.length ? {
+      n: pairs.length,
+      areaAgree: cmpN ? Math.round((pairs.reduce((n, x) => n + x.c.same, 0) / cmpN) * 100) : null,
+      sameGrade: pairs.filter((x) => x.c.first.grade === x.c.second.grade).length,
+      diff: avg(pairs.map((x) => x.c.gap)),
+      rows: pairs.map((x) => ({ id: x.s.id, code: x.s.code, total: x.c.first.total, grade: x.c.first.grade, total2: x.c.second.total, grade2: x.c.second.grade, d: x.c.first.total - x.c.second.total, passDiff: x.c.passDiff, review: x.c.review }))
+        .sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 10)
+    } : null,
     n,
     score: n ? { avg: avg(totals), median: n % 2 ? totals[mid] : (totals[mid - 1] + totals[mid]) / 2, min: totals[0], max: totals[n - 1], pass: rows.filter((x) => x.r.pass).length, capped: rows.filter((x) => x.r.capped).length } : null,
     grades: CUTS.map(([lo, name]) => ({ name, lo, n: rows.filter((x) => x.r.grade === name).length })),

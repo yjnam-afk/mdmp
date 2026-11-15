@@ -44,7 +44,7 @@ export default function Stats() {
   useLive(() => { clearTimeout(Stats.t); Stats.t = setTimeout(load, 300); }); // 채점이 바뀌면 다시
   if (!d) return <Frame title="통계">{err ? <Notice kind="error">{err}</Notice> : <Loading />}</Frame>;
 
-  const { task, counts: c, n, score: s, grades, areas, fatal, ai } = d;
+  const { task, counts: c, n, score: s, grades, areas, fatal, ai, second: sec2 } = d;
   const go = (screen, q) => nav(`/i/${task.id}/${screen}${q ? '?' + new URLSearchParams(q) : ''}`);
   const left = (c.submitted || 0) - n; // 아직 채점을 안 마친 답안
   const gMax = Math.max(1, ...grades.map((g) => g.n));
@@ -125,6 +125,30 @@ export default function Stats() {
               </> : <span style={note}>AI 판정이 있는 답안이 없습니다</span>}
             </section>
           </div>
+          {/* 1차 · 2차 채점 일치도 (2차까지 마친 답안 — 표본 · 교관 요청): 학생 점수는 1차 · 차이가 크면 협의 필요 (사용자 2026-11-15) */}
+          {sec2 && (
+            <section style={card} aria-label="1차 · 2차 채점 일치도">
+              <h3 style={h3}>1차 · 2차 채점 일치도</h3>
+              <div style={{ display: 'flex', gap: '4px 20px', flexWrap: 'wrap', fontSize: 14, color: S2.sub }}>
+                <span>2차까지 채점 <b style={{ fontSize: 17, color: S2.ink }}>{sec2.n}</b>건</span>
+                {sec2.areaAgree != null && <span>영역 등급 같음 <b style={{ fontSize: 17, color: S2.ink }}>{sec2.areaAgree}</b>%</span>}
+                <span>종합 등급 같음 <b style={{ fontSize: 17, color: S2.ink }}>{sec2.sameGrade}</b>/{sec2.n}</span>
+                <span>평균 총점 차이 <b style={{ fontSize: 17, color: S2.ink }}>{sec2.diff}</b>점</span>
+              </div>
+              <span style={note}>학생 점수는 1차 채점입니다 — 눌러서 답안 보기 (읽기 전용)</span>
+              <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
+                {sec2.rows.map((g, i) => (
+                  <button key={g.id} type="button" onClick={() => nav(`/v/${task.id}/${g.id}/Main`)} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px 88px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
+                    <span style={{ fontFamily: mono, fontWeight: 700 }}>답안 {g.code}</span>
+                    <span>1차 <b>{g.total}</b> <span style={{ color: S2.sub }}>{g.grade}</span></span>
+                    <span>2차 <b>{g.total2}</b> <span style={{ color: S2.sub }}>{g.grade2}</span></span>
+                    <b style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{g.d > 0 ? '+' : ''}{g.d}</b>
+                    <span style={{ textAlign: 'right', fontSize: 13, fontWeight: 700, color: g.review ? S2.red : S2.sub }}>{g.review ? '협의 필요' : '—'}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </>}
       </div>
     </Frame>

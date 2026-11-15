@@ -39,23 +39,17 @@ function pinsOf(ann, areas) {
   return { geo: ann?.geo?.shapes?.length ? ann.geo : null, pins: out };
 }
 
+// 반에서의 위치 — 작게: 반 평균 한 줄 + 낮은 막대 다섯 칸 (내 구간만 진하게) + 내 구간 이름. 숫자 · 구간 이름 줄을 다 그리던 큰 그림은 뺐다
 function Distribution({ stats, total }) {
   const max = Math.max(1, ...stats.bins);
   const mine = total != null ? binOf(total) : -1;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 12, color: C.sub }}>반 평균 <b style={{ fontFamily: mono, color: C.ink }}>{stats.avg}</b>점 · 채점 완료 {stats.n}명</span>
-      <div role="img" aria-label={`점수 분포 ${BINS.map((b, i) => `${b} ${stats.bins[i]}명`).join(', ')}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8, alignItems: 'end', height: 96 }}>
-        {stats.bins.map((v, i) => (
-          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2, height: '100%' }}>
-            <span style={{ fontFamily: mono, fontSize: 12, fontWeight: i === mine ? 700 : 400 }}>{v}</span>
-            <div style={{ width: '100%', height: `${Math.max(3, (v / max) * 70)}px`, borderRadius: '4px 4px 0 0', background: i === mine ? C.gold : '#90C2FF', border: i === mine ? `2px solid ${C.warn}` : 'none', boxSizing: 'border-box' }} />
-          </div>
-        ))}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ fontSize: 12, color: C.sub }}>반 평균 <b style={{ fontFamily: mono, fontSize: 14, color: C.ink }}>{stats.avg}</b>점 · {stats.n}명</span>
+      <div role="img" aria-label={`점수 분포 ${BINS.map((b, i) => `${b} ${stats.bins[i]}명`).join(', ')}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, alignItems: 'end', height: 26 }}>
+        {stats.bins.map((v, i) => <div key={i} title={`${BINS[i]} · ${v}명`} style={{ height: `${Math.max(3, (v / max) * 26)}px`, borderRadius: '3px 3px 0 0', background: i === mine ? C.gold : '#C9E2FF' }} />)}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
-        {BINS.map((b, i) => <span key={b} style={{ textAlign: 'center', fontSize: 12, fontFamily: mono, color: i === mine ? C.ink : C.sub, fontWeight: i === mine ? 700 : 400 }}>{b}{i === mine ? ' · 나' : ''}</span>)}
-      </div>
+      {mine >= 0 && <span style={{ fontSize: 12, color: C.sub }}>내 구간 <b style={{ fontFamily: mono, color: C.ink }}>{BINS[mine]}</b>점 · {stats.bins[mine]}명</span>}
     </div>
   );
 }
@@ -106,44 +100,37 @@ export default function Page() {
   const r = d.result;
   const Map = t.type === 'def' ? DefMap : AtkMap;
   const annGeo = d.annotations ? ann.geo : null;
-  const footer = (
-    <>
-      
-      <span style={{ flex: 1 }} />
-      <button style={btn(!d.learn)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>
-      {d.learn && <button style={btn(true)} onClick={() => nav(`/s/${id}/Learn`)}>학습자료 보기</button>}
-    </>
-  );
 
   return (
-    <Frame {...head} footer={footer}>
+    <Frame {...head}>{/* 꼬리줄 없음 — 「교관에게 질문」 「학습자료」 는 머리줄 탭에 있다 (같은 단추가 위아래 두 번) */}
       {/* 미채점 답안 처리 (교관 결과 공개 화면): 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 중 (채점이 끝나면 보인다) */}
       {!d.graded && <Notice kind="warn">{d.excluded ? '평가 결과 없음 — 이번 결과 공개에서 빠진 답안입니다. 교관에게 문의하세요' : '채점 중 — 채점이 끝나면 결과가 보입니다'}</Notice>}
       {hidden.length > 0 && <Notice>교관이 공개하지 않은 항목: {hidden.map((k) => ITEM_NAMES[k]).join(' · ')}</Notice>}
 
-      {/* 최종 등급 */}
+      {/* 요약 카드 (사용자 2026-11-15 「최종 등급 영역이 너무 크다」 · 「요약 화면 정리」 · 「점수분포가 그리 중요하더냐.. 아직도 영역이 크네」):
+          내 결과가 먼저 — 등급 칸 · 총점 · 합격 기준 / 반에서의 위치는 작게 (반 평균 한 줄 + 낮은 막대 다섯 칸) / 오른쪽 끝 = 답안 정보 · 「내 답안 다시 보기」 */}
       {r && (
-        <section style={card}>
-          <div style={{ display: 'flex', gap: 18, alignItems: 'stretch' }}>
-            <div style={{ width: 168, flex: 'none', borderRadius: 12, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#90C2FF' : '#FEAFB4'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '12px 0' }}>
-              <span style={{ fontSize: 12, color: C.sub }}>최종 등급</span>
-              <span style={{ fontFamily: mono, fontSize: 52, fontWeight: 700, lineHeight: 1, color: r.pass ? C.greenD : C.red }}>{r.grade}</span>
-              {r.capped && <span style={{ fontSize: 12, color: C.red, fontWeight: 600 }}>(상한)</span>}
-              <span style={chip(r.pass ? C.green : C.red, '#FFFFFF')}>{r.pass ? '합격' : '불합격'}</span>
-            </div>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-                {[['총점', <><b style={{ fontSize: 24 }}>{r.total}</b> / 100</>], ['결과 공개', mdhm(d.releasedAt)], ['내 답안', <><span style={{ whiteSpace: 'nowrap' }}>{sub.code} ·</span> <span style={{ whiteSpace: 'nowrap' }}>제출 {mdhm(sub.submittedAt)}</span></>]].map(([k, v]) => (
-                  <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                    <span style={{ fontSize: 12, color: C.sub }}>{k}</span>
-                    <span style={{ fontFamily: mono, fontSize: 14 }}>{v}</span>
-                  </div>
-                ))}
-              </div>
-              {d.stats ? <Distribution stats={d.stats} total={r.total} /> : <span style={{ fontSize: 12, color: C.sub }}>점수 분포 비공개</span>}
-            </div>
+        <section style={{ ...card, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: '14px 24px', padding: '14px 22px' }}>
+          <div style={{ width: 92, flex: 'none', borderRadius: 12, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#90C2FF' : '#FEAFB4'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '8px 0' }}>
+            <span style={{ fontSize: 12, color: C.sub }}>최종 등급</span>
+            <span style={{ fontFamily: mono, fontSize: 32, fontWeight: 700, lineHeight: 1, color: r.pass ? C.greenD : C.red }}>{r.grade}</span>
+            <span style={chip(r.pass ? C.green : C.red, '#FFFFFF')}>{r.pass ? '합격' : '불합격'}</span>
           </div>
-          <span style={{ fontSize: 12, color: C.sub }}>합격 기준 B- (78점) 이상{r.capped ? ' · 치명적 오류로 B- 상한 적용' : ''}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 'none' }}>
+            <span style={{ fontSize: 12, color: C.sub }}>총점</span>
+            <span style={{ fontFamily: mono, fontSize: 14 }}><b style={{ fontSize: 28, lineHeight: 1 }}>{r.total}</b> / 100</span>
+            <span style={{ fontSize: 12, color: r.capped ? C.red : C.sub }}>{r.capped ? '치명적 오류로 B- 상한 적용' : '합격 기준 B- (78점) 이상'}</span>
+          </div>
+          <div style={{ flex: 'none', width: 210, paddingLeft: 24, borderLeft: `1px solid ${C.line}` }}>
+            {d.stats ? <Distribution stats={d.stats} total={r.total} /> : <span style={{ fontSize: 12, color: C.sub }}>점수 분포 비공개</span>}
+          </div>
+          <div style={{ marginLeft: 'auto', flex: 'none', display: 'flex', alignItems: 'center', gap: 16 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, color: C.sub }}>
+              <span>답안 <b style={{ fontFamily: mono, color: C.ink }}>{sub.code}</b> · 제출 {mdhm(sub.submittedAt)}</span>
+              <span>결과 공개 {mdhm(d.releasedAt)}</span>
+            </span>
+            <button type="button" style={smallBtn(false)} onClick={() => nav(`/s/${id}/Main`)}>내 답안 다시 보기</button>
+          </div>
         </section>
       )}
 
@@ -152,19 +139,17 @@ export default function Page() {
         <section style={card}>
           <h2 style={h2}>평가 영역별 결과</h2>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 56px 56px 72px 92px', gap: 8, fontSize: 12, color: C.sub, padding: '0 0 6px', borderBottom: `1px solid ${C.line}` }}>
-              <span>영역</span><span style={{ textAlign: 'center' }}>가중치</span><span style={{ textAlign: 'center' }}>등급</span><span style={{ textAlign: 'center' }}>환산 점수</span><span />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 56px 88px', gap: 8, fontSize: 12, color: C.sub, padding: '0 0 6px', borderBottom: `1px solid ${C.line}` }}>
+              <span>영역</span><span style={{ textAlign: 'center' }}>등급</span><span style={{ textAlign: 'center' }}>점수 / 배점</span>{/* 가중치 칸은 뺐다 — 「8.4 / 10」 의 분모가 곧 가중치 (사용자 2026-11-15 「가중치 정보가 필요해?」) */}
             </div>
             {d.areas.map((a, i) => (
-              <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 56px 56px 72px 92px', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+              <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 56px 88px', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</span>
                   <span style={{ fontSize: 12, color: C.sub }}>{a.desc}</span>
                 </div>
-                <span style={{ textAlign: 'center', fontFamily: mono, fontSize: 13 }}>{a.w}%</span>
                 <span style={{ display: 'flex', justifyContent: 'center' }}><span style={{ ...gradeChip(a.grade), fontFamily: mono, fontSize: 13 }}>{a.grade || '—'}</span></span>
                 <span style={{ textAlign: 'center', fontFamily: mono, fontSize: 13 }}>{a.points != null ? `${(Math.round(a.w * a.points / 10) / 10)} / ${a.w}` : '—'}</span>
-                <button style={{ ...smallBtn(false), padding: '0 8px', fontSize: 12 }} onClick={() => nav(`/s/${id}/QnA?stage=${AREA_STAGE[i] ?? 0}`)}>이 단계 질문</button>
               </div>
             ))}
           </div>
@@ -233,13 +218,6 @@ export default function Page() {
         ) : null)}
       </section>
 
-      {/* 단계별 내 답안 다시 보기 */}
-      <section style={card}>
-        <h2 style={h2}>단계별 내 답안 다시 보기</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {STEP_LINKS.map(([l, screen]) => <button key={screen} style={{ ...smallBtn(false), height: 48 }} onClick={() => nav(`/s/${id}/${screen}`)}>{l}</button>)}
-        </div>
-      </section>
     </Frame>
   );
 }

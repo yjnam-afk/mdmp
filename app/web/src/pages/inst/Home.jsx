@@ -1,6 +1,6 @@
 // 교관 첫 화면 (과제 현황) · 전체 과제 (/i/tasks) — 학생 첫 화면은 pages/student/Home.jsx (같은 틀), 고르는 것은 pages/Home.jsx
-//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
-//     (출제 계속 · 공개 설정 · 답안 채점 → 결과 공개 · 통계 (pages/inst/Stats.jsx)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
+//   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 공개 중 › 평가 중 › 평가 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
+//     (이어서 출제 · 공개 설정 · 응시 현황 · 평가하기 → 결과 공개 · 결과 보기 (pages/inst/Stats.jsx) — 카드 주 단추 · 목록 줄 단추가 같다 (stageAction)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
@@ -54,7 +54,19 @@ export function taskState(t) {
 const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 
 // 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
-export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '진행 중'], ['closed', '채점'], ['released', '완료']]; // 마지막 단계 = 완료 (결과를 공개한 과제) — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
+// 상태 · 단추 (사용자 2026-11-15 「교관 화면 상태값 정리」 — 상태 | 리스트 버튼): 출제 중 = 이어서 출제 · 공개 중 = 응시 현황 · 평가 중 = 평가하기 · 평가 완료 = 결과 보기
+//   (공개 예정은 표에 없어 그대로 — 공개 설정). 마지막 단계 = 결과를 공개한 과제 — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
+export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '공개 중'], ['closed', '평가 중'], ['released', '평가 완료']];
+// 단계마다 단추 하나 [가는 화면, 이름] — 카드 주 단추와 목록 줄 단추가 같이 쓴다
+//   응시 현황 = 답안 목록 화면 (제출 · 미제출 · 채점 상태 — 먼저 낸 답안은 거기서 채점) · 평가 중인데 다 채점했으면 남은 일은 결과 공개 하나
+export const stageAction = (t) => {
+  const c = t.counts || {}, st = t.status;
+  return st === 'draft' ? ['Author', '이어서 출제']
+    : st === 'scheduled' ? ['Author?step=4', '공개 설정'] // 공개 시각을 바꾸는 곳 = 출제 4단계 배포
+      : st === 'open' ? ['InstQueue', '응시 현황']
+        : st === 'closed' ? ((c.ungraded || 0) + (c.second || 0) + (c.grading || 0) > 0 ? ['InstQueue', '평가하기'] : ['Release', '결과 공개'])
+          : ['Stats', '결과 보기'];
+};
 const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
 const StageDotsI = ({ i }) => <StageDots i={i} names={STAGES.map(([, n]) => n)} />;
 
@@ -62,9 +74,9 @@ const StageDotsI = ({ i }) => <StageDots i={i} names={STAGES.map(([, n]) => n)} 
 //   제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 하나 → (막대) → 아래 도구 줄 (왼쪽 도구 · 오른쪽 끝 「⋯」, 모든 카드 같은 자리).
 //   카드는 같은 줄에서 높이가 같고 (.now-grid stretch), 아래 도구 줄은 늘 바닥에 붙는다 (marginTop auto).
 //   단계마다 (큰 글자 · 주 단추 · 막대):
-//     출제 중   비어 있는 항목 · 출제 계속 · —                    공개 예정  n일 뒤 공개 · 공개 설정 · —
-//     진행 중   제출 n / m명 · 답안 채점 (회색) · 제출률              채점       미채점 n · 2차 필요 · 채점 중 · 모두 채점함 · 답안 채점 → 결과 공개 · 채점률
-//     완료      평균 점수 (통계) · 통계 · —
+//     출제 중   비어 있는 항목 · 이어서 출제 · —                   공개 예정  n일 뒤 공개 · 공개 설정 · —
+//     공개 중   제출 n / m명 · 응시 현황 (회색) · 제출률              평가 중    미채점 n · 2차 필요 · 채점 중 · 모두 채점함 · 평가하기 → 결과 공개 · 채점률
+//     평가 완료  평균 점수 (통계) · 결과 보기 · —
 //   주 단추 두 단계 (사용자 2026-11-12 「답안 채점과 출제 계속은 같은 레벨의 버튼이 아니다」): 지금 처리할 일 (답안 채점 · 결과 공개) = 연한 파랑 · 나머지 = 회색
 function NowCard({ t, nav, onDeleted }) {
   const c = t.counts || {}, st = t.status, i = stageOf(t);
@@ -77,7 +89,8 @@ function NowCard({ t, nav, onDeleted }) {
   const target = fig('대상', t.targets?.length ? `${t.targets.length}명` : '전체 학생');
   const limit = fig('제한시간', t.minutes ? `${t.minutes / 60}시간` : '—');
   const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
-  let hero, caption, primary, strong = false, bar = null;
+  const primary = stageAction(t);
+  let hero, caption, strong = false, bar = null;
   if (st === 'draft') {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
     // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준 — t.missing). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
@@ -87,31 +100,26 @@ function NowCard({ t, nav, onDeleted }) {
     const keyMiss = miss.includes('모범답안'), probMiss = miss.filter((x) => x !== '모범답안');
     hero = probMiss.length ? [null, `문제 만들기 · 미입력 ${probMiss.length}개`, S2.orange] : keyMiss ? [null, '모범답안 작성 중', S2.orange] : [null, '배포 확인만 남음', S2.green];
     caption = [limit, target, fig('학생', '비공개')];
-    primary = ['Author', '출제 계속'];
     strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
     caption = [fig('공개', dateOf(t.openAt) || '—'), limit, target];
-    primary = ['Author?step=4', '공개 설정']; // 공개 시각을 바꾸는 곳 = 출제 4단계 배포
   } else if (st === 'open') {
     // 먼저 낸 답안은 마감 전에도 채점할 수 있다 — 미채점은 작은 글자로만 (채점은 다음 단계의 일)
     hero = [sub, `/ ${total}명 제출`, S2.blue];
     caption = [fig('미제출', `${Math.max(0, total - sub)}명`), ung ? fig('미채점', ung, S2.orange) : null, sec ? fig('2차 필요', sec, S2.red) : null].filter(Boolean);
-    primary = ['InstQueue', '답안 채점']; // 같은 화면이라 이름도 하나 (사용자 「제출현황과 답안채점이 똑같은거 같은데」) — 진행 중엔 회색
     bar = [total ? Math.round((sub / total) * 100) : 0, `제출 ${sub} / 대상 ${total}`];
   } else if (st === 'closed') {
     hero = ung ? [ung, '미채점', S2.orange] : sec ? [sec, '2차 채점 필요', S2.red] : c.grading ? [c.grading, '채점 중', S2.orange] : [null, sub ? '모두 채점함' : '제출 없음', sub ? S2.green : S2.sub];
-    caption = [fig('채점', of(done, sub)), fig('미제출', `${Math.max(0, total - sub)}명`, total - sub > 0 ? S2.orange : null), sec && hero[1] !== '2차 채점 필요' ? fig('2차 필요', sec, S2.red) : null].filter(Boolean);
-    const busy = ung || sec || c.grading;
-    primary = busy ? ['InstQueue', '답안 채점'] : ['Release', '결과 공개'];
+    caption = [fig('채점', of(done, sub)), fig('미제출', `${Math.max(0, total - sub)}명`, total - sub > 0 ? S2.orange : null), sec && hero[1] !== '2차 채점 필요' ? fig('2차 필요', sec, S2.red) : null,
+      c.review ? fig('협의 필요', c.review, S2.red) : null, c.sampleLeft ? fig('표본 2차 남음', c.sampleLeft) : null].filter(Boolean); // 2차 표본 · 1차 · 2차 차이는 알리기만 (결과 공개를 막지 않는다)
     strong = !!sub;
     bar = [sub ? Math.round((done / sub) * 100) : 0, `채점 완료 ${done} / 제출 ${sub}`];
   } else {
     const sc = stat?.score;
-    hero = sc ? [sc.avg, '평균 점수', S2.ink] : [null, '완료', S2.green];
+    hero = sc ? [sc.avg, '평균 점수', S2.ink] : [null, '평가 완료', S2.green];
     caption = sc ? [fig('합격', of(sc.pass, stat.n)), fig('최고', sc.max), fig('최저', sc.min)] : [fig('제출', of(sub, total))];
-    primary = ['Stats', '통계'];
   }
   // 아래 도구 = 모든 카드 같은 두 개: 질문 답변 (출제 중 빼고) · 학습자료 (진행 중부터) — 통계 · 답안 목록은 뺐다 (사용자 2026-11-12 「통계랑 답안목록은 왜 아래에」:
   //   카드마다 아래 줄이 달랐다. 답안 목록 = 답안 채점 화면 · 통계 = 완료 카드 주 단추 · 결과 공개 화면 오른쪽 위)
@@ -119,7 +127,7 @@ function NowCard({ t, nav, onDeleted }) {
     st !== 'draft' && <button key="q" type="button" style={linkBtn} onClick={() => go('QnA')}>질문 답변<QCount total={q.total || 0} open={q.open || 0} /></button>,
     i >= 2 && <button key="l" type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button>
   ].filter(Boolean);
-  // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 진행 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
+  // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 공개 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
   const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.` }
     : st === 'open' ? { items: [['지금 마감하기 (마감 시각 전에 끝내기)', () => go('Release')]] } : null;
   return (
@@ -139,7 +147,7 @@ function NowCard({ t, nav, onDeleted }) {
 
 // 과제 목록 — 과제가 100개 넘게 쌓여도 같은 모양 (사용자 「과제 출제한게 100개가 넘게 쌓이면 너 메인 화면 어쩔거야」):
 //   홈 = 최근 과제 5개 (compact) + 「전체 과제 n개 보기 ›」 · 전체 과제 화면 (/i/tasks) = 상태 · 유형 · 기간 필터 · 번호 · 제목 검색 · 최신 순 · 20줄씩 · 줄인 페이지 번호
-const LIST_COLS = 'minmax(0, 1fr) 140px 190px 80px 120px 44px'; // 과제 · 상태 · 기간 · 제출 · 질문 (전체 · 답변 대기) · ⋯
+const LIST_COLS = 'minmax(0, 1fr) 130px 180px 72px 100px 112px 44px'; // 과제 · 상태 · 기간 · 제출 · 질문 (전체 · 답변 대기) · 단추 (stageAction) · ⋯
 const PERIODS = [['', '전체 기간'], ['30', '최근 1개월'], ['90', '최근 3개월'], ['year', '올해']];
 function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const [f, setF] = useState(initial);
@@ -148,7 +156,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [err, setErr] = useState('');
-  const FIL = [['', '전체'], ...STAGES]; // 단계 이름은 첫 화면과 같게 (출제 중 · 공개 예정 · 진행 중 · 채점 · 완료)
+  const FIL = [['', '전체'], ...STAGES]; // 단계 이름은 첫 화면과 같게 (출제 중 · 공개 예정 · 공개 중 · 평가 중 · 평가 완료)
   const qq = q.trim().toLowerCase();
   const since = period === 'year' ? new Date(new Date().getFullYear(), 0, 1).toISOString() : period ? new Date(Date.now() - Number(period) * 86400000).toISOString() : '';
   const rows = tasks.filter((t) => (!f || t.status === f) && (!type || t.type === type) && (!since || String(t.openAt || t.createdAt || '') >= since)
@@ -172,14 +180,14 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
-        <div role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-          <span>과제</span><span>상태</span><span>기간</span><span style={{ textAlign: 'right' }}>제출</span><span style={{ textAlign: 'right' }}>질문</span><span />
+        <div role="row" className="tl-row tl-inst" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
+          <span>과제</span><span>상태</span><span>기간</span><span style={{ textAlign: 'right' }}>제출</span><span style={{ textAlign: 'right' }}>질문</span><span /><span />
         </div>
         {shown.map((t, i) => {
           const [tl, tbg, tfg] = TYPE[t.type], live = t.status !== 'draft' && t.status !== 'scheduled';
-          const c = t.counts || {};
+          const c = t.counts || {}, [to, name] = stageAction(t);
           return (
-            <div key={t.id} role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+            <div key={t.id} role="row" className="tl-row tl-inst" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
               {/* 줄을 누르면 그 단계의 일: 출제 중 · 공개 예정 = 출제 · 진행 중 · 채점 = 답안 채점 · 완료 = 통계 (사용자 2026-11-13 「통계가 없어졌어」 —
                    완료 과제는 「지금 할 일」 카드에 안 나오고 줄은 답안 채점으로만 가서 통계로 갈 길이 없었다) */}
               <button type="button" onClick={() => nav(`/i/${t.id}/${t.status === 'released' ? 'Stats' : live ? 'InstQueue' : 'Author'}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
@@ -193,12 +201,14 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
               <span style={{ fontSize: 14, textAlign: 'right' }}>{live ? <>{c.submitted || 0}<span style={{ color: S2.sub }}>/{c.total ?? '—'}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               {/* 질문: 누르면 그 과제의 질문 답변 — 없으면 「—」 */}
               <span style={{ fontSize: 14, textAlign: 'right' }}>{t.questions?.total ? <button type="button" onClick={() => nav(`/i/${t.id}/QnA`)} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={t.questions.total} open={t.questions.open || 0} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              {/* 줄 단추 = 그 단계의 일 (카드 주 단추와 같은 이름 · 같은 화면) */}
+              <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(`/i/${t.id}/${to}`)}>{name}</button>
               <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 {/* 지우기는 학생에게 열리기 전 (출제 중 · 공개 예정) 만 — 열린 과제는 기록이라 못 지운다 (서버도 409). 「⋯」 → 시트 → 한 번 더 확인 */}
                 {!live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.`} onDelete={() => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message))} />}
                 {/* 열린 과제 「⋯」: 답안 채점 · 통계 (마감 뒤) · 학습자료 — 줄 클릭 말고도 가는 길 */}
                 {live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`}
-                  items={[['답안 채점', () => nav(`/i/${t.id}/InstQueue`)], ...(['closed', 'released'].includes(t.status) ? [['통계', () => nav(`/i/${t.id}/Stats`)]] : []), ['학습자료', () => nav(`/i/${t.id}/InstLearn`)]]} />}
+                  items={[['답안 목록', () => nav(`/i/${t.id}/InstQueue`)], ...(['closed', 'released'].includes(t.status) ? [['통계', () => nav(`/i/${t.id}/Stats`)]] : []), ['학습자료', () => nav(`/i/${t.id}/InstLearn`)]]} />}
               </span>
             </div>
           );
@@ -254,7 +264,7 @@ function CardMenu({ title, ask, onDelete, style, items = [] }) {
 }
 
 // 교관 첫 화면 (과제 현황) — pages/Home.jsx 가 교관 계정에 보인다
-//   단계 막대 (지금 할 일 | 출제 중 › 공개 예정 › 진행 중 › 채점 › 완료, 숫자 = 과제 수) → 고른 단계의 카드 → 최근 과제 목록
+//   단계 막대 (지금 할 일 | 출제 중 › 공개 예정 › 공개 중 › 평가 중 › 평가 완료, 숫자 = 과제 수) → 고른 단계의 카드 → 최근 과제 목록
 //   지금 할 일 = 교관이 손댈 것이 있는 과제만 (사용자 2026-11-12 「교관은 계속 할 일이 있을 것 같은데 저런 식이면」 — 상태만으로 넣어 늘 차 있었다):
 //     출제 중 (마저 출제) · 채점할 답안이 있음 (미채점 · 채점 중 · 2차 — 진행 중이어도) · 마감했는데 결과 공개 전 · 답변 대기 질문이 있음
 //     빠지는 것: 공개 예정 · 진행 중인데 채점할 답안이 없음 · 결과 공개 (질문이 없으면) — 단계 막대로 고르면 다 보인다. 단계 순서, 같은 단계에서는 급한 순

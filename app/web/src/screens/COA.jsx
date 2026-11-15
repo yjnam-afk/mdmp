@@ -171,6 +171,9 @@ function coaOf(Gen, def) {
           case 'div#41': return savedOf('org') ? undefined : { style: { width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', opacity: 0.35 } };
           // tile thumbnails: a still image of that layer (적 방책: the 상급부대 투명도) · 겹쳐 보기: a plain movable map
           case 'dc-import#40': return { data, still: true, hq: TL[idx[0]] === 'enemy' };
+          // 시안의 큰 지도 (section#49 — 숨김) 안의 지도: hidden 속성은 화면에서만 가릴 뿐 지도는 그대로 만들어졌다 — 크기 0 인 두 번째 지도 편집기가
+          //   왼쪽 지도 칸의 편집기와 같이 떠서, 지도 칸이 준비되지 못해 방책 그림 · 나침반 · 맞춤 단추가 안 나왔다 (3단계만 — 2026-11-16 확인: 5단계는 지도가 하나라 정상)
+          case 'dc-import#54': return { off: true };
           default: return undefined;
         }
       },

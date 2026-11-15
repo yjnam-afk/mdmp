@@ -34,10 +34,12 @@ function railOf(Gen, title) {
     //   「제출 답안 보기」 → 제출 답안 · 「작성한 답안 보기」 (미제출 마감) → 작성한 답안 · 교관 「모범답안 쓰기」 → 모범답안 · 답안 평가에서 연 학생 화면 → 학생 답안 ·
     //   3단계 「보관함에서 불러오기」 → 도/서식 보관함
     const name = ctx.screen === 'Library' ? '도/서식 보관함' : ctx.keyMode ? '모범답안' : ctx.viewMode ? '학생 답안' : sub.status === 'submitted' ? '제출 답안' : task.status !== 'open' ? '작성한 답안' : '답안 작성';
+    const timing = !ctx.keyMode && !ctx.viewMode && sub.status !== 'submitted' && task.status === 'open';
     return {
       steps,
       $t: texts({
-        '02:31:40': ctx.keyMode ? '' : sub.status === 'submitted' ? '00:00:00' : remaining(sub.startedAt, task.minutes),
+        // 남은 시간은 쓰는 동안만 (진행 중 · 제출 전) — 제출 답안 · 마감된 답안 · 교관이 보는 학생 답안 · 모범답안에는 없다 (제출 뒤 「00:00:00」 이 떠 있었다 — 사용자 2026-11-15 「상단에 타이머는 왜 있지」)
+        '02:31:40': timing ? remaining(sub.startedAt, task.minutes) : '',
         '자동 저장됨': save[0]
       }),
       $el: els({
@@ -46,7 +48,7 @@ function railOf(Gen, title) {
         'div#2': { hidden: true },
         // 남은 시간 · 저장 상태를 한 줄로 나란히 (시안은 위아래 두 줄 — 2026-11-11)
         'div#10': { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px', flex: 'none' } },
-        'span#11': { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '15px' } },
+        'span#11': timing ? { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '15px' } } : { hidden: true },
         'span#12': { style: { fontSize: '12px', color: '#6B7684', display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' } },
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
         // 도/서식 보관함 단추는 단계 바에 없다 — 편집기 꼬리줄에서 연다 (교관 2026-10-29 「여기엔 왜 있니」)

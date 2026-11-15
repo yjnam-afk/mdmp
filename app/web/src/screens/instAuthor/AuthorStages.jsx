@@ -18,8 +18,16 @@ const sep = <span aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 16, fl
 export function AuthorStages({ at, taskId, probStep = 0, onProb, onKey, onPub, probDone = false, keyHave = 0, keyReq = 0, keySteps = null }) {
   const toAuthor = (step) => window.location.assign(appUrl(`/i/${taskId}/Author?step=${step}`));
   const keyDone = keyReq > 0 && keyHave >= keyReq;
+  const keyBar = at === 'key' && !!keySteps; // 모범답안 화면의 바 — ① · 배포는 접고 1~7단계에 폭을 준다
   return (
     <nav aria-label="출제 단계" className="ia-steps" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB', borderBottom: at === 'key' ? '1px solid #E5E8EB' : 'none', overflowX: 'auto' }}>
+      {keyBar ? (
+        // 모범답안 화면: ① 은 한 칸으로 접는다 (세부 단계 셋은 출제 화면에서) — 1~7단계가 쓸 폭 (사용자 2026-11-15 「모범답안 단계를 다 꾸겨넣으니까 모자라다」:
+        //   세로 태블릿에서 ① 세부 단계 · 배포 글자가 폭을 먹어 7단계가 한 칸 40px 남짓이었다). 세로에서는 이름도 숨겨 번호만 (.ia-k-name — styles.css)
+        <button type="button" title="문제 만들기 (과제 · 문제지 · 채점 기준)" aria-label="1 문제 만들기 — 출제 화면으로" onClick={() => toAuthor(1)} style={{ ...btn, height: 48, padding: '0 8px', flex: 'none', fontWeight: 700 }}>
+          <span style={circle(false, probDone)}>1</span><span className="ia-k-name">문제 만들기</span>
+        </button>
+      ) : (
       <div style={{ ...group(at === 'prob'), flex: at === 'prob' ? '3 1 0' : '0 1 auto' }}>
         <span style={{ ...circle(false, probDone && at !== 'prob'), ...(at === 'prob' ? { background: '#191F28', color: '#FFFFFF', border: 'none' } : {}) }}>1</span>
         <b style={{ fontSize: 14, whiteSpace: 'nowrap', marginRight: 2 }}>문제 만들기</b>
@@ -32,12 +40,13 @@ export function AuthorStages({ at, taskId, probStep = 0, onProb, onKey, onPub, p
           );
         })}
       </div>
+      )}
       {sep}
-      {at === 'key' && keySteps ? (
+      {keyBar ? (
         // 모범답안 화면: 「② 모범답안」 칸 안에 1~7단계 (지금 단계 노란 번호 · 다 쓴 단계 파란 번호) — 단계 바 한 줄
-        <div style={{ ...group(true), flex: '6 1 0' }}>
+        <div style={{ ...group(true), flex: '1 1 0' }}>
           <span style={{ ...circle(false, false), background: '#191F28', color: '#FFFFFF', border: 'none' }}>2</span>
-          <b style={{ fontSize: 14, whiteSpace: 'nowrap', marginRight: 2 }}>모범답안</b>
+          <b className="ia-k-name" style={{ fontSize: 14, whiteSpace: 'nowrap', marginRight: 2 }}>모범답안</b>
           {keySteps.map((k) => (
             // 이름은 두 줄까지 (좁으면 「계획·명령수령」 이 「계…」 로 잘렸다) · 번호 위 · 이름 아래 (학생 단계 바와 같은 모양)
             <button key={k.n} type="button" aria-current={k.on ? 'step' : undefined} title={k.name} onClick={k.go} style={{ ...btn, height: 52, flex: 1, minWidth: 0, padding: '2px 4px', flexDirection: 'column', gap: 2, justifyContent: 'center', fontSize: 12, lineHeight: 1.2, whiteSpace: 'normal', wordBreak: 'keep-all', textAlign: 'center', fontWeight: k.on ? 700 : 500, background: k.on ? '#FFFFFF' : 'transparent', boxShadow: k.on ? '0 0 0 1px #C9E2FF' : 'none' }}>
@@ -53,9 +62,9 @@ export function AuthorStages({ at, taskId, probStep = 0, onProb, onKey, onPub, p
         </button>
       )}
       {sep}
-      <button type="button" aria-current={at === 'pub' ? 'step' : undefined} onClick={() => (onPub ? onPub() : toAuthor(4))} style={{ ...btn, ...group(at === 'pub'), height: 48, padding: '0 14px', flex: 'none', fontWeight: 700 }}>
+      <button type="button" aria-current={at === 'pub' ? 'step' : undefined} title="배포" aria-label="배포" onClick={() => (onPub ? onPub() : toAuthor(4))} style={{ ...btn, ...group(at === 'pub'), height: 48, padding: '0 14px', flex: 'none', fontWeight: 700 }}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={at === 'pub' ? '#191F28' : '#6B7684'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
-        배포
+        <span className={keyBar ? 'ia-k-name' : undefined}>배포</span>
       </button>
     </nav>
   );

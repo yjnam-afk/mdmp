@@ -194,13 +194,13 @@ function mainOf(Gen, def) {
       $el: (key, idx) => {
         switch (key) {
           // 반 가르기 (ctx.split): 문제지는 옆 반쪽 (pages/student/ProblemPane) 에 늘 있다 — 여기 참고 단추 · 펼침 · 진행 칸은 숨긴다
-          case `button:${REF[0]}`: return ctx.split ? { hidden: true } : refBtn(0);
-          case `button:${REF[1]}`: return ctx.split ? { hidden: true } : refBtn(1);
-          case `button:${REF[2]}`: return ctx.split ? { hidden: true } : refBtn(2);
+          case `button:${REF[0]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(0); // 답안 평가 칸 안 (bare) 도 문제지 참고 · 진행 칸 없이 답안만
+          case `button:${REF[1]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(1);
+          case `button:${REF[2]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(2);
           case 'div#48': return { hidden: true };
           // 과제 요약 카드 (작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간): 작전명령서 내용 — 반 가르기에서는 문제지 쪽에 있으니 뺀다
           // (교관 2026-10-29 「우측 부분은 작전명령서 내에 포함되는거」) · 제한시간은 단계 바의 시계
-          case 'section#7': return ctx.split ? { hidden: true } : undefined;
+          case 'section#7': return ctx.split || ctx.bare ? { hidden: true } : undefined;
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
           // 항목은 글 길이만큼 · 모자라면 항목 통째로 다음 줄 (사용자 2026-11-13 「참모주요직위자현상황고지처럼 중간에 단어가 줄바꿈되는 거 제일 싫어」 — 다섯 칸 같은 폭이라 「작성· / 하달」 로 잘렸다)
@@ -230,7 +230,7 @@ function mainOf(Gen, def) {
       $after: (key) => {
         if (key === 'div#1' && self.state.zoom) return <Suspense key="zoom" fallback={null}><ImageZoom src={self.state.zoom} title="적 작전예상도" onClose={() => self.setState({ zoom: null })} /></Suspense>;
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
-        if (key === 'div#11' && !ctx.split && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
+        if (key === 'div#11' && !ctx.split && !ctx.bare && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
         if (key === 'span#24') {
           const nOn = acts.filter((x, i) => isOn(i)).length;
           return [

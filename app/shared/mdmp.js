@@ -467,6 +467,18 @@ export function computeGrade(scores = {}, tags = [], areas = RUBRIC_DEFAULT.atk.
   return { total, done, gradeIndex: done ? gi : -1, grade: done ? CUTS[gi][1] : null, capped, pass: done > 0 && gi <= PASS_INDEX };
 }
 
+// 1차 · 2차 채점 비교 (사용자 2026-11-15 「2차 채점은 일치도 확인용 · 학생 점수는 1차」): 둘 다 채점을 마친 답안에서
+//   영역 등급이 같은 수 (same / compared) · 총점 차이 (gap) · 합격 여부가 갈리는가 (passDiff) · 협의 필요 (review = 총점 SECOND_GAP 점 이상 차이 또는 합격이 갈림).
+//   점수를 바꾸지는 않는다 — 학생 결과 · 통계는 1차 점수. a · b = { scores, tags }
+export const SECOND_GAP = 10;
+export function secondCompare(a, b, areas) {
+  const r1 = computeGrade(a.scores || {}, a.tags || [], areas), r2 = computeGrade(b.scores || {}, b.tags || [], areas);
+  let compared = 0, same = 0;
+  areas.forEach((_, i) => { const x = a.scores?.[i], y = b.scores?.[i]; if (x == null || y == null) return; compared += 1; if (Number(x) === Number(y)) same += 1; });
+  const gap = Math.abs(r1.total - r2.total), passDiff = r1.pass !== r2.pass;
+  return { first: r1, second: r2, compared, same, gap, passDiff, review: gap >= SECOND_GAP || passDiff };
+}
+
 // 방책 추가 · 삭제가 답안 steps 에 하는 일 — 서버 (server/src/answers/routes.js) 와 인터넷 없는 단말 (data/answer.js) 이 같은 규칙을 쓴다. steps 를 직접 고친다.
 const COA_KEYED = { coa: ['fw', 'cells', 'concept'], war: ['rows', 'fire', 'sust', 'etc', 'revised'], dec: ['pros'] };
 export const coaList = (steps) => { const c = steps?.coa?.coas; return Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; };

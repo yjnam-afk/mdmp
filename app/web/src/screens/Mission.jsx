@@ -310,7 +310,8 @@ function missionOf(Gen, def) {
           case 'div#4': return { style: { display: 'none' }, 'aria-hidden': true }; // 제목 줄 · 「필수 산출물 n / 6」 칩 — 단계 바 · 저장 상태와 중복 (교관 2026-10-30 「이건 뭐야」 「아직 삭제 안 되어 있네」)
           case 'span#7': return done ? { style: { ...S_STYLE.span7, background: C.greenL, color: '#2272EB' }, title: `임무분석 필수 산출물 ${prog.req}종 작성 완료` } : { title: (sub.outputs?.[2] || []).filter((x) => !x.done).map((x) => x.name).join(' · ') + ' 미작성' };
           // 반 가르기: 주요 활용자료 (상급부대 명령 · 현행작전평가 = 문제지에 있다 · 1단계 지침 = 내 산출물) 는 빼고 1단계 지침 한 줄만 ($after)
-          case 'section:주요 활용자료': return ctx.split ? { hidden: true } : undefined;
+          //   답안 평가 칸 안 (ctx.bare) 도 같다 — 문제지 자료가 답안 위에 끼어 모범답안 화면과 순서가 달랐다 (사용자 2026-11-15 「학생 답안이 교관 모범답안이랑 안 맞는다」)
+          case 'section:주요 활용자료': return ctx.split || ctx.bare ? { hidden: true } : undefined;
           case 'div#13': case 'div#28': return { style: { ...S_STYLE.div13, maxHeight: 220, overflowY: 'auto' } };
           case 'span#15': case 'span#30': return { style: { whiteSpace: 'pre-wrap', color: key === 'span#15' && !guide.trim() ? C.sub : undefined } };
           case 'div#17': return { style: { ...S_STYLE.div17, maxHeight: 180, overflowY: 'auto' } };

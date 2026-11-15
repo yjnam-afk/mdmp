@@ -37,12 +37,14 @@ export const mainCoa = (sub) => mainCoaOf(sub?.steps || {});
 // ── the student's answer per tab (rubric area) as read-only lines [label, text] — shared answerItems: 학생 화면의 항목 이름
 //    그대로 · AI 비교와 같은 항목 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
 const PROD_STEPS = [[1], [2], [3], [4], [5, 6], [7]];
-export function stepLines(tab, sub, def) {
+// part (5 · 6): 「5~6 비교·승인」 영역을 단계 탭 둘로 나눠 볼 때 — 5단계 = 장단점 · 비교표 · 총계 · 건의, 6단계 = 방책승인 · 지휘관 결심 · 조정 사항 (학생 화면 Decision · Approve 와 같은 나눔)
+const STEP6_KEYS = new Set(['dec.approved', 'dec.decision', 'dec.adjust']);
+export function stepLines(tab, sub, def, part = null) {
   const out = sub.outputs || {};
-  const list = (PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
+  const list = (tab === 4 && part ? [part] : PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
   const miss = list.filter((x) => !x.done).map((x) => x.name);
   const prod = ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
-  return [prod, ...answerItems(sub.steps || {}, coasAll(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA])];
+  return [prod, ...answerItems(sub.steps || {}, coasAll(sub), def).filter((x) => x.tab === tab && (tab !== 4 || !part || STEP6_KEYS.has(x.key) === (part === 6))).map((x) => [x.label, x.text || NA])];
 }
 
 // ── 작성 과정: start, step edits (history), 도/서식 · 전투편성 versions, submit — in time order

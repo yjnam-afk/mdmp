@@ -8,6 +8,7 @@ import MapPane from '../pages/student/MapPane.jsx';
 import { STUDENT_SCREENS, protoName, Loading, Problem, ErrorPage, useQuery } from './shared.jsx';
 import { MissMarks } from './MissMarks.jsx';
 import { AuthorStages } from '../screens/instAuthor/AuthorStages.jsx';
+import { OrderPreviewBody } from '../screens/order/Preview.jsx';
 
 // 반 가르기: 문제지 (왼쪽 · 세로면 위) + 답안지 (그 단계 화면) — 1~7단계 화면 · 도/서식 편집기 (Overlay · TaskOrg) 와 보관함은 전체 폭
 const SPLIT_SCREENS = ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Approve', 'Order'];
@@ -32,6 +33,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   const [ppOpen, setPpOpen] = useState(false);
   const [ppSize, setPpSize] = usePaneSize(taskId); // 문제지 폭 · 높이 (ProblemPane 이 기억한 값)
   useEffect(() => { setPpOpen(false); }, [screen]);
+  const [roFold, setRoFold] = useState(true); // 읽는 답안 (제출 · 마감 뒤): 문제지는 접힌 띠로 시작 — 펼침 여부를 기억하지 않는다
   const [mapLayer, setMapLayer] = useState('friendly');
   const [mapCoa, setMapCoa] = useState('');
   // 편집기 머리줄의 방책 탭 → 화면 (서식) 에 알린다: 화면이 제 단계 고리 (onPick · onAdd) 를 여기 건다 (단계마다 따로)
@@ -62,7 +64,12 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   const S = SCREENS[protoName(screen, A.task.type)];
   // 반 가르기 (styles.css .split): 문제지 반쪽 + 답안지 반쪽 — 그 밖 (도/서식 편집기 · 보관함) 은 전체 폭 (가로 2열 .l2 는 보관함 빼고)
   const split = SPLIT_SCREENS.includes(screen);
-  const noPane = screen === 'Order'; // 반 가르기 틀 (위 단계 줄) 은 쓰되 왼쪽 문제지 칸 없음
+  // 읽는 답안 = 더 쓸 수 없는 답안 (학생: 제출했거나 마감 뒤 · 교관이 보는 학생 답안). 쓰는 화면과 다르게 (사용자 2026-11-15 「제출 답안에 문제지가 있어야 하는 이유가 있어?」
+  //   「전체 미리보기 버튼은 왜 있지」): 문제지 — 교관이 볼 때는 없음 · 학생은 접힌 띠 「문제지 ▸」 만 (누르면 펼침) / 7단계 — 편집기 대신 명령서 전체
+  const reading = viewMode || (!keyMode && (A.sub.status === 'submitted' || A.task.status !== 'open'));
+  const noPane = screen === 'Order' || viewMode; // 반 가르기 틀 (위 단계 줄) 은 쓰되 왼쪽 문제지 칸 없음
+  const pp = reading && !viewMode ? { ...ppSize, fold: roFold } : ppSize;
+  const foldPp = (v) => (reading ? setRoFold(v) : setPpSize('fold', v, true));
   // 도/서식 편집기 (Overlay) 는 편집기 자체가 화면을 채운다 — 2열 흐름 없음 (교관 2026-10-29 「편집기 툴 그대로 쓰면 안 돼, 전체를」)
   const l2 = screen === 'Library' || screen === 'Overlay' || split ? '' : ' l2';
   // 답안지 모드의 닫기: 연 곳으로 (과제 출제 3단계 산출물 · 답안 평가) — 연 쪽이 sessionStorage 에 적어 둔다 (keyBack)
@@ -92,7 +99,15 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
       };
     })() : null,
   };
-  const page = <S key={screen + JSON.stringify(query)} />;
+  // 읽는 답안의 7단계: 편집기 (표제 입력칸 · 글자 도구) 대신 제출한 작전명령 전체를 한 장으로 — 쓰는 중의 「전체 미리보기」 와 같은 본문
+  const page = reading && screen === 'Order' ? (
+    <div className="ord-read" style={{ height: bare ? 'auto' : '100%', overflowY: bare ? 'visible' : 'auto', boxSizing: 'border-box', padding: bare ? 0 : '14px 16px 24px', background: '#F7F8FA' }}>
+      <section style={{ maxWidth: 920, margin: '0 auto', boxSizing: 'border-box', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, padding: '18px 22px' }}>
+        <h1 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 700 }}>작전명령 <span style={{ fontSize: 13, fontWeight: 500, color: '#6B7684' }}>· {A.sub.status === 'submitted' ? '제출한 명령 (버전 고정)' : '작성한 명령 (제출 전 마감)'}</span></h1>
+        <OrderPreviewBody task={A.task} sub={A.sub} />
+      </section>
+    </div>
+  ) : <S key={screen + JSON.stringify(query)} />;
   const coaList = coasOf(A.sub);
   const startDel = (k) => {
     setCoaSheet(null);
@@ -151,12 +166,12 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
               1 · 2단계 = 문제지 (늘 펼침) · 3단계부터 = 방책도 편집기, 문제지는 편집기 머리줄 「문제지」 로 같은 자리 · 같은 머리줄로 덮어 열고 「✕ 닫기」 */}
           {hasMap ? <>
             {/* 3단계부터: 왼쪽 끝 띠 「문제지 ▸」 (1 · 2단계 접힘과 같은 띠) + 편집기 — 펼치면 문제지가 띠 · 편집기 자리를 1 · 2단계와 같은 폭으로 덮고 「◂ 접기」 로 닫는다 */}
-            <ProblemStrip onOpen={() => setPpOpen(true)} />
+            {!viewMode && <ProblemStrip onOpen={() => setPpOpen(true)} />}
             <MapPane coa={mapCoa || coasOf(A.sub)[0]} layer={mapLayer} onLayer={setMapLayer} back={screen} size={ppSize} />
             {ppOpen && <div className="pp-over" role="dialog" aria-label="문제지" style={{ '--pp-w': ppSize.w + '%', '--pp-h': ppSize.h + '%' }}><ProblemPane task={A.task} onFold={() => setPpOpen(false)} /></div>}
           {/* 7단계 명령완성은 문제지 없이 명령서 칸만 (원본 시안대로 — 사용자 2026-11-13 「명령 완성 탭에도 문제지가 필요해?」 → 「빼」) */}
-          </> : noPane ? null : <ProblemPane task={A.task} size={ppSize} onFold={(v) => setPpSize('fold', v, true)} />}
-          {hasMap || (!noPane && !ppSize.fold) ? <PaneLine onSize={setPpSize} /> : null}
+          </> : noPane ? null : <ProblemPane task={A.task} size={pp} onFold={foldPp} />}
+          {hasMap || (!noPane && !pp.fold) ? <PaneLine onSize={setPpSize} /> : null}
           <div className="split-main">{page}</div></div>{mobileUi}</> : page}
       </div>
     </ScreenCtx.Provider>

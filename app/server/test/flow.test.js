@@ -111,11 +111,26 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   for (const r of q.rows) await call('PUT', `/submissions/${r.id}/grade`, I, { scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3 }, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   const smp = q.rows.find((r) => r.sample);
-  assert.equal(smp.status, '2차 필요', '표본은 1차 뒤 2차 필요');
-  assert.equal(q.counts.second, 1);
+  // 2차 채점 규칙 (2026-11-15): 표본 2차는 막지 않는다 — 1차만 마치면 완료 · 2차는 남은 일로만 (sampleLeft) · 최종 점수는 1차
+  assert.equal(smp.status, '완료', '표본은 1차만 마치면 완료');
+  assert.equal(smp.second, 'wait', '표본 2차는 남은 일');
+  assert.deepEqual([q.counts.second, q.counts.sampleLeft], [0, 1]);
   await call('PUT', `/submissions/${smp.id}/grade`, I, { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
-  assert.ok(q.rows.every((r) => r.status === '완료'), '2차까지 마치면 모두 완료');
+  assert.ok(q.rows.every((r) => r.status === '완료'), '모두 완료');
+  const smp2 = q.rows.find((r) => r.id === smp.id);
+  assert.deepEqual([smp2.second, smp2.review, q.counts.sampleLeft], ['done', false, 0], '2차를 마치면 비교 — 차이가 작으면 협의 없음');
+  assert.equal(smp2.score, smp.score, '점수는 1차 그대로');
+  const st2 = (await call('GET', `/tasks/${t.id}/stats`, I)).body.second;
+  assert.deepEqual([st2.n, st2.areaAgree], [1, 83], '1차 · 2차 일치도: 영역 6개 중 5개 같음');
+  // 교관이 직접 켠 2차 채점 요청은 2차가 끝날 때까지 「2차 필요」 · 차이가 크면 (총점 10점 이상 · 합격이 갈림) 협의 필요
+  const other = q.rows.find((r) => r.id !== smp.id);
+  await call('PUT', `/submissions/${other.id}/grade`, I, { secondReq: true });
+  q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
+  assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.counts.second], ['2차 필요', 1]);
+  await call('PUT', `/submissions/${other.id}/grade`, I, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6 }, done: true });
+  q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
+  assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.rows.find((r) => r.id === other.id).review, q.counts.review], ['완료', true, 1]);
   assert.equal(q.rows.filter((r) => r.topPick).length, 1, '학습자료 후보 = 상위 10% (적어도 1건)');
   // 다시 열어도 표본은 그대로 (한 번만 고름)
   assert.deepEqual((await call('GET', `/tasks/${t.id}/queue`, I)).body.rows.filter((r) => r.sample).map((r) => r.id), [smp.id]);

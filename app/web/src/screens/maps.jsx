@@ -30,9 +30,10 @@ function mapWith(Gen) {
   function Map(props) {
     const ctx = useContext(ScreenCtx);
     const [, tick] = useState(0);
-    const { data, extra, still, lite, hq: withHq = true, task: taskProp, hintSize, geoEdit, ...rest } = props;
+    const { data, extra, still, lite, off, hq: withHq = true, task: taskProp, hintSize, geoEdit, ...rest } = props;
     const task = taskProp || ctx?.task;
     if (!task) return <Gen {...rest} />;
+    if (off) return null; // 숨긴 칸 안의 지도는 아예 만들지 않는다 (아래 COA dc-import#54)
     if (geoEdit) return <div style={{ position: 'relative', width: '100%', height: '100%', background: '#E5E8EB' }}><Suspense fallback={null}><GeoEditHost {...geoEdit} /></Suspense></div>;
     const act = rest.active ?? 'all';
     const bundle = withHq && task.hq ? hqBundle(task, () => tick((n) => n + 1)) : null;
