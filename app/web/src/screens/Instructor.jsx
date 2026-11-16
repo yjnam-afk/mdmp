@@ -32,7 +32,7 @@ import { createPen } from '../map/pen.js';
 import { api, hhmm, getToken } from '../data/api.js';
 import { readBlind } from '../data/blind.js';
 import { appUrl } from '../role.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, itemWeight, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
 import { coasAll, approvedCoaOf } from '../data/answer.js';
@@ -123,9 +123,11 @@ function instructorOf(Gen, def) {
         }))
       };
     });
+    // 공통 지표: 교관이 아직 표시하지 않았으면 AI 제안 (양호 · 보완 · 근거는 누르기 전 이름 옆) — 치명적 오류 제안과 같이 교관이 눌러야 들어간다
+    const aiCommon = new Map(((ai && !second && ai.common) || []).map((c) => [c.i, c]));
     const common = COMMON.map((n, i) => {
-      const x = Number(g.common[i]) || 0;
-      return { name: n, st: ['', '· 양호', '· 보완'][x], pick: () => change(self, { common: { ...g.common, [i]: (x + 1) % 3 } }), bg: ['#FFFFFF', '#E8F3FF', '#FFE0B0'][x], fg: ['#191F28', '#027648', '#C24700'][x], bd: ['#D1D6DB', '#3182F6', '#ED6700'][x] };
+      const x = Number(g.common[i]) || 0, sug = !x && aiCommon.get(i);
+      return { name: sug ? `${n} · AI ${sug.mark === 1 ? '양호' : '보완'}` : n, st: ['', '· 양호', '· 보완'][x], pick: () => change(self, { common: { ...g.common, [i]: (x + 1) % 3 } }), bg: ['#FFFFFF', '#E8F3FF', '#FFE0B0'][x], fg: ['#191F28', '#027648', '#C24700'][x], bd: ['#D1D6DB', '#3182F6', '#ED6700'][x] };
     });
     // AI 가 짚은 치명적 오류 (grade.ai.fatal) — 교관이 눌러야 태그가 된다 (B- 상한)
     const aiFatal = new Map(((ai && ai.fatal) || []).map((f) => [f.name, f.note]));
@@ -154,9 +156,24 @@ function instructorOf(Gen, def) {
                   {ai ? <span>일치 {vCount('일치')} · 부분 {vCount('부분')} · 누락 {vCount('누락')} · 상이 {vCount('상이')}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
                   {outLine && <span>산출물 {String(outLine[1]).split(' · ')[0]}</span>}
                   {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
-                  {why && <span style={{ flexBasis: '100%', fontSize: 13 }}>{why}</span>}
                   {/* 원본 항목 「학생 원본은 수정되지 않음」 · 「학생 답안 · 읽기 전용 — 펜으로 … 교관 주석으로 따로 저장」 (예전에 숨겼던 것 — 항목은 그대로) */}
                   <span style={{ flexBasis: '100%', fontSize: 12, color: '#8B95A1' }}>학생 원본은 수정되지 않습니다. 펜으로 밑줄이나 동그라미를 그리면 교관 주석으로 따로 저장됩니다.</span>
+                </div>
+              ); })() : null,
+            // 루브릭 칸 (사용자 2026-11-16 「답안 평가에는 모범답안만 활용된 듯한 느낌」): 지금 등급이 루브릭 어느 수준인지 · 그 수준 문구 ·
+            //   AI 의 루브릭 수준 판단 (근거) — 계산 등급 (판정 × 가중치) 과 다르면 교관이 확인할 일로. 수준 문구가 없으면 모범답안 일치도로만 판정했다고
+            loaded && !second && ai ? (() => { const A = aiArea(tab), ar = areas[tab] || {}, gi = effScores[tab];
+              const lvOf = (x) => (x == null ? null : x <= 1 ? 'A' : x <= 4 ? 'B' : x === 5 ? 'C' : 'D');
+              const L = lvOf(gi), lvTxt = L && ar.levels?.[L], lvName = (LEVELS.find(([k]) => k === L) || [])[2];
+              const diff = A?.level && L && A.level !== L;
+              return (
+                <div key="rubcard" className="g-head g-rub-card" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: '4px 14px', alignItems: 'center', padding: '10px 14px', borderRadius: 12, background: '#F7F8FA' }}>
+                  <span style={{ gridRow: '1 / 5', minWidth: 40, textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace", fontSize: 26, fontWeight: 700, color: gi == null ? '#B0B8C1' : gi <= 4 ? '#191F28' : '#8A1420' }}>{gi == null ? '—' : GRADES[gi][0]}</span>
+                  <span style={{ fontSize: 14, color: '#191F28' }}><b>{L ? `루브릭 ${L} 수준 (${lvName})` : '등급 전'}</b><span style={{ color: '#4E5968' }}>{A ? ` · 가중 득점 ${A.pct}%` : ''} · {ar.name} 가중치 {ar.w}%</span></span>
+                  <span style={{ fontSize: 13, lineHeight: 1.5, color: '#4E5968', wordBreak: 'keep-all' }}>{lvTxt || (LEVELS.some(([k]) => ar.levels?.[k]) ? '이 수준의 문구가 비어 있습니다.' : '이 영역은 루브릭 수준 문구가 없어 모범답안 일치도로만 판정했습니다. 출제의 채점 기준에서 쓸 수 있습니다.')}</span>
+                  {A?.level && <span style={{ fontSize: 13, lineHeight: 1.5, color: diff ? '#8A1420' : '#4E5968', wordBreak: 'keep-all' }}><b>AI 수준 판단 {A.level}{diff ? ' · 등급과 다름, 확인 필요' : ''}</b>{A.levelWhy ? ` · ${A.levelWhy}` : ''}</span>}
+                  {/* AI 의 이 영역 한 줄 요약 (잘된 점 · 부족한 점) — 예전 맨 위 한 줄에서 옮김 */}
+                  {A && A.reason.includes(' — ') && <span style={{ gridColumn: 2, fontSize: 13, lineHeight: 1.5, color: '#4E5968', wordBreak: 'keep-all' }}>AI 요약 · {A.reason.split(' — ').slice(1).join(' — ')}</span>}
                 </div>
               ); })() : null,
             LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && st.lvOpen ? (
@@ -528,6 +545,8 @@ function instructorOf(Gen, def) {
             if (folded(l)) return <span style={{ gridColumn: 3, gridRow: 1, display: 'flex', alignItems: 'center', gap: 8 }}><span style={TAG(cc[0], cc[1])}>일치</span><span aria-hidden="true" style={{ color: '#8B95A1', fontSize: 16 }}>›</span></span>;
             return (
               <span style={{ gridColumn: 2, gridRow: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, minWidth: 0 }} aria-label={`AI 판정 ${a.verdict}`}>
+                {/* 루브릭 항목 가중치 (×1 ~ ×3 · 3 = 핵심) — 등급에 얼마나 들어가는지 */}
+                {(() => { const w = itemWeight(rub, a.key); return <span title="루브릭 항목 가중치" style={TAG(w >= 3 ? '#E8F3FF' : '#F2F4F6', w >= 3 ? '#1B64DA' : '#6B7684')}>{w >= 3 ? `핵심 ×${w}` : `×${w}`}</span>; })()}
                 {a.note && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 260 }} title={a.note}>{a.note}</span>}
                 <span style={TAG(cc[0], cc[1])}>AI {a.verdict}</span>
               </span>

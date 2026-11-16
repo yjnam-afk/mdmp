@@ -44,7 +44,7 @@ async function runCompare(s, graderId) {
   const steps = P(s.steps, {});
   const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
     draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
-  const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
+  const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, common: r.common || [], skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
   const cur = gradeOf(s.id);
   if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
   else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, graderId, now(), J(ai));
