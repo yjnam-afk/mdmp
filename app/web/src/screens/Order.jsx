@@ -285,24 +285,50 @@ function orderOf(Gen, def) {
         self.setState({ busy: false, confirm: false, done: true });
       } catch (e) { self.setState({ busy: false, err: e.message || '제출하지 못했습니다' }); }
     };
+    // 제출 창 (사용자 2026-11-16 「교관에게 제출 팝업은 정리가 좀 필요할 듯」): 결과 한 줄 → 단계마다 「이름 | 남은 n개 | 가기」 (이름은 눌러서 펼침) →
+    //   다 쓰지 않았으면 「계속 작성」 이 파랑 · 「그래도 제출」 은 회색 (빠진 채로 내는 것을 기본 동작으로 두지 않는다)
+    const leftN = missing.reduce((n, x) => n + x.list.length, 0);
+    const busy = self.state.busy, openStep = self.state.openStep;
+    const gray = { ...BTN, height: 44, padding: '0 16px', border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: 'inherit' };
+    const blue = { ...gray, background: '#3182F6', color: '#FFFFFF', fontWeight: 700 };
     const confirm = (
       <Sheet title="교관에게 제출" actions={<>
-        {self.state.err && <span role="alert" style={{ flex: 1, fontSize: 12, color: C.red }}>{self.state.err}</span>}
-        <button onClick={() => self.setState({ confirm: false, err: '' })} disabled={self.state.busy} style={{ ...BTN, height: 44 }}>계속 작성</button>
-        <button onClick={doSubmit} disabled={self.state.busy} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>{self.state.busy ? '제출 중…' : missing.length ? '미완료 상태로 제출' : '제출'}</button>
+        {self.state.err && <span role="alert" style={{ flex: 1, fontSize: 13, color: C.red }}>{self.state.err}</span>}
+        {leftN || unattached.length
+          ? <><button onClick={doSubmit} disabled={busy} style={gray}>{busy ? '제출 중…' : '그래도 제출'}</button>
+            <button onClick={() => self.setState({ confirm: false, err: '' })} disabled={busy} style={blue}>계속 작성</button></>
+          : <><button onClick={() => self.setState({ confirm: false, err: '' })} disabled={busy} style={gray}>계속 작성</button>
+            <button onClick={doSubmit} disabled={busy} style={blue}>{busy ? '제출 중…' : '제출'}</button></>}
       </>}>
-        <p style={{ margin: '0 0 10px', fontSize: 14, lineHeight: 1.6 }}>제출하면 답안 · 도/서식 버전이 고정되어 더 고칠 수 없습니다. 단계별 산출물과 작성 이력이 함께 전송됩니다.</p>
-        {missing.length ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: C.warn }}>미완료 산출물 {missing.reduce((n, x) => n + x.list.length, 0)}건</span>
-            {missing.map(({ s, list }) => (
-              <div key={s.n} style={{ fontSize: 13, lineHeight: 1.5 }}>
-                <b>{s.n}단계 {s.name}</b> <span style={{ color: C.sub }}>({(sub.progress?.[s.n - 1]?.have ?? 0)} / {(sub.progress?.[s.n - 1]?.req ?? 0)})</span> — {list.join(' · ')}
+        <p style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700, lineHeight: 1.5 }}>{leftN ? `아직 쓰지 않은 산출물이 ${leftN}개 있습니다.` : '모든 단계의 산출물을 다 썼습니다.'}</p>
+        <p style={{ margin: '0 0 12px', fontSize: 14, color: C.sub, lineHeight: 1.5 }}>제출하면 답안과 도/서식이 그 상태로 고정되어 더 고칠 수 없습니다.</p>
+        {(missing.length > 0 || unattached.length > 0) && (
+          <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
+            {missing.map(({ s, list }, i) => {
+              const open = openStep === s.n;
+              return (
+                <div key={s.n} style={{ borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 8px 0 14px' }}>
+                    <button type="button" aria-expanded={open} onClick={() => self.setState({ openStep: open ? null : s.n })} style={{ flex: 1, minWidth: 0, minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 15, color: C.ink, cursor: 'pointer', textAlign: 'left' }}>
+                      <b style={{ flex: 'none', fontWeight: 600 }}>{s.n}단계 {s.name}</b>
+                      <span style={{ fontSize: 13, color: C.warn, fontWeight: 600 }}>{list.length}개 남음</span>
+                      <span aria-hidden="true" style={{ marginLeft: 'auto', fontSize: 12, color: C.sub }}>{open ? '▴' : '▾'}</span>
+                    </button>
+                    {ctx.nav && <button type="button" onClick={() => { self.setState({ confirm: false, openStep: null }); ctx.nav(s.screen); }} style={{ ...gray, height: 40, fontSize: 14 }}>가기</button>}
+                  </div>
+                  {open && <div style={{ padding: '0 14px 12px', fontSize: 14, color: '#4E5968', lineHeight: 1.6 }}>{list.join(', ')}</div>}
+                </div>
+              );
+            })}
+            {unattached.length > 0 && (
+              <div style={{ borderTop: missing.length ? `1px solid ${C.line}` : 'none', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 14px' }}>
+                <b style={{ flex: 'none', fontWeight: 600, fontSize: 15 }}>부록</b>
+                <span style={{ fontSize: 13, color: C.warn, fontWeight: 600 }}>첨부하지 않은 부록 {unattached.length}종</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={unattached.join(', ')}>{unattached.join(', ')}</span>
               </div>
-            ))}
+            )}
           </div>
-        ) : <span style={{ fontSize: 13, fontWeight: 700, color: '#2272EB' }}>모든 단계의 산출물이 작성되었습니다.</span>}
-        {unattached.length > 0 && <div style={{ marginTop: 8, fontSize: 13 }}><b>첨부되지 않은 부록</b> — {unattached.join(' · ')}</div>}
+        )}
       </Sheet>
     );
     const q = self.state.ask;
