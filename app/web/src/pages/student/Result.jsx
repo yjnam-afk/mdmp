@@ -108,15 +108,16 @@ export default function Page() {
           내 결과가 먼저 — 등급 칸 · 총점 · 합격 기준 / 반에서의 위치는 작게 (반 평균 한 줄 + 낮은 막대 다섯 칸) / 오른쪽 끝 = 답안 정보 · 「내 답안 다시 보기」 */}
       {r && (
         <section style={{ ...card, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: '14px 24px', padding: '14px 22px' }}>
-          <div style={{ width: 92, flex: 'none', borderRadius: 12, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#90C2FF' : '#FEAFB4'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '8px 0' }}>
-            <span style={{ fontSize: 12, color: C.sub }}>최종 등급</span>
-            <span style={{ fontFamily: mono, fontSize: 32, fontWeight: 700, lineHeight: 1, color: r.pass ? C.greenD : C.red }}>{r.grade}</span>
-            <span style={chip(r.pass ? C.green : C.red, '#FFFFFF')}>{r.pass ? '합격' : '불합격'}</span>
-          </div>
+          {/* 총점 먼저 · 등급은 그 옆 (교관 답안 목록 「88 | B+」 와 같은 차례 — 사용자 2026-11-16 「점수 표기 방식이 다르네」 → 「ㅇㅇ」) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 'none' }}>
             <span style={{ fontSize: 12, color: C.sub }}>총점</span>
             <span style={{ fontFamily: mono, fontSize: 14 }}><b style={{ fontSize: 28, lineHeight: 1 }}>{r.total}</b> / 100</span>
             <span style={{ fontSize: 12, color: r.capped ? C.red : C.sub }}>{r.capped ? '치명적 오류로 B- 상한 적용' : '합격 기준 B- (78점) 이상'}</span>
+          </div>
+          <div style={{ width: 92, flex: 'none', borderRadius: 12, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#90C2FF' : '#FEAFB4'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '8px 0' }}>
+            <span style={{ fontSize: 12, color: C.sub }}>최종 등급</span>
+            <span style={{ fontFamily: mono, fontSize: 32, fontWeight: 700, lineHeight: 1, color: r.pass ? C.greenD : C.red }}>{r.grade}</span>
+            <span style={chip(r.pass ? C.green : C.red, '#FFFFFF')}>{r.pass ? '합격' : '불합격'}</span>
           </div>
           <div style={{ flex: 'none', width: 210, paddingLeft: 24, borderLeft: `1px solid ${C.line}` }}>
             {d.stats ? <Distribution stats={d.stats} total={r.total} /> : <span style={{ fontSize: 12, color: C.sub }}>점수 분포 비공개</span>}
@@ -136,17 +137,17 @@ export default function Page() {
         <section style={card}>
           <h2 style={h2}>평가 영역별 결과</h2>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 56px 88px', gap: 8, fontSize: 12, color: C.sub, padding: '0 0 6px', borderBottom: `1px solid ${C.line}` }}>
-              <span>영역</span><span style={{ textAlign: 'center' }}>등급</span><span style={{ textAlign: 'center' }}>점수 / 배점</span>{/* 가중치 칸은 뺐다 — 「8.4 / 10」 의 분모가 곧 가중치 (사용자 2026-11-15 「가중치 정보가 필요해?」) */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 88px 56px', gap: 8, fontSize: 12, color: C.sub, padding: '0 0 6px', borderBottom: `1px solid ${C.line}` }}>
+              <span>영역</span><span style={{ textAlign: 'center' }}>점수 / 배점</span><span style={{ textAlign: 'center' }}>등급</span>{/* 가중치 칸은 뺐다 — 「8.4 / 10」 의 분모가 곧 가중치 (사용자 2026-11-15 「가중치 정보가 필요해?」) */}
             </div>
             {d.areas.map((a, i) => (
-              <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 56px 88px', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+              <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 88px 56px', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</span>
                   <span style={{ fontSize: 12, color: C.sub }}>{a.desc}</span>
                 </div>
-                <span style={{ display: 'flex', justifyContent: 'center' }}><span style={{ ...gradeChip(a.grade), fontFamily: mono, fontSize: 13 }}>{a.grade || '—'}</span></span>
                 <span style={{ textAlign: 'center', fontFamily: mono, fontSize: 13 }}>{a.points != null ? `${(Math.round(a.w * a.points / 10) / 10)} / ${a.w}` : '—'}</span>
+                <span style={{ display: 'flex', justifyContent: 'center' }}><span style={{ ...gradeChip(a.grade), fontFamily: mono, fontSize: 13 }}>{a.grade || '—'}</span></span>
               </div>
             ))}
           </div>
@@ -194,7 +195,7 @@ export default function Page() {
       {/* 내 답안 지도 + 교관 주석 */}
       <section style={card}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <h2 style={{ ...h2, flex: 1 }}>내 답안 · 도/서식</h2>
+          <h2 style={{ ...h2, flex: '1 0 auto', whiteSpace: 'nowrap' }}>내 답안 · 도/서식</h2>
           {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
           <BigButton onClick={() => setBig(true)} />
