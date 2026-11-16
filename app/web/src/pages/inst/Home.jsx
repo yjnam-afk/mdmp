@@ -10,7 +10,7 @@ import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
-//   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 설정 · 학생 명단
+//   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 루브릭 · 학생 명단
 //   (비밀번호 찾기 요청 숫자) / 로그아웃. 바깥을 누르거나 Esc 로 닫힌다. 스크롤 칸 안에 붙어 (sticky) 아래 카드와 좌우 끝이 같다
 function Header({ user, onLogout, title, nav, qOpen = 0 }) {
   // 설정 숫자 = 학생의 비밀번호 찾기 요청 (태블릿 로그인 화면 — 설정 › 학생 명단에서 초기화하면 줄어든다) · 새 요청은 실시간 알림으로 다시 읽는다
@@ -27,9 +27,9 @@ function Header({ user, onLogout, title, nav, qOpen = 0 }) {
       <Brand title={title} />
       {/* 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」) — 숫자 = 답변 대기 */}
       <TopBtn icon={ICON.question} label="질문 답변" count={qOpen} onClick={() => nav('/i/questions')} />
-      {/* 설정: 루브릭 · 시나리오 · 문서 보관함 · 학생 명단 / 학생 명단 숫자 = 학생 비밀번호 찾기 요청 (명단에서 초기화하면 줄어든다) */}
+      {/* 이름 메뉴: 루브릭 · 학생 명단 (화면 하나씩) / 학생 명단 숫자 = 학생 비밀번호 찾기 요청 (명단에서 초기화하면 줄어든다) */}
       <Profile user={user} role="교관" dot={pwReq > 0} onLogout={onLogout} items={[
-        { label: '설정', icon: ICON.settings, onClick: () => nav('/i/settings') },
+        { label: '루브릭', icon: ICON.settings, onClick: () => nav('/i/settings/rubrics') },
         { label: '학생 명단', icon: ICON.people, onClick: () => nav('/i/settings/students'), extra: pwReq > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: '#F57800' }}>비밀번호 요청 {pwReq}</span> }
       ]} />
     </header>
