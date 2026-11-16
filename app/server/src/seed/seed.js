@@ -368,6 +368,8 @@ function studentKinds() {
     if (!one('SELECT id FROM orgs WHERE submission_id = ?', d1.id)) run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', d1.id, '1', J(orgUnits('def')), iso(-20));
   }
   run('DELETE FROM library_hidden WHERE user_id = ?', S);
+  // 새 결과 카드 (D-04 합격 · D-05 불합격) 는 아직 안 본 것으로 — 점검하며 열어 보면 「지금 할 일」 에서 빠진다
+  run('UPDATE submissions SET result_seen_at = NULL WHERE student_id = ? AND task_id IN (8, 10)', S);
 }
 
 // 시연 학생 stu03 (위 머리말) — 이미 있는 것은 건너뛴다 (쓰던 DB 에 더할 때: node src/seed/seed.js --student)
