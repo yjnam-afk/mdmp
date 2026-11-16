@@ -9,11 +9,11 @@ import { C, mono, card, btn, h2, STATUS, Frame, Notice, ConfirmButton, Loading, 
 
 const ITEMS = [
   ['grade', '등급 · 총점', '총점 · 최종 등급 · 치명적 오류 · 학급 점수 분포'],
-  ['areas', '영역별 등급', '루브릭 6개 영역의 등급'],
+  ['areas', '영역별 등급', '루브릭 6개 영역 등급'],
   ['common', '공통 지표', '용어 · 부호 / 단계 간 연계 / 적합성 … 양호 · 보완'],
-  ['comment', '교관 코멘트', '답안 평가에서 쓴 종합 코멘트'],
-  ['ann', '교관 주석', '학생 도/서식 위에 그린 교관 주석 레이어'],
-  ['learn', '학습자료', '등록한 학습 자료집(우수 사례 · 전형적 오류)']
+  ['comment', '교관 코멘트', '종합 코멘트'],
+  ['ann', '교관 주석', '학생 도/서식 위 교관 주석'],
+  ['learn', '학습자료', '우수 사례와 전형적 오류']
 ];
 const DEFAULT_ITEMS = Object.fromEntries(ITEMS.map(([k]) => [k, true]));
 
@@ -77,11 +77,11 @@ export default function Page() {
   ];
   // 공개 전 확인: [됨?, 이름표, 무슨 뜻인지 한 문장, 이동 단추] (사용자 2026-11-16 「공개 전 확인 항목들 이해가 잘 안 가고」 — 상태만 늘어놓아 무엇을 확인하는지 몰랐다)
   const checks = [
-    [left === 0, '채점', left === 0 ? `제출 답안 ${s.submitted}건을 모두 채점했습니다.` : `${left}건이 아직 채점 전입니다. 채점 중 ${s.grading}건, 미채점 ${s.ungraded}건입니다.`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
+    [left === 0, '채점', left === 0 ? `${s.submitted}건 모두 채점` : `채점 중 ${s.grading}건, 미채점 ${s.ungraded}건`, left ? [['답안 평가', `/i/${id}/Instructor`]] : []],
     // 2차 채점 (2026-11-15): 학생 점수는 늘 1차 — 교관이 요청한 2차 · 표본 2차가 남았거나 1차 · 2차 차이가 크면 (협의 필요) 알리기만 한다
-    [s.second === 0, '2차 채점', s.second === 0 ? '요청한 2차 채점이 모두 끝났습니다.' : `요청한 2차 채점 ${s.second}건이 남았습니다. 학생에게는 1차 등급이 공개됩니다.`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
-    ...(s.sampleLeft ? [[false, '2차 표본', `일치도를 보려고 고른 표본 ${s.sampleLeft}건의 2차 채점이 남았습니다. 공개 등급에는 영향이 없습니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
-    ...(s.review ? [[false, '채점 협의', `1차와 2차 등급 차이가 큰 답안 ${s.review}건은 협의가 필요합니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
+    [s.second === 0, '2차 채점', s.second === 0 ? '2차 채점 모두 끝남' : `2차 채점 ${s.second}건 남음, 공개는 1차 등급`, s.second ? [] : []],
+    ...(s.sampleLeft ? [[false, '2차 표본', `표본 ${s.sampleLeft}건 2차 채점 남음, 공개 등급과 무관`, []]] : []),
+    ...(s.review ? [[false, '채점 협의', `1차와 2차 등급 차이 큰 답안 ${s.review}건 협의 필요`, []]] : []),
   ];
   const live = st === 'closed' || st === 'released';
 
@@ -106,7 +106,7 @@ export default function Page() {
       {msg && <Notice kind={msg[0]}>{msg[1]}</Notice>}
 
       {(st === 'draft' || st === 'scheduled') && (
-        <Notice kind="warn">{st === 'draft' ? '출제 중 (초안)' : `공개 예정 ${mdhm(task.openAt)}`}</Notice>
+        <Notice kind="warn">{st === 'draft' ? '출제 중' : `공개 예정 ${mdhm(task.openAt)}`}</Notice>
       )}
 
       {st === 'open' && (() => {
@@ -126,7 +126,7 @@ export default function Page() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
               {big('제출', s.submitted, `/ ${s.total}명`, `제출률 ${s.total ? Math.round((s.submitted / s.total) * 100) : 0}%`)}
               {big('아직 안 냄', P0.length, '명', `작성 중 ${P0.filter((p) => p.state === 'draft').length}명, 시작 안 함 ${P0.filter((p) => p.state === 'none').length}명`, P0.length ? C.red : C.greenD)}
-              {big('자동 마감까지', leftTxt, '', task.closeAt ? `${mdhm(task.closeAt)}에 자동으로 마감합니다` : '자동 마감이 없습니다')}
+              {big('자동 마감까지', leftTxt, '', task.closeAt ? `${mdhm(task.closeAt)} 자동 마감` : '자동 마감 없음')}
             </div>
           </section>
         );
@@ -166,7 +166,7 @@ export default function Page() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <h2 style={{ ...h2, flex: 1 }}>아직 안 낸 학생 <span style={{ color: P0.length ? C.red : C.sub }}>{P0.length}명</span></h2>
             </div>
-            {!P0.length && <span style={{ fontSize: 14, color: C.greenD, fontWeight: 600 }}>대상 학생이 모두 제출했습니다</span>}
+            {!P0.length && <span style={{ fontSize: 14, color: C.greenD, fontWeight: 600 }}>모두 제출</span>}
             {drafts.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: C.ink, padding: '4px 0 8px' }}>작성 중 {drafts.length}명</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 140px 96px 96px', gap: 12, alignItems: 'center', minHeight: 32, fontSize: 12, fontWeight: 600, color: C.sub }}>
@@ -185,7 +185,7 @@ export default function Page() {
               <span style={{ fontSize: 14, fontWeight: 700, color: C.ink, padding: '8px 0 4px' }}>시작 안 함 {none.length}명</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{none.map((p) => <span key={p.id} style={{ padding: '6px 12px', borderRadius: 999, background: '#F2F4F6', fontSize: 14 }}>{p.name}</span>)}</div>
             </div>}
-            <Notice kind="warn">마감하면 학생은 더 쓸 수 없습니다. 작성 중인 답안은 미제출로 남습니다.</Notice>
+            <Notice kind="warn">마감하면 작성 중인 답안은 미제출로 남습니다.</Notice>
           </section>
         );
       })()}
@@ -193,12 +193,12 @@ export default function Page() {
       {live && (
         <>
           <section style={{ ...card, gridColumn: '1 / -1' }}>
-            <h2 style={h2}>공개 항목 · 학생 「평가 결과」에 보이는 것</h2>
+            <h2 style={h2}>공개 항목</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 8 }}>
               {/* 학습자료는 이 칸 하나 (사용자 2026-11-16 「결과 공개 학습자료는 끝까지 해결 안 해 주네」 — 현황 · 공개 전 확인 · 공개 항목 세 곳에 있었다): 공개 여부 + 등록 상태 + 학습자료 화면 */}
               {ITEMS.map(([k, t, d]) => k === 'learn'
                 ? <div key={k} style={{ display: 'flex', alignItems: 'stretch', gap: 6 }}>
-                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={!!items[k]} title={t} desc={s.learnRegistered ? `${mdhm(s.learnRegistered)}에 등록한 학습자료` : '아직 등록한 학습자료가 없습니다'} onClick={() => setItems({ ...items, [k]: !items[k] })} /></div>
+                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={!!items[k]} title={t} desc={s.learnCount ? `학습자료 ${s.learnCount}건` : '체크한 학습자료 없음'} onClick={() => setItems({ ...items, [k]: !items[k] })} /></div>
                     <button type="button" onClick={() => nav(`/i/${id}/InstLearn`)} style={{ flex: 'none', padding: '0 14px', border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학습자료</button>
                   </div>
                 : <Toggle key={k} on={!!items[k]} title={t} desc={d} onClick={() => setItems({ ...items, [k]: !items[k] })} />)}
@@ -209,8 +209,8 @@ export default function Page() {
 
           {/* 공개 전 확인 (가로 전체) — 미채점 답안 처리는 「채점」 줄 아래 (사용자 2026-11-16 「미채점 답안 처리 · 공개 전 확인이 겹치네」) */}
           <section style={{ ...card, gridColumn: '1 / -1' }}>
-            <h2 style={h2}>공개 전 확인</h2>
-            <span style={{ fontSize: 13, color: C.sub }}>모두 ✓ 이면 바로 공개해도 됩니다. ! 는 공개는 되지만 한 번 확인할 것입니다.</span>
+            {/* 「답안 목록」 은 제목 옆 하나 (사용자 2026-11-16 「공개 전 확인 영역에 답안 목록 버튼이 몇 개여」 — 줄마다 붙어 넷까지 보였다) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2 style={{ ...h2, flex: 1 }}>공개 전 확인</h2><button style={btn(false, { height: 44 })} onClick={() => nav(`/i/${id}/InstQueue`)}>답안 목록</button></div>
             {checks.map(([ok, label, text, links], i) => (<div key={i} style={{ paddingTop: i ? 8 : 0, borderTop: i ? '1px solid #F2F4F6' : 'none' }}>
               <div style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
                 <span aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, boxSizing: 'border-box', background: ok ? C.green : '#FFFFFF', color: ok ? '#FFFFFF' : C.warn, border: `2px solid ${ok ? C.green : C.warn}` }}>{ok ? '✓' : '!'}</span>
@@ -220,7 +220,7 @@ export default function Page() {
               </div>
               {label === '채점' && (() => {
                 // 미채점 답안 처리 (하나 고르기) — 채점이 끝나지 않은 답안을 어떻게 공개할지
-                const OPT = [['exclude', '공개에서 제외', '미채점 학생에게는 「평가 결과 없음」이 보입니다.'], ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생에게는 「채점 중」이 보이고, 채점이 끝나면 공개됩니다.']];
+                const OPT = [['exclude', '공개에서 제외', '미채점 학생에게 「평가 결과 없음」 표시'], ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생에게 「채점 중」 표시, 채점 끝나면 공개']];
                 return (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '4px 0 6px 32px' }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968' }}>미채점 답안 처리</span>

@@ -99,7 +99,7 @@ export default function LoginPage({ onLogin }) {
       lsSet(SAVE_ID, save ? s : null);
       setToken(r.token); onLogin(r.user);
     } catch (x) {
-      setErr(ROLE && x.status === 403 && ROLE_NAME[x.body?.role] && x.body.role !== ROLE ? `${ROLE_NAME[x.body.role]} 계정입니다 · ${ROLE_NAME[x.body.role]} 앱에서 로그인하세요` : x.message);
+      setErr(ROLE && x.status === 403 && ROLE_NAME[x.body?.role] && x.body.role !== ROLE ? `${ROLE_NAME[x.body.role]} 앱에서 로그인하세요` : x.message);
       setBusy(false);
     }
   };
@@ -129,7 +129,7 @@ export default function LoginPage({ onLogin }) {
               <button type="button" onClick={() => setShow((x) => !x)} onMouseDown={(e) => e.preventDefault()} aria-label={show ? '비밀번호 숨기기' : '비밀번호 보기'} aria-pressed={show} style={S.eye}><Eye off={show} /></button>
             </div>
           </div>
-          {err ? <p role="alert" style={S.msg(false)}>{err}</p> : caps && focus === 'pw' ? <p role="status" style={S.msg(true)}>Caps Lock 이 켜져 있습니다</p> : null}
+          {err ? <p role="alert" style={S.msg(false)}>{err}</p> : caps && focus === 'pw' ? <p role="status" style={S.msg(true)}>Caps Lock 켜짐</p> : null}
           <div style={S.row}>
             <label style={S.check}>
               <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
@@ -145,7 +145,7 @@ export default function LoginPage({ onLogin }) {
         </div>
         {server?.demo && accounts.length > 0 && (
           <div style={{ marginTop: 24, padding: '14px 16px', borderRadius: 14, background: '#F9FAFB', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 13, color: '#8B95A1', marginRight: 4 }}>시연 계정 (빠른 로그인)</span>
+            <span style={{ fontSize: 13, color: '#8B95A1', marginRight: 4 }}>시연 계정</span>
             {accounts.map((a) => <button key={a.serial} type="button" onClick={() => { setSerial(a.serial); setPw(''); setErr(''); }} style={{ height: 36, padding: '0 12px', borderRadius: 999, border: `1px solid ${serial === a.serial ? '#3182F6' : '#E5E8EB'}`, background: '#FFFFFF', color: '#333D4B', fontSize: 13, fontFamily: font, cursor: 'pointer' }}>{ROLE_NAME[a.role]} · {a.serial}</button>)}
           </div>
         )}

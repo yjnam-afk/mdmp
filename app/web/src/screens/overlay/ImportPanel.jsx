@@ -67,20 +67,19 @@ export function ImportPanel({ self }) {
     const { shapes, layers } = copyOf(o, mine(o));
     const value = replace ? { shapes, layers, name: s.name } : { shapes: [...c.shapes, ...shapes], layers: [...(c.layers || []), ...layers], name: s.name };
     ed.last = value; ed.changed = true;
-    self.setState({ value, count: value.shapes.length, nonce: s.nonce + 1, pv: null, msg: `${importLabel(o)}${replace ? '(으)로 바꿨습니다' : '을(를) 겹쳐 넣었습니다'}` });
+    self.setState({ value, count: value.shapes.length, nonce: s.nonce + 1, pv: null, msg: `${importLabel(o)} ${replace ? '바꿔 넣음' : '겹쳐 넣음'}` });
     clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
   };
   const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   return (
     <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, fontFamily: 'inherit', color: C.ink }}>{/* overflow hidden 이면 아래 넣기 줄이 붙지 않는다 */}
-      <div style={{ padding: '8px 10px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>내가 그린 방책도가 모두 모입니다. 줄을 누르면 지도에 미리 보이고, 넣기를 누르면 {coaLabel(s.coa)} {TAB_NAME[s.type] || ''}에 복사됩니다.</div>
       <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
         {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#191F28' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
       </div>
       <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
         {err && <div style={{ padding: 12, fontSize: 12, color: C.warn }}>{err}</div>}
         {!err && !list && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>불러오는 중…</div>}
-        {list && !rows.length && <div style={{ padding: 12, fontSize: 12, color: C.sub, lineHeight: 1.5 }}>가져올 {TAB_NAME[kind]} 도/서식이 없습니다.</div>}
+        {list && !rows.length && <div style={{ padding: 12, fontSize: 12, color: C.sub, lineHeight: 1.5 }}>가져올 {TAB_NAME[kind]} 도/서식 없음</div>}
         {rows.map((o) => {
           const on = s.pv && s.pv.id === o.id;
           return (
@@ -101,7 +100,7 @@ export function ImportPanel({ self }) {
           <span style={{ fontSize: 12, color: C.sub }}>지도에 미리 보는 중 <b style={{ color: C.ink }}>{importLabel(s.pv)}</b></span>
           <div style={{ display: 'flex', gap: 6 }}>
             <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#3182F6', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
-            {!empty && <button type="button" onClick={() => { if (window.confirm(`${coaLabel(s.coa)} ${TAB_NAME[s.type]}에 지금 그려 둔 ${cur().shapes.length}개 도형을 모두 지우고, 고른 「${importLabel(s.pv)}」 의 도형으로 갈아 끼웁니다. 계속할까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>바꾸기</button>}
+            {!empty && <button type="button" onClick={() => { if (window.confirm(`그려 둔 도형 ${cur().shapes.length}개를 지우고 「${importLabel(s.pv)}」로 바꿀까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>바꾸기</button>}
             <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>취소</button>
           </div>
         </div>

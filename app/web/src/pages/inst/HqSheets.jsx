@@ -40,7 +40,7 @@ function EnemyOobPanel({ oob, placed, pick, onArm, onLocate, ro }) {
             </div>
           );
         })}
-        {!oob.length && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>적 편제가 없습니다 (문제지 › 적 상황 · 정보 › 적 편제에서 만듭니다)</div>}
+        {!oob.length && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>적 편제 없음</div>}
       </div>
     </div>
   );

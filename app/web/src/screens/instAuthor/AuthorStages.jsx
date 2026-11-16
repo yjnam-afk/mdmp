@@ -24,7 +24,7 @@ export function AuthorStages({ at, taskId, probStep = 0, onProb, onKey, onPub, p
       {keyBar ? (
         // 모범답안 화면: ① 은 한 칸으로 접는다 (세부 단계 셋은 출제 화면에서) — 1~7단계가 쓸 폭 (사용자 2026-11-15 「모범답안 단계를 다 꾸겨넣으니까 모자라다」:
         //   세로 태블릿에서 ① 세부 단계 · 배포 글자가 폭을 먹어 7단계가 한 칸 40px 남짓이었다). 세로에서는 이름도 숨겨 번호만 (.ia-k-name — styles.css)
-        <button type="button" title="문제 만들기 (과제 · 문제지 · 채점 기준)" aria-label="1 문제 만들기 — 출제 화면으로" onClick={() => toAuthor(1)} style={{ ...btn, height: 48, padding: '0 8px', flex: 'none', fontWeight: 700 }}>
+        <button type="button" title="문제 만들기" aria-label="1 문제 만들기" onClick={() => toAuthor(1)} style={{ ...btn, height: 48, padding: '0 8px', flex: 'none', fontWeight: 700 }}>
           <span style={circle(false, probDone)}>1</span><span className="ia-k-name">문제 만들기</span>
         </button>
       ) : (
@@ -77,10 +77,7 @@ export function NextStageAsk({ missing = 0, onYes, onNo }) {
     <div role="dialog" aria-modal="true" aria-label="2단계로 진행" onClick={onNo} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', boxSizing: 'border-box', background: '#FFFFFF', color: '#191F28', borderRadius: 14, padding: '22px 22px 16px', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
         <span style={{ fontSize: 18, fontWeight: 700 }}>2단계로 진행할까요?</span>
-        <span style={{ fontSize: 15, lineHeight: 1.6, color: '#333D4B' }}>
-          문제 만들기 (과제 · 문제지 · 채점 기준) 를 마쳤습니다.<br />이어서 <b>모범답안</b>을 작성합니다.
-          {missing > 0 && <><br /><span style={{ color: '#E45600' }}>문제 만들기에 미입력 {missing}개가 남아 있습니다. 배포 전에 채워야 합니다.</span></>}
-        </span>
+        {missing > 0 && <span style={{ fontSize: 15, lineHeight: 1.6, color: '#E45600' }}>미입력 {missing}개는 배포 전에 채워야 합니다.</span>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button type="button" onClick={onNo} style={{ ...b, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>아니요</button>
           <button type="button" autoFocus onClick={onYes} style={{ ...b, border: 'none', background: '#3182F6', color: '#FFFFFF', fontWeight: 700 }}>예</button>

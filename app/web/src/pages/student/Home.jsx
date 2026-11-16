@@ -184,7 +184,7 @@ function TaskList({ rows, nav }) {
             </div>
           );
         })}
-        {!shown.length && <div style={{ padding: '32px 20px', textAlign: 'center', color: S2.sub, fontSize: 15 }}>{rows.length ? '조건에 맞는 과제가 없습니다' : '배정된 과제가 없습니다'}</div>}
+        {!shown.length && <div style={{ padding: '32px 20px', textAlign: 'center', color: S2.sub, fontSize: 15 }}>{rows.length ? '조건에 맞는 과제 없음' : '배정된 과제 없음'}</div>}
       </div>
       {all && pages > 1 && <span style={{ fontSize: 13, color: S2.sub, textAlign: 'center' }}>{list.length}개 중 {pg * PER + 1}–{Math.min(list.length, pg * PER + PER)}</span>}
       {all && <Pager page={pg} pages={pages} onPage={setPage} />}
@@ -232,7 +232,7 @@ export default function StudentHome({ user, onLogout }) {
         {error && <Notice kind="error">{error}</Notice>}
         {tasks && (cards.length
           ? <div className="now-grid">{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일이 없습니다 — 작성할 과제 · 새 평가 결과가 없습니다'}</span></section>)}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일 없음'}</span></section>)}
         {tasks && <div style={{ marginTop: 12 }}><TaskList rows={rows} nav={nav} /></div>}
       </main>
     </div>

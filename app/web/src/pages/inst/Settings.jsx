@@ -25,7 +25,6 @@ function ScenariosPanel() {
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         {['전체', '공격', '방어'].map((x) => <button key={x} type="button" aria-pressed={f === x} onClick={() => setF(x)} style={smallBtn(f === x)}>{x}</button>)}
-        <span style={{ flex: 1, minWidth: 220, fontSize: 13, color: C.sub, textAlign: 'right' }}>과제 출제 › 문제지에서 넣은 상급부대 계획 · 명령 — 새 과제에서는 「시나리오 보관함에서 추가」로 가져옵니다</span>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {list === null ? <Loading /> : !shown.length ? <span style={{ color: C.sub }}>없음</span> : (
@@ -68,7 +67,7 @@ function StudentsPanel() {
         <b style={{ fontSize: 15 }}>학생장교 {list ? list.length : '…'}명</b>
         <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inp, width: 200 }} />
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, color: C.sub }}>학생 추가 · 이름 고치기는 관리자 웹 (/admin)</span>
+        <span style={{ fontSize: 13, color: C.sub }}>학생 추가와 이름 수정은 관리자 웹</span>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {msg && !err && <Notice>{msg}</Notice>}
@@ -78,7 +77,7 @@ function StudentsPanel() {
             <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '4px 10px', border: `1px solid ${C.line}`, borderRadius: 10 }}>
               <span style={{ fontFamily: mono, fontSize: 14, width: 86, flex: 'none' }}>{u.serial}</span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{u.name}{u.pwRequestAt && <span title="태블릿 로그인 화면에서 비밀번호 찾기 요청 — 「비밀번호 초기화」 로 처리" style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 6, background: '#FFF3E0', color: '#C24700', fontSize: 12, fontWeight: 700 }}>비밀번호 찾기 요청</span>}</span>
-              <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name} — 비밀번호를 초기 비밀번호로 초기화할까요? (로그인 중이면 로그아웃되고, 다음 로그인 때 새 비밀번호를 정합니다)`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호를 초기 비밀번호 ${r.initPw} 로 초기화했습니다`); }} style={smallBtn(false)}>비밀번호 초기화</button>
+              <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name}\n비밀번호를 초기화할까요?`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호 초기화, 초기 비밀번호 ${r.initPw}`); }} style={smallBtn(false)}>비밀번호 초기화</button>
             </div>
           ))}
           {!shown.length && <span style={{ color: C.sub }}>없음</span>}

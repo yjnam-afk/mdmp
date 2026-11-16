@@ -53,32 +53,32 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
   const lo = latestOverlays(sub.overlays || [], appr || undefined);
   const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : lo[kind]) || null);
   const annexOn = ANNEXES.map((_, i) => !!annexDoc[i] && (o.annex?.[i] ?? true) !== false);
-  const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '(미기재)'} — ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '(미기재)'}` : '';
+  const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '미기재'} · ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '미기재'}` : '';
   const P = ({ t, children }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}><div style={{ fontSize: 15, fontWeight: 700 }}>{t}</div>{children}</div>;
-  const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '(미작성)'}</div>;
+  const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '미작성'}</div>;
   return (
     <>
         <div style={{ fontSize: 12, color: C.sub, marginBottom: 10 }}>[{task.code}] {task.title} · 근거: {task.hqOrderNo} · 지도: {task.area}</div>
-        <P t="준비명령 (1단계 · 예상 임무 — 준비 지시)">{body(wnoText)}</P>
+        <P t="준비명령">{body(wnoText)}</P>
         <P t="1. 상황">{body(situationText(o))}</P>
         <P t="2. 임무">{body(mission)}</P>
         <P t="3. 실시">
-          <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14 }}>가. 작전개념{appr ? ` (승인 방책: 방책 ${appr})` : ''}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14 }}>가. 작전개념{appr ? ` · 승인 방책 ${appr}` : ''}</div>
           <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(1) 지휘관 의도 · 목적</div>{body(o.intent, 42)}
           <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(2) 주요과업</div>{body(o.keytasks, 42)}
           <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(3) 최종상태</div>{body(o.endstate, 42)}
           {/* 작전명령서 문서에서 뽑은 작전개념은 글 한 덩어리 — 구성요소로 쪼개지 않는다 (shared ordConcept · 채점 글과 같게) */}
           {(() => { const oc = ordConcept(concept, FWS[fwi][1]); return oc.length === 1 && !oc[0][0]
             ? <><div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념</div>{body(oc[0][1], 42)}</>
-            : <><div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념 — {FWS[fwi][0]}</div>
+            : <><div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>(4) 작전개념 · {FWS[fwi][0]}</div>
               {FWS[fwi][1].map((n, i) => <div key={n} style={{ paddingLeft: 42 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{body(concept[i], 0)}</div>)}</>; })()}
-          {filled(dec.adjust) && <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>지휘관 조정 · 보완 사항 — {dec.adjust}</div>}
+          {filled(dec.adjust) && <div style={{ paddingLeft: 28, fontSize: 13, color: C.sub }}>지휘관 조정 · 보완 사항: {dec.adjust}</div>}
           <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14, marginTop: 6 }}>나. 예하부대 과업</div>{body(o.subTasks, 28)}
           <div style={{ fontSize: 14, fontWeight: 600, paddingLeft: 14, marginTop: 6 }}>다. 협조지시</div>{body(o.coord, 28)}
         </P>
         <P t="4. 지속지원">{body(o.sustain)}</P>
         <P t="5. 지휘 및 통신">{body(o.c2)}</P>
-        <P t={`부록 · 도/서식 (${annexOn.filter(Boolean).length} / ${ANNEXES.length} 첨부)`}>
+        <P t={`부록 · 도/서식 ${annexOn.filter(Boolean).length} / ${ANNEXES.length} 첨부`}>
           {ANNEXES.map(([n, kind], i) => {
             const d = annexDoc[i];
             const head = <div style={{ display: 'flex', gap: 8, fontSize: 13, fontWeight: 600 }}><span style={{ width: 70, flex: 'none' }}>부록 {i + 1}</span><span style={{ flex: 1 }}>{n}</span>{!d && <span style={{ color: C.warn, fontWeight: 400 }}>미작성</span>}{d && !annexOn[i] && <span style={{ color: C.sub, fontWeight: 400 }}>미첨부</span>}</div>;

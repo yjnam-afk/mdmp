@@ -11,7 +11,7 @@ import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
-import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, BigButton, BigView } from '../ui.jsx';
+import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, BigButton, BigView, ScoreLine } from '../ui.jsx';
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)
 export const studentMenu = (id, status) => (status === 'released'
@@ -33,21 +33,6 @@ function pinsOf(ann, areas) {
     for (const s of ann.text[k] || []) if (s.t === 'pin') out.push({ n: ++n, where: areas?.[k]?.name ? `${areas[k].name} 답안` : '답안 글', label: s.label });
   }
   return { geo: ann?.geo?.shapes?.length ? ann.geo : null, pins: out };
-}
-
-// 반에서의 위치 — 작게: 반 평균 한 줄 + 낮은 막대 다섯 칸 (내 구간만 진하게) + 내 구간 이름. 숫자 · 구간 이름 줄을 다 그리던 큰 그림은 뺐다
-function Distribution({ stats, total }) {
-  const max = Math.max(1, ...stats.bins);
-  const mine = total != null ? binOf(total) : -1;
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span style={{ fontSize: 12, color: C.sub }}>반 평균 <b style={{ fontFamily: mono, fontSize: 14, color: C.ink }}>{stats.avg}</b>점 · {stats.n}명</span>
-      <div role="img" aria-label={`점수 분포 ${BINS.map((b, i) => `${b} ${stats.bins[i]}명`).join(', ')}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, alignItems: 'end', height: 26 }}>
-        {stats.bins.map((v, i) => <div key={i} title={`${BINS[i]} · ${v}명`} style={{ height: `${Math.max(3, (v / max) * 26)}px`, borderRadius: '3px 3px 0 0', background: i === mine ? C.gold : '#C9E2FF' }} />)}
-      </div>
-      {mine >= 0 && <span style={{ fontSize: 12, color: C.sub }}>내 구간 <b style={{ fontFamily: mono, color: C.ink }}>{BINS[mine]}</b>점 · {stats.bins[mine]}명</span>}
-    </div>
-  );
 }
 
 export default function Page() {
@@ -101,34 +86,39 @@ export default function Page() {
   return (
     <Frame {...head}>{/* 꼬리줄 없음 — 「교관에게 질문」 「학습자료」 는 머리줄 탭에 있다 (같은 단추가 위아래 두 번) */}
       {/* 미채점 답안 처리 (교관 결과 공개 화면): 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 중 (채점이 끝나면 보인다) */}
-      {!d.graded && <Notice kind="warn">{d.excluded ? '평가 결과 없음 — 이번 결과 공개에서 빠진 답안입니다. 교관에게 문의하세요' : '채점 중 — 채점이 끝나면 결과가 보입니다'}</Notice>}
-      {hidden.length > 0 && <Notice>교관이 공개하지 않은 항목: {hidden.map((k) => ITEM_NAMES[k]).join(' · ')}</Notice>}
+      {!d.graded && <Notice kind="warn">{d.excluded ? '결과 공개에서 제외된 답안' : '채점 중'}</Notice>}
+      {hidden.length > 0 && <Notice>비공개 항목: {hidden.map((k) => ITEM_NAMES[k]).join(' · ')}</Notice>}
 
       {/* 요약 카드 (사용자 2026-11-15 「최종 등급 영역이 너무 크다」 · 「요약 화면 정리」 · 「점수분포가 그리 중요하더냐.. 아직도 영역이 크네」):
           내 결과가 먼저 — 등급 칸 · 총점 · 합격 기준 / 반에서의 위치는 작게 (반 평균 한 줄 + 낮은 막대 다섯 칸) / 오른쪽 끝 = 답안 정보 · 「내 답안 다시 보기」 */}
       {r && (
-        <section style={{ ...card, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: '14px 24px', padding: '14px 22px' }}>
-          {/* 총점 먼저 · 등급은 그 옆 (교관 답안 목록 「88 | B+」 와 같은 차례 — 사용자 2026-11-16 「점수 표기 방식이 다르네」 → 「ㅇㅇ」) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 'none' }}>
-            <span style={{ fontSize: 12, color: C.sub }}>총점</span>
-            <span style={{ fontFamily: mono, fontSize: 14 }}><b style={{ fontSize: 28, lineHeight: 1 }}>{r.total}</b> / 100</span>
-            <span style={{ fontSize: 12, color: r.capped ? C.red : C.sub }}>{r.capped ? '치명적 오류로 B- 상한 적용' : '합격 기준 B- (78점) 이상'}</span>
-          </div>
-          <div style={{ width: 92, flex: 'none', borderRadius: 12, background: r.pass ? C.greenL : C.redBg, border: `1px solid ${r.pass ? '#90C2FF' : '#FEAFB4'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '8px 0' }}>
-            <span style={{ fontSize: 12, color: C.sub }}>최종 등급</span>
-            <span style={{ fontFamily: mono, fontSize: 32, fontWeight: 700, lineHeight: 1, color: r.pass ? C.greenD : C.red }}>{r.grade}</span>
-            <span style={chip(r.pass ? C.green : C.red, '#FFFFFF')}>{r.pass ? '합격' : '불합격'}</span>
-          </div>
-          <div style={{ flex: 'none', width: 210, paddingLeft: 24, borderLeft: `1px solid ${C.line}` }}>
-            {d.stats ? <Distribution stats={d.stats} total={r.total} /> : <span style={{ fontSize: 12, color: C.sub }}>점수 분포 비공개</span>}
-          </div>
-          <div style={{ marginLeft: 'auto', flex: 'none', display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, color: C.sub }}>
-              <span>답안 <b style={{ fontFamily: mono, color: C.ink }}>{sub.code}</b> · 제출 {mdhm(sub.submittedAt)}</span>
-              <span>결과 공개 {mdhm(d.releasedAt)}</span>
-            </span>
-            <button type="button" style={smallBtn(false)} onClick={() => nav(`/s/${id}/Main`)}>내 답안 다시 보기</button>
-          </div>
+        // 요약 세 칸 (사용자 2026-11-16 「총점, 최종 등급, 반 평균 요약이 너무 별로」 「교관 답안 목록의 점수 표시와 다르다고」):
+        //   점수는 교관 화면과 같은 모양 — 큰 숫자 옆에 작은 등급 (「88 B+」) · 반 평균 · 답안 정보와 「내 답안 다시 보기」
+        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+          {(() => {
+            const tile = { ...card, padding: '16px 20px', gap: 6, justifyContent: 'space-between' };
+            const label = { fontSize: 13, color: C.sub };
+            const mine = d.stats && r.total != null ? binOf(r.total) : -1;
+            return <>
+              <div style={tile}>
+                <span style={label}>내 점수</span>
+                <ScoreLine total={r.total} grade={r.grade} pass={r.pass} />
+                <span style={{ fontSize: 13, color: r.capped ? C.red : C.sub }}>{r.capped ? '치명적 오류로 최고 B-' : '합격선 B-'}</span>
+              </div>
+              <div style={tile}>
+                <span style={label}>반 평균</span>
+                {d.stats ? <>
+                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><b style={{ fontSize: 34, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{d.stats.avg}</b><span style={{ fontSize: 15, color: C.sub }}>점</span></span>
+                  <span style={{ fontSize: 13, color: C.sub }}>{d.stats.n}명{mine >= 0 ? `, 내 구간 ${BINS[mine]}점 ${d.stats.bins[mine]}명` : ''}</span>
+                </> : <span style={{ fontSize: 15, color: C.sub }}>비공개</span>}
+              </div>
+              <div style={tile}>
+                <span style={label}>답안 {sub.code}</span>
+                <span style={{ fontSize: 13, color: C.sub, lineHeight: 1.6 }}>제출 {mdhm(sub.submittedAt)}<br />결과 공개 {mdhm(d.releasedAt)}</span>
+                <button type="button" style={{ ...smallBtn(false), alignSelf: 'flex-start' }} onClick={() => nav(`/s/${id}/Main`)}>내 답안 다시 보기</button>
+              </div>
+            </>;
+          })()}
         </section>
       )}
 
@@ -220,7 +210,7 @@ export default function Page() {
             {ann.pins.map((p) => (
               <div key={p.n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 14 }}>
                 <span style={{ ...chip('#194AA6', '#FFFFFF'), fontFamily: mono }}>핀 {p.n}</span>
-                <span style={{ flex: 1 }}>{p.label || '(내용 없음)'}</span>
+                <span style={{ flex: 1 }}>{p.label || '내용 없음'}</span>
                 <span style={{ fontSize: 12, color: C.sub }}>{p.where}</span>
               </div>
             ))}

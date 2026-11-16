@@ -55,7 +55,7 @@ export function Replay({ sub, def, coa0, onClose }) {
           ))}
         </div>
         <div style={{ padding: '8px 12px', borderRadius: 10, background: C.greenL, border: `1px solid ${C.green}`, fontSize: 14, fontWeight: 600 }}>
-          {i + 1} / {events.length} · {ev.label || '기록이 없습니다'}
+          {i + 1} / {events.length} · {ev.label || '기록 없음'}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
           <button onClick={() => { setPlay(false); setI(0); }} aria-label="처음으로" style={btn}>⏮</button>
@@ -72,7 +72,7 @@ export function Replay({ sub, def, coa0, onClose }) {
               <span style={{ fontWeight: n === i ? 700 : 400 }}>{e.label}</span>
             </button>
           ))}
-          {!(sub.history || []).length && <div style={{ padding: '8px 12px', fontSize: 12, color: C.sub }}>단계 입력 기록이 없는 답안입니다 · 도/서식 · 전투편성 저장 기록으로 재생합니다.</div>}
+          {!(sub.history || []).length && <div style={{ padding: '8px 12px', fontSize: 12, color: C.sub }}>단계 입력 기록 없음</div>}
         </div>
       </div>
     </div>

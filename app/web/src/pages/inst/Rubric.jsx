@@ -90,10 +90,10 @@ export function RubricMatrix({ rubric, type }) {
           {(rubric?.fatal || []).length ? rubric.fatal.map((f) => <Tag key={f} kind="fatal">{f}</Tag>) : <span style={{ color: C.sub }}>없음</span>}
         </ExtraCard>
         {/* 공통 지표 — 원본 답안 평가 화면의 「공통 지표」 (답안마다 양호 / 보완) */}
-        <ExtraCard title="공통 지표" note="점수에 넣지 않음 · 답안마다 양호 / 보완 판정">
+        <ExtraCard title="공통 지표" note="점수 미반영, 답안마다 양호 / 보완">
           {COMMON.map((x) => <Tag key={x}>{x}</Tag>)}
         </ExtraCard>
-        <ExtraCard title="AI 비교 가중치" note={`AI 항목 판정에 곱하는 무게 · ${changed ? `기본값에서 ${changed}개 바꿈` : '기본값'}`}
+        <ExtraCard title="AI 비교 가중치" note={changed ? `기본값에서 ${changed}개 바꿈` : '기본값'}
           action={<button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, width: '100%' }}>
             {W_DESC.map(([v, nm]) => (
@@ -137,7 +137,7 @@ export function RubricViewer({ title, sub, rubric, type, onClose }) {
         <button type="button" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
       </header>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px' }}>
-        <p style={{ margin: '0 0 12px', fontSize: 13, color: C.sub }}>채점 중에는 루브릭을 고치지 않습니다 — 고치면 이미 채점한 답안의 총점이 바뀝니다. 고칠 때는 과제 출제 › 채점 기준에서 합니다.</p>
+        <p style={{ margin: '0 0 12px', fontSize: 13, color: C.sub }}>읽기 전용, 고치기는 과제 출제 › 채점 기준</p>
         <RubricMatrix rubric={rubric} type={type} />
       </div>
     </div>,
@@ -163,7 +163,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
   const save = async () => {
     if (nameField && !name.trim()) return setErr('루브릭 이름을 입력하세요');
     if (d.areas.some((a) => !String(a.name || '').trim())) return setErr('평가 영역 이름을 모두 입력하세요');
-    if (sum !== 100) return setErr(`가중치 합계가 ${sum}입니다 — 100으로 맞추세요`);
+    if (sum !== 100) return setErr(`비중 합계가 ${sum}입니다. 100으로 맞추세요.`);
     setBusy(true); setErr('');
     try { await onSave(d, name.trim()); } catch (e) { setErr(e.message); setBusy(false); }
   };
@@ -210,7 +210,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
                 {LEVELS.map(([k, g]) => (
                   <label key={k} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '5px 14px' }}>
                     <span style={{ paddingTop: 9 }}><Grade k={k} /></span>
-                    <textarea aria-label={`${a.name || AREA_NAMES[i]} ${k} 수준`} placeholder={`${g} — 어떤 답안인지`} rows={1} value={a.levels?.[k] || ''} onChange={(e) => setLevel(i, k, e.target.value)}
+                    <textarea aria-label={`${a.name || AREA_NAMES[i]} ${k} 수준`} placeholder={`${g} 답안`} rows={1} value={a.levels?.[k] || ''} onChange={(e) => setLevel(i, k, e.target.value)}
                       style={{ ...ta, minHeight: 40, height: 'auto', fontSize: 14, lineHeight: 1.5, resize: 'vertical', fieldSizing: 'content', overflow: 'auto' }} />
                   </label>
                 ))}
@@ -219,7 +219,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
           ))}
         </div>
         <div className="rb-extra" style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: 10, alignItems: 'start' }}>
-          <ExtraCard title="치명적 오류" note="하나라도 해당하면 최고 B- · 12개까지" tone={C.red}>
+          <ExtraCard title="치명적 오류" note="하나라도 해당하면 최고 B-, 12개까지" tone={C.red}>
             {d.fatal.map((t) => (
               <span key={t} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 2px 0 10px', borderRadius: 6, fontSize: 13, ...TAG.fatal }}>
                 {t}<button type="button" aria-label={`${t} 삭제`} onClick={() => setD({ ...d, fatal: d.fatal.filter((x) => x !== t) })} style={{ width: 32, height: 32, border: 'none', background: 'transparent', color: C.red, fontSize: 17, cursor: 'pointer' }}>×</button>
@@ -231,7 +231,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
               <button type="button" onClick={addTag} style={smallBtn(false)}>추가</button>
             </div>
           </ExtraCard>
-          <ExtraCard title="AI 비교 가중치" note={`AI 가 항목마다 일치 · 부분 · 누락을 판정하면 이 무게를 곱해 영역 등급을 냅니다 · 보통은 기본값 그대로${Object.keys(d.itemW || {}).length ? ` · 기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : ''}`}
+          <ExtraCard title="AI 비교 가중치" note={Object.keys(d.itemW || {}).length ? `기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : '기본값'}
             action={<button type="button" aria-expanded={iwOpen} onClick={() => setIwOpen(!iwOpen)} style={{ ...smallBtn(iwOpen), height: 32 }}>{iwOpen ? '접기' : '고치기'}</button>}>
             {!iwOpen && W_DESC.map(([v, nm]) => <Tag key={v} kind={'w' + v}>{nm} {list.filter((x) => itemWeight(d, x.base) === v).length}</Tag>)}
             {iwOpen && AREA_NAMES.map((an, tab) => (
@@ -258,7 +258,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
         </div>
       </div>
       <footer style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>
-        <button type="button" onClick={() => { if (window.confirm('기본 루브릭 내용으로 채울까요? (저장해야 반영됩니다)')) setD({ ...JSON.parse(JSON.stringify(base)), from: d.from }); }} style={btn(false)}>기본값으로</button>
+        <button type="button" onClick={() => { if (window.confirm('기본 루브릭 내용으로 채울까요?')) setD({ ...JSON.parse(JSON.stringify(base)), from: d.from }); }} style={btn(false)}>기본값으로</button>
         {err ? <span role="alert" style={{ flex: 1, fontSize: 13, color: C.red }}>{err}</span> : <span style={{ flex: 1 }} />}
         <button type="button" onClick={onClose} disabled={busy} style={btn(false)}>취소</button>
         <button type="button" onClick={save} disabled={busy} style={btn(true, { opacity: busy ? 0.6 : 1 })}>{busy ? '저장 중…' : '저장'}</button>
@@ -281,8 +281,8 @@ export function RubricsPanel() {
   const mine = (list || []).filter((r) => r.type === type);
   const cur = mine.find((r) => r.id === sel) || mine[0];
   const del = async () => {
-    if (!cur || !window.confirm(`「${cur.name}」 루브릭을 지울까요? (이미 이 루브릭을 쓴 과제는 그대로입니다)`)) return;
-    try { await api.delete(`/rubrics/${cur.id}`); setSel(null); setMsg('지웠습니다'); load(); } catch (e) { setErr(e.message); }
+    if (!cur || !window.confirm(`「${cur.name}」 루브릭을 지울까요?`)) return;
+    try { await api.delete(`/rubrics/${cur.id}`); setSel(null); setMsg('삭제됨'); load(); } catch (e) { setErr(e.message); }
   };
   return (
     <>
@@ -314,7 +314,7 @@ export function RubricsPanel() {
           onClose={() => setEdit(null)}
           onSave={async (rubric, name) => {
             const r = edit.mode === 'new' ? await api.post('/rubrics', { type, name, rubric }) : await api.put(`/rubrics/${edit.tpl.id}`, { name, rubric });
-            setEdit(null); setErr(''); setMsg('저장했습니다 · 이미 만든 과제의 루브릭은 바뀌지 않습니다 (과제 출제 › 채점 기준에서 다시 고르기)'); await load(); setSel(r.id);
+            setEdit(null); setErr(''); setMsg('저장됨, 이미 만든 과제에는 반영 안 됨'); await load(); setSel(r.id);
           }} />
       )}
     </>

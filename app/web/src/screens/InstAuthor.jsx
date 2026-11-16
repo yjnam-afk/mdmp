@@ -99,7 +99,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const hrs = t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60);
   const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포 후 ${hrs}시간`;
   const stu = c.students?.length ?? 0;
-  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}(공개 ${t.openAt ? fullDT(t.openAt) : '—'}). 문제지는 수정할 수 없습니다.` : ready ? `배포 준비가 끝났습니다. ${openAt.trim() ? fullDT(openIso) + '에' : '지금'} 학생 ${stu}명에게 공개됩니다.` : '미입력 항목을 채워야 배포할 수 있습니다. 항목을 누르면 해당 화면으로 이동합니다.';
+  const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}, 공개 ${t.openAt ? fullDT(t.openAt) : '—'}` : ready ? `${openAt.trim() ? fullDT(openIso) : '배포 즉시'} 학생 ${stu}명에게 공개` : '미입력 항목 있음';
   const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
 
   return {
@@ -143,7 +143,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     wSum, wBg: wSum === 100 ? '#DFF5EA' : '#FFEEEE', wFg: wSum === 100 ? '#027648' : '#8A1420',
     tags: allTags.map((name) => { const on = (rub.fatal || []).includes(name); return { name, on, pick: () => togTag(name), bg: on ? '#FFEEEE' : '#FFFFFF', fg: on ? '#8A1420' : '#191F28', bd: on ? '#BC1B2A' : '#D1D6DB' }; }),
     closeAt, openAt, setOpenAt: () => {},
-    opts: v.opts.map((o, i) => { const on = !!cfg.opts[i]; return { ...o, on, pick: () => setCfg({ opts: { ...cfg.opts, [i]: !on } }), box: on ? '#3182F6' : '#FFFFFF' }; }),
+    opts: v.opts.map((o, i) => { const on = !!cfg.opts[i]; return { ...o, sub: String(o.sub || '').replace(/\s*\([^)]*\)/g, ''), on, pick: () => setCfg({ opts: { ...cfg.opts, [i]: !on } }), box: on ? '#3182F6' : '#FFFFFF' }; }),
     sample: cfg.sample, smDown: () => setCfg({ sample: Math.max(0, cfg.sample - 1) }), smUp: () => setCfg({ sample: Math.min(10, cfg.sample + 1) }),
     checks: [], // 시안의 한 줄 점검 목록 대신 아래 PubChecks (section:출제 점검 은 숨김)
     readyBg, readyFg, readyText: readyTextV,
@@ -151,7 +151,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     footNote: c.msg || '', // 아래 막대 설명 문장 없음 (모바일 검수 2026-10-30)
     notReady: !ready, deployBg: ready ? '#3182F6' : '#B0B8C1', deployLabel: !editable ? '배포됨' : ready ? `배포 · ${t.code}` : '점검 항목 미충족', deployHref: '#',
     $t: texts({ '08:55': hhmm(c.now.toISOString()), '초안 자동 저장': statusText,
-      '템플릿 불러오기': '기본값으로 되돌리기', '· 영역별 A+~F · 가중 합산 · 기준 문구는 템플릿에서 불러옴': '· 영역별 A+~F · 가중 합산 · 영역마다 설명 · 등급 기준을 씀 (칸을 벗어나면 저장)', '대상 기수 · 반': '대상 학생',
+      '템플릿 불러오기': '기본값으로 되돌리기', '· 영역별 A+~F · 가중 합산 · 기준 문구는 템플릿에서 불러옴': '', '대상 기수 · 반': '대상 학생',
+      '제한시간 (1/3 – 2/3 원칙 기준)': '제한시간', '작전 부대 (제대)': '작전 부대', '평가자 간 일치도 계산용 · 무작위 추출': '무작위 추출',
       '· 학생 1단계 화면의 「상급부대 계획·명령」「작전지역 지도」「적 상황·정보」로 표시됩니다': '' }),
     $el: els({
       // 출제 중에는 다른 화면으로 가는 메뉴 (과제 현황 · 과제 출제 · 답안 평가) 대신 「닫기」 하나 (아래 $after)
@@ -186,7 +187,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'div#114': { className: 'ia-pub', style: { flex: '1 0 auto', display: 'flex', gap: '10px', alignItems: 'stretch' } },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
-      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요? (가중치 · 치명적 오류 · 영역 설명 · 등급 기준 · AI 항목 가중치)')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
+      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요?')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
       'button:+ 추가': { onClick: () => { const n = window.prompt('치명적 오류 이름'); if (n && n.trim()) { self.setState({ extraTags: [...(s.extraTags || []), n.trim()] }); putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), [...(rub.fatal || []), n.trim()]); } } },
       // the prototype's section numbers (1~6) do not match the 5 steps
       'span#15': { hidden: true }, 'span#66': { hidden: true }, 'span#89': { hidden: true }, 'span#97': { hidden: true }, 'span#116': { hidden: true },
@@ -213,7 +214,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
         <span key="close" style={{ display: 'contents' }}>
           {/* 모범답안 작성 (출제와 따로 · 학생과 같은 전체 화면) — 어느 출제 단계에서나. 작성 n / m 은 다 쓰면 회색 · 남으면 주황 */}
           {/* 머리줄의 「모범답안 작성」 단추는 단계 바의 「② 모범답안」 으로 옮겼다 · 명령서가 바뀌었으면 여기 한 줄로 알린다 */}
-          {t.id && c.keyStale && <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: '#E45600', whiteSpace: 'nowrap' }}>명령서 변경 · 모범답안을 열면 다시 채웁니다</span>}
+          {t.id && c.keyStale && <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: '#E45600', whiteSpace: 'nowrap' }}>명령서 변경됨</span>}
           <button type="button" aria-label="닫기" onClick={async () => { await c.flush(); if (!['draft', 'scheduled'].includes(t.status) || !t.id) window.location.assign(appUrl('/')); else self.setState({ closing: true }); }}
             style={{ height: 44, marginLeft: 8, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
@@ -229,7 +230,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
           {editable && <input type="datetime-local" aria-label="공개 시각 고르기" value={toLocalDT(openAt)} onChange={(e) => self.setState({ openEdit: fromLocalDT(e.target.value) })}
             onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* 지원 안 함 */ } }}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none' }} />}
-          {editable && openAt.trim() && <button type="button" aria-label="공개 시각 지우기 (바로 공개)" title="지우기 (바로 공개)" onClick={() => self.setState({ openEdit: '' })} style={{ position: 'relative', zIndex: 1, flex: 'none', width: 24, height: 24, padding: 0, borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#4E5968', fontSize: 14, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>}
+          {editable && openAt.trim() && <button type="button" aria-label="공개 시각 지우기" title="지우기" onClick={() => self.setState({ openEdit: '' })} style={{ position: 'relative', zIndex: 1, flex: 'none', width: 24, height: 24, padding: 0, borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#4E5968', fontSize: 14, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>✕</button>}
           {/* 달력 아이콘 — 눌러서 고르는 칸으로 보이게 (사용자 2026-11-13 「눌러서 뭔가를 수정할 수 있는 거라고 안 보여」) */}
           {editable && <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E5968" strokeWidth="1.8" strokeLinecap="round" style={{ flex: 'none', pointerEvents: 'none' }}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>}
         </span>
@@ -303,7 +304,7 @@ export default function InstAuthorPage({ user }) {
     if (id && Object.keys(patch).length) fetch(`/api/tasks/${id}`, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + getToken() }, body: JSON.stringify(patch) }).catch(() => {});
   }, [id]);
   if (err) return <div style={{ padding: 40, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif" }}>{err} · <a href="/">과제 현황</a></div>;
-  if (!task) return <Loading text="과제를 불러오는 중…" />;
+  if (!task) return <Loading text="과제 불러오는 중…" />;
   const ctx = {
     user, task, checks, students, keyProg, keyOut, keyStale, save, savedAt, msg, now,
     setTask: (t) => { setTask(t); loadChecks(t.id, true); }, // 문제지 (문서 가져오기 · 보관함 · 그림 판독) — 명령서가 바뀌었을 수 있다

@@ -35,9 +35,7 @@ export default function PwSetup({ user, onDone, onLogout }) {
     // 높이 = 화면 (배율 --z 를 나눈 100dvh) · 스크롤 없음 (사용자 2026-11-13 「비밀번호 설정 화면에는 스크롤 안 생기게」 — 100vh 에 배율이 곱해져 화면보다 길었다)
     <div style={{ height: 'calc(100dvh / var(--z, 1))', overflowY: 'auto', /* 평소엔 다 들어가 스크롤 없음 · 자판으로 좁아지면 스크롤 (safe center — 위가 잘리지 않게) */ boxSizing: 'border-box', background: C.bg, color: C.ink, fontFamily: font, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'safe center', gap: 20, padding: '16px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>새 비밀번호 설정</h1>
-        <span style={{ fontSize: 15, color: '#6B7684', lineHeight: 1.5 }}>초기 비밀번호로 로그인했습니다. 계속하려면 새 비밀번호를 정하세요.</span>
-      </div>
+        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>새 비밀번호 설정</h1>      </div>
       <section aria-label="새 비밀번호 설정" style={{ width: 560, maxWidth: '100%', boxSizing: 'border-box', background: '#FFFFFF', borderRadius: 16, padding: '24px 28px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, color: C.sub }}>
           <span>{user.role === 'instructor' ? '교관' : '학생장교'} · <b style={{ color: C.ink }}>{user.name}</b></span>
@@ -57,9 +55,7 @@ export default function PwSetup({ user, onDone, onLogout }) {
         )}
         <button type="button" onClick={save} disabled={busy} style={{ height: 56, borderRadius: 12, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 17, fontWeight: 700, fontFamily: font, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}>
           {busy ? '저장 중…' : '저장하고 시작하기'}
-        </button>
-        <span style={{ fontSize: 12, color: '#6B7684', lineHeight: 1.5 }}>바꾼 비밀번호는 교관 · 관리자도 볼 수 없습니다. 잊으면 교관에게 초기화를 요청하세요.</span>
-      </section>
+        </button>      </section>
       <button type="button" onClick={onLogout} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.input}`, background: 'transparent', color: '#6B7684', fontSize: 13, fontFamily: font, cursor: 'pointer' }}>로그아웃</button>
     </div>
   );

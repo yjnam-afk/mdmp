@@ -37,9 +37,9 @@ export default function AnswerPicker({ taskId, curId, blind, onPick, onClose, on
         {/* 차례대로 채점 — 남은 것이 있는 상태만 */}
         {rows && (n('미채점') + n('2차 필요') + n('채점 중') > 0
           ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{jump('미채점', '다음 미채점')}{jump('2차 필요', '다음 2차 필요')}{jump('채점 중', '다음 채점 중')}</div>
-          : <span style={{ fontSize: 14, color: S2.green, fontWeight: 600 }}>모든 답안 평가를 마쳤습니다</span>)}
+          : <span style={{ fontSize: 14, color: S2.green, fontWeight: 600 }}>모두 평가 완료</span>)}
         {/* 특정 학생 — 찾기 (찾은 것만, 6줄까지) */}
-        <input ref={box} aria-label="답안 찾기" placeholder={blind ? '답안 코드로 찾기 (예: 015)' : '답안 코드 · 이름으로 찾기'} value={q} onChange={(e) => setQ(e.target.value)}
+        <input ref={box} aria-label="답안 찾기" placeholder={blind ? '답안 코드로 찾기' : '답안 코드 · 이름으로 찾기'} value={q} onChange={(e) => setQ(e.target.value)}
           style={{ height: 44, padding: '0 14px', boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${C.input}`, fontSize: 16, fontFamily: font, color: S2.ink }} />
         {qq && <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
           {found.slice(0, MAX).map((r, i) => (
@@ -54,11 +54,11 @@ export default function AnswerPicker({ taskId, curId, blind, onPick, onClose, on
               <span style={{ fontSize: 14, fontWeight: 700, textAlign: 'right' }}>{r.score ?? <span style={{ color: '#B0B8C1' }}>—</span>}</span>
             </button>
           ))}
-          {!found.length && <div style={{ padding: '14px', color: S2.sub, fontSize: 14 }}>찾는 답안이 없습니다</div>}
-          {found.length > MAX && <div style={{ padding: '10px 14px', color: S2.sub, fontSize: 13, borderTop: `1px solid ${C.line}` }}>{found.length - MAX}건 더 있습니다 — 조금 더 입력하세요</div>}
+          {!found.length && <div style={{ padding: '14px', color: S2.sub, fontSize: 14 }}>찾는 답안 없음</div>}
+          {found.length > MAX && <div style={{ padding: '10px 14px', color: S2.sub, fontSize: 13, borderTop: `1px solid ${C.line}` }}>{found.length - MAX}건 더 있음</div>}
         </div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: S2.sub }}>
-          <span style={{ flex: 1 }}>전체를 상태별로 훑어보려면 답안 목록 화면</span>
+          <span style={{ flex: 1 }} />
           <button type="button" onClick={onList} style={S2.soft({ height: 36, fontSize: 14, padding: '0 12px' })}>답안 목록 화면 ›</button>
           <button type="button" onClick={onClose} style={S2.soft({ height: 36, fontSize: 14, padding: '0 12px' })}>닫기</button>
         </div>

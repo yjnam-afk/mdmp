@@ -24,7 +24,7 @@ export function engine(self) {
     if (same && !(fix && saved?.auto)) return;
     E.saving = true;
     try { await ctx.store.saveOrg({ coa: i.coa, units: units.map(clean), auto: !fix }); writeDraft(i.sid, i.coa, null); }
-    catch (e) { E.msg(`서버에 저장하지 못했습니다 · ${e.message} · 편집 내용은 이 단말에 남아 있습니다`); if (!fix) E.auto(); }
+    catch (e) { E.msg(`서버에 저장하지 못했습니다. ${e.message}`); if (!fix) E.auto(); }
     E.saving = false;
     self.forceUpdate?.();
   };
@@ -65,7 +65,7 @@ export function engine(self) {
     const next = units.filter((u) => !ids.has(u.id)).map((u) => ({ ...u, parent: linkChildren.has(u.id) ? null : up(u.parent), support: ids.has(u.support) ? '' : u.support || '' }));
     const names = [...ids].map((id) => by.get(id)?.name || '부대');
     E.commit(next, null, { editing: null, multi: [] });
-    E.msg(ids.size ? `지움: ${names.join(', ')}${linkChildren.size ? ` · 연결선 ${linkChildren.size}개` : ''} — 되돌리기로 복구` : `연결선 ${linkChildren.size}개를 지웠습니다 — 되돌리기로 복구`);
+    E.msg(ids.size ? `지움: ${names.join(', ')}${linkChildren.size ? ` · 연결선 ${linkChildren.size}개` : ''}` : `연결선 ${linkChildren.size}개 지움`);
   };
   // 트리 단추: ＋ 예하 부대 (고른 부대 아래, 그 예하 뒤) · ＋ 같은 급 (고른 부대의 상급 아래, 그 부대 묶음 뒤) · ▲ ▼ · 상급 바꾸기
   E.addUnit = (selId, asKid) => {
@@ -80,7 +80,7 @@ export function engine(self) {
     const next = units.slice();
     next.splice(sel ? subtreeEnd(units, sel.id) : units.length, 0, u);
     E.commit(next, null, { selId: u.id, multi: [], editing: null, collapsed: st().collapsed.filter((c) => c !== parent) });
-    E.msg(`새 부대 · 상급 부대: ${pu?.name || '없음'} — 부대 정보 칸에 부대명을 적으세요`);
+    E.msg(`새 부대 · 상급 부대: ${pu?.name || '없음'}`);
     setTimeout(() => E.nameRef.current && E.nameRef.current.focus(), 0);
   };
   E.moveSib = (id, dir) => {
@@ -109,8 +109,8 @@ export function engine(self) {
   };
   E.toggleAuto = () => {
     const L = lay(), units = st().units;
-    if (L.free) { E.commit(units.map((u) => { const { x, y, ...r } = u; return r; })); E.msg('자동 정리: 편성도를 다시 정렬했습니다'); }
-    else { E.commit(units.map((u) => (L.box[u.id] ? { ...u, x: Math.round(L.box[u.id].x), y: Math.round(L.box[u.id].y) } : u))); E.msg('자동 정리 끔: 상자를 끌어 원하는 위치에 놓을 수 있습니다'); }
+    if (L.free) { E.commit(units.map((u) => { const { x, y, ...r } = u; return r; })); E.msg('자동 정리 켬'); }
+    else { E.commit(units.map((u) => (L.box[u.id] ? { ...u, x: Math.round(L.box[u.id].x), y: Math.round(L.box[u.id].y) } : u))); E.msg('자동 정리 끔'); }
   };
 
   return E;

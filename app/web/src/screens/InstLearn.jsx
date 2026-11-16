@@ -53,7 +53,7 @@ function learnOf(Gen, def) {
       // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
       'a:답안 목록': { onClick: nav(ctx, 'InstQueue'), style: HDR_BTN },
       'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined), style: HDR_BTN },
-      'a:학습자료': { onClick: nav(ctx, 'InstLearn'), 'aria-current': 'page', style: { ...HDR_BTN, background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } }
+      'a:학습자료': { hidden: true } // 지금 화면 표시 단추 — 눌러도 같은 화면이라 뺐다 (사용자 2026-11-16 「학습자료 화면에 학습자료 버튼이 뭐냐」)
     };
     // 원본 순서 한 화면 (사용자 2026-11-16 「학습자료는 지금 원본이랑 멀어지고 있다」 「방책 편집기가 실종되었잖아」): 후보 목록 → 나란히 비교 → 해설 칸 → 자료집 설정 → 등록 단추
     const SEG = { flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' };
@@ -89,22 +89,7 @@ function learnOf(Gen, def) {
       const ag = c && opt[2] && c.annotations?.geo?.shapes?.length ? c.annotations.geo : null;
       return { data: det ? layerData(det.submission.overlays, approvedCoa(det.submission.steps)) : {}, extra: ag ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: ag.shapes, layers: ag.layers }] : undefined, lite: true, ...extraProps };
     };
-    const book = self.book();
     const included = cands.filter((c) => item(c).on);
-    const dirty = L.registeredAt && JSON.stringify((d.book || []).map((x) => x.sig)) !== JSON.stringify(book.map((x) => x.sig));
-
-    const keep = ['제출 시점 버전', opt[1] && '교관 코멘트', opt[2] && '교관 주석'].filter(Boolean);
-    const foot = s.msg || (
-      <>
-        {opt[0] ? '학생 식별정보는 자료집 저장 시 제거됩니다. ' : '학생 이름이 자료집에 함께 실립니다. '}
-        {keep.length === 1 ? '제출 시점 버전이 보존됩니다.' : `제출 시점 버전과 ${keep.slice(1).join(' · ').replace(' · 교관 ', ' · ')}${keep[keep.length - 1] === '교관 코멘트' ? '가' : '이'} 함께 보존됩니다.`}
-        <br />
-        <span style={{ color: dirty ? C.warn : C.sub }}>
-          {L.registeredAt ? `자료집 등록 ${mdhm(L.registeredAt)} · ${(d.book || []).length}건 · ${SCOPES[d.bookScope ?? scope]}${dirty ? ' · 등록 후 바뀐 내용 있음 — 다시 추가하면 갱신' : ''}` : '아직 자료집에 추가하지 않았습니다'}
-          {s.saving ? ' · 저장 중…' : s.savedAt ? ` · 자동 저장 ${s.savedAt}` : ''}
-        </span>
-      </>
-    );
 
     return {
       count: included.length,
@@ -131,19 +116,19 @@ function learnOf(Gen, def) {
       tmt: TM.map((n) => ({ name: n })),
       opts: OPTS.map((n, i) => ({ name: n, on: opt[i], box: opt[i] ? '#3182F6' : '#FFFFFF', pick: () => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); } })),
       scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#191F28' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#191F28', fw: scope === i ? '700' : '500' })),
-      $t: (k) => {
+      $t: (k, idx) => {
         // 아래 두 줄 안내 없음 — 등록 상태만 한 줄 (모바일 검수 2026-10-30)
         if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') {
           if (s.msg) return s.msg;
           // 학생이 보는 때: 결과 공개 + 공개 항목 「학습자료」 (사용자 2026-11-16 「학습자료는 뭐가 이상타?」 — 등록만 하면 바로 보이는 줄 알았다)
-          const rel = task.status !== 'released' ? '결과를 공개하면 학생에게 보입니다.' : task.release?.items?.learn === false ? '결과 공개에서 학습자료가 꺼져 있어 학생에게 보이지 않습니다.' : (d.bookScope ?? scope) < 1 ? '공개 범위가 교관용이라 학생에게 보이지 않습니다.' : '학생에게 보이고 있습니다.';
-          if (!L.registeredAt) return <>아직 학생 학습자료로 등록하지 않았습니다. 체크한 {included.length}건을 등록하세요.<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
-          return <>학생 학습자료 {(d.book || []).length}건 · 등록 {mdhm(L.registeredAt)} · {SCOPES[d.bookScope ?? scope]}.{dirty ? <b style={{ color: '#191F28', fontWeight: 600 }}> 체크한 {included.length}건으로 바꾸려면 갱신을 누르세요.</b> : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
+          const rel = task.status !== 'released' ? '결과 공개 후 학생 공개' : task.release?.items?.learn === false ? '결과 공개 항목에서 꺼짐, 학생 비공개' : scope < 1 ? '공개 범위 교관용, 학생 비공개' : '학생 공개 중';
+          // 등록 단계 없음 — 체크한 답안이 곧 학생 학습자료 (사용자 2026-11-16 「학생 학습자료로 등록은 뭐냐」 → 「ㅇㅇ」)
+          return <>학생 학습자료 {included.length}건, {SCOPES[scope]}{s.saving ? ', 저장 중' : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
         }
         if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
-        if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>· 답안 {cur.code}</b></> : '전술임무과업 태그';
-        // 단추 = 학생 학습자료로 등록 (사용자 2026-11-16 「학습자료 화면인데 학습 자료집에 추가하는 버튼은 뭐지」 — 학생 쪽 「학습자료」 화면에 보일 묶음을 정한다)
-        if (k === '학습 자료집에 추가') return s.regBusy ? '등록 중…' : L.registeredAt ? '학생 학습자료 갱신' : '학생 학습자료로 등록';
+        if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>답안 {cur.code}</b></> : '전술임무과업 태그';
+        // 비교 단추 하나 (A · B 두 단추 대신 — 사용자 2026-11-16 「A, B 선택은 여전히 모르겠어」): 비교 · 비교 A · 비교 B
+        if (k === 'A') { const c = shown[(idx || [])[0]]; return c && A && A.id === c.id ? '비교 A' : c && B && B.id === c.id ? '비교 B' : '비교'; }
         return undefined;
       },
       $el: (k, idx) => {
@@ -164,13 +149,19 @@ function learnOf(Gen, def) {
           case 'span#22': return { style: { ...ONE_LINE, color: item(c).reason ? C.ink : C.sub }, title: item(c).reason || c.comment || '' };
           case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : '#8B95A1' } };
           case 'span#10': return { style: { display: 'none' }, 'aria-hidden': true }; // 「선택 n건 …」 → 아래 $after (체크 수 · 등록 수를 같은 말로)
-          case 'button:A': case 'button:B': { const ab = k === 'button:A', on = ab ? !!(A && A.id === c.id) : !!(B && B.id === c.id), col = ab ? '#1957C2' : '#E45600';
-            return { 'aria-pressed': on, 'aria-label': `답안 ${c.code}를 ${ab ? 'A' : 'B'}로 비교`, style: { flex: 'none', width: '52px', height: '44px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: on ? col : '#F2F4F6', color: on ? '#FFFFFF' : col, cursor: 'pointer' } }; }
+          case 'button:B': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
+          case 'button:A': { const inA = !!(A && A.id === c.id), inB = !!(B && B.id === c.id), col = inA ? '#1957C2' : inB ? '#E45600' : null;
+            return { onClick: () => self.cmpToggle(c.id), 'aria-pressed': inA || inB, 'aria-label': `답안 ${c.code} 나란히 비교`, style: { flex: 'none', minWidth: '76px', height: '44px', padding: '0 12px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: col || '#F2F4F6', color: col ? '#FFFFFF' : '#333D4B', cursor: 'pointer', whiteSpace: 'nowrap' } }; }
           case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
           case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true }; // 두 답안을 같은 레이어로 비교
           // 나란히 비교 지도: 원본 150px → 화면 높이에 맞춰 크게 (사용자 2026-11-16 「나란히 비교의 방책 지도는 크게도 못 보고」)
           case 'div#29': return { ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
           case 'div#33': return { ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
+          // 등급 막대: 가운데 영역 이름 · A (파랑) 왼쪽으로 · B (주황) 오른쪽으로 — 위 지도 (A 왼쪽 · B 오른쪽) 와 같은 방향 (사용자 2026-11-16 「중심도 안 맞는댜」)
+          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 160px minmax(0, 1fr)', gap: '10px', alignItems: 'center' } };
+          case 'div#37': return { style: { order: 0, display: 'flex', flexDirection: 'row-reverse', alignItems: 'center', gap: '6px' } };
+          case 'span#36': return { style: { order: 1, fontSize: '12px', fontWeight: '600', textAlign: 'center', whiteSpace: 'nowrap' } };
+          case 'div#40': return { style: { order: 2, display: 'flex', alignItems: 'center', gap: '6px' } };
           case 'span#39': { const g = A && A.scores[idx[0]]; return { title: A && GRADES[g] ? `A 등급 ${GRADES[g][0]}` : '' }; }
           case 'span#42': { const g = B && B.scores[idx[0]]; return { title: B && GRADES[g] ? `B 등급 ${GRADES[g][0]}` : '' }; }
           case 'button#45': {
@@ -187,7 +178,7 @@ function learnOf(Gen, def) {
           case 'button#13': { const n = ['전체', ...P][idx[0]], on = s.pt === n; return { 'aria-pressed': on, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: 'pointer' } }; }
           case 'span#18': return { style: { fontSize: '14px', fontWeight: '700', whiteSpace: 'nowrap' } };
           case 'span#20': return { style: { padding: '1px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '600', background: KIND[kindOf(c)][1], color: KIND[kindOf(c)][2], whiteSpace: 'nowrap', flex: 'none' } };
-          case 'button:학습 자료집에 추가': return { onClick: () => self.registerBook(), disabled: s.regBusy, style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: s.regBusy ? 0.6 : 1, whiteSpace: 'nowrap' } };
+          case 'button:학습 자료집에 추가': return { style: { display: 'none' }, 'aria-hidden': true }; // 등록 단계 없음 (체크하면 끝)
           default: return undefined;
         }
       },
@@ -216,41 +207,44 @@ function learnOf(Gen, def) {
           return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{[[2, '전체 후보'], [0, '우수 사례'], [1, '전형적 오류']].map(([i, n]) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
         }
         if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length}</b>건</span>;
-        // 나란히 비교 크게 보기 (사용자 2026-11-16 「크게 보는 거는 전체적으로 통일성 있는 디자인」): 머리 오른쪽 「크게 보기」 → 두 지도가 화면 반씩
+        // 지도마다 「크게 보기」 (사용자 2026-11-16 「두 도식 편집기 중 어떤 거를 크게 보겠다는 겨」) — 그 답안 지도 하나만 화면 전체
+        if ((k === 'dc-import#30' && A) || (k === 'dc-import#34' && B)) return <BigButton key="big1" onClick={() => self.setState({ bigOne: k === 'dc-import#30' ? 'a' : 'b' })} style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }} />;
+        // 머리 오른쪽 「둘 다 크게 보기」 → 두 지도가 화면 반씩
         if (k === 'span#25') {
           const MapC = task.type === 'def' ? DefMap : AtkMap;
           const pane = (c, det, extra, col, tag) => (
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, padding: 12 }}>
-              <b style={{ fontSize: 15, color: col }}>{tag} · {c ? `답안 ${c.code} (${c.score} ${c.grade})` : '—'}</b>
+              <b style={{ fontSize: 15, color: col }}>{tag} · {c ? `답안 ${c.code} ${c.score} ${c.grade}` : '—'}</b>
               <div style={{ flex: 1, minHeight: 0, position: 'relative', border: `2px solid ${col}`, borderRadius: 10, overflow: 'hidden' }}>{c && <MapC {...mapOf(c, det, extra)} />}</div>
             </div>
           );
+          const one = s.bigOne === 'a' ? [A, detA, {}, '#1957C2', 'A'] : s.bigOne === 'b' ? [B, detB, { showFire: true }, '#E45600', 'B'] : null;
           return [
-            <BigButton key="cmpbig" onClick={() => self.setState({ cmpBig: true })} />,
+            <BigButton key="cmpbig" label="둘 다 크게 보기" onClick={() => self.setState({ cmpBig: true })} />,
+            one && one[0] ? <BigView key="oneview" title={`${one[4]} · 답안 ${one[0].code}`} task={task} onClose={() => self.setState({ bigOne: null })}>{pane(...one)}</BigView> : null,
             s.cmpBig ? <BigView key="cmpview" title="나란히 비교 · 아군 방책" task={task} onClose={() => self.setState({ cmpBig: false })}>
               {pane(A, detA, {}, '#1957C2', 'A')}{pane(B, detB, { showFire: true }, '#E45600', 'B')}
             </BigView> : null
           ];
         }
         if (k === 'span#57') return [
-          <button key="pv" type="button" disabled={!L.registeredAt} title={L.registeredAt ? '등록한 학생 학습자료를 학생 화면 그대로 봅니다' : '학생 학습자료로 등록하면 볼 수 있습니다'} onClick={() => self.setState({ preview: true })} style={{ ...SEC, opacity: L.registeredAt ? 1 : 0.5 }}>학생 화면으로 보기</button>,
-          s.preview && L.registeredAt ? (
+          <button key="pv" type="button" disabled={!included.length} onClick={() => self.openPreview()} style={{ ...SEC, opacity: included.length ? 1 : 0.5 }}>학생 화면으로 보기</button>,
+          s.preview ? (
             <div key="pvw" role="dialog" aria-label="학생 화면 미리보기" style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#F2F4F6' }}>
-              <StudentLearn preview={{ task, onClose: () => self.setState({ preview: false }), d: { task, registeredAt: L.registeredAt, scope: d.bookScope ?? scope, rubric: L.task.rubric || RUBRIC_DEFAULT[task.type],
-                book: (d.book || []).map((x) => ({ ...x, mine: false, student: d.bookOpt?.[0] === false && x.student ? { name: typeof x.student === 'string' ? x.student : String(x.student.name || '') } : undefined })) } }} />
+              <StudentLearn preview={{ task, onClose: () => self.setState({ preview: null }), d: s.preview }} />
             </div>
           ) : null
         ];
         if (k === 'section:후보 답안' && !shown.length) {
-          return <div style={{ flex: 'none', padding: '14px', textAlign: 'center', fontSize: 13, color: C.sub, background: '#FFFFFF', border: `1px dashed ${C.input}`, borderRadius: 16 }}>{cands.length ? '이 조건에 맞는 후보 답안이 없습니다' : '채점 완료된 답안이 없습니다 — 답안 평가에서 채점을 마치면 후보로 올라옵니다'}</div>;
+          return <div style={{ flex: 'none', padding: '14px', textAlign: 'center', fontSize: 13, color: C.sub, background: '#FFFFFF', border: `1px dashed ${C.input}`, borderRadius: 16 }}>{cands.length ? '조건에 맞는 후보 없음' : '채점 완료 답안 없음'}</div>;
         }
         if (k === 'div#35' && idx[0] === rubric.areas.length - 1) {
-          return <span style={{ fontSize: 11, color: C.sub }}>막대 = 영역 등급 5단계 환산 (A+/A→5 · B+/B→4 · B-→3 · C→2 · D/F→1 · 미채점 —){opt[2] ? ' · 지도에 교관 주석 레이어 표시' : ''}</span>;
+          return <span style={{ fontSize: 11, color: C.sub }}>영역 등급 5단계 환산</span>;
         }
         return null;
       }
     };
-  }, (self) => { self.cache = {}; return { L: null, data: {}, err: '', cur: null, open: null, saving: false, savedAt: '', regBusy: false, msg: '' }; });
+  }, (self) => { self.cache = {}; return { L: null, data: {}, err: '', cur: null, open: null, saving: false, savedAt: '', msg: '' }; });
 
   class Learn extends Wired {
     componentDidMount() { this.alive = true; this.load(); }
@@ -277,7 +271,7 @@ function learnOf(Gen, def) {
     // A / B: saved choice, else the best 우수 사례 and the first 전형적 오류
     ab(which) {
       const L = this.state.L, d = this.state.data;
-      if (!L) return null;
+      if (!L || d[which] === -1) return null; // -1 = 비교에서 뺐다
       const has = (id) => L.candidates.some((c) => c.id === id);
       if (has(d[which])) return d[which];
       const c = L.candidates;
@@ -290,6 +284,18 @@ function learnOf(Gen, def) {
       const patch = { [which]: id };
       if (this.ab(other) === id) patch[other] = this.ab(which); // 같은 답안을 고르면 서로 바꾼다
       this.patch(patch, () => this.fetchAB());
+    }
+    // 「비교」 단추: 들어 있으면 빼고, 아니면 빈 쪽 (A 먼저) · 둘 다 차 있으면 먼저 고른 쪽과 바꾼다
+    cmpToggle(id) {
+      const a = this.ab('a'), b = this.ab('b');
+      if (a === id) return this.patch({ a: -1 });
+      if (b === id) return this.patch({ b: -1 });
+      const slot = a == null ? 'a' : b == null ? 'b' : this.state.data.cmpOld === 'b' ? 'b' : 'a';
+      this.patch({ [slot]: id, cmpOld: slot === 'a' ? 'b' : 'a' }, () => this.fetchAB());
+    }
+    // 학생 화면 미리보기 = 지금 체크한 그대로 (서버가 학생에게 주는 것과 같은 값)
+    async openPreview() {
+      try { const r = await api.get(`/tasks/${this.context.task.id}/learn/preview`); if (this.alive) this.setState({ preview: r }); } catch (e) { if (this.alive) { this.setState({ msg: e.message }); this.flash(); } }
     }
     fetchAB() {
       for (const id of [this.ab('a'), this.ab('b')]) {
@@ -320,52 +326,11 @@ function learnOf(Gen, def) {
         this.setState((st) => ({ saving: false, savedAt: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`, L: { ...st.L, registeredAt: r.registeredAt } }));
         return r;
       } catch (e) {
-        if (this.alive) { this.setState({ saving: false, msg: '저장하지 못했습니다 · ' + e.message }); this.flash(); }
+        if (this.alive) { this.setState({ saving: false, msg: '저장하지 못했습니다. ' + e.message }); this.flash(); }
         throw e;
       }
     }
     flash() { clearTimeout(this.msgT); this.msgT = setTimeout(() => { if (this.alive) this.setState({ msg: '' }); }, 5000); }
-    // 자료집 항목 (등록 시 사본으로 저장): 선택한 답안의 학습 포인트 · 사유 · 태그 · 해설 + 공개 설정에 따른 코멘트 / 주석
-    book() {
-      const L = this.state.L;
-      if (!L) return [];
-      const opt = this.opt();
-      return L.candidates.filter((c) => this.itemOf(c).on).map((c) => {
-        const it = this.itemOf(c);
-        const x = { id: c.id, code: c.code, score: c.score, grade: c.grade, kind: KIND[kindOf(c)][0], points: it.points, reason: it.reason, tmt: it.tmt, vars: it.vars, note: it.note, scores: c.scores, tags: c.tags };
-        if (opt[1]) x.comment = c.comment;
-        if (opt[2]) x.annotations = c.annotations;
-        x.sig = hash(JSON.stringify([x, opt, this.state.data.scope ?? 1])); // 등록 후 바뀐 내용 확인용
-        return x;
-      });
-    }
-    async registerBook() {
-      const L = this.state.L;
-      if (!L || this.state.regBusy) return;
-      const book = this.book();
-      if (!book.length) { this.setState({ msg: '자료집에 넣을 답안을 체크하세요 (왼쪽 상자)' }); this.flash(); return; }
-      this.setState({ regBusy: true });
-      clearTimeout(this.saveT);
-      try {
-        const opt = this.opt();
-        // 제출 시점 버전: 각 답안의 승인 방책 도/서식을 그대로 사본으로 · 식별정보 제거를 끄면 이름도 함께
-        const dets = await Promise.all(book.map((x) => (this.cache[x.id] && this.cache[x.id] !== 'loading' ? this.cache[x.id] : api.get(`/submissions/${x.id}`))));
-        dets.forEach((d, i) => {
-          if (!this.cache[book[i].id] || this.cache[book[i].id] === 'loading') this.cache[book[i].id] = d;
-          const coa = approvedCoa(d.submission.steps);
-          book[i].coa = coa;
-          book[i].map = layerData(d.submission.overlays, coa);
-          book[i].submittedAt = d.submission.submittedAt;
-          if (!opt[0] && d.submission.student) book[i].student = d.submission.student.name;
-        });
-        const scope = Number.isInteger(this.state.data.scope) ? this.state.data.scope : 1;
-        await new Promise((res) => this.setState((st) => ({ data: { ...st.data, book, bookScope: scope, bookOpt: opt } }), res));
-        await this.save(true);
-        if (this.alive) { this.setState({ regBusy: false, msg: `학습 자료집에 ${book.length}건을 추가했습니다 · 공개 범위 ${SCOPES[scope]}` }); this.flash(); }
-      } catch (e) {
-        if (this.alive) { this.setState({ regBusy: false, msg: '자료집에 추가하지 못했습니다 · ' + e.message }); this.flash(); }
-      }
-    }
   }
   Learn.displayName = 'Wired' + (Gen.displayName || Gen.name);
   return Learn;

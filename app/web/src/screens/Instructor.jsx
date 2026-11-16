@@ -19,7 +19,7 @@
 //     No 답안지 → 「답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안」.
 import { Fragment } from 'react';
 import { register } from './registry.jsx';
-import { BigButton, BigClose } from '../pages/ui.jsx';
+import { BigButton, BigClose, ScoreLine } from '../pages/ui.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
@@ -113,7 +113,7 @@ function instructorOf(Gen, def) {
     const rubric = areas.map((a, i) => {
       const sel = effScores[i];
       const og = cmp && otherG.scores?.[i] != null && GRADES[otherG.scores[i]] ? otherG.scores[i] : null;
-      const cmpTxt = og === null ? '' : ` · ${otherName} ${GRADES[og][0]}${og === sel ? '' : ' (다름)'}`;
+      const cmpTxt = og === null ? '' : ` · ${otherName} ${GRADES[og][0]}${og === sel ? '' : ' 다름'}`;
       const has = sel !== undefined && sel !== null && !!GRADES[sel];
       const s_ = aiArea(i);
       return {
@@ -147,7 +147,7 @@ function instructorOf(Gen, def) {
     const SEG = { flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' };
     const segBtn = (on, off) => ({ height: 34, padding: '0 11px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: off ? 'default' : 'pointer', opacity: off ? 0.5 : 1, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6 });
     const SEC = { height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
-    const okHeadOf = (n) => <div key="okhead" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: '#4E5968', padding: '8px 2px 0' }}><b style={{ color: '#191F28', fontSize: 15 }}>일치 {n}개</b><span>누르면 학생 답 · 모범답안</span><button type="button" onClick={() => self.setState({ openAll: !st.openAll, openLines: {} })} style={{ ...SEC, marginLeft: 'auto' }}>{st.openAll ? '모두 접기' : '모두 펼치기'}</button></div>;
+    const okHeadOf = (n) => <div key="okhead" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: '#4E5968', padding: '8px 2px 0' }}><b style={{ color: '#191F28', fontSize: 15 }}>일치 {n}개</b><button type="button" onClick={() => self.setState({ openAll: !st.openAll, openLines: {} })} style={{ ...SEC, marginLeft: 'auto' }}>{st.openAll ? '모두 접기' : '모두 펼치기'}</button></div>;
     // 맨 위 한 줄 (확인할 항목 수 · 판정 수 · 산출물 · AI 요약 · 루브릭 수준) — 단계 탭 줄 아래 칸 전체 폭 (AI 평가 보기)
     const headRow = () => [
             // 맨 위 한 줄 = 회색 바탕 요약 띠 (글자만 회색이면 답안 글처럼 보였다 — 사용자 2026-11-16 · 색은 늘리지 않음) (사용자 2026-11-16 「확인할 항목 그 위가 화면 절반 쓰는 거 알지?」): AI 등급 · 가중치는 아래 등급 줄에 있으니 카드 없이 —
@@ -156,7 +156,7 @@ function instructorOf(Gen, def) {
               return (
                 <div key="sum" className="g-head" role="status" aria-label="AI 평가 요약" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 14, color: '#6B7684', padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12 }}>
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
-                  {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
+                  {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과 없음'}</span>}
                   {/* 치명적 오류 (사용자 2026-11-16 「답안 평가할 때 치명적 오류 표기는 되냐?」 — 서랍 안에만 있었다): 고른 것 · 없으면 AI 제안 수 — 누르면 전체 평가 서랍 */}
                   {ai && (g.tags.length > 0 || aiFatal.size > 0) && <button type="button" aria-expanded={!!st.fatalOpen} onClick={() => self.setState({ fatalOpen: !st.fatalOpen })} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>치명적 오류 {g.tags.length ? g.tags.join(', ') : `AI 제안 ${aiFatal.size}건`}</button>}
                   {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
@@ -181,7 +181,7 @@ function instructorOf(Gen, def) {
                           <span style={{ flex: 1, minWidth: 0 }}>{x.item} <span style={{ color: '#8B95A1' }}>{x.verdict}{x.note ? ` · ${x.note}` : ''}</span></span>
                           <button type="button" onClick={() => self.setState({ tab: x.tab, scr6: false, fatalOpen: false })} style={{ flex: 'none', height: 36, padding: '0 12px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>보기</button>
                         </div>
-                      )) : <span style={{ fontSize: 13, color: '#8B95A1' }}>AI 판정에서 관련 항목을 찾지 못했습니다.</span>}
+                      )) : <span style={{ fontSize: 13, color: '#8B95A1' }}>관련 항목 없음</span>}
                     </div>
                   ); })}
                   <button type="button" onClick={() => self.setState({ rubOpen: true, fatalOpen: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>전체 평가에서 고르기</button>
@@ -197,7 +197,7 @@ function instructorOf(Gen, def) {
                 <div key="lp" className="g-head" style={{ position: 'relative', zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '0 4px' }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968', marginRight: 4 }}>학습 포인트</span>
                   {P.map((n) => { const on = cur.includes(n); return <button key={n} type="button" aria-pressed={on} onClick={() => change(self, { learnPoints: on ? cur.filter((x) => x !== n) : [...cur, n] })} style={{ height: 36, padding: '0 12px', borderRadius: 999, border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}
-                  {!Array.isArray(g.learnPoints) && <span style={{ fontSize: 12, color: '#8B95A1' }}>채점 결과에서 고른 값입니다</span>}
+                  {!Array.isArray(g.learnPoints) && <span style={{ fontSize: 12, color: '#8B95A1' }}>자동 선택</span>}
                 </div>
               );
             })() : null,
@@ -209,8 +209,8 @@ function instructorOf(Gen, def) {
     ];
     const TAG = (bg, fg) => ({ flex: 'none', padding: '2px 8px', borderRadius: 6, fontSize: 12, fontWeight: 700, background: bg, color: fg, whiteSpace: 'nowrap' });
     // 학습자료 후보 · 2차 채점 요청 (서랍의 확인란 · 루브릭 칸이 같이 쓴다) — 2차 채점관은 바꾸지 못한다
-    const toggleCand = () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate }));
-    const toggleSec = () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq }));
+    const toggleCand = () => (second ? note('학습자료 후보는 1차 채점관만 지정') : change(self, { candidate: !g.candidate }));
+    const toggleSec = () => (second ? note('1차 채점관 요청으로 2차 채점 중') : change(self, { secondReq: !g.secondReq }));
 
     // map (3 방책수립)
     const coas = coasAll(sub);
@@ -234,8 +234,8 @@ function instructorOf(Gen, def) {
     const saveTxt = !loaded ? (st.err || '불러오는 중…')
       : st.msg ? st.msg
       : st.save === 'saving' || st.save === 'pending' ? '저장 중…'
-      : st.save === 'error' ? '저장 실패 · 단말에 보관됨'
-      : st.savedAt ? `${second ? '2차 채점 · ' : ''}${g.done ? '평가 저장됨' : '자동 저장됨'} ${hhmm(st.savedAt)}` : (second ? '2차 채점 · 아직 저장 전' : '');
+      : st.save === 'error' ? '저장 실패, 단말에 보관됨'
+      : st.savedAt ? `${second ? '2차 채점 · ' : ''}${g.done ? '평가 저장됨' : '자동 저장됨'} ${hhmm(st.savedAt)}` : (second ? '2차 채점 · 저장 전' : '');
     const firstNote = second && first && g.done ? (() => { const r = computeGrade(first.scores, first.tags, areas); return `1차 ${r.grade ? r.grade + ' · ' + r.total + '점' : '미채점'} · `; })() : '';
 
     // 항목 보기도 단계 탭대로: 5단계 · 6단계 탭은 「5~6 비교·승인」 영역의 항목을 나눠 보인다 (전에는 두 탭이 같은 목록)
@@ -271,21 +271,21 @@ function instructorOf(Gen, def) {
     self.textCtx = { rects, labels: lineLabels, stored: storedText, tab };
     const aiCount = (v) => (ai ? (ai.items || []).filter((x) => x.verdict === v).length : 0);
     // 자동 AI 채점 (제출되면 서버가 알아서): 아직 결과가 없을 때의 상태
-    const aiJobText = !loaded || !d.aiJob ? '' : { queued: d.aiJob.tries ? 'AI 서버 연결 재시도 대기' : 'AI 채점 대기 중', running: 'AI 채점 중…', wait_key: '모범답안을 쓰면 AI 채점이 시작됩니다', failed: 'AI 채점 실패 · 버튼으로 다시' }[d.aiJob.state] || '';
+    const aiJobText = !loaded || !d.aiJob ? '' : { queued: d.aiJob.tries ? 'AI 서버 연결 재시도 대기' : 'AI 채점 대기 중', running: 'AI 채점 중…', wait_key: '모범답안 대기', failed: 'AI 채점 실패' }[d.aiJob.state] || '';
     const runAi = async () => {
       if (!loaded || st.aiBusy) return;
       if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
-      self.setState({ aiBusy: true, msg: 'AI 비교 중… (답안지와 항목별 비교)', msgWarn: false });
+      self.setState({ aiBusy: true, msg: 'AI 비교 중…', msgWarn: false });
       try {
         const r = await api.post(`/submissions/${sub.id}/compare`);
         if (self.dead) return;
         const n = (r.ai.items || []).length, na = Object.keys(r.ai.areas || {}).length;
-        const fz = (r.ai.fatal || []).length ? ` · 치명적 오류 제안: ${r.ai.fatal.map((f) => `${f.name} (${f.note})`).join(' / ')}` : '';
-        const warn = (r.ai.errors || []).length ? ' · ' + r.ai.errors.join(' / ') : (r.ai.skipped || []).length ? ` · 답안지에 없는 ${r.ai.skipped.map((t) => ['1', '2', '3', '4', '5·6', '7'][t]).join('·')}단계는 비교하지 않음` : '';
-        self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료 · 항목 ${n} · 영역 제안 ${na}${fz} — 제안은 [확인] · 태그를 눌러야 등급에 들어갑니다${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
+        const fz = (r.ai.fatal || []).length ? `, 치명적 오류 제안 ${r.ai.fatal.map((f) => f.name).join(', ')}` : '';
+        const warn = (r.ai.errors || []).length ? ', ' + r.ai.errors.join(' / ') : (r.ai.skipped || []).length ? `, 답안지에 없는 ${r.ai.skipped.map((t) => ['1', '2', '3', '4', '5·6', '7'][t]).join(', ')}단계 비교 제외` : '';
+        self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료, 항목 ${n}개, 영역 제안 ${na}개${fz}${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
       } catch (e) {
         if (self.dead) return;
-        const m = e.status === 409 && /답안지/.test(e.message) ? '답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안' : e.status === 503 ? '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)' : e.message;
+        const m = e.status === 409 && /답안지/.test(e.message) ? '모범답안이 없습니다.' : e.status === 503 ? '사내 AI 연결이 꺼져 있습니다.' : e.message;
         self.setState({ aiBusy: false, msg: m, msgWarn: true });
       }
     };
@@ -293,13 +293,13 @@ function instructorOf(Gen, def) {
     const saveNext = async () => {
       if (!loaded) return;
       if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
-      if (res.done < areas.length) { self.setState({ msg: `${areas.length - res.done}개 영역이 미채점입니다 — 모든 영역을 채점해야 평가를 저장할 수 있습니다`, msgWarn: true }); return; }
+      if (res.done < areas.length) { self.setState({ msg: `${areas.length - res.done}개 영역이 미채점입니다.`, msgWarn: true }); return; }
       // AI 기본 등급으로 둔 영역도 교관이 확인한 등급으로 같이 저장
       self.setState((x) => ({ g: { ...x.g, scores: effScores, done: true }, msgWarn: false }));
       const r = await save(self, { scores: effScores, done: true });
       if (!r) return;
       if (pos.next != null && pos.next !== sub.id) go(pos.next);
-      else self.setState({ msg: '평가 저장됨 · 다음 답안이 없습니다' });
+      else self.setState({ msg: '평가 저장됨, 다음 답안 없음' });
     };
     const aiBtn = { height: 36, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.green}`, background: st.aiBusy ? '#E8F3FF' : '#FFFFFF', color: C.green, fontSize: 12, fontWeight: 700, flex: 'none', whiteSpace: 'nowrap' };
 
@@ -322,9 +322,9 @@ function instructorOf(Gen, def) {
       $t: texts({
         '· 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)': '', '단계별 평가 루브릭': '전체 평가',
         // 전체 평가 서랍 안내 글 (사용자 2026-11-16 「공통 지표, 치명적 오류, 종합 코멘트 등 화면 정리」): 한 문장씩
-        '· 가중치 없음 · 누르면 양호 → 보완': '누를 때마다 양호, 보완, 표시 없음으로 바뀝니다. 점수에는 들어가지 않습니다.',
-        '· 선택 시 최고 B-': '하나라도 고르면 최고 등급이 B-입니다.',
-        '(펜 필기 가능 · 학습 자료에 인용될 수 있습니다)': '학생 평가 결과와 학습자료에 그대로 보입니다.',
+        '· 가중치 없음 · 누르면 양호 → 보완': '점수 미반영',
+        '· 선택 시 최고 B-': '선택 시 최고 B-',
+        '(펜 필기 가능 · 학습 자료에 인용될 수 있습니다)': '학생 평가 결과와 학습자료에 공개',
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 540 > label.length * 11 + 48 /* 칸 폭 ≈ 540 (가로 두 단의 왼쪽 칸) — 720 으로 잡아 「7 명령 · 10분」 이 잘렸다 */ ? `${label} · ${b.m}분` : label]; }))
       }),
       $el: (key, idx) => {
@@ -475,10 +475,10 @@ function instructorOf(Gen, def) {
             const box = (bg, fg, children) => <div key="cmp" role="note" style={{ fontSize: 13, lineHeight: 1.5, padding: '8px 12px', borderRadius: 10, background: bg, color: fg }}>{children}</div>;
             if (cmp) return box(cmp.review ? '#FFEEEE' : '#F2F4F6', cmp.review ? '#8A1420' : '#333D4B', <>
               <b>1차 {cmp.first.total}점 {cmp.first.grade}</b> · <b>2차 {cmp.second.total}점 {cmp.second.grade}</b> · 영역 등급 {cmp.same}/{cmp.compared} 같음 · 차이 {cmp.gap}점
-              {cmp.review && <><br /><b>협의 필요</b> — {cmp.passDiff ? '합격 여부가 갈립니다' : `총점 차이가 ${SECOND_GAP}점 이상입니다`}. 학생 점수는 1차 채점이며, 1차 채점관이 확인 후 고칩니다.</>}
+              {cmp.review && <><br /><b>협의 필요</b> {cmp.passDiff ? '합격 여부 다름' : `총점 차이 ${SECOND_GAP}점 이상`}, 학생 점수는 1차 기준</>}
             </>);
-            if (second) return box('#E8F3FF', '#194AA6', <><b>2차 채점</b> — 1차 채점과 따로 매깁니다. 1차 등급은 평가를 저장한 뒤에 보입니다. 학생 점수는 1차 채점입니다.</>);
-            if (g.secondReq || sub.sample) return box('#F2F4F6', '#333D4B', <>{sub.sample ? '2차 채점 표본' : '2차 채점 요청'} — 다른 교관이 2차 채점을 마치면 여기에 비교가 나옵니다{sub.sample ? ' (결과 공개는 막지 않습니다)' : ''}.</>);
+            if (second) return box('#E8F3FF', '#194AA6', <><b>2차 채점</b> 1차 등급은 저장 후 표시</>);
+            if (g.secondReq || sub.sample) return box('#F2F4F6', '#333D4B', <>{sub.sample ? '2차 채점 표본' : '2차 채점 요청'}, 2차 채점 대기</>);
             return null;
           }
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」
@@ -500,11 +500,11 @@ function instructorOf(Gen, def) {
                     {/* 「⋯」 (사용자 2026-11-16 「… 버튼 내에도 정리 좀」): 보기 둘 · 줄 하나 · 작업 둘 — 설명은 한 줄 · 「크게 보기」 (학생 화면 그대로와 같은 화면을 새 창으로) 는 뺐다 */}
                     <div role="menu" style={{ position: 'absolute', right: 0, top: 42, zIndex: 41, width: 280, padding: 6, borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E8EB', boxShadow: '0 8px 24px rgba(0,0,0,0.16)', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {[
-                        ['학생 화면 그대로 보기', '이 단계를 학생이 쓴 화면 모양으로', () => self.setState({ view: 'input', asisWho: 'stu' })],
-                        st.key?.id && ['모범답안 화면 보기', '같은 단계를 모범답안 화면으로', () => self.setState({ view: 'input', asisWho: 'key' })],
+                        ['학생 화면 그대로 보기', '', () => self.setState({ view: 'input', asisWho: 'stu' })],
+                        st.key?.id && ['모범답안 화면 보기', '', () => self.setState({ view: 'input', asisWho: 'key' })],
                         '-',
                         record && ['작성 과정 재생', totalMin ? `총 ${totalMin}분` : '', () => self.setState({ replay: true })],
-                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? `${hhmm(ai.at)}에 비교했습니다` : aiJobText || '모범답안과 항목별로 비교합니다', st.aiBusy || d.aiJob?.state === 'running' ? null : runAi]
+                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? `${hhmm(ai.at)} 비교` : aiJobText, st.aiBusy || d.aiJob?.state === 'running' ? null : runAi]
                       ].filter(Boolean).map((x, i) => x === '-' ? <div key={'sep' + i} style={{ height: 1, background: '#F2F4F6', margin: '4px 6px' }} /> : (
                         <button key={x[0]} type="button" role="menuitem" disabled={!x[2]} onClick={() => { self.setState({ more: false }); x[2] && x[2](); }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 52, padding: '8px 12px', border: 'none', borderRadius: 8, background: 'transparent', fontFamily: 'inherit', cursor: x[2] ? 'pointer' : 'default', textAlign: 'left', opacity: x[2] ? 1 : 0.5 }} className="hdr-item">
                           <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{x[0]}</span>{x[1] && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{x[1]}</span>}
@@ -534,8 +534,12 @@ function instructorOf(Gen, def) {
                   {/* 저장 전 · AI 제안 등급이 섞인 합계는 회색 「AI 제안대로면」 (사용자 2026-11-16 「답안 평가 중에 왜 이미 점수가 나오는 겨」 → 「ㅇㅇ」) */}
                   {(() => { const guess = !g.done && areas.some((_, i) => !okG(g.scores[i]) && aiDef(i) != null);
                     return <>
-                      <span title={`채점 ${res.done}/${areas.length}`}>{guess && <span style={{ fontSize: 12, color: '#8B95A1', marginRight: 4 }}>AI 제안대로면</span>}<b style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 20, color: guess ? '#8B95A1' : C.ink }}>{res.total}</b><span style={{ fontSize: 12, color: C.sub }}>점{res.done < areas.length ? ` · 채점 ${res.done}/${areas.length}` : ''}</span></span>
-                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: guess ? '#F2F4F6' : gc[0], color: guess ? '#8B95A1' : gc[1] }}>{gradeTxt}</span>
+                      {/* 학생 평가 결과와 같은 점수 한 줄 (ScoreLine) */}
+                      <span title={`채점 ${res.done}/${areas.length}`} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
+                        {guess && <span style={{ fontSize: 12, color: '#8B95A1' }}>AI 제안대로면</span>}
+                        {res.done ? <ScoreLine total={res.total} grade={res.grade + (res.capped ? '(상한)' : '')} pass={pass} size={24} dim={guess} /> : <span style={{ fontSize: 15, color: C.sub }}>미채점</span>}
+                        {res.done > 0 && res.done < areas.length && <span style={{ fontSize: 12, color: C.sub }}>채점 {res.done}/{areas.length}</span>}
+                      </span>
                     </>; })()}
                 </span>
                 <button type="button" aria-expanded={!!st.rubOpen} onClick={() => self.setState({ rubOpen: true })} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: nextStep ? '#F2F4F6' : '#3182F6', color: !nextStep ? '#FFFFFF' : cmp?.review ? '#8A1420' : '#333D4B', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{cmp?.review ? '협의 필요' : '전체 평가'}{!cmp?.review && (cand || sec) ? <span aria-label={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} title={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#3182F6', marginLeft: 6, verticalAlign: 'middle' }} /> : null}</button>
@@ -558,13 +562,13 @@ function instructorOf(Gen, def) {
           view === 'input' && loaded ? (
             <div key="asisbar" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12, fontSize: 14, color: '#4E5968' }}>
               <b style={{ color: '#191F28' }}>{asisKey ? '모범답안 화면' : '학생 화면 그대로'}</b>
-              <span style={{ flex: 1 }}>{ai ? '읽기 전용입니다.' : 'AI 평가 결과가 없어 학생이 입력한 화면을 보여 줍니다.'}</span>
+              <span style={{ flex: 1 }}>{ai ? '읽기 전용' : 'AI 평가 결과 없음'}</span>
               {ai && <button type="button" onClick={() => self.setState({ view: 'items', asisWho: 'stu' })} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#FFFFFF', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>AI 평가로 돌아가기</button>}
             </div>
           ) : null,
           view === 'input' ? (
             loaded ? <iframe key={`v${asisId}.${curStep.screen}`} title={asisKey ? '모범답안 — 학생 화면과 같은 모양' : '학생 답안 — 입력한 화면 그대로'} className="g-asis" src={appUrl(`/v/${task.id}/${asisId}/${curStep.screen}?embed=1`)} style={{ flex: '1 1 auto', width: '100%', minHeight: 0, border: 'none', display: 'block', background: '#F9FAFB' }} />
-              : <div key="vload" style={{ padding: 24, color: C.sub, fontSize: 14 }}>{st.err ? '답안이 없습니다' : '불러오는 중…'}</div>
+              : <div key="vload" style={{ padding: 24, color: C.sub, fontSize: 14 }}>{st.err ? '답안 없음' : '불러오는 중…'}</div>
           ) : null];
           case 'span#40': return [
             // 확인할 항목이 없으면 「일치」 머리를 바로 여기에
@@ -602,7 +606,7 @@ function instructorOf(Gen, def) {
           case 'span#10': return <span key="pickhint" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 600, color: '#4E5968', whiteSpace: 'nowrap' }}>답안 고르기<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>;
           case 'section:답안 이동': return st.pick ? <AnswerPicker key="picker" taskId={task.id} curId={sub.id} blind={blind} onPick={(id) => { self.setState({ pick: false }); go(id); }} onClose={() => self.setState({ pick: false })} onList={() => ctx.nav('InstQueue')} /> : null;
           case 'span#11':
-            return <span style={{ fontSize: '12px', color: '#4E5968' }}>{!loaded ? '— / —' : pos.index < 0 ? `— / ${pos.total} · 제출 전 (버전 미고정)` : `${pos.index + 1} / ${pos.total} · 제출 버전 고정 ${hhmm(sub.submittedAt)}`}</span>;
+            return <span style={{ fontSize: '12px', color: '#4E5968' }}>{!loaded ? '— / —' : pos.index < 0 ? `— / ${pos.total} · 제출 전` : `${pos.index + 1} / ${pos.total} · 제출 ${hhmm(sub.submittedAt)}`}</span>;
           case 'div#36': return null; // 「주석 n개 · 교관 레이어 별도 저장 · 펜」 줄은 뺐다 (사용자 2026-11-16 「주석 0개 … 교관 레이어 별도 저장..?」)
           case 'span#21': {
             // 지도 위 한 줄: 방책 (규칙 ①) · 겹쳐 보기 ▾ (규칙 ② 층 · 교관 주석 확인란 — 두 줄로 나눠 짧게, 사용자 2026-11-16 「드롭다운이 너무 길다」) … 펜 (규칙 ① 색 점 넷 — 누르고 있으면 이름)
@@ -651,7 +655,7 @@ function instructorOf(Gen, def) {
             if (st.ordView && d) return (
               <div role="dialog" aria-modal="true" aria-label="작전명령" style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(25,31,40,0.55)', display: 'flex', padding: 12 }}>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 18px', height: 56, borderBottom: `1px solid ${C.line}` }}><b style={{ flex: 1, fontSize: 17 }}>작전명령 (학생 제출본)</b><button type="button" onClick={() => self.setState({ ordView: false })} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.line}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 18px', height: 56, borderBottom: `1px solid ${C.line}` }}><b style={{ flex: 1, fontSize: 17 }}>작전명령 학생 제출본</b><button type="button" onClick={() => self.setState({ ordView: false })} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.line}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button></div>
                   <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px' }}><OrderPreviewBody task={ctx.task} sub={sub} def={def} /></div>
                 </div>
               </div>

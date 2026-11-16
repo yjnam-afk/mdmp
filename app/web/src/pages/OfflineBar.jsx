@@ -14,12 +14,12 @@ export default function OfflineBar() {
   }, []);
   if (!offlineOn()) return null;
   const n = totalPending(), bad = rejectedCount();
-  const text = bad ? `서버가 받지 않은 답안 ${bad}건 · 이 단말에 보관 중 · 교관에게 알리세요`
-    : netDown() ? `인터넷 없음 · 이 단말에 저장 중${n ? ` · 보낼 것 ${n}건` : ''}`
-      : prefetching() ? '자료 내려받는 중 · 끝나면 인터넷 없이 작성할 수 있습니다'
-        : n ? `서버로 보내는 중 · ${n}건`
-          : mapProgress() ? `작전지역 지도 저장 중 · ${Math.floor(mapProgress().done * 100 / mapProgress().total)}%`
-          : webUpdateReady() ? '새 화면을 받았습니다 · 앱을 다시 켜면 적용됩니다' : '';
+  const text = bad ? `서버가 받지 않은 답안 ${bad}건을 교관에게 알리세요.`
+    : netDown() ? `오프라인 저장 중${n ? ` ${n}건 대기` : ''}`
+      : prefetching() ? '자료 내려받는 중'
+        : n ? `${n}건 보내는 중`
+          : mapProgress() ? `작전지역 지도 저장 중 ${Math.floor(mapProgress().done * 100 / mapProgress().total)}%`
+          : webUpdateReady() ? '새 화면은 앱 재시작 후 적용' : '';
   if (!text) return null;
   return (
     <div role="status" style={{ position: 'fixed', left: '50%', top: 6, transform: 'translateX(-50%)', zIndex: 90, padding: '4px 12px', borderRadius: 14, background: bad ? '#A51926' : '#191F28', color: '#FFFFFF', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.3)' }}>

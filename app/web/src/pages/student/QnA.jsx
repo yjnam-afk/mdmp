@@ -26,12 +26,12 @@ export default function Page() {
     for (const q of list || []) if (q.answer && !q.answerSeenAt) api.post(`/questions/${q.id}/seen`).then((r) => setList((l) => (l || []).map((x) => (x.id === r.id ? r : x)))).catch(() => {});
   }, [list]);
   const saveEdit = async () => {
-    try { const r = await api.patch(`/questions/${edit.id}`, { text: edit.text.trim() }); setList((l) => l.map((x) => (x.id === r.id ? r : x))); setEdit(null); setMsg(['ok', '질문을 고쳤습니다']); }
+    try { const r = await api.patch(`/questions/${edit.id}`, { text: edit.text.trim() }); setList((l) => l.map((x) => (x.id === r.id ? r : x))); setEdit(null); setMsg(['ok', '질문 고침']); }
     catch (e) { setMsg(['error', e.message]); if (e.status === 409) { setEdit(null); api.get(`/tasks/${id}/questions`).then(setList).catch(() => {}); } }
   };
   const remove = async (q) => {
     if (!window.confirm('이 질문을 지울까요?')) return;
-    try { await api.delete(`/questions/${q.id}`); setList((l) => l.filter((x) => x.id !== q.id)); setMsg(['ok', '질문을 지웠습니다']); }
+    try { await api.delete(`/questions/${q.id}`); setList((l) => l.filter((x) => x.id !== q.id)); setMsg(['ok', '질문 지움']); }
     catch (e) { setMsg(['error', e.message]); if (e.status === 409) api.get(`/tasks/${id}/questions`).then(setList).catch(() => {}); }
   };
   useEffect(() => {
@@ -110,7 +110,7 @@ export default function Page() {
           ) : <div style={{ fontSize: 15, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{q.text}</div>}
           {!q.answer && edit?.id !== q.id && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ flex: 1, fontSize: 12, color: q.seenAt ? C.greenD : C.sub }}>{q.seenAt ? `교관 확인 ${mdhm(q.seenAt)} · 이제 고치거나 지울 수 없습니다` : '교관이 확인하기 전까지 고치거나 지울 수 있습니다'}</span>
+              <span style={{ flex: 1, fontSize: 12, color: q.seenAt ? C.greenD : C.sub }}>{q.seenAt ? `교관 확인 ${mdhm(q.seenAt)}` : '교관 확인 전'}</span>
               {!q.seenAt && <button type="button" style={S2.soft({ height: 40 })} onClick={() => setEdit({ id: q.id, text: q.text })}>고치기</button>}
               {!q.seenAt && <button type="button" style={S2.soft({ height: 40, color: S2.red })} onClick={() => remove(q)}>지우기</button>}
             </div>

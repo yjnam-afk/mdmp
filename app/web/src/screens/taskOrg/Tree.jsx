@@ -30,7 +30,7 @@ export function Tree({ self, units, selId, collapsed }) {
                 ? <button type="button" aria-label={r.collapsed ? '펼치기' : '접기'} onClick={(e) => { e.stopPropagation(); flip(u.id); }} style={{ width: 28, height: 28, padding: 0, border: 'none', background: 'transparent', color: '#4E5968', fontSize: 10, flex: 'none' }}>{r.collapsed ? '▶' : '▼'}</button>
                 : <span style={{ width: 28, flex: 'none' }} />}
               <Sym sidc={sidcOf(u)} size={36} />
-              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8B95A1', flex: '1 1 80px', minWidth: 0 }}>{u.name || '(부대명)'}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.name ? C.ink : '#8B95A1', flex: '1 1 80px', minWidth: 0 }}>{u.name || '부대명 없음'}</span>
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexWrap: 'wrap', flex: '0 1 auto', minWidth: 0 }}>
                 {u.role && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: c[0], color: c[1], whiteSpace: 'nowrap' }}>{u.role}</span>}
                 {att && !(u.rel === u.role && !sup) && <span style={{ fontSize: 12, color: '#C24700', background: '#FFE0B0', padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>{u.rel}{sup ? ` · ${sup.name || '부대'}` : ''}</span>}
@@ -40,7 +40,7 @@ export function Tree({ self, units, selId, collapsed }) {
           </div>
         );
       })}
-      {!rows.length && <div style={{ padding: 12, fontSize: 13, color: C.sub }}>부대가 없습니다 — 「＋ 예하 부대」 로 더합니다.</div>}
+      {!rows.length && <div style={{ padding: 12, fontSize: 13, color: C.sub }}>부대 없음</div>}
     </div>
   );
 }

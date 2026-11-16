@@ -22,7 +22,7 @@ const ImageZoom = lazy(() => import('../pages/OrderDoc.jsx').then((m) => ({ defa
 
 const REF = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
 // 문제지 핵심 항목 as the student reads them (task.brief)
-const BRIEF = [['enemy', '1. 상황 · 가. 적군'], ['friendly', '1. 상황 · 나. 우군'], ['mission', '2. 임무 (상급부대)'], ['intent', '3. 실시 · 의도 · 작전개념'], ['ours', '우리 부대 과업'], ['coord', '협조지시']];
+const BRIEF = [['enemy', '1. 상황 · 가. 적군'], ['friendly', '1. 상황 · 나. 우군'], ['mission', '2. 임무 · 상급부대'], ['intent', '3. 실시 · 의도 · 작전개념'], ['ours', '우리 부대 과업'], ['coord', '협조지시']];
 export function BriefView({ brief, skip = [], onDoc }) {
   const units = (brief.units || []).filter((u) => String(u.unit || '').trim() || String(u.text || '').trim());
   const rows = BRIEF.filter(([k]) => !skip.includes(k) && (String(brief[k] || '').trim() || (k === 'ours' && units.length)));
@@ -123,9 +123,9 @@ function mainOf(Gen, def) {
     const r = parseDT(d.tRecv), h = parseDT(d.tH);
     const avail = r !== null && h !== null ? h - r : null;
     // 막대는 「가용 시간 (H시 − 수령) 의 1/3 · 2/3」 — 가용 시간을 같이 보여 주고, 비현실적으로 짧으면 (3시간 미만) 확인하라고 알린다 (교관 2026-10-29 「8분 · 16분이 이해가 안 가」)
-    const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 날 · 시각으로 골라 주세요'
-      : avail !== null && avail <= 0 ? (def ? '방어 준비 완료(H시)' : '작전 개시(H시)') + '는 수령 시각보다 뒤여야 합니다'
-      : avail !== null && avail < 180 ? `가용 시간이 ${fmtDur(avail)}뿐입니다. 두 시각을 확인하세요`
+    const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 다시 고르세요.'
+      : avail !== null && avail <= 0 ? 'H시가 수령 시각보다 앞섭니다.'
+      : avail !== null && avail < 180 ? `가용 시간 ${fmtDur(avail)}, 3시간 미만`
       : '';
     // 시안대로 두 칸 (수령 · H시) — 원칙 1/3 – 2/3 은 두 시각에서 계산해 글로 (사용자 2026-11-12 「원래는 수령과 작전개시만」 — 하달 칸 뺌)
     const third = avail >= 180 ? r + Math.floor(avail / 3) : null;
@@ -188,8 +188,8 @@ function mainOf(Gen, def) {
         '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 ${fmtDur(avail / 3)}` : undefined,
         '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종`,
-        '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '흐린 항목은 이 과제에서 요구하지 않습니다.' : '모든 전투수행기능의 도/서식을 작성합니다.',
-        '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안입니다 · 버전이 고정되어 읽기 전용입니다.' : undefined
+        '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '' : '모든 전투수행기능의 도/서식을 작성합니다.',
+        '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안' : undefined
       }),
       $el: (key, idx) => {
         switch (key) {
@@ -221,7 +221,7 @@ function mainOf(Gen, def) {
           case 'input:예상 임무 및 작전 유형': return field(d.wnoMission, (x) => save({ wnoMission: x }), readOnly);
           case 'textarea:준비 지시': return field(d.wnoOrder, (x) => save({ wnoOrder: x }), readOnly);
           // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed
-          case 'div#59': { const k = LAYERS[idx[0]]?.key; return k !== 'enemy' && !need.some((l) => l.key === k) ? { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '30px', fontSize: '13px', opacity: 0.4 }, title: '이 과제에서 요구하지 않음' } : undefined; }
+          case 'div#59': { const k = LAYERS[idx[0]]?.key; return k !== 'enemy' && !need.some((l) => l.key === k) ? { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '30px', fontSize: '13px', opacity: 0.4 }, title: '요구하지 않음' } : undefined; }
           // saved 도/서식 → filled dot (the prototype's "done" green)
           case 'span#60': { const k = LAYERS[idx[0]]?.key; return kinds.has(k) ? { style: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%', border: '1.5px solid #3182F6', background: '#3182F6' }, title: '저장됨' } : undefined; }
           default: return undefined;

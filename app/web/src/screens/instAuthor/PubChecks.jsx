@@ -11,7 +11,7 @@ import { TAG, TAG_BASE } from '../../pages/inst/Rubric.jsx';
 const TAGS = { ok: { ...TAG.w1, fontWeight: 500 }, hard: { ...TAG.w3, fontWeight: 600 } };
 const TAG_S = { ...TAG_BASE, minHeight: 30, fontFamily: 'inherit', textAlign: 'left' };
 // 빈 방책 번호 (miss) · 없는 도/서식 이름 (lack)
-const coaTxt = (x) => (x.miss?.length ? ` (방책 ${x.miss.join(', ')})` : x.lack?.length ? ` (${x.lack.join(', ')} 없음)` : '');
+const coaTxt = (x) => (x.miss?.length ? ` 방책 ${x.miss.join(', ')}` : x.lack?.length ? ` ${x.lack.join(', ')} 없음` : '');
 // 위 요약 이름표 (미입력 건수)
 const Pill = ({ tone, children }) => <span style={{ flex: 'none', height: 24, padding: '0 9px', borderRadius: 6, display: 'inline-flex', alignItems: 'center', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', ...TAGS[tone], ...(tone === 'ok' ? { border: `1px solid ${C.line}` } : {}) }}>{children}</span>;
 
@@ -42,9 +42,6 @@ export function PubChecks({ checks, keyOut, keyHave, keyReq, wSum, fatalN, go, g
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <h2 style={{ margin: 0, fontSize: 16, flex: 1 }}>출제 점검</h2>
         {hardN ? <Pill tone="hard">미입력 {hardN}건</Pill> : <Pill tone="ok">모두 입력</Pill>}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, color: C.sub }}>
-        {[['ok', '입력 완료'], ['hard', '미입력']].map(([k, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, ...TAGS[k] }} />{n}</span>)}
       </div>
       <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
         {groups.map((g, gi) => (

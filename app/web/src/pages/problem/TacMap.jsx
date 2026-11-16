@@ -72,12 +72,12 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
       {editing && (
         <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,31,40,0.9)', color: '#E5E8EB', fontSize: 13 }}>
           {/* 종료는 화면 머리줄의 「편집 종료」 하나만 (사용자 2026-11-12 「편집 종료 버튼이 왜 두 개」) */}
-          <span style={{ flex: 1 }}>꼭짓점을 끌어 조정 · 변 가운데 점을 끌면 꼭짓점 추가 · 꼭짓점을 두 번 누르면 삭제</span>
+          <span style={{ flex: 1 }}>끌어서 이동, 변 가운데 점을 끌어 추가, 두 번 눌러 삭제</span>{/* 손짓은 화면에서 알 수 없어 짧게 남긴다 */}
         </div>
       )}
       {pick && (
         <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,87,194,0.95)', color: '#FFFFFF', fontSize: 14 }}>
-          <span style={{ flex: 1 }}>지도에서 「{pick.label}」 자리를 누르세요</span>
+          <span style={{ flex: 1 }}>{pick.label} 위치 찍기</span>
           <button type="button" onClick={pick.onCancel} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
         </div>
       )}

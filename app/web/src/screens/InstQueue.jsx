@@ -15,8 +15,8 @@ import { register } from './registry.jsx';
 import { ScreenCtx } from '../data/ctx.js';
 import { api, mdhm } from '../data/api.js';
 import { readBlind, writeBlind } from '../data/blind.js';
-import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs } from '../../../shared/mdmp.js';
-import { C, mono, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
+import { RUBRIC_DEFAULT, STEPS, computeGrade, stepOutputs, CUTS, PASS_INDEX } from '../../../shared/mdmp.js';
+import { C, mono, Frame, Notice, Loading, S2, ScoreLine } from '../pages/ui.jsx';
 
 // 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 
@@ -47,7 +47,7 @@ function KeyNotice({ taskId, waiting }) {
   if (!waiting || sub === null || have >= KEY_MIN) return null;
   return (
     <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: '#FFF4E5', fontSize: 14, color: '#8A4B00' }}>
-      <span style={{ flex: 1 }}>모범답안이 {have ? `덜 작성되어 (${have}/${req})` : '없어'} 답안 {waiting}건의 AI 채점이 기다리고 있습니다. 필수 산출물 {KEY_MIN}개 이상 쓰면 시작합니다.</span>
+      <span style={{ flex: 1 }}>AI 채점 대기 {waiting}건, 모범답안 {have ? `${have}/${req} 작성, ${KEY_MIN}개 이상 필요` : '없음'}</span>
       <a href={`/k/${taskId}/Main`} onClick={() => { try { sessionStorage.setItem('mdmp.keyBack.' + taskId, `/i/${taskId}/InstQueue`); } catch { /* 비공개 창 */ } }}
         style={{ ...S2.soft({ height: 36, fontSize: 14, padding: '0 12px', background: '#FFFFFF' }), display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>모범답안 쓰기</a>
     </div>
@@ -55,7 +55,7 @@ function KeyNotice({ taskId, waiting }) {
 }
 
 // 2차 채점 안내: 차이가 크면 협의 필요 · 마쳤으면 2차 점수 · 남았으면 표본 / 요청 (req) — 답안 줄 · 고른 답안 머리가 같이 쓴다
-const secondNote = (r, req = '2차 채점 요청') => (r.review ? `1차 · 2차 차이 큼 (2차 ${r.score2}점) · 협의 필요` : r.second === 'done' ? `2차 채점 마침${r.score2 != null ? ` · 2차 ${r.score2}점` : ''}` : r.second === 'wait' ? (r.sample ? '2차 채점 표본 · 2차 남음' : req) : '');
+const secondNote = (r, req = '2차 채점 요청') => (r.review ? `협의 필요, 2차 ${r.score2}점` : r.second === 'done' ? (r.score2 != null ? `2차 ${r.score2}점` : '2차 채점 마침') : r.second === 'wait' ? (r.sample ? '2차 표본 남음' : req) : '');
 // 거르기: 원본 일곱 (전체 · 미채점 · 채점 중 · 2차 필요 · 완료 · 학습자료 후보 · 단계 부실) 은 0건이어도 늘 보인다 (사용자 2026-11-16 「다 들어가야 하나 봐」)
 const ALWAYS = new Set(['전체', '미채점', '채점 중', '2차 필요', '완료', '학습자료 후보', '단계 부실']);
 const FILTERS = [
@@ -177,7 +177,7 @@ function Queue() {
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <span style={label}>교관 채점</span>
                     {sel.score !== null
-                      ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><b style={{ fontSize: 28, lineHeight: 1 }}>{sel.score}</b><span style={{ fontSize: 15, color: S2.sub }}>{(sel.grade || '').replace('(상한)', '')}</span></span>
+                      ? <ScoreLine total={sel.score} grade={sel.grade} pass={sel.score >= CUTS[PASS_INDEX][0]} size={28} />
                       : <b style={{ fontSize: 17, lineHeight: '28px', color: ST_COLOR[sel.status] || S2.sub }}>{sel.status === '채점 중' ? '채점 중' : '미채점'}</b>}
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -188,7 +188,7 @@ function Queue() {
               );
             })()}
             {/* 붙는 말 (있을 때만): 치명적 오류 상한 · 2차 채점 요청 */}
-            {(sel.grade?.includes('(상한)') || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: sel.grade?.includes('(상한)') || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', secondNote(sel, '2차 채점 요청됨')].filter(Boolean).join(' · ')}</span>}
+            {(sel.grade?.includes('(상한)') || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: sel.grade?.includes('(상한)') || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', secondNote(sel, '2차 채점 요청됨')].filter(Boolean).join(', ')}</span>}
             {sd && (() => {
               // 빠진 산출물: 있을 때만 항목 이름 (몇 개 중 몇 개는 판단에 쓸모없다 — 사용자 2026-11-16 「산출물 33개가 중요한가?」 → 「ㅇㅇ」)
               const out = stepOutputs(sd.submission.steps || {}, sd.submission.overlays || [], sd.submission.orgs || []);
@@ -248,7 +248,7 @@ function Queue() {
             })}
           </div>
         ) : (
-          <section style={{ ...S2.card, alignItems: 'center', padding: '40px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{rows.length ? '조건에 맞는 답안이 없습니다' : '아직 제출된 답안이 없습니다'}</span></section>
+          <section style={{ ...S2.card, alignItems: 'center', padding: '40px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{rows.length ? '조건에 맞는 답안 없음' : '제출된 답안 없음'}</span></section>
         )}
         </div>
       </div>

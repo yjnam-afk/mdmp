@@ -49,11 +49,11 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const setVal = (i, k, x) => setRow(i, { vals: { ...(crit[i].vals || {}), [k]: clean(x) } });
     const addCrit = (name) => {
       if (readOnly) return;
-      if (name && crit.some((r) => (r.name || '').trim() === name.trim())) { self.setState({ note: `「${name}」은(는) 이미 있습니다` }); return; }
+      if (name && crit.some((r) => (r.name || '').trim() === name.trim())) { self.setState({ note: `「${name}」 이미 있음` }); return; }
       // 이름 있는 제안은 빈 줄을 먼저 채운다. 「+ 평가요소 추가」 (이름 없음) 는 늘 새 줄. 예전에는 빈 줄에 빈 이름을 다시 넣어 눌러도 그대로였다 (사용자 2026-11-13 「안 눌리네」)
       const e = name ? crit.findIndex((r) => !filled(r.name) && !Object.values(r.vals || {}).some(filled)) : -1;
       if (e >= 0) setRow(e, { name }); else setCrit([...crit, { name, w: '', vals: {} }]);
-      self.setState({ note: name ? `「${name}」 평가요소를 넣었습니다. 가중치와 방책별 ${score ? '점수' : '순위'}를 넣으세요.` : '' });
+      self.setState({ note: name ? `「${name}」 추가됨` : '' });
     };
     const delCrit = (i) => setCrit(crit.filter((_, j) => j !== i));
 
@@ -77,10 +77,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const bestK = best >= 0 ? cols[best] : null;
 
     const warn = [];
-    if (wsum !== 100) warn.push(`가중치 합계가 ${fmt(wsum)}입니다. 100에 맞추세요.`);
-    if (bad.size) warn.push(`${[...bad].map((i) => i + 1).join(', ')}행에 같은 순위나 1~${live.length} 밖의 순위가 있습니다.`);
-    if (crit.some((r) => !filled(r.name))) warn.push('이름이 없는 평가요소가 있습니다.');
-    if (!complete) warn.push(`모든 평가요소에 방책별 ${score ? '점수' : '순위'}를 넣으면 우선순위가 나옵니다.`);
+    if (wsum !== 100) warn.push(`가중치 합계 ${fmt(wsum)} / 100`);
+    if (bad.size) warn.push(`${[...bad].map((i) => i + 1).join(', ')}행: 같은 순위 또는 1~${live.length} 밖 순위`);
+    if (crit.some((r) => !filled(r.name))) warn.push('이름 없는 평가요소');
+    if (!complete) warn.push(`방책별 ${score ? '점수' : '순위'} 미입력`);
 
     // 평가요소 출처 → suggestions
     const SRC = [
@@ -95,10 +95,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       // 고른 출처의 제안: 회색 상자 안 파란 테두리 버튼 · 넣은 것은 회색 ✓ — 출처 버튼과 구분 (사용자 2026-11-12 「버튼 누르면 또 추가 버튼이 나오는데 컬러 차이가 없어서 이상함」)
       <div style={{ background: '#F2F4F6', borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{SRC[open][0]} — 눌러서 평가요소로 넣기</span>
+          <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>{SRC[open][0]}</span>
           <button type="button" onClick={() => self.setState({ src: null })} style={{ height: 32, padding: '0 12px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: 12 }}>접기</button>
         </div>
-        {open === 0 && !SRC[0][1].length && <span style={{ fontSize: 12, color: C.warn }}>1단계 지휘관 최초 계획지침 · 2단계 계획지침이 비어 있습니다 — 직접 입력하세요</span>}
+        {open === 0 && !SRC[0][1].length && <span style={{ fontSize: 12, color: C.warn }}>1 · 2단계 계획지침 없음</span>}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {SRC[open][1].map((x) => {
             const name = `${SRC[open][0]} — ${x}`;
@@ -133,7 +133,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
 
     const pros = d.pros && typeof d.pros === 'object' ? d.pros : {};
     const setPro = (k, p) => save({ pros: { ...pros, [k]: { ...(pros[k] || {}), ...p } } });
-    const rowPh = (i) => (v.rows[i] ? v.rows[i].ph : `[평가요소 ${i + 1}] 출처 — 내용`);
+    const rowPh = (i) => (v.rows[i] ? v.rows[i].ph : `평가요소 ${i + 1}`);
 
     return {
       modes: v.modes.map((m, i) => {
@@ -147,7 +147,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         100: fmt(wsum),
         0: any[0] ? fmt(totals[0]) : '0', '0~2': any[1] ? fmt(totals[1]) : '0', '0~3': any[2] ? fmt(totals[2]) : '0',
         '-': prio[0] ? `${prio[0]}순위` : '-', '-~2': prio[1] ? `${prio[1]}순위` : '-', '-~3': prio[2] ? `${prio[2]}순위` : '-',
-        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안입니다 · 읽기 전용' : approveMode || keyOne ? undefined : '비교 결과 (우선순위) 를 보고 6단계 방책승인에서 건의 · 결심합니다',
+        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안' : approveMode || keyOne ? undefined : '',
         // 두 화면: 비교 (1 · 2) → 승인 (3 → 1)
         '1. 방책별 장점 · 단점': '방책별 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치 비교표', '3. 방책승인': '방책승인', // 카드 제목 번호 없음 (교관 2026-10-30)
         ...(approveMode ? { '이전 · 방책분석': '이전 · 방책비교' } : keyOne ? { '1. 방책별 장점 · 단점': '승인 방책 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치', '3. 방책승인': '승인 근거 · 결심' } : { '다음 · 명령 완성': '다음 · 방책승인' })
@@ -169,7 +169,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
           // 승인 칩 줄은 제 키만 (auto) · 세 글칸이 남은 높이 — 줄 키를 안 정하면 넓은 화면에서 칩 줄이 남는 높이를 나눠 가져 위가 텅 빈다 (2026-11-11)
           case 'div#44': return approveMode ? { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'auto', gridAutoRows: 'minmax(0, 1fr)', gap: '10px', flex: '1', minHeight: '0' } } : undefined;
-          case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법 — 총계 = Σ(가중치 × 점수), 높을수록 유리' : '순위법 — 총계 = Σ(가중치 × 순위), 낮을수록 유리' };
+          case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법: 총계 높을수록 유리' : '순위법: 총계 낮을수록 유리' };
           case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
           case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
           case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? '#191F28' : '#D1D6DB'}`, background: open === i ? '#191F28' : '#FFFFFF', color: open === i ? '#FFFFFF' : '#191F28', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
@@ -200,7 +200,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
             const top = prio[j] === 1;
             return { style: { textAlign: 'center', fontSize: '14px', color: top ? '#FFFFFF' : '#4E5968', fontWeight: top ? 700 : 400, background: top ? C.green : 'transparent', borderRadius: 8, padding: '2px 0' } };
           }
-          case 'textarea:추천 방책과 비교 결과 근거': return { ...field(d.recommend, (x) => save({ recommend: x }), readOnly), ...(keyOne ? { placeholder: '이 방책을 택하는 근거 (평가요소에 비추어)' } : {}) };
+          case 'textarea:추천 방책과 비교 결과 근거': return { ...field(d.recommend, (x) => save({ recommend: x }), readOnly), ...(keyOne ? { placeholder: '이 방책을 택하는 근거' } : {}) };
           case 'textarea:승인 방책 · 결심 사항': return field(d.decision, (x) => save({ decision: x }), readOnly);
           case 'textarea:지휘관 조정 · 보완 사항': return field(d.adjust, (x) => save({ adjust: x }), readOnly);
           default: return undefined;
@@ -240,7 +240,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
             <div style={{ border: '1px solid #E5E8EB', borderRadius: 10, overflow: 'hidden', fontSize: 12, lineHeight: 1.5, marginTop: 4 }}>
               <div style={rowS(true)}>
                 <span style={cell}>계산</span>
-                <span style={{ padding: '8px 10px', color: C.ink }}>{score ? '가중치와 점수를 곱해 더합니다. 총계가 높은 방책이 1순위입니다.' : '가중치와 순위를 곱해 더합니다. 총계가 낮은 방책이 1순위입니다. 한 줄에 같은 순위를 두 번 쓸 수 없습니다.'}</span>
+                <span style={{ padding: '8px 10px', color: C.ink }}>{score ? '가중치 × 점수의 합, 높을수록 1순위' : '가중치 × 순위의 합, 낮을수록 1순위'}</span>
               </div>
               {warn.length > 0 && (
                 <div style={rowS(false)}>

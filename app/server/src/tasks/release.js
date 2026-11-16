@@ -9,6 +9,7 @@ import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf, sampledOf, secondOf, secondBlocks } from '../grading/model.js';
 import { taskRow, taskOf, changed, forStudent } from './model.js';
+import { liveBook } from '../grading/learn.js';
 
 export const release = express.Router();
 const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
@@ -27,8 +28,8 @@ function releaseState(t) {
     if (sampled.has(s.id) && !g2?.done) sampleLeft++;
     if (g2?.done && secondOf(s, sampled, areas, g, g2).cmp?.review) review++;
   }
-  const L = one('SELECT registered_at FROM learn WHERE task_id = ?', t.id);
-  return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, sampleLeft, review, learnRegistered: L?.registered_at || null };
+  // 학습자료 = 지금 체크한 답안 수 (등록 단계 없음)
+  return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, sampleLeft, review, learnCount: liveBook(t).book.length };
 }
 // 아직 안 낸 학생 (진행 중 — 작성 마감 화면, 사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
 //   대상 학생 (지정이 없으면 사용 중인 학생 전원) 중 제출 안 한 사람 — 작성 중 (산출물 n/m · 마지막 저장) · 시작 안 함
@@ -91,7 +92,7 @@ release.get('/tasks/:id/result', need('student'), (req, res) => {
     annotations: graded && items.ann ? P(g.annotations, {}) : null,
     stats: items.grade && totals.length ? { n: totals.length, avg: Math.round(totals.reduce((a, x) => a + x, 0) / totals.length), bins: [0, 60, 70, 80, 90].map((lo, i, arr) => totals.filter((x) => x >= lo && x < (arr[i + 1] ?? 101)).length) } : null,
     submission: { id: s.id, code: s.code, submittedAt: s.submitted_at, steps: P(s.steps, {}), overlays: overlaysOf(s.id), orgs: orgsOf(s.id) },
-    learn: !!(items.learn && one('SELECT registered_at FROM learn WHERE task_id = ?', t.id)?.registered_at)
+    learn: !!(items.learn && liveBook(t).book.length)
   });
 });
 
@@ -102,11 +103,9 @@ release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   if (!forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   const items = P(t.release, {}).items || {};
   if (t.status !== 'released' || items.learn === false) throw new HttpError(403, '학습자료가 아직 공개되지 않았습니다');
-  const L = one('SELECT * FROM learn WHERE task_id = ?', t.id);
-  const d = P(L?.data, {});
-  if (!L?.registered_at || !(d.book || []).length || (d.bookScope ?? d.scope ?? 1) < 1) throw new HttpError(404, '공개된 학습 자료집이 없습니다');
+  // 지금 체크한 답안 그대로 (등록 단계 없음) · 공개 범위 교관용이면 학생에게 없음
+  const { book, scope } = liveBook(t);
+  if (!book.length || scope < 1) throw new HttpError(404, '공개된 학습자료가 없습니다');
   const mine = one('SELECT id FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id)?.id;
-  res.json({ task: taskRow(t), registeredAt: L.registered_at, scope: d.bookScope ?? d.scope ?? 1, book: d.book.map((x) => ({ ...x, mine: x.id === mine,
-    // 「학생 식별정보 제거」를 끈 자료집만 이름 — 화면 (pages/student/Learn.jsx) 은 student.name 을 읽는다 (교관 화면은 이름 글자를 저장 · 예전엔 늘 빈 값)
-    student: d.bookOpt?.[0] === false && x.student ? { name: typeof x.student === 'string' ? x.student : String(x.student.name || '') } : undefined })), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
+  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
 });

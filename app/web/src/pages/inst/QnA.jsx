@@ -59,7 +59,7 @@ function Row({ q, blind, subId, onSaved, nav, taskId, expanded, onToggle, first,
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: S2.blue }}>교관 답변</span>
                 <span style={{ fontSize: 12, color: S2.sub, flex: 1 }}>{mdhm(q.answeredAt)}</span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: read ? S2.green : S2.sub }}>{read ? `학생 열람 ${mdhm(q.answerSeenAt)}` : '학생 아직 안 읽음'}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: read ? S2.green : S2.sub }}>{read ? `학생 열람 ${mdhm(q.answerSeenAt)}` : '학생 미열람'}</span>
               </div>
               <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: '#333D4B', whiteSpace: 'pre-wrap' }}>{q.answer}</p>
             </div>
@@ -71,7 +71,7 @@ function Row({ q, blind, subId, onSaved, nav, taskId, expanded, onToggle, first,
             {edit ? <span style={{ flex: 1, fontSize: 12, color: '#B0B8C1' }}>{text.trim().length} / 4000</span> : <span style={{ flex: 1 }} />}
             {subId && <button type="button" style={S2.soft({ height: 40 })} onClick={() => nav(`/i/${taskId}/Instructor?sub=${subId}`)}>답안 보기</button>}
             {!edit && !read && <button type="button" style={S2.soft({ height: 40 })} onClick={() => { setText(q.answer || ''); setEdit(true); }}>고치기</button>}
-            {!edit && read && <span style={{ fontSize: 12, color: '#B0B8C1' }}>학생이 읽은 답변은 고칠 수 없습니다</span>}
+            {!edit && read && <span style={{ fontSize: 12, color: '#B0B8C1' }}>학생 열람 후 수정 불가</span>}
             {edit && q.answer && <button type="button" style={S2.soft({ height: 40 })} disabled={busy} onClick={() => { setEdit(false); setErr(''); }}>취소</button>}
             {edit && <button type="button" style={S2.primary({ height: 40, fontSize: 15, opacity: busy || !text.trim() ? 0.45 : 1 })} disabled={busy} onClick={save}>{busy ? '저장 중…' : q.answer ? '고쳐 저장' : '답변 저장'}</button>}
           </div>
@@ -137,7 +137,7 @@ export default function Page() {
             ))}
           </ul>
         ) : (
-          <section style={{ ...S2.card, alignItems: 'center', padding: '40px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{qs.length ? '조건에 맞는 질문이 없습니다' : '아직 받은 질문이 없습니다'}</span></section>
+          <section style={{ ...S2.card, alignItems: 'center', padding: '40px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{qs.length ? '조건에 맞는 질문 없음' : '받은 질문 없음'}</span></section>
         )}
       </div>
     </Frame>

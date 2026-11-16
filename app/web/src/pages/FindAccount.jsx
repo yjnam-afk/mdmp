@@ -60,8 +60,8 @@ function FindId({ onLogin, onPw }) {
   };
   if (found) return (
     <Shell title="아이디 찾기" onBack={() => setFound(null)}>
-      <h1 style={S.h1}>{name.trim()} 님의 아이디입니다</h1>
-      <p style={S.lead}>개인정보 보호를 위해 일부는 가려 보입니다.</p>
+      <h1 style={S.h1}>{name.trim()} 님의 아이디</h1>
+      <p style={S.lead}>일부 가림</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 32 }}>
         {found.map((s) => <div key={s} style={{ padding: '22px 20px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E5E8EB', fontSize: 26, fontWeight: 700, letterSpacing: 2, textAlign: 'center' }}>{s}</div>)}
       </div>
@@ -73,8 +73,7 @@ function FindId({ onLogin, onPw }) {
   );
   return (
     <Shell title="아이디 찾기" onBack={() => onLogin()}>
-      <h1 style={S.h1}>등록된 성명으로 아이디를 찾습니다</h1>
-      <p style={S.lead}>계정에 등록된 성명을 그대로 입력하세요.</p>
+      <h1 style={{ ...S.h1, marginBottom: 24 }}>등록된 성명으로 찾기</h1>
       {!ROLE && <div style={S.field}>
         <span style={S.label}>구분</span>
         <div style={S.seg} role="group" aria-label="구분">
@@ -106,21 +105,19 @@ function FindPw({ onLogin }) {
   };
   if (sent) return (
     <Shell title="비밀번호 찾기" onBack={() => onLogin(id)}>
-      <h1 style={S.h1}>초기화 요청을 보냈습니다</h1>
-      <p style={S.lead}>학생장교는 교관에게, 교관은 관리자에게 요청이 전달됩니다.</p>
+      <h1 style={{ ...S.h1, marginBottom: 24 }}>초기화 요청을 보냈습니다</h1>
       <ol style={{ margin: '0 0 32px', padding: '20px 20px 20px 40px', borderRadius: 14, background: '#FFFFFF', border: '1px solid #E5E8EB', fontSize: 16, lineHeight: 2 }}>
-        <li>교관(관리자)이 비밀번호를 초기화합니다.</li>
-        <li>초기 비밀번호로 로그인합니다.</li>
-        <li>새 비밀번호를 정합니다.</li>
+        <li>교관 또는 관리자가 초기화</li>
+        <li>초기 비밀번호로 로그인</li>
+        <li>새 비밀번호 설정</li>
       </ol>
-      <p style={{ margin: '-16px 2px 32px', fontSize: 13, color: '#8B95A1' }}>아이디와 성명이 등록된 정보와 다르면 요청이 전달되지 않습니다.</p>
+      <p style={{ margin: '-16px 2px 32px', fontSize: 13, color: '#8B95A1' }}>아이디와 성명이 등록 정보와 다르면 요청이 전달되지 않습니다.</p>
       <button type="button" onClick={() => onLogin(id)} style={S.primary(false)}>로그인</button>
     </Shell>
   );
   return (
     <Shell title="비밀번호 찾기" onBack={() => onLogin()}>
-      <h1 style={S.h1}>비밀번호 초기화를 요청합니다</h1>
-      <p style={S.lead}>아이디와 성명을 입력하면 초기화 요청이 전달됩니다.</p>
+      <h1 style={{ ...S.h1, marginBottom: 24 }}>비밀번호 초기화 요청</h1>
       <div style={S.field}>
         <label style={S.label} htmlFor="fp-id">아이디</label>
         <input id="fp-id" autoFocus autoCapitalize="none" spellCheck={false} value={id} onChange={(e) => { setId(idInput(e.target.value)); setErr(''); }} style={S.input(false)} />

@@ -45,11 +45,11 @@ export async function saveNow(self, manual) {
   try {
     const o = await store.saveOverlay({ layer, coa, name, format: 'geo', shapes: v.shapes, layers: v.layers, auto: !manual });
     if (!ed.changed) dropDraft(sub.id, layer, coa);
-    if (self.state.type === layer && self.state.coa === coa) self.setState({ saving: false, pending: ed.changed, savedAt: o.createdAt, msg: manual ? `${coa === 'common' ? '공통 도/서식' : `방책 ${coa}`}의 ${TAB_NAME[layer]} 도/서식으로 저장했습니다 (v${o.version})` : '' });
+    if (self.state.type === layer && self.state.coa === coa) self.setState({ saving: false, pending: ed.changed, savedAt: o.createdAt, msg: manual ? `${coaLabel(coa)} ${TAB_NAME[layer]} v${o.version} 저장됨` : '' });
     else self.setState({ saving: false });
   } catch (e) {
     ed.changed = true;
-    self.setState({ saving: false, msg: `서버에 저장하지 못했습니다 · ${e.message} · 그린 내용은 이 단말에 남아 있고 다시 저장합니다` });
+    self.setState({ saving: false, msg: `서버에 저장하지 못했습니다. ${e.message}` });
     clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), 8000);
   }
 }
@@ -78,6 +78,6 @@ export function restore(self, o) {
   if (self.context.readOnly || !isGeo(o)) return;
   const value = { shapes: o.shapes || [], layers: o.layers || [], name: o.name || '' };
   self.ed.last = value; self.ed.changed = true;
-  self.setState({ value, name: value.name, count: value.shapes.length, nonce: self.state.nonce + 1, msg: `v${o.version}을(를) 불러왔습니다 · 자동 저장됩니다` });
+  self.setState({ value, name: value.name, count: value.shapes.length, nonce: self.state.nonce + 1, msg: `v${o.version} 불러옴` });
   clearTimeout(self.ed.timer); self.ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
 }

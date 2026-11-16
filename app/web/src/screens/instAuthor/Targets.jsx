@@ -28,7 +28,7 @@ export function Targets({ task, students, editable, edit }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div role="group" aria-label="대상 학생" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, background: '#F2F4F6', maxWidth: 420 }}>
-        <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) { keep(ids); edit({ targets: [] }, true); } }} style={seg(!pick)}>전체 학생 · {students.length}명</button>
+        <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) { keep(ids); edit({ targets: [] }, true); } }} style={seg(!pick)}>전체 학생 {students.length}명</button>
         <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => { setPick(true); const k = !ids.length ? kept() : []; if (k.length) edit({ targets: k }, true); }} style={seg(pick)}>학생 지정</button>{/* 창은 「학생 고르기」 로만 (사용자 2026-11-12 「학생 지정 누르면 무조건 팝업이 뜨네?」) */}
       </div>
       {pick && (
@@ -36,7 +36,7 @@ export function Targets({ task, students, editable, edit }) {
           <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: '#4E5968', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {ids.length
               ? <>선택 <b style={{ color: '#1B64DA' }}>{ids.length}</b>명 · <span style={{ color: '#191F28' }}>{names.slice(0, 6).join(', ')}{names.length > 6 ? ` 외 ${names.length - 6}명` : ''}</span></>
-              : '아직 고른 학생이 없습니다 — 고르지 않으면 전체 학생에게 공개됩니다'}
+              : '선택 없음, 전체 학생에게 공개'}
           </span>
           {editable && <button type="button" onClick={() => setOpen(true)} style={{ ...small, background: '#E8F3FF', color: '#1B64DA' }}>학생 고르기</button>}
         </div>
@@ -69,10 +69,10 @@ export function Targets({ task, students, editable, edit }) {
                   </button>
                 );
               })}
-              {!shown.length && <span style={{ gridColumn: '1 / -1', padding: 16, fontSize: 14, color: '#4E5968' }}>찾는 학생이 없습니다</span>}
+              {!shown.length && <span style={{ gridColumn: '1 / -1', padding: 16, fontSize: 14, color: '#4E5968' }}>검색 결과 없음</span>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderTop: '1px solid #E5E8EB' }}>
-              <span style={{ flex: 1, fontSize: 13, color: '#6B7684' }}>{ids.length ? '고른 학생에게만 공개됩니다' : '고르지 않으면 전체 학생에게 공개됩니다'}</span>
+              <span style={{ flex: 1 }} />
               <button type="button" onClick={() => setOpen(false)} style={{ height: 44, padding: '0 22px', border: 'none', borderRadius: 10, background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: FONT, cursor: 'pointer' }}>완료</button>
             </div>
           </div>

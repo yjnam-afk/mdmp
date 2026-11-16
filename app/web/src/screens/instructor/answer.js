@@ -57,6 +57,6 @@ export function buildEvents(sub) {
   }
   for (const o of sub.overlays || []) ev.push({ at: o.createdAt, kind: 'overlay', step: 'coa', overlay: o, label: `도/서식 「${LAYER_NAME[o.layer] || o.layer}」 v${o.version} 저장 · ${o.coa === 'common' ? '공통' : '방책 ' + o.coa} · 객체 ${(o.strokes || []).length}` });
   for (const g of sub.orgs || []) ev.push({ at: g.createdAt, kind: 'org', step: 'coa', label: `전투편성 v${g.version} 저장 · 방책 ${g.coa} · 부대 ${(g.units || []).length}` });
-  if (sub.submittedAt) ev.push({ at: sub.submittedAt, kind: 'submit', label: '교관에게 제출 · 버전 고정' });
+  if (sub.submittedAt) ev.push({ at: sub.submittedAt, kind: 'submit', label: '답안 제출' });
   return ev.filter((e) => e.at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.kind === 'submit') - (b.kind === 'submit'));
 }

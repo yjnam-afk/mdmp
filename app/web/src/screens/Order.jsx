@@ -135,8 +135,7 @@ function orderOf(Gen, def) {
     const toggleAnnex = (i) => {
       if (!annexDoc[i]) {
         if (readOnly) return;
-        const what = ANNEXES[i][1] === 'org' ? '전투편성' : ANNEXES[i][1] === 'sync' ? '4단계 방책분석 (워게임) 결과' : '도/서식';
-        ask({ title: `부록 ${i + 1} · ${ANNEXES[i][0]}`, text: `「${ANNEXES[i][0]}」 ${what}이(가) ${appr ? `승인 방책(방책 ${appr})에 ` : ''}아직 없습니다. ${ANNEXES[i][1] === 'sync' ? '4단계 화면에서' : '편집기에서'} 작성할까요?`, ok: ANNEXES[i][1] === 'sync' ? '4단계 열기' : '편집기 열기', run: () => openEditor(i) });
+        ask({ title: `부록 ${i + 1} · ${ANNEXES[i][0]}`, text: '미작성 부록을 지금 작성할까요?', ok: ANNEXES[i][1] === 'sync' ? '4단계 열기' : '편집기 열기', run: () => openEditor(i) });
         return;
       }
       if (readOnly) return;
@@ -149,7 +148,7 @@ function orderOf(Gen, def) {
     const insert = (k, text) => {
       if (readOnly || !filled(text)) return;
       const cur = String(o[k] ?? (k === 'mission' ? mission : '') ?? '');
-      if (cur.includes(text.trim())) { self.setState({ note: '이미 들어 있습니다' }); return; }
+      if (cur.includes(text.trim())) { self.setState({ note: '이미 들어 있음' }); return; }
       save({ [k]: cur.trim() ? `${cur.replace(/\s+$/, '')}\n${text.trim()}` : text.trim() });
       self.setState({ note: '' });
     };
@@ -187,7 +186,7 @@ function orderOf(Gen, def) {
       const p = {};
       for (const [k, x] of Object.entries(derived)) if (k !== 'mission' && filled(x)) p[k] = x;
       if (fc) { p.concept = fc.concept; p.fw = fc.fw; }
-      ask({ title: '승인 방책 다시 불러오기', text: `지휘관 의도 · 주요과업 · 최종상태${fc ? ' · 작전개념' : ''}을(를) 2단계 · 승인 방책(방책 ${appr || '미지정'}) 내용으로 바꿉니다. 지금 입력한 내용은 덮어씁니다.`, ok: '불러오기', run: () => save(p) });
+      ask({ title: '승인 방책 다시 불러오기', text: '지금 입력한 내용을 2단계와 승인 방책 내용으로 덮어쓸까요?', ok: '불러오기', run: () => save(p) });
     };
     const tbtn = (label, onClick, dis) => <button key={label} onClick={onClick} disabled={readOnly || dis} style={{ ...BTN, opacity: readOnly || dis ? 0.5 : 1 }}>{label}</button>;
     const area = (k, rows, ph) => <textarea aria-label={ph} rows={rows} placeholder={ph} style={TA} {...field(k === 'mission' ? mission : o[k], (x) => save({ [k]: x }), readOnly)} />;
@@ -198,74 +197,74 @@ function orderOf(Gen, def) {
     let panel = null;
     if (item === 0) panel = (
       <Card title="1. 상황">
-        <Linked title="상급부대 작전명령 1항 (문제지) 에서 넣기 — 대대 수준으로 고쳐 씁니다">
+        <Linked title="상급부대 작전명령 1항에서 넣기">
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {SIT.map(([k, n]) => tbtn(`${n} 넣기`, () => insert(k, sitSrc[k]), !filled(sitSrc[k])))}
-            {filled(o.situation) && !SIT.some(([k]) => filled(o[k])) && tbtn('옛 한 칸 글을 가 · 나 · 다 로 가르기', () => save(splitSituation(o.situation)))}
+            {filled(o.situation) && !SIT.some(([k]) => filled(o[k])) && tbtn('가 · 나 · 다로 나누기', () => save(splitSituation(o.situation)))}
           </div>
         </Linked>
-        {SIT.map(([k, n]) => <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{area(k, 4, k === 'sitEnemy' ? '적 편성 · 배치 · 능력 · 예상 방책' : k === 'sitOwn' ? '상급부대 임무 · 의도 · 인접부대' : '배속 · 파견 · 지원 부대 (전투편성 참조)')}</div>)}
-        {filled(o.situation) && !SIT.some(([k]) => filled(o[k])) && <span style={{ fontSize: 12, color: C.sub }}>옛 답안 (한 칸): {o.situation.trim().slice(0, 120)}</span>}
+        {SIT.map(([k, n]) => <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span style={{ fontSize: 13, fontWeight: 600 }}>{n}</span>{area(k, 4, k === 'sitEnemy' ? '적 편성 · 배치 · 능력 · 예상 방책' : k === 'sitOwn' ? '상급부대 임무 · 의도 · 인접부대' : '배속 · 파견 · 지원 부대')}</div>)}
+        {filled(o.situation) && !SIT.some(([k]) => filled(o[k])) && <span style={{ fontSize: 12, color: C.sub }}>옛 답안: {o.situation.trim().slice(0, 120)}</span>}
         {note}
       </Card>
     );
     else if (item === 1) panel = (
       <Card title="2. 임무">
         <Linked title="2단계 임무진술에서 연결됨">
-          <span style={{ fontSize: 14 }}>{ms || '2단계 임무진술(누가 · 언제 · 어디서 · 무엇을 · 왜)이 아직 완성되지 않았습니다.'}</span>
+          <span style={{ fontSize: 14 }}>{ms || '2단계 임무진술 미완성'}</span>
           {ms && mission !== ms && <div>{tbtn('2단계 임무진술로 되돌리기', () => save({ mission: ms }))}</div>}
         </Linked>
-        {area('mission', 5, '임무 (누가 · 언제 · 어디서 · 무엇을 · 왜)')}
-        <span style={{ fontSize: 12, color: C.sub }}>상급부대 임무 — {hqPara(task.hqOrder, 2) || '없음'}</span>
+        {area('mission', 5, '누가 · 언제 · 어디서 · 무엇을 · 왜')}
+        <span style={{ fontSize: 12, color: C.sub }}>상급부대 임무: {hqPara(task.hqOrder, 2) || '없음'}</span>
       </Card>
     );
     else if (item === 2 && part === 1) panel = (
       <Card title="3. 실시 · 나. 예하부대 과업">
-        <Linked title={`전투편성${org ? ` (방책 ${org.coa === 'common' ? '공통' : org.coa} · v${org.version})` : ''}에서 부대 목록`}>
-          <span style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{subTaskText || '저장된 전투편성이 없습니다 — 전투편성 편집기에서 작성합니다.'}</span>
+        <Linked title={`전투편성 부대 목록${org ? ` · ${org.coa === 'common' ? '공통' : `방책 ${org.coa}`} v${org.version}` : ''}`}>
+          <span style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{subTaskText || '저장된 전투편성 없음'}</span>
           <div style={{ display: 'flex', gap: 6 }}>{tbtn('부대별 과업 넣기', () => insert('subTasks', subTaskText), !subTaskText)}{tbtn('전투편성 편집기', () => nav('TaskOrg', appr ? { coa: appr } : undefined))}</div>
         </Linked>
-        {area('subTasks', 10, '부대별 과업 (예: 1중대: … / 2중대: … / 예비: …)')}{note}
+        {area('subTasks', 10, '1중대: … / 2중대: … / 예비: …')}{note}
       </Card>
     );
     else if (item === 2 && part === 2) panel = (
       <Card title="3. 실시 · 다. 협조지시">
         <Linked title="전투편성 · 2단계 준수/금지사항 · 상급부대 협조지시에서 넣기">
-          <span style={{ fontSize: 13 }}>{orgText || '저장된 전투편성이 없습니다.'}</span>
+          <span style={{ fontSize: 13 }}>{orgText || '저장된 전투편성 없음'}</span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {tbtn('전투편성 부대 넣기', () => insert('coord', orgText), !orgText)}
             {tbtn('준수 · 금지사항 넣기', () => insert('coord', mustText), !mustText)}
             {tbtn('상급부대 협조지시 넣기', () => { const m = String(task.hqOrder || '').match(/다\.\s*협조지시\s*[:：]\s*([^\n]+)/); insert('coord', m ? m[1].trim() : ''); })}
-            {tbtn('시간계획 넣기 (1단계)', () => insert('coord', timeText), !timeText)}
-            {tbtn('CCIR · EEFI 넣기 (2단계)', () => insert('coord', ccirText), !ccirText)}
+            {tbtn('1단계 시간계획 넣기', () => insert('coord', timeText), !timeText)}
+            {tbtn('2단계 CCIR · EEFI 넣기', () => insert('coord', ccirText), !ccirText)}
           </div>
         </Linked>
-        {area('coord', 10, '통제수단 · 시간계획 (H시 · 준비 완료) · CCIR · 협조 사항 (PL 통과 시각, FSCL, 철수 승인 등)')}{note}
+        {area('coord', 10, '통제수단 · 시간계획 · CCIR · 협조 사항')}{note}
       </Card>
     );
     else if (item === 3 || item === 4) {
       const k = item === 3 ? 'sustain' : 'c2', layer = item === 3 ? 'sustain' : 'c2';
       panel = (
         <Card title={item === 3 ? '4. 지속지원' : '5. 지휘통신'}>
-          <Linked title={`${item === 3 ? '지속지원' : '지휘통제'} 도/서식 (${appr ? `방책 ${appr}` : '전체'}) · 상급부대 ${item + 1}항`}>
+          <Linked title={`${appr ? `방책 ${appr} ` : ''}${item === 3 ? '지속지원' : '지휘통제'} 도/서식 · 상급부대 ${item + 1}항`}>
             <span style={{ fontSize: 13 }}>{hqPara(task.hqOrder, item + 1) || '상급부대 명령 없음'}</span>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               {tbtn(`상급부대 ${item + 1}항 넣기`, () => insert(k, hqPara(task.hqOrder, item + 1)), !hqPara(task.hqOrder, item + 1))}
-              {item === 4 && tbtn('CCIR · EEFI 넣기 (2단계)', () => insert(k, ccirText), !ccirText)}
+              {item === 4 && tbtn('2단계 CCIR · EEFI 넣기', () => insert(k, ccirText), !ccirText)}
               <button onClick={() => nav('Overlay', { layer, coa: appr || coas[0] })} style={BTN}>{item === 3 ? '지속지원' : '지휘통제'} 도/서식 · {doc(layer)}</button>
             </div>
           </Linked>
-          {area(k, 10, item === 3 ? '보급 · 정비 · 의무 · 수송 (탄약보급점, 후송 등)' : '지휘소 위치 · 예비 지휘소 · 통신 · 보고')}{note}
+          {area(k, 10, item === 3 ? '보급 · 정비 · 의무 · 수송' : '지휘소 위치 · 예비 지휘소 · 통신 · 보고')}{note}
         </Card>
       );
     }
 
     // 전체 미리보기
     const P = ({ t, children }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}><div style={{ fontSize: 15, fontWeight: 700 }}>{t}</div>{children}</div>;
-    const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '(미작성)'}</div>;
+    const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '미작성'}</div>;
     const preview = (
       <Sheet full title={`작전명령 전체 미리보기 · ${task.unit || ''}`} actions={<>
-        <span style={{ flex: 1, fontSize: 12, color: C.sub }}>{readOnly ? '제출한 명령 · 버전 고정' : '미작성 항목은 주황색으로 표시됩니다'}</span>
+        <span style={{ flex: 1, fontSize: 12, color: C.sub }}>{readOnly ? '제출한 명령' : ''}</span>
         <button onClick={() => self.setState({ preview: false })} style={{ ...BTN, height: 44 }}>닫기</button>
         {!readOnly && <button onClick={() => self.setState({ preview: false, confirm: true })} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>교관에게 제출</button>}
       </>}>
@@ -300,8 +299,8 @@ function orderOf(Gen, def) {
           : <><button onClick={() => self.setState({ confirm: false, err: '' })} disabled={busy} style={gray}>계속 작성</button>
             <button onClick={doSubmit} disabled={busy} style={blue}>{busy ? '제출 중…' : '제출'}</button></>}
       </>}>
-        <p style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700, lineHeight: 1.5 }}>{leftN ? `아직 쓰지 않은 산출물이 ${leftN}개 있습니다.` : '모든 단계의 산출물을 다 썼습니다.'}</p>
-        <p style={{ margin: '0 0 12px', fontSize: 14, color: C.sub, lineHeight: 1.5 }}>제출하면 답안과 도/서식이 그 상태로 고정되어 더 고칠 수 없습니다.</p>
+        <p style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700, lineHeight: 1.5 }}>{leftN ? `쓰지 않은 산출물 ${leftN}개` : '산출물 모두 작성'}</p>
+        <p style={{ margin: '0 0 12px', fontSize: 14, color: C.sub, lineHeight: 1.5 }}>제출하면 고칠 수 없습니다.</p>
         {(missing.length > 0 || unattached.length > 0) && (
           <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
             {missing.map(({ s, list }, i) => {
@@ -323,7 +322,7 @@ function orderOf(Gen, def) {
             {unattached.length > 0 && (
               <div style={{ borderTop: missing.length ? `1px solid ${C.line}` : 'none', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 14px' }}>
                 <b style={{ flex: 'none', fontWeight: 600, fontSize: 15 }}>부록</b>
-                <span style={{ fontSize: 13, color: C.warn, fontWeight: 600 }}>첨부하지 않은 부록 {unattached.length}종</span>
+                <span style={{ fontSize: 13, color: C.warn, fontWeight: 600 }}>미첨부 {unattached.length}종</span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={unattached.join(', ')}>{unattached.join(', ')}</span>
               </div>
             )}
@@ -345,7 +344,7 @@ function orderOf(Gen, def) {
       <>
         {ms ? `임무: ${mission}` : '임무: 2단계 임무진술 미완성'}
         <br />
-        {appr ? `승인 방책: 방책 ${appr}${filled(cs.concept?.[appr]) ? ` — ${cs.concept[appr].trim()}` : ''}` : '승인 방책: 5·6단계에서 지휘관 결심(승인 방책)을 지정하세요'}
+        {appr ? `승인 방책: 방책 ${appr}${filled(cs.concept?.[appr]) ? ` · ${cs.concept[appr].trim()}` : ''}` : '승인 방책: 미지정'}
         {appr && filled(war.revised?.[appr]) && <><br />워게임 보완: {war.revised[appr].trim()}</>}
         {filled(dec.adjust) && <><br />조정 · 보완: {dec.adjust.trim()}</>}
       </>
@@ -368,7 +367,7 @@ function orderOf(Gen, def) {
         // 꼬리줄 단추는 다른 단계와 같은 꼴 「이전 · 단계 이름」 (교관 2026-10-29 통일성)
         '이전': '이전 · 방책승인',
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
-        '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''} · 버전 고정 (읽기 전용)` : undefined,
+        '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''}` : undefined,
         '교관에게 제출': ctx.keyMode ? (ctx.authorBar ? '모범답안 완료 · 배포 확인으로' : '모범답안 완료 · 돌아가기') : readOnly ? '제출 완료' : undefined
       }),
       $el: (key, idx) => {
@@ -409,7 +408,7 @@ function orderOf(Gen, def) {
       },
       $after: (key) => {
         if (key === 'section#11') return panel;
-        if (key === (def ? 'span#33' : 'span#32')) return <span key="annex-count" style={{ fontSize: 12, color: '#4E5968' }}>{annexOn.filter(Boolean).length} / {ANNEXES.length} 첨부 · 제출 시 버전 고정</span>;
+        if (key === (def ? 'span#33' : 'span#32')) return <span key="annex-count" style={{ fontSize: 12, color: '#4E5968' }}>{annexOn.filter(Boolean).length} / {ANNEXES.length} 첨부</span>;
         if (key === 'span#14' && !readOnly && appr) return <div><button onClick={reimport} style={{ ...BTN, height: 36, fontSize: 12, marginTop: 4 }}>승인 방책 · 2단계 내용 다시 불러오기</button></div>;
         if (key === 'main#3') return editor;
         if (key === 'div#1') return <>{self.state.preview && preview}{self.state.confirm && !readOnly && confirm}{askSheet}</>;

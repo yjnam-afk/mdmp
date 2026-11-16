@@ -103,7 +103,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
   const page = reading && screen === 'Order' ? (
     <div className="ord-read" style={{ height: bare ? 'auto' : '100%', overflowY: bare ? 'visible' : 'auto', boxSizing: 'border-box', padding: bare ? 0 : '14px 16px 24px', background: '#F7F8FA' }}>
       <section style={{ maxWidth: 920, margin: '0 auto', boxSizing: 'border-box', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, padding: '18px 22px' }}>
-        <h1 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 700 }}>작전명령 <span style={{ fontSize: 13, fontWeight: 500, color: '#6B7684' }}>· {A.sub.status === 'submitted' ? '제출한 명령 (버전 고정)' : '작성한 명령 (제출 전 마감)'}</span></h1>
+        <h1 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 700 }}>작전명령 <span style={{ fontSize: 13, fontWeight: 500, color: '#6B7684' }}>· {A.sub.status === 'submitted' ? '제출본' : '마감 시 작성본'}</span></h1>
         <OrderPreviewBody task={A.task} sub={A.sub} />
       </section>
     </div>

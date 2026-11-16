@@ -136,7 +136,7 @@ export default function Page({ preview } = {}) {
   const footer = (
     <>
       
-      <span style={{ flex: 1, fontSize: 13, color: '#4E5968' }}>{preview ? '학생에게 이렇게 보입니다. 교관에게 질문과 내 평가 결과는 학생 화면에만 있습니다.' : ''}</span>
+      <span style={{ flex: 1, fontSize: 13, color: '#4E5968' }}>{''}</span>
       {!preview && <button style={btn(false)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>}
       {res && <button style={btn(true)} onClick={() => nav(`/s/${id}/Result`)}>내 평가 결과</button>}
     </>
@@ -181,7 +181,7 @@ export default function Page({ preview } = {}) {
             <h2 style={h2}>평가 영역 비교</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 1fr', gap: 12, fontSize: 12, color: C.sub }}>
-                <span>영역 (가중치)</span><span><b style={{ color: SIDE.A }}>A</b> {A.code}</span><span><b style={{ color: SIDE.B }}>B</b> {B.code}</span>
+                <span>영역 · 가중치</span><span><b style={{ color: SIDE.A }}>A</b> {A.code}</span><span><b style={{ color: SIDE.B }}>B</b> {B.code}</span>
               </div>
               {areas.map((a, i) => (
                 <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 1fr', gap: 12, alignItems: 'center', minHeight: 28 }}>

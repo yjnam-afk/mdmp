@@ -63,6 +63,20 @@ export function FrameTitle({ title, task, sub, style }) {
   );
 }
 
+// ── 점수 한 줄 (학생 평가 결과 · 교관 답안 평가 · 답안 목록이 같은 모양 — 사용자 2026-11-16 「학생 쪽 평가 결과에서 표시하듯이 교관 화면에도」):
+//   큰 숫자 · 옆에 작은 등급 · 합격 / 불합격 표 (테두리만 색) · dim = 아직 확정 전 (회색)
+export function ScoreLine({ total, grade, pass, size = 34, dim = false }) {
+  if (total == null) return null;
+  const g = String(grade || '').replace('(상한)', '');
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: Math.round(size / 4) }}>
+      <b style={{ fontSize: size, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: dim ? '#8B95A1' : C.ink }}>{total}</b>
+      {g && <span style={{ fontSize: Math.round(size * 0.53), fontWeight: 600, color: dim ? '#B0B8C1' : C.sub }}>{g}</span>}
+      {pass != null && g && <span style={{ alignSelf: 'center', padding: '2px 8px', borderRadius: 6, border: `1px solid ${dim ? '#D1D6DB' : pass ? '#90C2FF' : '#FEAFB4'}`, fontSize: 13, fontWeight: 700, color: dim ? '#8B95A1' : pass ? '#1957C2' : C.red }}>{pass ? '합격' : '불합격'}</span>}
+    </span>
+  );
+}
+
 // ── 크게 보기 (모든 화면 같은 모양 — 사용자 2026-11-16 「크게 보는 거는 전체적으로 통일성 있는 디자인」)
 //   여는 단추 = 칸 오른쪽 위 회색 「크게 보기」 (BigButton) · 열린 창 = 화면 전체 (BigView): 위 줄 64px 에 제목 (FrameTitle) · 도구 · 「✕ 닫기」 — 화면 머리줄과 같은 모양
 //   작은 칸은 보기만, 그리기 · 표시는 크게 연 창에서 (답안 평가 지도 · 학생 편집기와 같은 규칙)

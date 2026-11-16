@@ -48,14 +48,14 @@ function buildCards(sub) {
       const o = versionsOf(sub.overlays, k, c)[0];
       const d = readDraft(sub.id, k, c);
       const geo = o && o.format === 'geo';
-      const meta = o ? `${coaLabel(c)} · v${o.version}${o.auto ? ' (자동)' : ''} · 객체 ${(geo ? o.shapes : o.strokes || []).length}${geo ? '' : ' · 이전 형식'}${d ? ' · 서버 저장 대기' : ''}` : `${coaLabel(c)} · 미작성 · 이 단말에 그리던 내용 있음`;
+      const meta = o ? `${coaLabel(c)} · v${o.version}${o.auto ? ' 자동' : ''} · 객체 ${(geo ? o.shapes : o.strokes || []).length}${geo ? '' : ' · 이전 형식'}${d ? ' · 서버 저장 대기' : ''}` : `${coaLabel(c)} · 미작성 · 단말 임시 저장`;
       cards.push({ key: `${k}:${c}`, kind: k, coa: c, o, missing: !o, name: (o && o.name) || defaultName(k, c), meta, doc: geo ? { shapes: o.shapes || [], layers: o.layers || [], coa: c, version: o.version } : null });
     }
   }
   for (const c of coas) {
     const data = layerData(sub.overlays, c);
     const n = Object.keys(data).length;
-    cards.push({ key: `comp:${c}`, kind: 'comp', coa: c, name: `합성 · ${coaLabel(c)} 전체`, meta: `겹쳐 본 것 · 수정 불가 · 도/서식 ${n}종`, data });
+    cards.push({ key: `comp:${c}`, kind: 'comp', coa: c, name: `합성 · ${coaLabel(c)} 전체`, meta: `도/서식 ${n}종 · 보기 전용`, data });
   }
   return cards;
 }
@@ -84,17 +84,17 @@ async function duplicate(self, c, to) {
   self.setState({ busy: c.key });
   try {
     let note;
-    if (c.kind === 'org') { const o = await store.saveOrg({ coa: to, units: c.o.units }); note = `${coaLabel(to)} v${o.version}로 복제했습니다`; }
+    if (c.kind === 'org') { const o = await store.saveOrg({ coa: to, units: c.o.units }); note = `${coaLabel(to)} v${o.version}로 복제됨`; }
     else if (c.kind === 'comp') {
       const src = MAP_LAYERS.filter((k) => k !== 'enemy').map((k) => versionsOf(sub.overlays, k, c.coa)[0]).filter(Boolean);
-      if (!src.length) note = `${coaLabel(c.coa)}에만 속한 도/서식이 없습니다 (공통은 모든 방책에 이미 보입니다)`;
-      else { for (const o of src) await store.saveOverlay(copyOf(o, c.coa, to)); note = `도/서식 ${src.length}종을 ${coaLabel(to)}로 복제했습니다`; }
+      if (!src.length) note = `${coaLabel(c.coa)}에만 속한 도/서식이 없습니다.`;
+      else { for (const o of src) await store.saveOverlay(copyOf(o, c.coa, to)); note = `도/서식 ${src.length}종 ${coaLabel(to)}로 복제됨`; }
     } else {
       const o = await store.saveOverlay(copyOf(c.o, c.coa, to));
-      note = `${coaLabel(to)} v${o.version}로 복제했습니다`;
+      note = `${coaLabel(to)} v${o.version}로 복제됨`;
     }
     self.setState({ busy: null, dup: null, note: { key: c.key, text: note } });
-  } catch (e) { self.setState({ busy: null, note: { key: c.key, text: `복제하지 못했습니다 · ${e.message}` } }); }
+  } catch (e) { self.setState({ busy: null, note: { key: c.key, text: `복제하지 못했습니다. ${e.message}` } }); }
 }
 
 function libraryOf(Gen, def) {
@@ -127,7 +127,7 @@ function libraryOf(Gen, def) {
           {nwCoas.map((c) => <button key={c} style={chip(nw.coa === c)} aria-pressed={nw.coa === c} onClick={() => self.setState({ nw: { ...nw, coa: c } })}>{coaLabel(c)}</button>)}
         </div>
         <div style={{ fontSize: 13, color: nwHave ? C.warn : C.sub, minHeight: 20 }}>
-          {!nw.kind || !nw.coa ? '유형과 연결 방책을 고르세요.' : nwHave ? `이미 저장된 ${typeName(nw.kind)} (${coaLabel(nw.coa)})가 있습니다 · 열면 최신 버전에서 이어서 작성합니다.` : `${nw.kind === 'org' ? '전투편성 편집기' : '도/서식 편집기'}에서 새로 작성합니다.`}
+          {!nw.kind || !nw.coa ? '' : nwHave ? `저장된 ${typeName(nw.kind)}에 이어서 작성` : ''}
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button style={btn} onClick={() => self.setState({ nw: null })}>취소</button>
@@ -155,7 +155,7 @@ function libraryOf(Gen, def) {
     //    바로 이동) · 「복제 ▾」 (복제할 방책 고르기). 맨 위 적 상황 (교관 제공) · 맨 아래 공통
     const openCard = (c) => (c.given ? nav('Overlay', { layer: 'enemy' }) : c.kind === 'org' ? nav('TaskOrg', { coa: c.coa }) : c.kind === 'comp' ? nav('COA', { coa: c.coa }) : nav('Overlay', { layer: c.kind, coa: c.coa }));
     const ORDER = ['org', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
-    const groups = [...coas.map((c) => ({ coa: c, label: coaLabel(c) })), { coa: 'common', label: '공통 (모든 방책에 보임)' }];
+    const groups = [...coas.map((c) => ({ coa: c, label: coaLabel(c) })), { coa: 'common', label: '공통' }];
     // 저장한 것만 (미작성 줄을 방책마다 7개씩 늘어놓지 않는다 — 교관 2026-10-29 「보관함 계속 이상함」); 새로 만들기는 「+ 새 도/서식」 하나
     const rowsOf = (coa) => ORDER.map((k) => all.find((c) => c.kind === k && String(c.coa) === String(coa) && !c.missing)).filter(Boolean);
     const nSaved = all.filter((c) => c.kind !== 'comp' && !c.given && !c.missing).length;
@@ -177,7 +177,7 @@ function libraryOf(Gen, def) {
     );
     const dupBox = (c) => (s.dup === c.key ? (
       <div key={c.key + ':dup'} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: '2px 10px 6px 118px', fontSize: 12, color: C.sub }}>
-        <span>복제할 방책 →</span>
+        <span>복제할 방책</span>
         {targets(c).map((to) => <button key={to} type="button" disabled={!!s.busy} onClick={() => duplicate(self, c, to)} style={{ ...btn, height: 36, padding: '0 10px' }}>{coaLabel(to)}</button>)}
         {s.busy === c.key && <span>복제 중…</span>}
       </div>
@@ -201,8 +201,8 @@ function libraryOf(Gen, def) {
         const next = replace ? { shapes, layers } : { shapes: [...base.shapes, ...shapes], layers: [...base.layers, ...layers] };
         const saved = await ctx.store.saveOverlay({ layer: ikind, coa: itarget, name: (latest && latest.name) || defaultName(ikind, itarget), format: 'geo', shapes: next.shapes, layers: next.layers, auto: false });
         dropDraft(sub.id, ikind, itarget);
-        self.setState({ busy: null, inote: `${importLabel(o)} → ${coaLabel(itarget)} ${TAB_NAME[ikind]}에 ${replace ? '바꿔 넣었습니다' : '넣었습니다'} (v${saved.version})` });
-      } catch (e) { self.setState({ busy: null, inote: `넣지 못했습니다 · ${e.message}` }); }
+        self.setState({ busy: null, inote: `${coaLabel(itarget)} ${TAB_NAME[ikind]} v${saved.version}에 ${replace ? '바꿔 넣음' : '넣음'}` });
+      } catch (e) { self.setState({ busy: null, inote: `넣지 못했습니다. ${e.message}` }); }
     };
     const ichip = (on) => ({ ...btn, height: 36, padding: '0 10px', background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, border: `1px solid ${on ? '#191F28' : C.input}`, fontWeight: on ? 700 : 500 });
     const importBlock = !ro && (
@@ -217,12 +217,12 @@ function libraryOf(Gen, def) {
         </div>
         {s.importsErr && <div style={{ fontSize: 12, color: C.red }}>{s.importsErr}</div>}
         {!s.imports && !s.importsErr && <div style={{ fontSize: 12, color: C.sub }}>불러오는 중…</div>}
-        {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도가 없습니다</div>}
+        {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도 없음</div>}
         {irows.map((o) => (
           <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 10, border: `1px solid ${C.line}` }}>
             <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} />
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)} {TAB_NAME[o.layer]}{o.submissionId === sub.id ? ' (이 과제)' : ''}</b>
+              <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)} {TAB_NAME[o.layer]}{o.submissionId === sub.id ? ' · 이 과제' : ''}</b>
               <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle} · 객체 {(o.shapes || []).length} · {when(o.createdAt)}</span>
             </div>
             <button type="button" disabled={!!s.busy} onClick={() => importOne(o, false)} style={{ ...btn, height: 44, padding: '0 12px', opacity: s.busy ? 0.5 : 1 }}>{coaLabel(itarget)}에 넣기</button>
@@ -236,7 +236,7 @@ function libraryOf(Gen, def) {
       <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {importBlock}
         {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 8 }}>{row(enemyCard)}</div>}
-        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 16, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식이 없습니다</div>}
+        {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 16, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식 없음</div>}
         {groups.map((g) => {
           const rows = rowsOf(g.coa);
           if (!rows.length) return null;
@@ -263,7 +263,7 @@ function libraryOf(Gen, def) {
       $t: texts({
         // 설명 · 상태 문장 없음 (모바일 검수 2026-10-30)
         '저장 7개 · 미작성 2개 · 단말 저장 후 교내망 동기화': '',
-        '교관 제출 시 도/서식의 현재 버전이 고정됩니다.': ro ? '제출한 답안 · 버전 고정' : ''
+        '교관 제출 시 도/서식의 현재 버전이 고정됩니다.': ro ? '제출 후 버전 고정' : ''
       }),
       $el: (key, idx) => {
         const c = idx && shown[idx[0]];
@@ -278,11 +278,11 @@ function libraryOf(Gen, def) {
             return { ...open, style: { height: '96px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #F2F4F6', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
           }
           case 'dc-import#13': return c ? { data: mapData(c), still: true, hq: !!c.given, ...showProps(c) } : undefined;
-          case 'a:편집': return c && c.kind === 'comp' ? { title: '합성은 수정할 수 없습니다 · 방책수립에서 방책별로 확인합니다' } : undefined;
+          case 'a:편집': return c && c.kind === 'comp' ? { title: '합성은 보기 전용' } : undefined;
           case 'button:복제': {
             if (!c) return undefined;
             const ok = !ro && !c.missing && !c.given && (c.kind !== 'comp' || targets(c).length > 0);
-            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용이 없습니다' : undefined, style: { flex: '1', height: '44px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
+            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용 없음' : undefined, style: { flex: '1', height: '44px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
           }
           case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '15px', fontWeight: '600', /* 이 화면의 주 버튼 하나 */ ...(ro ? { opacity: 0.45 } : {}) } };
           default: return undefined;
@@ -296,7 +296,7 @@ function libraryOf(Gen, def) {
           if (s.dup !== c.key) return note;
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
-              <span style={{ fontSize: 12, color: C.sub }}>{c.kind === 'comp' ? `${coaLabel(c.coa)}의 도/서식을 복제할 방책` : '복제할 연결 방책 (새 버전으로 저장)'}</span>
+              <span style={{ fontSize: 12, color: C.sub }}>{c.kind === 'comp' ? `${coaLabel(c.coa)}의 도/서식을 복제할 방책` : '복제할 연결 방책'}</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {targets(c).map((to) => <button key={to} disabled={!!s.busy} onClick={() => duplicate(self, c, to)} style={{ ...btn, padding: '0 10px', opacity: s.busy ? 0.5 : 1 }}>{coaLabel(to)}</button>)}
               </div>

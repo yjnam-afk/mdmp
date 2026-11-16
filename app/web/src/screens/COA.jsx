@@ -53,7 +53,7 @@ function coaOf(Gen, def) {
     const pickCoa = (n) => { remember(sub.id, n); self.setState({ k: n, note: null }); if (ctx.mapPane) ctx.mapPane.setCoa(n); };
     const addCoa = () => {
       if (ro) return roNote();
-      if (coas.length >= MAX_COA) return self.setState({ note: `방책은 최대 ${MAX_COA}개까지 발전합니다 — 방책분석 · 비교 단계에서 모든 방책을 워게임하고 비교해야 하므로 수를 제한합니다. 필요 없는 방책을 삭제한 뒤 추가하세요.` });
+      if (coas.length >= MAX_COA) return self.setState({ note: `방책은 최대 ${MAX_COA}개입니다.` });
       // 비어 있는 가장 작은 번호부터 (1 · 2 를 지우고 더하면 다시 1 · 2) — 번호만 올리면 방책 3 · 4 · 5 가 된다 (교관 2026-10-30 「방책 3, 4, 5 가 뭐냐고」)
       let n = 1;
       while (coas.includes(String(n))) n++;
@@ -64,12 +64,12 @@ function coaOf(Gen, def) {
     // 삭제: 어느 방책이든 (둘은 남긴다) — 뒤 번호는 당겨진다 (교관 2026-10-30 「2번을 지웠다고 1 다음에 3이 오는 게 이상」): 서버가 입력 · 도/서식 · 전투편성을 한 번에 옮긴다
     const delCoaOf = async (n, silent = false) => { // silent: 작업 시트 + 되돌리기 띠를 거친 삭제 (확인 창 없음)
       if (ro) return roNote();
-      if (coas.length <= 2) return self.setState({ note: '방책은 둘 이상 남겨야 합니다 (방책 비교)' });
+      if (coas.length <= 2) return self.setState({ note: '방책은 둘 이상 남겨야 합니다.' });
       const kept = sub.overlays.filter((o) => o.coa === n).length + sub.orgs.filter((o) => o.coa === n).length;
       const later = coas.filter((x) => Number(x) > Number(n));
-      const msg = `방책 ${n}을(를) 삭제할까요? 작전의 틀 · 작전개념 · 워게임 입력이 지워집니다.` + (kept ? `
-저장된 방책 ${n} 도/서식 · 전투편성 ${kept}건도 지워집니다.` : '') + (later.length ? `
-뒤 방책 번호가 당겨집니다 (${later.map((x) => `방책 ${x} → 방책 ${Number(x) - 1}`).join(' · ')}).` : '');
+      const msg = `방책 ${n} 삭제할까요?
+입력${kept ? `과 저장된 도/서식 ${kept}건` : ''}이 모두 지워집니다.` + (later.length ? `
+뒤 방책 번호가 당겨집니다.` : '');
       if (!silent && !window.confirm(msg)) return;
       try { await store.deleteCoa(n); pickCoa(String(Math.min(Number(n), coas.length - 1))); } catch (e) { self.setState({ note: e.message || '삭제하지 못했습니다' }); }
     };
@@ -96,7 +96,7 @@ function coaOf(Gen, def) {
     // 4. 방책도 — 방책마다 지도 한 장에 층 (전투편성 · 기동 · 화력 …) 을 얹는 것 (교관 2026-10-29 「막무가내로 만들지 말고 생각 좀」: 토글 칩 · 작성 현황 줄 ·
     //    편집기 탭에 같은 층이 세 번 있었고, 그릴 수 없는 큰 지도가 편집기처럼 보였다). 4단계의 참조 도/서식 카드와 같은 꼴 — 썸네일 (저장된 층 전부를 겹친 정지 그림,
     //    누르면 편집기) + 층 목록 (상태 · 누르면 그 층으로 편집기 / 전투편성표) + 「방책도 그리기」 하나. 보관함은 편집기 안 「가져오기」 로 갔다
-    const SHEETS = [['org', '전투편성'], ['friendly', '기동 (방책도)'], ['fire', '화력'], ['intel', '정보'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
+    const SHEETS = [['org', '전투편성'], ['friendly', '기동 방책도'], ['fire', '화력'], ['intel', '정보'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
     const Map = def ? DefMap : AtkMap;
     // 층을 누르면: 지도 칸이 있으면 칸이 그 층으로 (편집기 창을 띄우지 않는다 — aetem 틀) · 전투편성은 따로 창 · 지도 칸이 없으면 (옛 틀) 편집기 창
     const openSheet = (key) => (key === 'org' ? nav('TaskOrg', { coa: k }) : ctx.mapPane ? ctx.mapPane.setLayer(key) : key === 'enemy' ? nav('Overlay', { layer: 'enemy', coa: 'common' }) : nav('Overlay', { layer: key, coa: k }));
@@ -131,7 +131,7 @@ function coaOf(Gen, def) {
         const o = savedOf(key);
         return {
           ...t,
-          status: o ? `저장됨 v${o.version}${o.coa === 'common' ? ' · 공통' : ''}` : '미작성 · 작성',
+          status: o ? `저장됨 v${o.version}${o.coa === 'common' ? ' · 공통' : ''}` : '미작성',
           sc2: o ? '#2272EB' : '#E45600', bd: o ? '#E5E8EB' : '#FFBD51', bg: o ? '#FFFFFF' : '#F9FAFB',
           href: key === 'org' ? `TaskOrg.dc.html?coa=${k}` : `Overlay.dc.html?layer=${key}&coa=${k}`
         };
@@ -141,7 +141,7 @@ function coaOf(Gen, def) {
         // 2 와 3 은 다른 산출물 — 카드를 나눈다 (교관 2026-10-29 「여긴 왜 2, 3번이 묶였어」): 이 카드는 작전의 틀, 작전개념은 $after 의 새 카드
         '2. 작전의 틀 · 3. 작전개념': '작전의 틀', '1. 상대적 전투력 비교 결과': '상대적 전투력 비교 결과', '4. 방책 도/서식': '방책 도/서식', // 카드 제목 번호 없음 (교관 2026-10-30)
         '전투력비': '아군 : 적', // 칸이 좁아 머리가 두 줄로 접혔다 (태블릿 점검) — 카드 제목이 전투력 비교
-        '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장됨 · 방책 진술문은 작성하지 않습니다.`
+        '도/서식 8종 중 5종 저장됨 · 방책 진술문은 작성하지 않습니다.': `방책 ${k} · 도/서식 ${need.length}종 중 ${nSaved}종 저장`
       }),
       $el: (key, idx) => {
         // 전투력비는 「아군 : 적」 두 숫자 ($after) — 글 칸은 숨긴다 (교관 2026-10-30 「전투력비는 몇 대 몇 맞지? 근데 그냥 텍스트였네」)
@@ -181,7 +181,7 @@ function coaOf(Gen, def) {
         if (key === 'input:아군' || key === 'input:적' || key === 'input:평가') {
           const f = CP_FIELDS[key.slice(6)], r = idx[0];
           return [<span key={f + '-l'} className="cp-lab">{{ own: '아군', enemy: '적', eval: '평가' }[f]}</span>,
-            <textarea key={f} className="grow-ta cp-ta" rows={1} aria-label={key.slice(6)} placeholder={{ own: '가용 전투력', enemy: '예상 전투력', eval: '우세 · 대등 · 열세 — 영향 · 시사점' }[f]} {...field(cp[r]?.[f], (x) => setCp(r, f, x), ro)} />];
+            <textarea key={f} className="grow-ta cp-ta" rows={1} aria-label={key.slice(6)} placeholder={{ own: '가용 전투력', enemy: '예상 전투력', eval: '우세 · 대등 · 열세와 시사점' }[f]} {...field(cp[r]?.[f], (x) => setCp(r, f, x), ro)} />];
         }
         if (key === 'input:목표 · 부대 · 과업' || key === 'input:진지 · 부대 · 과업')
           return <textarea key="cell" className="grow-ta" rows={1} placeholder={key.slice(6)} {...field(cells[idx[0]], (x) => setCell(idx[0], x), ro)} />;
@@ -191,7 +191,7 @@ function coaOf(Gen, def) {
           const num = { flex: '1 1 0', width: 'auto', minWidth: 0, height: 40, boxSizing: 'border-box', padding: '0 4px', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 14, color: '#191F28', fontFamily: 'inherit', background: '#FFFFFF', textAlign: 'center' };
           return (
             <div key="ratio" className="cp-ratio" style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: 4, minWidth: 0 }}>
-              <span style={{ flex: 'none', marginRight: 6, fontSize: 13, fontWeight: 600, color: '#4E5968' }}>전투력비 (아군 : 적)</span>
+              <span style={{ flex: 'none', marginRight: 6, fontSize: 13, fontWeight: 600, color: '#4E5968' }}>전투력비 아군 : 적</span>
               <input type="number" inputMode="decimal" min={0} step="any" className="cp-num" aria-label="전투력비 아군" placeholder="1" value={a} readOnly={ro} onChange={(e) => set(e.target.value, b)} style={num} />
               <span style={{ fontSize: 14, fontWeight: 700, flex: 'none' }}>:</span>
               <input type="number" inputMode="decimal" min={0} step="any" className="cp-num" aria-label="전투력비 적" placeholder="3" value={b} readOnly={ro} onChange={(e) => set(a, e.target.value)} style={num} />
@@ -201,17 +201,17 @@ function coaOf(Gen, def) {
         if (key === 'section#22') return [
           <section key="concept" className="coa-of coa-of-last" style={{ background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>(방책 {k})</span></h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>방책 {k}</span></h2>
               <span style={{ fontSize: 12, color: C.sub }}>Concept of Operations</span>
             </div>
-            <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}
+            <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}
               {...field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro)}
               style={{ boxSizing: 'border-box', width: '100%', minHeight: 96, padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', color: C.ink, resize: 'vertical', background: ro ? '#F2F4F6' : '#FFFFFF' }} />
           </section>
         ];
         // 「+ 방책 추가」 옆에 「방책 n 삭제」 — 지금 선택한 방책 (탭 사이의 × 는 어느 탭 것인지 모호했다, 교관 2026-10-29)
         if (key === 'button:+ 방책 추가' && canDel) {
-          return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`선택한 방책 ${k}을(를) 지웁니다 · 방책은 둘 이상 남깁니다`} style={{ height: 48, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
+          return <button key="del" type="button" onClick={() => delCoaOf(k)} title={`방책 ${k} 삭제`} style={{ height: 48, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 13, color: C.red, flex: 'none' }}>방책 {k} 삭제</button>;
         }
         if (key === 'div#19' && st.note) return <span role="alert" style={{ fontSize: 12, color: C.warn, marginTop: -6 }}>{st.note}</span>;
         return null;

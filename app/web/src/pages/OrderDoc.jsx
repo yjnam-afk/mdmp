@@ -258,7 +258,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
           <header style={{ borderBottom: '1px solid #E5E8EB', height: 44, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#1B64DA' }}>{xcur ? xcur.label : cur ? cur.label : ''}</b>{xcur || cur ? ' · ' : ''}<span style={{ color: '#B0B8C1' }}>{title || '작전명령'}</span></span>
             {onClose && <button type="button" onClick={onClose} style={hbtn}>핵심 항목</button>}
-            {onFold && <button type="button" className="pp-fold" onClick={onFold} title="문제지 접기 — 답안지를 넓게" style={hbtn}>접기 ▴</button>}
+            {onFold && <button type="button" className="pp-fold" onClick={onFold} title="문제지 접기" style={hbtn}>접기 ▴</button>}
           </header>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
             <nav aria-label="목차" style={{ flex: 'none', width: 44, minHeight: 0, overflowY: 'auto', padding: 2, borderRight: `1px solid ${C.line}`, background: '#F9FAFB', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>

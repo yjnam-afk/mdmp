@@ -128,8 +128,8 @@ function NowCard({ t, nav, onDeleted }) {
     i >= 2 && <button key="l" type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button>
   ].filter(Boolean);
   // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 공개 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
-  const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.` }
-    : st === 'open' ? { items: [['지금 마감하기 (마감 시각 전에 끝내기)', () => go('Release')]] } : null;
+  const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title}\n지울까요? 되돌릴 수 없습니다.` }
+    : st === 'open' ? { items: [['지금 마감하기', () => go('Release')]] } : null;
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
       <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDotsI i={i} /><StateText t={t} /></span>} />
@@ -205,7 +205,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
               <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(`/i/${t.id}/${to}`)}>{name}</button>
               <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 {/* 지우기는 학생에게 열리기 전 (출제 중 · 공개 예정) 만 — 열린 과제는 기록이라 못 지운다 (서버도 409). 「⋯」 → 시트 → 한 번 더 확인 */}
-                {!live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title} — 지울까요?\n되돌릴 수 없습니다.`} onDelete={() => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message))} />}
+                {!live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title}\n지울까요? 되돌릴 수 없습니다.`} onDelete={() => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message))} />}
                 {/* 열린 과제 「⋯」: 답안 채점 · 통계 (마감 뒤) · 학습자료 — 줄 클릭 말고도 가는 길 */}
                 {live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`}
                   items={[['답안 목록', () => nav(`/i/${t.id}/InstQueue`)], ...(['closed', 'released'].includes(t.status) ? [['통계', () => nav(`/i/${t.id}/Stats`)]] : []), ['학습자료', () => nav(`/i/${t.id}/InstLearn`)]]} />}
@@ -213,7 +213,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
             </div>
           );
         })}
-        {!shown.length && <div style={{ padding: '32px 20px', textAlign: 'center', color: S2.sub, fontSize: 15 }}>{tasks.length ? '조건에 맞는 과제가 없습니다' : '아직 출제한 과제가 없습니다'}</div>}
+        {!shown.length && <div style={{ padding: '32px 20px', textAlign: 'center', color: S2.sub, fontSize: 15 }}>{tasks.length ? '조건에 맞는 과제 없음' : '출제한 과제 없음'}</div>}
       </div>
       {!compact && <>
         <span style={{ fontSize: 13, color: S2.sub, textAlign: 'center' }}>{rows.length}개 중 {rows.length ? pg * PER + 1 : 0}–{Math.min(rows.length, pg * PER + PER)}</span>
@@ -296,7 +296,7 @@ export function InstructorHome({ user, onLogout }) {
         {err && <Notice kind="error">{err}</Notice>}
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일이 없습니다 — 출제 · 채점 · 결과 공개 · 답변할 질문이 없습니다'}</span></section>)}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일 없음'}</span></section>)}
         {/* 과제 목록 5줄 (단계 태그로 거름) — 전체 (100개 넘어도) 는 「모두 보기 ›」 → /i/tasks */}
         {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={all} nav={nav} onDeleted={load} compact /></div>}
       </main>

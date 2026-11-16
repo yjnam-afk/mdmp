@@ -35,7 +35,7 @@ export async function load(self) {
     if (!self.dead) self.setState({ err: e.status === 404 ? '답안이 없습니다' : e.message });
   }
 }
-export const DRAFT_MSG = '제출 전 답안입니다 · 제출된 답안만 채점할 수 있습니다';
+export const DRAFT_MSG = '제출 전 답안은 채점할 수 없습니다.';
 export function change(self, patch) {
   if (!self.state.d) return;
   if (self.state.d.submission.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true, draft: null, tdraft: null }); return; }
