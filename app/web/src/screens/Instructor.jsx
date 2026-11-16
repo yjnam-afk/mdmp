@@ -155,6 +155,8 @@ function instructorOf(Gen, def) {
                   {outLine && <span>산출물 {String(outLine[1]).split(' · ')[0]}</span>}
                   {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
                   {why && <span style={{ flexBasis: '100%', fontSize: 13 }}>{why}</span>}
+                  {/* 원본 항목 「학생 원본은 수정되지 않음」 · 「학생 답안 · 읽기 전용 — 펜으로 … 교관 주석으로 따로 저장」 (예전에 숨겼던 것 — 항목은 그대로) */}
+                  <span style={{ flexBasis: '100%', fontSize: 12, color: '#8B95A1' }}>학생 원본은 수정되지 않습니다. 펜으로 밑줄이나 동그라미를 그리면 교관 주석으로 따로 저장됩니다.</span>
                 </div>
               ); })() : null,
             LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && st.lvOpen ? (
@@ -314,7 +316,8 @@ function instructorOf(Gen, def) {
           // 펜 줄은 겹쳐 보기 줄 위로 (g-pen · styles.css) · 펜 단추는 작게 (방책 단추와 한 줄에) · 「주석 레이어 보임」 은 칩 줄의 「교관 주석」 으로
           case 'div#20': return { className: 'g-pen' };
           case 'div#17': return { style: { display: 'none' }, 'aria-hidden': true }; // 겹쳐 보기 칩 줄 → 펜 줄의 「겹쳐 보기 ▾」 (규칙 ②)
-          case 'span#21': return { style: { display: 'none' } }; // 「교관 펜」 글 없이 색 점 묶음만 (누르고 있으면 이름) — 지도 위 한 줄에 맞게
+          // 「교관 펜」 글은 원본 항목 — 그대로 (사용자 2026-11-16 「항목은 그대로 있어야 해. ui/ux 만 변경」) · 색 점 묶음 바로 앞
+          case 'span#21': return { style: { display: 'none' } }; // 글은 아래 색 점 묶음과 한 덩어리로 ( span#21 — 줄이 접혀도 같이)
           case 'button#24': return { hidden: true };
           case 'dc-import#27': {
             // the student's layers of the chosen 방책 (+ 상급부대 투명도 with 적 방책 on) under the 교관 주석 layer
@@ -328,7 +331,7 @@ function instructorOf(Gen, def) {
               geoEdit: {
                 key: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`, docKey: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`,
                 value: st.ann ? ann.geo || { shapes: [], layers: [] } : null, reference, readOnly: !drawOn, workLayerName: '교관 주석', valueLabel: '교관 주석',
-                memoryKey: `mdmp.task.${task.id}`, tool: drawOn ? tool[2] : null, item: null, color: tool[1], width: 3, dash: false, pressure: false, snap: false, palm: true,
+                memoryKey: `mdmp.task.${task.id}`, tool: drawOn ? tool[2] : null, item: null, color: tool[1], width: 3, dash: false, pressure: true, snap: false, palm: true,
                 onChange: (json, dirty) => { if (dirty && drawOn) self.setAnn({ geo: { shapes: json.shapes, layers: json.layers } }); },
                 onRelease: () => {}, handleRef: self.annHandle
               }
@@ -336,7 +339,7 @@ function instructorOf(Gen, def) {
           }
           // the map box: the geo editor (its own zoom · rotate · fit tools) — taller than the prototype's 196px sketch
           // 모범답안 비교의 방책수립 · 방책분석 · 방책비교: 답안 칸 = 왼쪽 지도 (g-map) | 오른쪽 비교 글 (g-text) — styles.css g-both
-          case 'section#12': return view === 'items' && MAP_TABS.has(tab) ? { className: 'g-both' } : undefined;
+          case 'section#12': return view === 'items' && MAP_TABS.has(tab) ? { className: 'g-both' + (st.mapBig ? ' g-big' : '') } : undefined;
           case 'div#16': return { className: 'g-map' };
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
@@ -561,10 +564,13 @@ function instructorOf(Gen, def) {
                   </div>
                 </>}
               </span>,
+              // 크게 (사용자 2026-11-16 「AI 평가에서는 왜 방책 편집기 크게 못 봐?」): 지도가 오른쪽 글 칸까지 덮는다 — 학생 답안 보기의 「크게」 와 같은 일
+              <button key="big" type="button" aria-pressed={!!st.mapBig} onClick={() => self.setState({ mapBig: !st.mapBig })} style={{ ...SEC, order: -1 }}>{st.mapBig ? '작게' : '크게'}</button>,
               <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />,
-              <span key="pens" role="group" aria-label="교관 펜" style={SEG}>
+              <span key="penw" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968', whiteSpace: 'nowrap' }}>교관 펜</span>
+              <span role="group" aria-label="교관 펜" style={SEG}>
                 {TOOLS.map(([name, dot], i) => { const on = (st.tool || 0) === i; return <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => self.setState({ tool: i })} style={{ ...segBtn(on), width: 40, padding: 0, justifyContent: 'center' }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: '50%', background: dot }} /></button>; })}
-              </span>
+              </span></span>
             ];
           }
           case 'div#41': {
@@ -600,7 +606,7 @@ function instructorOf(Gen, def) {
     self.setAnn = setAnn;
     self.annHandle = { current: null };
     self.textPen = createPen({
-      get: () => ({ tool: toolOf(), color: (TOOLS[self.state.tool] || TOOLS[0])[1], width: 2.5 }),
+      get: () => ({ tool: toolOf(), color: (TOOLS[self.state.tool] || TOOLS[0])[1], width: 2.5, pressure: true }),
       // 엔진은 목록 상자 좌표로 일한다 — 보이는 획 (self.textShown) 을 주고, 바뀐 목록은 항목 기준 좌표로 되돌려 저장 (새 획 = 첫 점이 놓인 항목, 없으면 가장 가까운 항목)
       strokes: () => self.textShown || [],
       onChange: (next) => {

@@ -515,6 +515,9 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .screen.l2 main.g-grade.g-one > section.g-both > .g-head:not(.lv-row) { grid-row: 2; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-head.lv-row { grid-row: 3; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-dock { grid-row: 5; }
+/* 지도 크게 (g-big): 오른쪽 글 칸을 접고 지도가 칸 전체 폭 */
+.screen.l2 main.g-grade.g-one > section.g-both.g-big > .g-text { display: none !important; }
+.screen.l2 main.g-grade.g-one > section.g-both.g-big > .g-map { grid-column: 1 / -1; }
 .screen.l2 main.g-grade.g-one > section.g-both > * { grid-column: 1 / -1; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map { grid-column: 1; grid-row: 4; min-height: 0; overflow-y: auto; display: flex !important; flex-direction: column; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map > div:last-child { flex: 1 1 0; height: auto !important; min-height: 280px; }
