@@ -154,7 +154,7 @@ function libraryOf(Gen, def) {
     // ── 목록 (교관 2026-10-29 「보관함 UI/UX 이상 · 편집 안 먹힘」): 시안의 카드 격자 대신 방책별 묶음 — 줄마다 썸네일 · 이름 · 상태 · 「열기」 (링크가 아니라 단추로
     //    바로 이동) · 「복제 ▾」 (복제할 방책 고르기). 맨 위 적 상황 (교관 제공) · 맨 아래 공통
     const openCard = (c) => (c.given ? nav('Overlay', { layer: 'enemy' }) : c.kind === 'org' ? nav('TaskOrg', { coa: c.coa }) : c.kind === 'comp' ? nav('COA', { coa: c.coa }) : nav('Overlay', { layer: c.kind, coa: c.coa }));
-    const ORDER = ['org', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
+    const ORDER = ['enemy', 'org', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2']; // 학생이 그린 적 방책 (공통) 도 — 교관 제공 적 상황 카드는 맨 위 따로
     const groups = [...coas.map((c) => ({ coa: c, label: coaLabel(c) })), { coa: 'common', label: '공통' }];
     // 저장한 것만 (미작성 줄을 방책마다 7개씩 늘어놓지 않는다 — 교관 2026-10-29 「보관함 계속 이상함」); 새로 만들기는 「+ 새 도/서식」 하나
     const rowsOf = (coa) => ORDER.map((k) => all.find((c) => c.kind === k && String(c.coa) === String(coa) && !c.missing)).filter(Boolean);
@@ -232,15 +232,25 @@ function libraryOf(Gen, def) {
         {s.inote && <div role="status" style={{ fontSize: 12, color: /못했/.test(s.inote) ? C.red : C.green }}>{s.inote}</div>}
       </div>
     );
+    // 거르기 (원본 「전체 · 적 방책 · 기동 · 전투편성 · 정보 · 화력 · 방호 · 지속지원 · 지휘통제 · 합성」 — 사용자 2026-11-16 「원본 도/서식 보관함 보면 필터가 많은데」): 하나 고르기 회색 묶음
+    const F = ['전체', '적 방책', '기동', '전투편성', '정보', '화력', '방호', '지속지원', '지휘통제', '합성'];
+    const fsel = F.includes(s.f) ? s.f : '전체';
+    const fit = (c) => fsel === '전체' || (c.kind === 'comp' ? '합성' : typeName(c.kind)) === fsel;
+    const filterBar = (
+      <div key="lib-filter" role="group" aria-label="도/서식 종류" style={{ alignSelf: 'flex-start', display: 'flex', flexWrap: 'wrap', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+        {F.map((n) => { const on = fsel === n; return <button key={n} type="button" aria-pressed={on} onClick={() => self.setState({ f: n })} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{n}</button>; })}
+      </div>
+    );
     const list = (
       <div key="lib-list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {filterBar}
         {importBlock}
-        {enemyCard && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 8 }}>{row(enemyCard)}</div>}
+        {enemyCard && fit(enemyCard) && <div style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 8 }}>{row(enemyCard)}</div>}
         {nSaved === 0 && <div style={{ padding: '18px 14px', borderRadius: 16, border: `1px dashed ${C.input}`, background: '#FFFFFF', fontSize: 14, color: C.sub, lineHeight: 1.6 }}>저장한 도/서식 없음</div>}
         {groups.map((g) => {
-          const rows = rowsOf(g.coa);
-          if (!rows.length) return null;
           const comp = all.find((c) => c.kind === 'comp' && String(c.coa) === String(g.coa));
+          const rows = fsel === '합성' ? (comp ? [comp] : []) : rowsOf(g.coa).filter(fit);
+          if (!rows.length) return null;
           return (
             <div key={g.coa} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '8px 8px 6px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px' }}>
@@ -269,7 +279,7 @@ function libraryOf(Gen, def) {
         const c = idx && shown[idx[0]];
         switch (key) {
           case 'section#10': return { hidden: true }; // 시안의 카드 격자 — 대신 $after 의 방책별 목록
-          case 'div#8': return { hidden: true }; // 유형 필터 칩 — 묶음 목록에는 필요 없다
+          case 'div#8': return { hidden: true }; // 시안의 유형 칩 자리 — 거르기는 목록 위 회색 묶음 (filterBar)
           case 'div#4': return { hidden: true }; // 본문 제목 「도/서식 보관함 공격작전」 — 상단 바 제목 (Rail FrameTitle) 과 같은 말 (사용자 2026-11-12 「탑바 … 일관성있게」)
           case 'div#12': {
             if (!c) return undefined;
