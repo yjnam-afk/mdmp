@@ -21,10 +21,11 @@
 // 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
 import { db, run, one, now, J, tx } from '../db.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
-import { RUBRIC_DEFAULT, MAP_LAYERS, GRADES, computeGrade, answerItems, verdictGrade } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, MAP_LAYERS, GRADES, answerItems, verdictGrade } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { toGeo } from './seedGeo.js';
+import { seedLearnSample } from './seedLearn.js';
 import { checkBundle, metaOf } from '../hq/bundle.js';
 const HQ_FILE = new URL('../../seed/hq-700-def.json', import.meta.url); // 700여단 방어 작전계획 (oplan-bundle/1)
 
@@ -306,7 +307,7 @@ export function seedDemo(opts = {}) {
           run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, 101, 'first', ?, ?)", sid, iso(end + 10), J(ai));
         }
       }
-      if (P0.status === 'released') seedLearn(tid, type);
+      if (P0.status === 'released') seedLearnSample(tid, type);
     }
 
     // 질문 — 읽음 상태 넷 (A-02): 답변 대기 · 교관 안 읽음 (학생이 고칠 수 있음) / 답변 대기 · 교관 읽음 / 답변 완료 · 학생 안 읽음 (교관이 고칠 수 있음) / 답변 완료 · 학생 읽음
@@ -348,24 +349,6 @@ function seedStudent(addQ) {
     [8, S, 6, '예비대 투입 결심 조건은 명령의 어느 항에 쓰나요?', '3항 실시의 작전개념에 쓰고, 세부는 협조지시에 둡니다.', -2 * DAY, -2 * DAY + 30],
     [5, S, 0, '공개 전에 상급부대 명령을 미리 볼 수 있나요?', null, null, null]
   ]) if (one('SELECT id FROM tasks WHERE id = ?', q[0]) && !has(q[0], q[3])) addQ(q);
-}
-
-// 결과 공개 과제의 학습 자료집: 우수 사례 (치명적 오류 없는 최고점) · 전형적 오류 (치명적 오류가 있는 최저점)
-function seedLearn(tid, type) {
-  const rubric = RUBRIC_DEFAULT[type];
-  const rows = db.prepare("SELECT s.id, s.code, s.submitted_at, g.scores, g.tags, g.comment, g.annotations FROM submissions s JOIN grades g ON g.submission_id = s.id AND g.kind = 'first' WHERE s.task_id = ? AND s.is_key = 0 AND g.done = 1").all(tid)
-    .map((r) => ({ ...r, scores: JSON.parse(r.scores), tags: JSON.parse(r.tags), annotations: JSON.parse(r.annotations), res: computeGrade(JSON.parse(r.scores), JSON.parse(r.tags), rubric.areas) }));
-  const good = rows.filter((r) => !r.tags.length).sort((a, b) => b.res.total - a.res.total)[0];
-  const bad = rows.filter((r) => r.tags.length).sort((a, b) => a.res.total - b.res.total)[0];
-  const mapOf = (sid) => {
-    const m = {};
-    for (const o of db.prepare("SELECT layer, shapes, layers FROM overlays WHERE submission_id = ? AND coa IN ('1', 'common') ORDER BY version").all(sid)) m[o.layer] = { shapes: JSON.parse(o.shapes || '[]'), layers: JSON.parse(o.layers || '[]') };
-    return m;
-  };
-  const item = (r, kind, points, reason, note) => ({ id: r.id, code: r.code, score: r.res.total, grade: r.res.grade, kind, points, reason, tmt: ['확보', '돌파'], vars: '예비대 1개 중대 감소 시 — 조공을 고착에 집중하고 주공 축선 유지', note, scores: r.scores, tags: r.tags, comment: r.comment, annotations: r.annotations, coa: '1', map: mapOf(r.id), submittedAt: r.submitted_at });
-  const book = [good && item(good, '우수 사례', ['방책 차별성', '도/서식 정합'], '방책 간 결정적 차이를 하천 도하 지점으로 명확히 구분하고, 워게임 사건과 방책도 통제선이 일관됨', '2 임무분석에서 필수과업과 최종상태를 분명히 한 덕분에 3 방책수립의 작전개념이 목표 확보와 역습 대비로 이어진다.'),
-    bad && item(bad, '전형적 오류', ['임무분석', '통제수단'], '지휘관 의도에 최종상태가 없고, 3단계 도/서식 일부가 빠져 실시와 연결되지 않음', '최종상태가 빠지면 방책 비교의 평가요소(목표 확보 후 상태)가 사라진다. 2 임무분석 산출물부터 확인할 것.')].filter(Boolean);
-  run('INSERT INTO learn (task_id, data, registered_by, registered_at, updated_at) VALUES (?, ?, 101, ?, ?)', tid, J({ book, bookScope: 1, bookOpt: [true, true, true], scope: 1 }), iso(-7 * DAY), now());
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: process.argv.includes('--student') ? [8, 9, 10] : (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number), student: process.argv.includes('--student') });
