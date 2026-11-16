@@ -11,8 +11,8 @@ const DAY = 24 * 60;
 
 // 화면 (app/web/src/screens/InstLearn.jsx) 과 같은 규칙: 분류 · 등록 확인용 서명
 const gradeIndex = (score) => [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
-const kindOf = (c) => ((c.tags || []).length || gradeIndex(c.score) > PASS_INDEX ? 'bad' : c.candidate || gradeIndex(c.score) <= 1 ? 'good' : 'ref');
-const LABEL = { good: '우수 사례', bad: '전형적 오류', ref: '참고 사례' };
+const kindOf = (c) => ((c.tags || []).length || gradeIndex(c.score) > PASS_INDEX ? 'bad' : 'good');
+const LABEL = { good: '우수 사례', bad: '전형적 오류' };
 const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const TAG_POINT = {
   '의도–실시 불일치': '임무분석', '필수과업 누락': '임무분석', '통제수단 미설정': '통제수단', '도/서식 간 모순': '도/서식 정합',
@@ -50,7 +50,7 @@ const TEXT = {
       '장애물 계획과 방어 투명도의 장애물 위치가 다릅니다.', '도/서식끼리 어긋나면 공병과 보병이 다른 곳을 준비합니다.']
   }
 };
-// 같은 학습 포인트의 두 번째 사유 (참고 사례 · 뒤쪽 우수 사례)
+// 같은 학습 포인트의 두 번째 사유 (뒤쪽 우수 사례)
 const ALT = {
   atk: {
     '임무분석': '명시과업과 추정과업을 나눠 적었지만 필수과업 고르는 근거가 짧습니다.',
@@ -93,16 +93,16 @@ export function seedLearnSample(tid, type, { force = false } = {}) {
     rows.filter((r) => kindOf(r) !== 'bad').slice(-lack).forEach((r, i) => run('UPDATE grades SET tags = ?, comment = ? WHERE id = ?', J([rubric.fatal[i % rubric.fatal.length]]), BAD_COMMENT, r.gid));
     rows = q();
   }
-  const items = {}, n = { good: 0, bad: 0, ref: 0 };
+  const items = {}, n = { good: 0, bad: 0 };
   for (const r of rows) {
     const k = kindOf(r), i = n[k]++;
     const tagPts = r.tags.map((x) => TAG_POINT[x]).filter((p) => P.includes(p));
     const main = k === 'bad' ? tagPts[0] || P[(i * 2 + 1) % P.length] : P[(i * 2) % P.length];
     const extra = P[(P.indexOf(main) + 3) % P.length];
     const [gr, gn, br, bn] = TEXT[t][main];
-    if (k === 'good') items[r.id] = { on: i < 3, points: i % 2 ? [main] : [main, extra], reason: i < P.length ? gr : ALT[t][main], tmt: [TMT[t][i % 7], TMT[t][(i + 2) % 7]], vars: VARS[t][i % 4], note: i < 3 ? gn : '' };
+    if (k === 'good') items[r.id] = i < 6 ? { on: i < 3, points: i % 2 ? [main] : [main, extra], reason: gr, tmt: [TMT[t][i % 7], TMT[t][(i + 2) % 7]], vars: VARS[t][i % 4], note: i < 3 ? gn : '' }
+      : { on: false, points: i % 3 === 2 ? [] : [main], reason: i % 3 === 2 ? '' : ALT[t][main], tmt: [], vars: '', note: '' }; // 뒤쪽 우수 사례는 사유 한 줄만 (몇 건은 비워 둠)
     else if (k === 'bad') items[r.id] = { on: i < 2, points: [main], reason: br, tmt: [TMT[t][(i + 1) % 7]], vars: i < 2 ? VARS[t][(i + 1) % 4] : '', note: i < 4 ? bn : '' };
-    else items[r.id] = { on: false, points: i % 3 === 2 ? [] : [main], reason: i % 3 === 2 ? '' : ALT[t][main], tmt: [], vars: '', note: '' };
   }
   // 학생 학습자료 = 체크한 답안 (화면의 등록과 같은 모양 · 같은 서명이라 「갱신」 안내가 뜨지 않는다)
   const opt = [true, true, true], scope = 1;

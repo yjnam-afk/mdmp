@@ -1,6 +1,6 @@
 // 학습자료 큐레이션 (InstLearn / DefInstLearn) — 교관
 //   후보 답안 → GET /tasks/:id/learn candidates (채점 완료 답안, 점수순)
-//     분류: 치명적 오류 태그 또는 B- 미만 → 전형적 오류 · 학습자료 후보 표시 또는 A 이상 → 우수 사례 · 그 밖 → 참고 사례
+//     분류 (원본대로 둘): 치명적 오류 태그 또는 B- 미만 → 전형적 오류 · 그 밖 → 우수 사례
 //     탭(우수 사례 · 전형적 오류 · 전체 후보) · 학습 포인트 필터 · 자료집 포함 체크 · 학습 포인트 태그 / 선정 사유(누른 카드 아래 펼침)
 //   나란히 비교 → A · B 두 답안의 승인 방책 도/서식 + 6개 평가 영역 등급을 5단계 막대로 환산 (A+/A→5 · B+/B→4 · B-→3 · C→2 · D/F→1)
 //   자료 편집 → 선택한 답안의 전술임무과업 태그 · 상황 변수 · 교관 해설 / 공개 설정 · 공개 범위 (자료집 전체)
@@ -34,11 +34,10 @@ const LEVEL = [5, 5, 4, 4, 3, 2, 1, 1];
 const level = (g) => (g === null || g === undefined || !GRADES[g] ? 0 : LEVEL[g]);
 const gradeIndex = (score) => [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
 
-const KIND = { good: ['우수 사례', '#DFF5EA', '#027648'], bad: ['전형적 오류', '#FFEEEE', '#8A1420'], ref: ['참고 사례', '#F2F4F6', '#333D4B'] };
+const KIND = { good: ['우수 사례', '#DFF5EA', '#027648'], bad: ['전형적 오류', '#FFEEEE', '#8A1420'] };
+// 우수 사례 · 전형적 오류 둘뿐 (원본) — 「참고 사례」 를 따로 두니 91점 답안이 우수 사례 탭에 없었다 (사용자 2026-11-16 A-05 「작동을 안 하네」 「참고사례는 뭐지?」)
 export function kindOf(c) {
-  if ((c.tags || []).length || gradeIndex(c.score) > PASS_INDEX) return 'bad';
-  if (c.candidate || gradeIndex(c.score) <= 1) return 'good';
-  return 'ref';
+  return (c.tags || []).length || gradeIndex(c.score) > PASS_INDEX ? 'bad' : 'good';
 }
 
 const CARD = { flexShrink: 0, borderRadius: '16px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' };
@@ -221,9 +220,9 @@ function learnOf(Gen, def) {
             </div>
           );
         }
-        if (k === 'button#8' && idx && idx[0] === 2) {
+        if (k === 'button#8' && idx && idx[0] === 2) { // 순서: 전체 후보 · 우수 사례 · 전형적 오류 (사용자 2026-11-16)
           const t = Number.isInteger(s.tab) ? s.tab : 2;
-          return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{['우수 사례', '전형적 오류', '전체 후보'].map((n, i) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
+          return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{[[2, '전체 후보'], [0, '우수 사례'], [1, '전형적 오류']].map(([i, n]) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
         }
         if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length}</b>건</span>;
         if (k === 'span#57') return [
