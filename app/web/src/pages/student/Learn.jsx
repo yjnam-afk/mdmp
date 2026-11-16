@@ -94,6 +94,7 @@ export default function Page({ preview } = {}) {
   const [task, setTask] = useState(null);
   const [res, setRes] = useState(null);
   const [mode, setMode] = useState('list');
+  const [kf, setKf] = useState('전체'); // 자료 보기 거르기: 전체 · 우수 사례 · 전형적 오류 (사용자 2026-11-16 「학생 화면에서는 전체 / 우수 사례 / 전형적 오류 이렇게 필터」)
   const [pick, setPick] = useState({ A: null, B: null });
   useEffect(() => {
     setD(null); setErr(null);
@@ -137,17 +138,22 @@ export default function Page({ preview } = {}) {
   const optLabel = (x) => (x.id === 'mine' ? `내 답안 ${x.code}` : `${x.code} · ${x.kind === '우수 사례' ? '우수' : x.kind === '전형적 오류' ? '오류' : x.kind || ''}${x.mine ? ' · 내 답안' : ''}`);
   // 실제 답안지 (1~7단계 읽기 전용): 학생 = /l/ (학습자료 답안) · 교관 미리보기 = /v/ (학생 답안 보기) · 내 답안 = 내 답안 화면
   const openOf = (x) => () => nav(x.mine ? `/s/${id}/Main` : preview ? `/v/${id}/${x.id}/Main` : `/l/${id}/${x.id}/Main`);
-  const seg = (on, label, onClick) => <button key={label} type="button" aria-pressed={on} onClick={onClick} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{label}</button>;
+  const seg = (on, label, onClick) => <button key={typeof label === 'string' ? label : undefined} type="button" aria-pressed={on} onClick={onClick} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{label}</button>;
 
   return (
     <Frame {...head}>{/* 꼬리줄 없음 — 「교관에게 질문」 「평가 결과」 는 머리줄 탭 (사용자 2026-11-16 「학습 자료 화면에 교관에게 질문? 내 평가 결과? 뭐 이리 많은 버튼이」) */}
-      <div style={{ columnSpan: 'all', display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}><div role="group" aria-label="보기" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+      <div style={{ columnSpan: 'all', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+        {mode === 'list' && <div role="group" aria-label="사례 거르기" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+          {['전체', '우수 사례', '전형적 오류'].map((k) => { const n = k === '전체' ? book.length : book.filter((x) => x.kind === k).length; return <span key={k} style={{ display: 'contents' }}>{seg(kf === k, <>{k} <span style={{ opacity: 0.6 }}>{n}</span></>, () => setKf(k))}</span>; })}
+        </div>}
+        <span style={{ flex: 1 }} />
+        <div role="group" aria-label="보기" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
         {seg(mode === 'list', '자료 보기', () => setMode('list'))}
         {seg(mode === 'cmp' && !(mineOpt && B?.id === mineOpt.id), '나란히 비교', () => { setMode('cmp'); if (mineOpt && B?.id === mineOpt.id) setPick({ A: defA?.id ?? null, B: defB?.id ?? null }); })}
         {mineOpt && seg(mode === 'cmp' && B?.id === mineOpt.id, '내 답안과 비교', () => { setMode('cmp'); setPick({ A: (A && A.id !== mineOpt.id ? A : defA)?.id ?? null, B: mineOpt.id }); })}
       </div></div>
 
-      {mode === 'list' && book.map((x) => <BookCard key={x.id} x={x} task={t} onOpen={openOf(x)} />)}
+      {mode === 'list' && book.filter((x) => kf === '전체' || x.kind === kf).map((x) => <BookCard key={x.id} x={x} task={t} onOpen={openOf(x)} />)}
 
       {mode === 'cmp' && A && B && (
         <>

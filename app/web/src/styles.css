@@ -636,10 +636,10 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
   .screen.bare:has(> .bare-map) > :not(.bare-map) { flex: 1 1 0; min-width: 0; min-height: 0; height: auto !important; overflow-y: auto !important; overscroll-behavior: contain; }
 }
 
-/* 답안 평가 칸 안의 학생 답안은 읽기 전용 — 흰 입력칸 그대로라 고칠 수 있는 것처럼 보였다 (사용자 2026-11-15 「답안 평가하는데 왜 필드를 수정할 수 있는거지?」
+/* 읽는 답안 (답안 평가 칸 안 · 제출한 내 답안 · 학습자료 답안 — 사용자 2026-11-16 「학습자료 답안보기 열면 왜 답안지가 수정되게 필드가 다 오픈」) 과 답안 평가 칸 안의 학생 답안은 읽기 전용 — 흰 입력칸 그대로라 고칠 수 있는 것처럼 보였다 (사용자 2026-11-15 「답안 평가하는데 왜 필드를 수정할 수 있는거지?」
    실제로는 저장되지 않는다). 칸을 회색 글 상자로 · 깜박이는 커서 · 눌렀을 때 테두리 · 빈 칸의 입력 안내 글 없음 */
-.screen.bare :is(input, textarea)[readonly], .screen.bare :is(input, textarea, select):disabled { background: #F7F8FA !important; border-color: #E5E8EB !important; color: #191F28 !important; -webkit-text-fill-color: #191F28; opacity: 1 !important;
+:is(.screen.bare, .screen.ro) :is(input, textarea)[readonly], :is(.screen.bare, .screen.ro) :is(input, textarea, select):disabled { background: #F7F8FA !important; border-color: #E5E8EB !important; color: #191F28 !important; -webkit-text-fill-color: #191F28; opacity: 1 !important;
   caret-color: transparent; cursor: default; outline: none !important; box-shadow: none !important; }
-.screen.bare :is(input, textarea)[readonly]::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; }
-.screen.bare select:disabled { appearance: none; -webkit-appearance: none; background-image: none !important; }
+:is(.screen.bare, .screen.ro) :is(input, textarea)[readonly]::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; }
+:is(.screen.bare, .screen.ro) select:disabled { appearance: none; -webkit-appearance: none; background-image: none !important; }
 

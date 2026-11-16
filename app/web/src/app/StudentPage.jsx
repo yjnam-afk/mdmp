@@ -158,7 +158,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false, learnView
   );
   return (
     <ScreenCtx.Provider value={ctx}>
-      <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '')}>
+      <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '') + (reading ? ' ro' : '')}>{/* ro = 읽는 답안: 입력칸을 회색 글 상자로 (styles.css) */}
         {split ? <><TopRail active={RAIL_STEP[screen]} full />
           {/* 모범답안 (출제 2단계): 출제 화면과 같은 단계 바 — ① 문제 만들기 › ② 모범답안 › 배포 (screens/instAuthor/AuthorStages) */}
           {ctx.authorBar && <AuthorStages at="key" taskId={taskId} probDone
