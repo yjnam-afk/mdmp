@@ -330,19 +330,6 @@ input, textarea, button, select { font-family: inherit; }
 .screen .ed-bar-lib[aria-pressed="true"] { background: #3182F6; border-color: #3182F6; }
 /* 편집기 안의 우리 판 (편제 옆칸 · 보관함 서랍): 편집기의 어두운 판 색으로 (교관 2026-10-30 「컬러가 죄다 흰색인데」) — 인라인 밝은 색을 덮는다.
    편집기 변수: 바탕 #191f28 · 카드 #191f28 · 글 #E5E8EB · 선 rgba(255,255,255,.14) · 강조 #3182f6 (aetem 도크) */
-.ov-dark, .ov-dark div[style*="rgb(255, 255, 255)"], .ov-dark div[style*="#FFFFFF"] { background: #191f28 !important; color: #E5E8EB !important; border-color: rgba(255,255,255,.14) !important; box-shadow: none !important; }
-.ov-dark div, .ov-dark span, .ov-dark b, .ov-dark label { border-color: rgba(255,255,255,.14) !important; }
-.ov-dark span, .ov-dark b, .ov-dark label { color: #E5E8EB !important; }
-.ov-dark span[style*="color: rgb(78,89,104)"], .ov-dark span[style*="color: rgb(139,149,161)"], .ov-dark div[style*="color: rgb(78,89,104)"] { color: #B0B8C1 !important; }
-.ov-dark [role="listitem"], .ov-dark [role="list"] > div { background: transparent !important; }
-.ov-dark [role="listitem"]:hover { background: rgba(255,255,255,.05) !important; }
-.ov-dark [role="listitem"][data-on="1"] { background: rgba(49,130,246,.16) !important; border-color: rgba(49,130,246,.5) !important; }
-.ov-dark button { background: #191f28 !important; color: #E5E8EB !important; border-color: rgba(255,255,255,.18) !important; }
-.ov-dark button[aria-pressed="true"] { background: #3182f6 !important; border-color: #3182f6 !important; color: #FFFFFF !important; }
-.ov-dark button:disabled { opacity: .4; }
-.ov-dark input, .ov-dark select, .ov-dark textarea { background: #191f28 !important; color: #E5E8EB !important; border-color: rgba(255,255,255,.18) !important; }
-.ov-dark svg { background: #191f28 !important; }
-.ov-dark .ov-lib-hd { background: #191f28 !important; }
 
 /* 작은 글씨 올리기 (교관 2026-10-30 「태블릿에서 글씨가 작다」): 화면 곳곳의 10 · 11px 안내 · 칩 → 12px, 12px → 13px (시안 · 화면의 인라인 글씨 크기) */
 .screen [style*="font-size: 10px"], .screen [style*="font-size: 11px"] { font-size: 12px !important; }
@@ -646,3 +633,24 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
 :is(.screen.bare, .screen.ro) :is(input, textarea)[readonly]::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; }
 :is(.screen.bare, .screen.ro) select:disabled { appearance: none; -webkit-appearance: none; background-image: none !important; }
 
+
+/* 도/서식 편집기 밝은 틀 (사용자 2026-11-16 「크게 보기 화면에서는 왜 방책에디터 검은색이지」): 들여온 편집기 (geo/styles/geo.css) 는 어두운 색이 기본 —
+   작은 칸 · 미리보기 · 크게 · 그리기 모두 같은 밝은 틀로. 색 변수만 덮는다 (body 를 붙여 나중에 읽히는 geo.css 보다 앞서게) */
+body .geo-root {
+  --bg-app: #FFFFFF; --bg-header: #FFFFFF; --bg-hub: #F7F8FA; --bg-panel: #FFFFFF; --bg-card: #F7F8FA; --bg-card-dark: #F2F4F6; --tag-bg: #F2F4F6;
+  --text: #191F28; --text-strong: #191F28; --text-slate: #333D4B; --text-mute: #6B7684; --text-label: #8B95A1; --text-faint: #B0B8C1;
+  --line: #E5E8EB; --line-2: #D1D6DB; --line-hover: #B0B8C1;
+  --accent: #3182F6; --accent-hover: #1B64DA; --accent-ink: #FFFFFF;
+  --accent-wash: #E8F3FF; --accent-border: #90C2FF; --accent-text: #1B64DA;
+  --btn-fill: #F2F4F6; --btn-fill-hover: #E5E8EB; --btn-line: #D1D6DB; --btn-text: #333D4B;
+  --blue-wash: #E8F3FF; --green-wash: #E5F6EC; --yellow-wash: #FFF6D6; --red-wash: #FFECEE;
+  --select-option-bg: #FFFFFF;
+  --white-soft: rgba(0,0,0,.03); --white-soft-2: rgba(0,0,0,.06); --white-soft-06: rgba(0,0,0,.04); --white-soft-08: rgba(0,0,0,.05); --white-soft-14: rgba(0,0,0,.08);
+  --veil: rgba(255,255,255,.94); --veil-panel: rgba(255,255,255,.97); --veil-line: rgba(0,0,0,.12);
+  --sb-thumb: rgba(0,0,0,.18); --sb-thumb-hover: rgba(0,0,0,.30);
+  --shadow-pop: 0 12px 32px rgba(0,0,0,.14); --shadow-tip: 0 4px 14px rgba(0,0,0,.14);
+}
+body .geo-root .map-chip { color: #333D4B; }
+body .geo-root .map-chip:hover:not(:disabled):not(.on) { background: #F2F4F6; color: #191F28; }
+
+/* 편제 판 · 보관함 서랍의 어두운 칠 (.ov-dark) 은 뺐다 — 편집기 틀과 같은 밝은 모양 (사용자 2026-11-16 「크게 보기 화면에서는 왜 방책에디터 검은색이지」) */
