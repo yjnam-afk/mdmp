@@ -82,6 +82,9 @@ export function ScoreLine({ total, grade, pass, size = 34, dim = false }) {
 //   여는 단추 = 칸 오른쪽 위 회색 「크게 보기」 (BigButton) · 열린 창 = 화면 전체 (BigView): 위 줄 64px 에 제목 (FrameTitle) · 도구 · 「✕ 닫기」 — 화면 머리줄과 같은 모양
 //   작은 칸은 보기만, 그리기 · 표시는 크게 연 창에서 (답안 평가 지도 · 학생 편집기와 같은 규칙)
 export const BIG_BTN = { height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
+// 지도 안 「크게」 단추 — 모든 지도 칸의 같은 자리 (왼쪽 위, 눈금자 안쪽) · 같은 모양 (사용자 2026-11-16 「크게 그리기도 지도 안으로, 크게도 지도 안으로 · 전체 다!!!」)
+//   지도 칸 (position relative) 의 자식으로 둔다. 쓰는 곳: 3 ~ 6단계 지도 칸 (크게 · 그리기 / 크게 보기) · 평가 결과 · 학습자료 · 교관 답안 평가 · 학습자료 나란히 비교
+export const MapBigButton = ({ onClick, label = '크게 보기' }) => <button type="button" onClick={onClick} className="map-big-btn" style={{ position: 'absolute', top: 30, left: 30, zIndex: 6, height: 40, padding: '0 14px', border: '1px solid #D1D6DB', borderRadius: 10, background: '#FFFFFF', color: '#191F28', fontSize: 14, fontWeight: 600, fontFamily: font, boxShadow: '0 1px 4px rgba(0,0,0,0.15)', cursor: 'pointer', whiteSpace: 'nowrap' }}>{label}</button>;
 export const BigButton = ({ onClick, label = '크게 보기', style }) => <button type="button" onClick={onClick} style={{ ...BIG_BTN, ...style }}>{label}</button>;
 export const BigClose = ({ onClick }) => (
   <button type="button" onClick={onClick} aria-label="크게 보기 닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}>

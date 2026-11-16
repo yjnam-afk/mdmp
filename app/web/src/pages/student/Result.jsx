@@ -11,7 +11,7 @@ import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
-import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, BigButton, BigView, ScoreLine } from '../ui.jsx';
+import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, MapBigButton, BigView, ScoreLine } from '../ui.jsx';
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)
 export const studentMenu = (id, status) => (status === 'released'
@@ -169,7 +169,6 @@ export default function Page() {
           <h2 style={{ ...h2, flex: '1 0 auto', whiteSpace: 'nowrap' }}>내 답안 · 도/서식</h2>
           {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
-          <BigButton onClick={() => setBig(true)} />
           {/* 단계별 내 답안 (1~7단계 보기 전용) — 맨 위 요약 줄에서 옮겼다 */}
           <button type="button" style={smallBtn(false)} onClick={() => nav(`/s/${id}/Main`)}>단계별 답안 보기</button>
         </div>
@@ -187,6 +186,7 @@ export default function Page() {
         {/* 읽기 전용 지도: 편집기 도구 줄 · 레일 없음 (pb-mini — styles.css) */}
         <div className="pb-mini" style={{ position: 'relative', height: 420, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
           <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />
+          <MapBigButton onClick={() => setBig(true)} />
         </div>
         {d.annotations && (ann.pins.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

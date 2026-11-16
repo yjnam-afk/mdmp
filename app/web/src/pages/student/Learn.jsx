@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
-import { C, card, smallBtn, chip, Frame, Notice, Loading, ScoreLine, BigButton, BigView } from '../ui.jsx';
+import { C, card, smallBtn, chip, Frame, Notice, Loading, ScoreLine, MapBigButton, BigView } from '../ui.jsx';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { coaLabel } from '../../screens/overlay/doc.js';
@@ -52,7 +52,7 @@ function Case({ x, task, onOpen }) {
       {x.vars && <Field k="상황 변수">{x.vars}</Field>}
       {task && <div style={{ position: 'relative', height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
         <CaseMap x={x} task={task} />
-        <div style={{ position: 'absolute', top: 8, right: 8 }}><BigButton onClick={() => setBig(true)} /></div>
+        <MapBigButton onClick={() => setBig(true)} />
       </div>}
       {big && <BigView title={`답안 ${x.code} · ${coaLabel(x.coa || '1')} 방책 지도`} task={task} onClose={() => setBig(false)}><div className="pb-mini" style={{ position: 'absolute', inset: 0 }}><CaseMap x={x} task={task} big /></div></BigView>}
     </section>

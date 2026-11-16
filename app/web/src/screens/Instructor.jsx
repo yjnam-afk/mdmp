@@ -19,7 +19,7 @@
 //     No 답안지 → 「답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안」.
 import { Fragment } from 'react';
 import { register } from './registry.jsx';
-import { BigButton, BigClose, ScoreLine } from '../pages/ui.jsx';
+import { BigClose, ScoreLine, MapBigButton } from '../pages/ui.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
@@ -452,6 +452,8 @@ function instructorOf(Gen, def) {
       },
       $after: (key, idx) => {
         switch (key) {
+          // 지도 안 「크게 보기」 (다른 지도 칸과 같은 자리 — 펜 줄에 있던 것) · 크게 연 뒤에는 없음
+          case 'div#26': return st.mapBig ? null : <MapBigButton key="big" onClick={() => self.setState({ mapBig: true })} />;
           // AI 가 짚은 치명적 오류의 근거 (칩만으로는 왜인지 모른다 · 태블릿은 마우스 올림이 없다)
           case 'div#73': return aiFatal.size ? <div key="aifatal" role="note" style={{ fontSize: 12, color: '#8A1420', lineHeight: 1.5, padding: '2px 0 4px' }}>{[...aiFatal].map(([n, t]) => <div key={n}>AI 근거 · {n}: {t}</div>)}</div> : null;
           case 'div#3': { // 머리줄: 제목 · 답안 넘기기 (‹ 답안 A-002 · 완료 · 1/21 ▾ › — 가운데를 누르면 답안 고르기) · 답안 채점 · 닫기
@@ -632,7 +634,6 @@ function instructorOf(Gen, def) {
                 </>}
               </span>,
               // 크게 보기 = 화면 전체를 덮는 창 · 교관 펜은 여기서만 (styles.css g-big) — 닫기는 오른쪽 끝
-              !st.mapBig && <BigButton key="big" onClick={() => self.setState({ mapBig: true })} style={{ order: -1 }} />,
               st.mapBig && <b key="bigt" style={{ order: -2, fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap', marginRight: 8 }}>답안 {sub.code} · 방책 지도</b>,
               <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />,
               st.mapBig && <span key="pens" role="group" aria-label="교관 펜" style={SEG}>

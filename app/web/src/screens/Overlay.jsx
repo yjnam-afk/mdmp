@@ -13,6 +13,7 @@ import GenOverlay from './gen/Overlay.jsx';
 import GenDefOverlay from './gen/DefOverlay.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
+import { MapBigButton } from '../pages/ui.jsx';
 import { layerData, DEFAULT_AREA } from './maps.jsx';
 import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
 import { hqOverlays, boundsArea } from '../map/geo.jsx';
@@ -243,7 +244,7 @@ function overlayOf(Gen, def) {
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
     const bar = embedded ? (
       <div key="bar" className="ed-bar ed-bar-embed">
-        <div className="ed-bar-row">{picker || title}{layerTabs}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
+        <div className="ed-bar-row">{picker || title}{layerTabs}<span className="ed-bar-sp" />{libBtn}{orgBtn}</div>{/* 「크게」 는 지도 안 (아래 dc-import#54) */}
       </div>
     ) : (
       <div key="bar" className="ed-bar">
@@ -331,6 +332,8 @@ function overlayOf(Gen, def) {
         // 꼬리줄에 다른 편집기 · 보관함 단추 없음 — 편집기는 3단계에서 열렸다 닫히는 창 (교관 2026-10-29 「팝업 상태에서 또 팝업이 열린 구조」)
         switch (key) {
           case 'dc-import#2': return bar; // 머리줄 (단계 바 자리)
+          // 칸 (3 ~ 6단계): 「크게 · 그리기」 / 「크게 보기」 는 지도 안 왼쪽 위 (머리줄 단추 줄이 방책 탭 · 겹쳐 보기와 섞여 통일감이 없었다)
+          case 'dc-import#54': return embedded ? <MapBigButton key="big" label={ctx.readOnly ? '크게 보기' : '크게 · 그리기'} onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} /> : null;
           // 꼬리줄 알림 (제목 줄에서 옮김): 도형 수 · 저장 상태
           case 'span#84': return [
             <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#FFE0B0' : '#DFF5EA', color: off ? '#C24700' : '#027648', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' 과다' : n < lo ? ' 부족' : ''}`}</span>,

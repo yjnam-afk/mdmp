@@ -6,7 +6,7 @@
 //   자료 편집 → 선택한 답안의 전술임무과업 태그 · 상황 변수 · 교관 해설 / 공개 설정 · 공개 범위 (자료집 전체)
 //   모두 learn.data에 자동 저장(PUT /tasks/:id/learn) · 「학습 자료집에 추가」 → register:true + 자료집 사본(book) · 등록 시각
 import { register, AtkMap, DefMap } from './registry.jsx';
-import { BigButton, BigView } from '../pages/ui.jsx';
+import { BigButton, BigView, MapBigButton } from '../pages/ui.jsx';
 import GenInstLearn from './gen/InstLearn.jsx';
 import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
@@ -210,7 +210,7 @@ function learnOf(Gen, def) {
         }
         if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length + noNote}</b>건</span>;
         // 지도마다 「크게 보기」 (사용자 2026-11-16 「두 도식 편집기 중 어떤 거를 크게 보겠다는 겨」) — 그 답안 지도 하나만 화면 전체
-        if ((k === 'dc-import#30' && A) || (k === 'dc-import#34' && B)) return <BigButton key="big1" onClick={() => self.setState({ bigOne: k === 'dc-import#30' ? 'a' : 'b' })} style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }} />;
+        if ((k === 'dc-import#30' && A) || (k === 'dc-import#34' && B)) return <MapBigButton key="big1" onClick={() => self.setState({ bigOne: k === 'dc-import#30' ? 'a' : 'b' })} />;
         // 머리 오른쪽 「둘 다 크게 보기」 → 두 지도가 화면 반씩
         if (k === 'span#25') {
           const MapC = task.type === 'def' ? DefMap : AtkMap;
