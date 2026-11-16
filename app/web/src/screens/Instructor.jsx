@@ -468,16 +468,17 @@ function instructorOf(Gen, def) {
                   <button type="button" aria-label="더보기" aria-expanded={!!st.more} disabled={!loaded} onClick={() => self.setState({ more: !st.more })} style={{ ...tb, width: 40, padding: 0, fontSize: 18, fontWeight: 700 }}>⋯</button>
                   {st.more && <>
                     <div onClick={() => self.setState({ more: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-                    <div role="menu" style={{ position: 'absolute', right: 0, top: 42, zIndex: 41, minWidth: 260, padding: 6, borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E8EB', boxShadow: '0 8px 24px rgba(0,0,0,0.16)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {/* 「⋯」 (사용자 2026-11-16 「… 버튼 내에도 정리 좀」): 보기 둘 · 줄 하나 · 작업 둘 — 설명은 한 줄 · 「크게 보기」 (학생 화면 그대로와 같은 화면을 새 창으로) 는 뺐다 */}
+                    <div role="menu" style={{ position: 'absolute', right: 0, top: 42, zIndex: 41, width: 280, padding: 6, borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E8EB', boxShadow: '0 8px 24px rgba(0,0,0,0.16)', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {[
-                        record && ['작성 과정 재생', totalMin ? `총 ${totalMin}분 · ` + stepTabs.filter((x) => !x.scr6).map((x) => `${x.name.split(' ')[0]}단계 ${bar(x.area).m}분`).join(' · ') : '', () => self.setState({ replay: true })],
-                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? `${hhmm(ai.at)} 비교 · 일치 ${aiCount('일치')} · 부분 ${aiCount('부분')} · 누락 ${aiCount('누락')} · 상이 ${aiCount('상이')}` : aiJobText || '모범답안과 항목별로 비교해 등급 제안을 받습니다', st.aiBusy || d.aiJob?.state === 'running' ? null : runAi],
-                        ['학생 화면 그대로 보기', '이 단계에서 학생이 입력한 화면 (표 · 전투편성 · 명령서 모양 그대로)', () => self.setState({ view: 'input', asisWho: 'stu' })],
-                        st.key?.id && ['모범답안 화면 보기', '같은 단계의 모범답안을 학생 화면 모양으로', () => self.setState({ view: 'input', asisWho: 'key' })],
-                        ['크게 보기', '이 단계의 학생 화면을 전체 화면으로 (읽기 전용)', () => window.location.assign(appUrl(`/v/${task.id}/${sub.id}/${curStep.screen}`))]
-                      ].filter(Boolean).map(([n, hint, f]) => (
-                        <button key={n} type="button" role="menuitem" disabled={!f} onClick={() => { self.setState({ more: false }); f && f(); }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', border: 'none', borderRadius: 8, background: 'transparent', fontFamily: 'inherit', cursor: f ? 'pointer' : 'default', textAlign: 'left', opacity: f ? 1 : 0.5 }} className="hdr-item">
-                          <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{n}</span>{hint && <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.4 }}>{hint}</span>}
+                        ['학생 화면 그대로 보기', '이 단계를 학생이 쓴 화면 모양으로', () => self.setState({ view: 'input', asisWho: 'stu' })],
+                        st.key?.id && ['모범답안 화면 보기', '같은 단계를 모범답안 화면으로', () => self.setState({ view: 'input', asisWho: 'key' })],
+                        '-',
+                        record && ['작성 과정 재생', totalMin ? `총 ${totalMin}분` : '', () => self.setState({ replay: true })],
+                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? `${hhmm(ai.at)}에 비교했습니다` : aiJobText || '모범답안과 항목별로 비교합니다', st.aiBusy || d.aiJob?.state === 'running' ? null : runAi]
+                      ].filter(Boolean).map((x, i) => x === '-' ? <div key={'sep' + i} style={{ height: 1, background: '#F2F4F6', margin: '4px 6px' }} /> : (
+                        <button key={x[0]} type="button" role="menuitem" disabled={!x[2]} onClick={() => { self.setState({ more: false }); x[2] && x[2](); }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 52, padding: '8px 12px', border: 'none', borderRadius: 8, background: 'transparent', fontFamily: 'inherit', cursor: x[2] ? 'pointer' : 'default', textAlign: 'left', opacity: x[2] ? 1 : 0.5 }} className="hdr-item">
+                          <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{x[0]}</span>{x[1] && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{x[1]}</span>}
                         </button>
                       ))}
                     </div>
