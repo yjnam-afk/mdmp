@@ -26,7 +26,7 @@ const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S
 // 답안 · 단계별 산출물 · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나) — AI 채점 칸은 뺐다: 거의 늘 「완료」 라 정보가 없었다.
 //   완료가 아닌 답안만 이름 아래 「AI 채점 실패」 같은 한 줄 · 거르기 「AI 미완료」 (사용자 2026-11-16 「AI 채점은 무조건 완료 상태 아냐?」 → 「ㅇㅇ」)
 // 점수 · 등급은 두 칸 (숫자는 오른쪽 · 등급은 왼쪽 맞춤) — 한 칸에 「91 B+」 「82 B」 를 붙이니 들쑥날쑥했다 (사용자 2026-11-16)
-const COLS = 'minmax(110px, 1fr) 156px 84px 44px 30px';
+const COLS = 'minmax(110px, 1fr) 156px 84px 140px'; // 점수 칸 하나 = 학생 평가 결과와 같은 「88 B+ 합격」 (사용자 2026-11-16 「교관 답안 목록에서 점수 보이는 방식을 학생 화면의 평가 결과에서처럼」)
 const AI_NOTE = { queued: ['AI 채점 대기', S2.sub], running: ['AI 채점 중', S2.sub], wait_key: ['AI 모범답안 대기', S2.sub], failed: ['AI 채점 실패', S2.red] };
 // 머리 칸을 누르면 그 칸으로 정렬 (사용자 2026-11-16 「AI 채점 열 정렬도 안 되고」) — 한 번 더 누르면 반대로
 const ST_ORDER = ['미채점', '채점 중', '2차 필요', '완료'];
@@ -220,7 +220,7 @@ function Queue() {
         {shown.length ? (
           <div role="table" aria-label="제출 답안 목록" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
             <div role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-              {th('code', '답안')}<span>단계별 산출물</span>{th('status', '상태')}{th('score', '점수', true)}<span>등급</span>
+              {th('code', '답안')}<span>단계별 산출물</span>{th('status', '상태')}{th('score', '점수')}
             </div>
             {shown.map((r, i) => {
               // 2차 채점: 차이가 크면 협의 필요 (빨강) · 2차를 마쳤으면 2차 점수 · 남았으면 표본 / 요청
@@ -241,8 +241,7 @@ function Queue() {
                     {r.progress.map((p) => { const bad = p.have < p.req; return <span key={p.n} title={`${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}`} style={{ width: 19, height: 19, boxSizing: 'border-box', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, background: bad ? '#FFFFFF' : S2.blue, color: bad ? S2.orange : '#FFFFFF', border: `2px solid ${bad ? S2.orange : S2.blue}` }}>{p.n}</span>; })}
                   </span>
                   <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: ST_COLOR[r.status] || S2.sub }}>{r.status}</span>
-                  <span style={{ textAlign: 'right', fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{r.score === null ? <span style={{ color: '#B0B8C1', fontWeight: 400 }}>—</span> : r.score}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: r.grade?.includes('(상한)') ? S2.red : S2.sub, whiteSpace: 'nowrap' }} title={r.grade?.includes('(상한)') ? '치명적 오류 — 등급 상한 B- 적용' : undefined}>{r.score === null ? '' : (r.grade || '').replace('(상한)', '')}</span>
+                  <span title={r.grade?.includes('(상한)') ? '치명적 오류 — 등급 상한 B- 적용' : undefined} style={{ whiteSpace: 'nowrap' }}>{r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <ScoreLine total={r.score} grade={r.grade} pass={r.score >= CUTS[PASS_INDEX][0] || (r.grade || '').replace('(상한)', '') === CUTS[PASS_INDEX][1]} size={17} />}</span>
                 </div>
               );
             })}

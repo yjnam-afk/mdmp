@@ -72,7 +72,7 @@ export function ScoreLine({ total, grade, pass, size = 34, dim = false }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: Math.round(size / 4) }}>
       <b style={{ fontSize: size, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: dim ? '#8B95A1' : C.ink }}>{total}</b>
-      {g && <span style={{ fontSize: Math.round(size * 0.53), fontWeight: 600, color: dim ? '#B0B8C1' : C.sub }}>{g}</span>}
+      {g && <span style={{ fontSize: Math.max(13, Math.round(size * 0.53)), fontWeight: 600, color: dim ? '#B0B8C1' : C.sub }}>{g}</span>}
       {pass != null && g && <span style={{ alignSelf: 'center', padding: '2px 8px', borderRadius: 6, border: `1px solid ${dim ? '#D1D6DB' : pass ? '#90C2FF' : '#FEAFB4'}`, fontSize: 13, fontWeight: 700, color: dim ? '#8B95A1' : pass ? '#1957C2' : C.red }}>{pass ? '합격' : '불합격'}</span>}
     </span>
   );
