@@ -147,7 +147,7 @@ function learnOf(Gen, def) {
             // 카드를 누르면 이 답안을 편집 대상(자료 편집)으로 고르고 학습 포인트 · 선정 사유 칸을 펼친다 — 다시 누르면 접기
             // (자료집 포함 · A · B 버튼은 그 동작만)
             const tap = (e) => { if (e.target.closest && e.target.closest('button')) return; self.setState({ cur: c.id, open: s.open === c.id ? null : c.id }); if (s.cur !== c.id) self.patch({ cur: c.id }); };
-            return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: on ? '#E8F3FF' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : on ? '1.5px solid #64A8FF' : '1px solid #E5E8EB' } }; }
+            return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: '#FFFFFF', border: on ? '2px solid #3182F6' : it.on ? '1.5px solid #90C2FF' : '1px solid #E5E8EB' } }; } // 색은 테두리만 — 파란 바탕이었다
           case 'span#22': return { style: { ...ONE_LINE, color: item(c).reason ? C.ink : C.sub }, title: item(c).reason || c.comment || '' };
           case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : '#8B95A1' } };
           case 'span#10': return { style: { display: 'none' }, 'aria-hidden': true }; // 「선택 n건 …」 → 아래 $after (체크 수 · 등록 수를 같은 말로)
@@ -157,8 +157,10 @@ function learnOf(Gen, def) {
           case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
           case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true }; // 두 답안을 같은 레이어로 비교
           // 나란히 비교 지도: 원본 150px → 화면 높이에 맞춰 크게 (사용자 2026-11-16 「나란히 비교의 방책 지도는 크게도 못 보고」)
-          case 'div#29': return { ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
-          case 'div#33': return { ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
+          case 'div#26': return { style: { display: 'flex', gap: '10px', minWidth: 0 } };
+          case 'div#27': case 'div#31': return { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' } };
+          case 'div#29': return { className: 'pb-mini', ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
+          case 'div#33': return { className: 'pb-mini', ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
           // 등급 막대: 가운데 영역 이름 · A (파랑) 왼쪽으로 · B (주황) 오른쪽으로 — 위 지도 (A 왼쪽 · B 오른쪽) 와 같은 방향 (사용자 2026-11-16 「중심도 안 맞는댜」)
           case 'div#35': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 160px minmax(0, 1fr)', gap: '10px', alignItems: 'center' } };
           case 'div#37': return { style: { order: 0, display: 'flex', flexDirection: 'row-reverse', alignItems: 'center', gap: '6px' } };
@@ -177,8 +179,10 @@ function learnOf(Gen, def) {
           case 'button#55': return { 'aria-pressed': scope === idx[0], style: segBtn(scope === idx[0]) };
           // 단추 규칙 (2026-11-16): 분류 탭 = 하나 고르기 묶음 (아래 $after button#8) · 학습 포인트 = 회색 칩 (고른 것만 진한 바탕) · 답안 번호는 한 줄
           case 'button#8': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
-          case 'button#13': { const n = ['전체', ...P][idx[0]], on = s.pt === n; return { 'aria-pressed': on, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: 'pointer' } }; }
+          case 'button#13': { const n = ['전체', ...P][idx[0]], on = s.pt === n; return { 'aria-pressed': on, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: on ? '1.5px solid #3182F6' : '1px solid transparent', background: on ? '#FFFFFF' : '#F2F4F6', color: on ? '#191F28' : '#333D4B', fontWeight: on ? 700 : 500, cursor: 'pointer' } }; } // 고른 칩 = 흰 바탕 · 파란 테두리 (검은 칠이었다)
           case 'span#18': return { style: { fontSize: '14px', fontWeight: '700', whiteSpace: 'nowrap' } };
+          // 자료집 포함 = 확인란 (✓) — 파란 칠 네모만 있었다 (단추 규칙 ②)
+          case 'span#15': { const on = !!(c && item(c).on); return { children: on ? '✓' : '', style: { width: '24px', height: '24px', boxSizing: 'border-box', borderRadius: '6px', border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', color: '#FFFFFF', fontSize: '15px', lineHeight: '20px', textAlign: 'center', fontWeight: 700 } }; }
           case 'span#20': return { style: { padding: '1px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '600', background: KIND[kindOf(c)][1], color: KIND[kindOf(c)][2], whiteSpace: 'nowrap', flex: 'none' } };
           case 'button:학습 자료집에 추가': return { style: { display: 'none' }, 'aria-hidden': true }; // 등록 단계 없음 (체크하면 끝)
           default: return undefined;

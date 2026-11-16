@@ -36,7 +36,7 @@ export function ImportPanel({ self }) {
   const s = self.state, ed = self.ed, ctx = self.context;
   const [list, setList] = useState(ed.imports || null);
   const [err, setErr] = useState('');
-  const [kind, setKind] = useState(s.type);
+  const kind = s.type;
   useEffect(() => {
     if (ed.imports) return undefined;
     let on = true;
@@ -45,7 +45,8 @@ export function ImportPanel({ self }) {
     return () => { on = false; };
   }, []);
   // 이름 메뉴 › 도/서식 보관함과 같은 목록 · 같은 종류 (적 방책도 — 사용자 2026-11-16 「도서식 보관함 메뉴의 내용은 방책을 위한 도식에디터에서도 활용가능해야」)
-  const sheets = MAP_LAYERS;
+  // 지금 그리는 종류만 (사용자 2026-11-16 「보관함에서 정보를 화력으로 변경해서 저장할 일이 있을까?」 → 막자 「ㅇㅇ」) — 다른 종류 도식을 이 층에 넣으면 기호 · 채점이 어긋난다
+  const sheets = [s.type];
   const mine = (o) => !o.copy && o.submissionId === ctx.sub.id && String(o.coa) === String(s.coa);
   const rows = (list || []).filter((o) => o.layer === kind && !(mine(o) && o.layer === s.type));
   const cur = () => ed.handle.current?.getValue?.() || ed.last || s.value || { shapes: [], layers: [] };
@@ -62,10 +63,7 @@ export function ImportPanel({ self }) {
   const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   return (
     <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, fontFamily: 'inherit', color: C.ink }}>{/* overflow hidden 이면 아래 넣기 줄이 붙지 않는다 */}
-      {/* 종류 = 하나 고르기 회색 묶음 (보관함 메뉴와 같은 모양 · 단추 규칙 ①) */}
-      <div style={{ padding: '8px 8px 6px', borderBottom: `1px solid ${C.line}` }}><div role="group" aria-label="종류" style={{ display: 'flex', flexWrap: 'wrap', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
-        {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ height: 34, padding: '0 10px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : cnt ? '#4E5968' : '#B0B8C1', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{TAB_NAME[k]}{cnt ? <span style={{ opacity: 0.6 }}> {cnt}</span> : ''}</button>; })}
-      </div></div>
+      <div style={{ padding: '10px 12px', borderBottom: `1px solid ${C.line}`, fontSize: 14, fontWeight: 700 }}>{TAB_NAME[kind]} <span style={{ fontWeight: 500, color: C.sub }}>{(list || []).filter((o) => o.layer === kind).length}</span></div>
       <div role="list" style={{ overflowY: 'auto', padding: 4 }}>
         {err && <div style={{ padding: 12, fontSize: 12, color: C.warn }}>{err}</div>}
         {!err && !list && <div style={{ padding: 12, fontSize: 12, color: C.sub }}>불러오는 중…</div>}
