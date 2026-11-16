@@ -72,7 +72,7 @@ export function ImportPanel({ self }) {
   };
   const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   return (
-    <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', fontFamily: 'inherit', color: C.ink }}>
+    <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, fontFamily: 'inherit', color: C.ink }}>{/* overflow hidden 이면 아래 넣기 줄이 붙지 않는다 */}
       <div style={{ padding: '8px 10px', fontSize: 11, color: C.sub, lineHeight: 1.4, borderBottom: `1px solid ${C.line}` }}>내가 그린 방책도가 모두 모입니다. 줄을 누르면 지도에 미리 보이고, 넣기를 누르면 {coaLabel(s.coa)} {TAB_NAME[s.type] || ''}에 복사됩니다.</div>
       <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
         {sheets.map((k) => { const cnt = (list || []).filter((o) => o.layer === k).length; const on = kind === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setKind(k)} style={{ ...btn, height: 28, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : cnt ? C.ink : C.sub, border: `1px solid ${on ? '#191F28' : C.input}` }}>{TAB_NAME[k]}{cnt ? ` ${cnt}` : ''}</button>; })}
@@ -95,11 +95,15 @@ export function ImportPanel({ self }) {
           );
         })}
       </div>
+      {/* 넣기 줄: 보관함 아래에 붙어 있다 (sticky) — 목록 맨 끝에 있어 줄을 눌러도 36줄을 내려야 보였다 (사용자 2026-11-16 「도서식 보관함에서 누르고 지도에 옮길 수가 없다」) */}
       {s.pv && (
-        <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: `1px solid ${C.line}`, background: '#F9FAFB' }}>
-          <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 36, fontSize: 12, background: '#3182F6', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
-          {!empty && <button type="button" onClick={() => { if (window.confirm(`${coaLabel(s.coa)} ${TAB_NAME[s.type]}에 지금 그려 둔 ${cur().shapes.length}개 도형을 모두 지우고, 고른 「${importLabel(s.pv)}」 의 도형으로 갈아 끼웁니다. 계속할까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 36, fontSize: 12 }}>바꾸기</button>}
-          <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 36, fontSize: 12 }}>취소</button>
+        <div style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderTop: `1px solid ${C.line}`, background: '#F9FAFB', boxShadow: '0 -4px 12px rgba(0,0,0,0.08)' }}>
+          <span style={{ fontSize: 12, color: C.sub }}>지도에 미리 보는 중 <b style={{ color: C.ink }}>{importLabel(s.pv)}</b></span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#3182F6', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
+            {!empty && <button type="button" onClick={() => { if (window.confirm(`${coaLabel(s.coa)} ${TAB_NAME[s.type]}에 지금 그려 둔 ${cur().shapes.length}개 도형을 모두 지우고, 고른 「${importLabel(s.pv)}」 의 도형으로 갈아 끼웁니다. 계속할까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>바꾸기</button>}
+            <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>취소</button>
+          </div>
         </div>
       )}
     </div>
