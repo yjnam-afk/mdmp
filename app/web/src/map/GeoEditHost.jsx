@@ -52,6 +52,9 @@ export default function GeoEditHost({ tool, item, unit, onPlaced, color, width, 
   };
   // nothing of its own drawn yet: open on what is shown underneath (상급부대 투명도, other layers)
   //   fitAll (답안 평가 교관 주석): 주석이 있어도 아래 학생 답안까지 모두 보이게 연다 — 주석 쪽으로 크게 확대되어 열렸다
-  const area = editor.area || (editor.value?.shapes?.length && !fitAll ? null : boundsArea([...(editor.reference || []).map((r) => r.shapes), ...(fitAll && editor.value?.shapes?.length ? [editor.value.shapes] : [])]));
-  return <GeoEditor {...editor} area={area} fitArea={!!fitAll} readOnly={readOnly} handleRef={inner} hideSave pen={pen} onToolChange={onToolChange} mapTools height="100%" />;
+  // 읽기 전용 칸 (제출 답안 · 3 ~ 6단계 지도 칸): 처음 범위 = 그린 것에 맞춤 (상급부대 투명도 빼고) — 미리보기와 같은 규칙
+  const fitDrawn = readOnly && !editor.area;
+  const drawn = fitDrawn ? boundsArea([editor.value?.shapes || [], ...(editor.reference || []).filter((r) => !String(r.key || '').startsWith('hq:')).map((r) => r.shapes)]) : null;
+  const area = editor.area || drawn || (editor.value?.shapes?.length && !fitAll ? null : boundsArea([...(editor.reference || []).map((r) => r.shapes), ...(fitAll && editor.value?.shapes?.length ? [editor.value.shapes] : [])]));
+  return <GeoEditor {...editor} area={area} fitArea={!!fitAll || !!drawn} readOnly={readOnly} handleRef={inner} hideSave pen={pen} onToolChange={onToolChange} mapTools height="100%" />;
 }

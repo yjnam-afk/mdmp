@@ -15,7 +15,7 @@ import GenAtkMap from './gen/AtkMap.jsx';
 import GenDefMap from './gen/DefMap.jsx';
 import { ScreenCtx } from '../data/ctx.js';
 import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
-import { GeoEditorMap, GeoMap, hqOverlays } from '../map/geo.jsx';
+import { GeoEditorMap, GeoMap, hqOverlays, boundsArea } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 import { MAP_LAYERS } from '../../../shared/mdmp.js';
 
@@ -46,10 +46,12 @@ function mapWith(Gen) {
         .map((k) => ({ key: `${k}:${data[k].coa}:v${data[k].version}`, label: `${TAB_NAME[k]}${data[k].coa === 'common' ? ' · 공통' : data[k].coa ? ` · 방책 ${data[k].coa}` : ''}`, color: LAYER_COLOR[k], shapes: data[k].shapes, layers: data[k].layers, opacity: act === 'all' || act === k ? 1 : 0.3 })),
       ...(extra || []).filter((o) => o && o.shapes?.length)
     ];
-    const area = overlays.length ? null : DEFAULT_AREA;
+    // 처음 범위 = 그린 것에 맞춤 (상급부대 투명도 빼고) — 편집기 칸과 같은 규칙 (사용자 2026-11-16 「미리보기랑 편집 에디터 내 화면이랑 다 다른거」)
+    const area = boundsArea(overlays.filter((o) => !String(o.key || '').startsWith('hq:')).map((o) => o.shapes)) || (overlays.length ? null : DEFAULT_AREA);
     return (
       <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 80, overflow: 'hidden', background: '#E5E8EB' }}>
-        {still || lite ? <GeoMap static={!!still} interactive={!!lite} area={area} overlays={overlays} height="100%" label="작전 지도" />
+        {/* still = 그림 한 장 (카드 · 썸네일) · 그 밖 (lite 포함) = 그리기 도구만 없는 편집기 틀 — 미리보기가 편집기와 같은 모양 */}
+        {still ? <GeoMap static area={area} overlays={overlays} height="100%" label="작전 지도" />
           : <GeoEditorMap area={area} overlays={overlays} height="100%" chip="보기 전용" docKey={`t${task.id}`} memoryKey={`mdmp.task.${task.id}`} label="작전 지도" />}
       </div>
     );

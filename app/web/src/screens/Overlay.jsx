@@ -180,7 +180,8 @@ function overlayOf(Gen, def) {
       key: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`,
       value: given || (embedded && s.vis[s.type] === false) ? null : s.value, // 칸: 칩으로 끈 층은 안 보인다
       // 그린 것이 없으면 (새 방책) 카메라는 참고 층 (꺼 둔 상급부대 투명도 포함) 범위 — 깨끗한 지도지만 작전지역을 비춘다
-      area: !given && !s.value?.shapes?.length ? (boundsArea(reference.map((r) => r.shapes)) || (bundle && boundsArea(hqOverlays(bundle).map((o) => o.shapes))) || DEFAULT_AREA) : null, // 참고 층이 없으면 상급부대 투명도 전체 범위 (작전 구역)
+      // 읽기 전용 칸 (3 ~ 6단계 지도 칸 · 제출 답안) 은 null — GeoEditHost 가 그린 것에 맞춘다 (미리보기와 같은 처음 범위)
+      area: !(ro || embedded) && !given && !s.value?.shapes?.length ? (boundsArea(reference.map((r) => r.shapes)) || (bundle && boundsArea(hqOverlays(bundle).map((o) => o.shapes))) || DEFAULT_AREA) : null, // 참고 층이 없으면 상급부대 투명도 전체 범위 (작전 구역)
       reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
       defaultUnitSide: 'blue', simple: true, noAutoPane: embedded,
       analysis: !embedded, // 「크게」 (전체 화면) 만 — aetem 지형 분석 레이어 (관측 영역 · 가시권 · 접근로). 작은 칸은 보기만
