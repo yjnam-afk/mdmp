@@ -19,7 +19,7 @@ for (const t of db.prepare('SELECT id, type, rubric FROM tasks').all()) {
     if (!keySteps || !steps.coa) { run('UPDATE submissions SET steps = ? WHERE id = ?', J(steps), s.id); continue; }
     // 예시 답안 = 모범답안 글 그대로였던 것: 줄인 답안 (weak) 은 협조지시가 비어 있다
     const quality = steps.ord?.coord ? 'full' : 'weak';
-    const k = Number(String(s.code).split('-')[1]) || 1;
+    const k = Number(String(s.code).split('-').pop()) || 1;
     let seedN = (s.id * 7919) % 2147483647 || 1;
     const rnd = () => { seedN = (seedN * 16807) % 2147483647; return (seedN - 1) / 2147483646; };
     const marks = varySteps(steps, t.type, k, quality, rnd);

@@ -21,7 +21,7 @@ answers.get('/tasks/:id/mine', need('student'), (req, res) => {
   if (!s && t.status !== 'open') throw new HttpError(409, '작성 기간이 끝나 답안을 새로 만들 수 없습니다');
   if (!s) {
     const n = (one('SELECT COUNT(*) n FROM submissions WHERE task_id = ? AND is_key = 0', t.id).n || 0) + 1;
-    const code = (t.type === 'def' ? 'D-' : 'A-') + String(n).padStart(3, '0');
+    const code = String(n).padStart(3, '0'); // 답안 번호는 숫자만 — 과제 번호 (A-04 · D-04) 와 헷갈렸다 (사용자 2026-11-16 「과제 넘버링도 D고 답안 넘버링도 D야?」)
     run('INSERT INTO submissions (task_id, student_id, code, started_at, updated_at) VALUES (?, ?, ?, ?, ?)', t.id, req.user.id, code, now(), now());
     s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id);
   }

@@ -7,7 +7,7 @@ let n = 0;
 for (const s of db.prepare(`SELECT s.id, s.code, t.type FROM submissions s JOIN tasks t ON t.id = s.task_id
   WHERE EXISTS (SELECT 1 FROM overlays o WHERE o.submission_id = s.id AND o.layer = 'friendly')
     AND NOT EXISTS (SELECT 1 FROM overlays o WHERE o.submission_id = s.id AND o.layer = 'enemy')`).all()) {
-  const k = Number(String(s.code).split('-')[1]) || 0;
+  const k = Number(String(s.code).split('-').pop()) || 0;
   const at = db.prepare("SELECT created_at FROM overlays WHERE submission_id = ? AND layer = 'friendly' ORDER BY version LIMIT 1").get(s.id)?.created_at || new Date().toISOString();
   addDrawings(s.id, s.type, k, 'full', () => at, ['enemy']);
   n++;

@@ -284,7 +284,7 @@ export function seedDemo(opts = {}) {
         if (p.quality === 'none') continue; // 아직 시작 안 함
         const mins = 70 + Math.floor(rnd() * 60), start = p.unsubmitted ? -60 : P0.open + k * 2, end = start + mins; // 쓰다 멈춘 답안 = 1시간 전 시작 (남은 시간이 보이게)
         const submitted = p.quality !== 'draft' && !p.unsubmitted; // unsubmitted: 많이 썼지만 아직 안 냄
-        const code = `${P0.code[0]}-${String(k).padStart(3, '0')}`;
+        const code = String(k).padStart(3, '0'); // 답안 번호는 숫자만 (answers/routes.js 와 같은 규칙)
         const steps = stepsFor(type, k, p.quality);
         const marks = varySteps(steps, type, k, p.quality, rnd); // 모범답안에서 몇 군데 바꿈 (AI 판정은 그 차이대로)
         const times = { rcv: 8, msn: Math.round(mins * 0.25), coa: Math.round(mins * 0.22), war: Math.round(mins * 0.18), dec: 8, ord: Math.max(5, mins - 16 - Math.round(mins * 0.65)) };
@@ -348,7 +348,7 @@ function seedStudent(addQ) {
   const S = 3;
   if (one('SELECT id FROM tasks WHERE id = 3') && !one('SELECT id FROM submissions WHERE task_id = 3 AND student_id = ?', S)) {
     const start = -50; // 50분 전에 시작 → 남은 시간 2시간 10분쯤
-    const r = run("INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at) VALUES (3, ?, 'D-030', 'draft', ?, ?, '[]', ?, ?)",
+    const r = run("INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at) VALUES (3, ?, '030', 'draft', ?, ?, '[]', ?, ?)",
       S, J(stepsFor('def', 30, 'draft')), J({ rcv: 8, msn: 30 }), iso(start), iso(-5));
     addDrawings(r.lastInsertRowid, 'def', 30, 'draft', (i) => iso(start + 10 + i * 3));
   }
