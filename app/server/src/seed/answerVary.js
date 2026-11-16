@@ -1,7 +1,7 @@
 // 예시 답안을 실제처럼: 학생 답안을 모범답안에서 몇 군데 바꾸고, AI 판정은 실제로 다른 곳에만 부분 · 누락 · 상이를 단다
 //   (사용자 2026-11-16 「좀 리얼하게 답안지도 좀 다르게 해 놓고 다르다고 표시하면 안 되냐」 「모범답안 · 학생 답안 · 답안 평가 내 답안 다 싱크가 맞아야 해」)
 //   varySteps → 바꾼 항목 { key: { verdict, note } } · aiCompare → grades.ai 와 같은 모양 · commentOf → 채점 코멘트
-import { answerItems, verdictGrade, GRADES } from '../../../shared/mdmp.js';
+import { answerItems, verdictGrade, GRADES, fatalItemsOf } from '../../../shared/mdmp.js';
 
 const eul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '을' : '를'; };
 
@@ -93,4 +93,37 @@ export function commentOf(type, quality, ai) {
   const good = type === 'def' ? '잘한 점: 경계지역 · EA 1 · 역습이 하나의 흐름으로 이어짐.' : '잘한 점: 방책 간 차이가 도하 지점으로 분명함.';
   if (quality === 'full') return `${good}${notes.length ? ' 보완할 점: ' + notes.join(' ') : ''}`;
   return `보완할 점: ${notes.length ? notes.join(' ') : '지휘관 의도의 최종상태 누락.'}`;
+}
+
+// ── 치명적 오류에 맞게 답안을 바꾼다 (태그만 있고 답안은 멀쩡하던 예시 — 사용자 2026-11-16 「대체 어딘지를 모르겠네」)
+//   [바꾸기 (답안, 방어?) → { 항목 key: [판정, 설명] }] — 관련 항목이 이미 부분 · 누락 · 상이면 바꾸지 않는다 (fixFatal)
+const FATAL_FIX = {
+  '필수과업 누락': (s) => { const t = s.msn.tasks[1]; t.essential = false; const n = `명시과업 「${t.text}」${eul(t.text)} 필수과업으로 고르지 않아 필수과업이 빠짐`; return { 'msn.essential': ['부분', n], 'msn.specified': ['부분', n] }; },
+  '의도–실시 불일치': (s, def) => { s.ord.intent = def ? 'EA 1에서 적을 격멸하기 위해' : '목표 1을 확보하기 위해'; return { 'ord.intent': ['상이', def ? '3항 지휘관 의도의 목적이 2단계 의도 (주방어지역 확보) 와 다름' : '3항 지휘관 의도의 목적이 2단계 의도 (사단 측방 보호) 와 다름'] }; },
+  '통제수단 미설정': (s) => { s.ord.coord = ''; return { 'ord.coord': ['누락', '협조지시 (통제선 · 통과 시각) 가 없음'] }; },
+  '도/서식 간 모순': (s, def) => { s.coa.concept['1'] = def ? '2중대는 접근로 B를 차단하고, 3중대는 측방에서 역습한다.' : '주공 2중대는 좌측 우회 축선으로 기동하여 목표 1을 확보한다.'; return { 'coa.concept.1': ['상이', def ? '작전개념의 차단 접근로가 방책도 · 3항 실시 (접근로 A) 와 다름' : '작전개념의 주공 축선 (좌측 우회) 이 방책도 · 3항 실시 (우측 도하) 와 다름'] }; },
+  '경계–주전투 연계 부재': (s) => { s.coa.concept['1'] = '2중대는 BP 1에서 접근로 A를 차단하여 적 주공을 EA 1에서 격멸하고, 3중대는 역습한다.'; return { 'coa.concept.1': ['부분', '경계지역 (1중대 전초선) 에서 주방어지역으로 넘기는 과정이 없음'] }; },
+  '철수 기준 미설정': (s) => { s.ord.coord = '장애물 지대 연대 계획 준수'; return { 'ord.coord': ['부분', '철수 기준 (통제선 · 조건) 과 승인권이 없음'] }; },
+  '역습 조건 미설정': (s) => { s.dec.decision = '방책 1 승인'; return { 'dec.decision': ['부분', '역습 결심 조건이 없음'] }; }
+};
+// 답안 (steps) 과 grades.ai 를 함께 고친다 — 바꾸면 true
+export function fixFatal(type, steps, ai, tags, rubric) {
+  const def = type === 'def';
+  let changed = false;
+  for (const tag of tags || []) {
+    const fn = FATAL_FIX[tag];
+    if (!fn || !steps?.coa || !ai?.items) continue;
+    const rel = fatalItemsOf(tag, ai.items);
+    if (rel.some((x) => x.verdict !== '일치')) continue; // 이미 어긋난 곳이 있다
+    let marks;
+    try { marks = fn(steps, def); } catch { continue; }
+    ai.items = ai.items.map((x) => (marks[x.key] ? { ...x, verdict: marks[x.key][0], note: marks[x.key][1] } : x));
+    ai.fatal = [...(ai.fatal || []).filter((f) => f.name !== tag), { name: tag, note: Object.values(marks)[0][1] }];
+    changed = true;
+  }
+  if (changed) rubric.areas.forEach((a, i) => {
+    const g = verdictGrade(ai.items.filter((x) => x.tab === i), rubric);
+    if (g) ai.areas[i] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: g.counts, reason: `일치 ${g.counts['일치']} · 부분 ${g.counts['부분']} · 누락 ${g.counts['누락']} · 상이 ${g.counts['상이']}` };
+  });
+  return changed;
 }

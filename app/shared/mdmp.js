@@ -393,6 +393,18 @@ for (const type of ['atk', 'def']) RUBRIC_DEFAULT[type].areas.forEach((a, i) => 
 // ── AI 비교 등급 = 규칙 (교관 2026-11-01 「다 고쳐」): AI 는 항목 판정만 (일치 · 부분 · 누락 · 상이), 영역 등급은 판정 × 항목 가중치로 계산
 //    — 같은 판정이면 늘 같은 등급. 항목 가중치: 핵심 항목 기본값 (아래) · 교관이 출제 › 채점 기준에서 바꿈 (rubric.itemW { 항목: 0~3 }, 0 = 등급에 안 넣음)
 export const VERDICT_SCORE = { '일치': 1, '부분': 0.5, '누락': 0, '상이': 0 };
+// 치명적 오류마다 관련 채점 항목 (answerItems 의 key 앞부분) — 답안 평가에서 「어디인지」 보여 주고, 예시 데이터가 오류에 맞게 답안을 바꿀 때 쓴다 (사용자 2026-11-16 「치명적 오류 의도 실시 불일치는 보이는데 대체 어딘지를 모르겠네」)
+export const FATAL_ITEMS = {
+  '의도–실시 불일치': ['msn.intent', 'ord.intent', 'ord.endstate'],
+  '필수과업 누락': ['msn.essential', 'msn.specified', 'ord.keytasks'],
+  '통제수단 미설정': ['ord.coord', 'war.sync'],
+  '도/서식 간 모순': ['coa.concept', 'ord.concept', 'ord.annex'],
+  '경계–주전투 연계 부재': ['coa.concept', 'coa.cells', 'ord.concept'],
+  '철수 기준 미설정': ['ord.coord', 'war.rows'],
+  '역습 조건 미설정': ['dec.decision', 'dec.adjust', 'war.rows']
+};
+export const fatalItemsOf = (tag, items = []) => (items || []).filter((x) => (FATAL_ITEMS[tag] || []).some((k) => String(x.key || '').startsWith(k)));
+
 // ── 학습자료 (교관 학습자료 화면 · 학생 학습자료): 분류 둘 · 학습 포인트 여섯 (원본 InstLearn · DefInstLearn)
 //    분류: 치명적 오류 태그 또는 B- 미만 → 전형적 오류 · 그 밖 → 우수 사례
 export function learnKind(score, tags) {

@@ -33,7 +33,7 @@ import { createPen } from '../map/pen.js';
 import { api, hhmm, getToken } from '../data/api.js';
 import { readBlind } from '../data/blind.js';
 import { appUrl } from '../role.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP, LEARN_POINTS, learnPoints, learnKind } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP, LEARN_POINTS, learnPoints, learnKind, fatalItemsOf } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
 import { coasAll, approvedCoaOf } from '../data/answer.js';
@@ -158,7 +158,7 @@ function instructorOf(Gen, def) {
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
                   {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
                   {/* 치명적 오류 (사용자 2026-11-16 「답안 평가할 때 치명적 오류 표기는 되냐?」 — 서랍 안에만 있었다): 고른 것 · 없으면 AI 제안 수 — 누르면 전체 평가 서랍 */}
-                  {ai && (g.tags.length > 0 || aiFatal.size > 0) && <button type="button" onClick={() => self.setState({ rubOpen: true })} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>치명적 오류 {g.tags.length ? g.tags.join(', ') : `AI 제안 ${aiFatal.size}건`}</button>}
+                  {ai && (g.tags.length > 0 || aiFatal.size > 0) && <button type="button" aria-expanded={!!st.fatalOpen} onClick={() => self.setState({ fatalOpen: !st.fatalOpen })} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>치명적 오류 {g.tags.length ? g.tags.join(', ') : `AI 제안 ${aiFatal.size}건`}</button>}
                   {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
                   {/* 학습자료 후보 · 2차 채점 요청 (사용자 2026-11-16 「전체 평가에만 숨어 있네?」): 켜고 끄기 = 단추 + 확인란 · 맨 위 띠 오른쪽 */}
                   {loaded && [[cand, '학습자료 후보', toggleCand], [sec, '2차 채점 요청', toggleSec]].map(([on, label, fn]) => <button key={label} type="button" aria-pressed={!!on} onClick={fn} style={{ marginLeft: label === '학습자료 후보' ? 'auto' : 0, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#333D4B', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}><span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 12, lineHeight: '14px', textAlign: 'center' }}>{on ? '✓' : ''}</span>{label}</button>)}
@@ -166,6 +166,28 @@ function instructorOf(Gen, def) {
                   {why && <span style={{ flexBasis: '100%', fontSize: 13 }}>{why}</span>}
                 </div>
               ); })() : null,
+            // 치명적 오류 펼침 (사용자 2026-11-16 「치명적 오류 의도 실시 불일치는 보이는데 대체 어딘지를 모르겠네」): 오류마다 관련 항목 · 판정 · 「보기」 = 그 단계로
+            loaded && ai && st.fatalOpen ? (() => {
+              const list = g.tags.length ? g.tags : [...aiFatal.keys()];
+              const stepName = (t) => (stepTabs.find((x) => x.area === t) || {}).name || '';
+              return (
+                <div key="fatal" className="g-head" role="region" aria-label="치명적 오류 위치" style={{ position: 'relative', zIndex: 3, display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 14px', border: '1px solid #FEAFB4', borderRadius: 12, background: '#FFFFFF' }}>
+                  {list.map((tag) => { const rel = fatalItemsOf(tag, ai.items).filter((x) => x.verdict !== '일치'); return (
+                    <div key={tag} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span style={{ fontSize: 14 }}><b style={{ color: '#8A1420' }}>{tag}</b>{g.tags.includes(tag) ? '' : <span style={{ fontSize: 12, color: '#8B95A1' }}> AI 제안</span>}{aiFatal.get(tag) ? <span style={{ fontSize: 13, color: '#4E5968' }}> {aiFatal.get(tag)}</span> : null}</span>
+                      {rel.length ? rel.map((x) => (
+                        <div key={x.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+                          <span style={{ flex: 'none', minWidth: 120, color: '#4E5968' }}>{stepName(x.tab)}</span>
+                          <span style={{ flex: 1, minWidth: 0 }}>{x.item} <span style={{ color: '#8B95A1' }}>{x.verdict}{x.note ? ` · ${x.note}` : ''}</span></span>
+                          <button type="button" onClick={() => self.setState({ tab: x.tab, scr6: false, fatalOpen: false })} style={{ flex: 'none', height: 36, padding: '0 12px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>보기</button>
+                        </div>
+                      )) : <span style={{ fontSize: 13, color: '#8B95A1' }}>AI 판정에서 관련 항목을 찾지 못했습니다.</span>}
+                    </div>
+                  ); })}
+                  <button type="button" onClick={() => self.setState({ rubOpen: true, fatalOpen: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>전체 평가에서 고르기</button>
+                </div>
+              );
+            })() : null,
             // 학습자료 후보로 고르면 학습 포인트도 여기서 (사용자 2026-11-16 「학습 자료 후보 선정 시 이래저래 학습 포인트를 설정해야 학습자료에서 사용하는 거 아냐」)
             //   처음 값 = 채점 결과에서 (shared learnPoints — 학습자료 화면과 같은 값) · 누르면 켜고 끄기 · 학습자료 화면이 이 값을 달고 온다 (grades.learn_points)
             loaded && cand && !second ? (() => {
@@ -502,8 +524,12 @@ function instructorOf(Gen, def) {
                       {R.aiIndex === gi && <span aria-hidden="true" style={{ position: 'absolute', top: -7, right: -4, padding: '0 4px', borderRadius: 6, background: '#3182F6', color: '#FFFFFF', fontFamily: 'inherit', fontSize: 9, fontWeight: 700, lineHeight: '14px' }}>AI</span>}</button>; })}
                 </div>
                 <span style={{ flex: 'none', display: 'inline-flex', alignItems: 'baseline', gap: 8, marginLeft: 'auto' }}>
-                  <span title={`채점 ${res.done}/${areas.length}`}><b style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 20 }}>{res.total}</b><span style={{ fontSize: 12, color: C.sub }}>점{res.done < areas.length ? ` · 채점 ${res.done}/${areas.length}` : ''}</span></span>
-                  <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: gc[0], color: gc[1] }}>{gradeTxt}</span>
+                  {/* 저장 전 · AI 제안 등급이 섞인 합계는 회색 「AI 제안대로면」 (사용자 2026-11-16 「답안 평가 중에 왜 이미 점수가 나오는 겨」 → 「ㅇㅇ」) */}
+                  {(() => { const guess = !g.done && areas.some((_, i) => !okG(g.scores[i]) && aiDef(i) != null);
+                    return <>
+                      <span title={`채점 ${res.done}/${areas.length}`}>{guess && <span style={{ fontSize: 12, color: '#8B95A1', marginRight: 4 }}>AI 제안대로면</span>}<b style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 20, color: guess ? '#8B95A1' : C.ink }}>{res.total}</b><span style={{ fontSize: 12, color: C.sub }}>점{res.done < areas.length ? ` · 채점 ${res.done}/${areas.length}` : ''}</span></span>
+                      <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: guess ? '#F2F4F6' : gc[0], color: guess ? '#8B95A1' : gc[1] }}>{gradeTxt}</span>
+                    </>; })()}
                 </span>
                 <button type="button" aria-expanded={!!st.rubOpen} onClick={() => self.setState({ rubOpen: true })} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: nextStep ? '#F2F4F6' : '#3182F6', color: !nextStep ? '#FFFFFF' : cmp?.review ? '#8A1420' : '#333D4B', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{cmp?.review ? '협의 필요' : '전체 평가'}{!cmp?.review && (cand || sec) ? <span aria-label={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} title={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#3182F6', marginLeft: 6, verticalAlign: 'middle' }} /> : null}</button>
                 {prevStep && <button type="button" onClick={() => self.setState({ tab: prevStep.area, scr6: prevStep.scr6 })} title={prevStep.name + '(으)로'} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>이전 단계</button>}

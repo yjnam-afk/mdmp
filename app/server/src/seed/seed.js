@@ -27,6 +27,7 @@ import fs from 'node:fs';
 import { toGeo } from './seedGeo.js';
 import { seedLearnSample } from './seedLearn.js';
 import { varySteps, aiCompare, commentOf } from './answerVary.js';
+import { fixFatalAll } from './fatalFix.js';
 import { checkBundle, metaOf } from '../hq/bundle.js';
 const HQ_FILE = new URL('../../seed/hq-700-def.json', import.meta.url); // 700여단 방어 작전계획 (oplan-bundle/1)
 
@@ -340,6 +341,7 @@ export function seedDemo(opts = {}) {
     run("UPDATE submissions SET result_seen_at = (SELECT released_at FROM tasks WHERE tasks.id = submissions.task_id) WHERE result_seen_at IS NULL AND task_id IN (SELECT id FROM tasks WHERE status = 'released' AND released_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days'))");
     if (!only || opts.student) seedStudent(addQ);
   });
+  fixFatalAll(); // 치명적 오류 태그가 있는 예시 답안은 답안 · AI 판정도 그 오류에 맞게
   console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 10 (결과 공개 3 · 진행 중 3 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
 }
 
