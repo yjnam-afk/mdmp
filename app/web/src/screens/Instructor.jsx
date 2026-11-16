@@ -338,7 +338,7 @@ function instructorOf(Gen, def) {
           }
           // the map box: the geo editor (its own zoom · rotate · fit tools) — taller than the prototype's 196px sketch
           // 모범답안 비교의 방책수립 · 방책분석 · 방책비교: 답안 칸 = 왼쪽 지도 (g-map) | 오른쪽 비교 글 (g-text) — styles.css g-both
-          case 'section#12': return view === 'items' && MAP_TABS.has(tab) ? { className: 'g-both' } : undefined;
+          case 'section#12': return view === 'items' && MAP_TABS.has(tab) ? { className: 'g-both' + (st.mapBig ? ' g-big' : '') } : undefined;
           case 'div#16': return { className: 'g-map' };
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
@@ -575,6 +575,8 @@ function instructorOf(Gen, def) {
                   </div>
                 </>}
               </span>,
+              // 크게 (사용자 2026-11-16 「방책 에디터는 크게 못 봐?」 「크게 열었을 때 마킹을 하든가 해야지」): 지도가 오른쪽 글 칸까지 덮고, 교관 펜은 그대로 쓴다
+              <button key="big" type="button" aria-pressed={!!st.mapBig} onClick={() => self.setState({ mapBig: !st.mapBig })} style={{ ...SEC, order: -1 }}>{st.mapBig ? '작게' : '크게'}</button>,
               <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />,
               <span key="pens" role="group" aria-label="교관 펜" style={SEG}>
                 {TOOLS.map(([name, dot], i) => { const on = (st.tool || 0) === i; return <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => self.setState({ tool: i })} style={{ ...segBtn(on), width: 40, padding: 0, justifyContent: 'center' }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: '50%', background: dot }} /></button>; })}

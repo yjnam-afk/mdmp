@@ -515,6 +515,9 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map { grid-column: 1; grid-row: 4; min-height: 0; overflow-y: auto; display: flex !important; flex-direction: column; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map > div:last-child { flex: 1 1 0; height: auto !important; min-height: 280px; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-text { grid-column: 2; grid-row: 4; height: auto !important; border-left: 1px solid #F2F4F6; }
+/* 지도 크게 (g-big): 오른쪽 글 칸을 접고 지도가 칸 전체 폭 · 교관 펜은 그대로 */
+.screen.l2 main.g-grade.g-one > section.g-both.g-big > .g-text { display: none !important; }
+.screen.l2 main.g-grade.g-one > section.g-both.g-big > .g-map { grid-column: 1 / -1; }
 /* 채점 지도 칸 (g-map · 사용자 2026-11-16 「도식 편집기 쪽 ui/ux 좀 어떻게 해봐」): 편집기 자체 도구줄 · 왼쪽 도구 막대는 그리기용이라 숨김 (교관 펜은 위 줄, 확대 · 회전 · 맞춤은 지도 위에 그대로).
    위 줄 = 방책 단추 · 교관 펜 (작게, 한 줄), 아래 줄 = 겹쳐 보기 칩 → 지도가 그만큼 크게 */
 .g-map .geo-root .ov-bar, .g-map .geo-root .rail { display: none !important; }
