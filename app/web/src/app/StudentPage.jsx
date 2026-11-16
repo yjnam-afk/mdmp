@@ -21,11 +21,12 @@ const RAIL_STEP = { Main: '1', Mission: '2', COA: '3', Wargame: '4', Decision: '
 
 // keyMode: the instructor writing the 답안지 in the same screens (닫기 → 과제 출제 › 답안지)
 // viewMode: 교관이 학생 답안을 학생 화면 그대로 (읽기 전용) — 답안 평가 「학생 원본 보기」 (사용자 2026-11-11 「학생 답안지」)
-export function StudentPage({ user, keyMode = false, viewMode = false }) {
+// learnView: 학생이 학습자료의 답안을 학생 화면 그대로 (읽기 전용 · /l/:taskId/:subId/:screen — 사용자 2026-11-16 「학습 자료에서는 실제 답안지를 봐야」)
+export function StudentPage({ user, keyMode = false, viewMode = false, learnView = false }) {
   const { taskId, screen, subId } = useParams();
   const query = useQuery();
   const nav = useNavigate();
-  const A = useAnswer(taskId, keyMode, viewMode ? subId : null);
+  const A = useAnswer(taskId, keyMode, viewMode ? (learnView ? 'L' + subId : subId) : null);
   // 답안 평가 왼쪽 칸 안 (iframe · /v/…?embed=1): 학생이 입력한 화면 그대로 — 단계 바 · 제목 줄 · 문제지 없이 (사용자 2026-11-11 「그냥 입력한대로 그대로」)
   const bare = viewMode && query.embed === '1';
   const hasMap = MAP_SCREENS.includes(screen);
@@ -81,9 +82,9 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
     authorBar: keyMode && ['draft', 'scheduled'].includes(A.task.status),
     role: 'student', keyMode, split: split && !bare, bare, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
     readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
-    nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
+    nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/${learnView ? 'l' : 'v'}/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => { if (keyMode) { try { sessionStorage.removeItem('mdmp.keyCheck.' + taskId); } catch { /* 비공개 창 */ } } nav(closeTarget(null, viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/')); }, homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
+    home: () => { if (keyMode) { try { sessionStorage.removeItem('mdmp.keyCheck.' + taskId); } catch { /* 비공개 창 */ } } nav(closeTarget(null, learnView ? `/s/${taskId}/Learn` : viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/')); }, homeHref: learnView ? `/s/${taskId}/Learn` : viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});

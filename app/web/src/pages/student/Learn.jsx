@@ -11,7 +11,7 @@ import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
-import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading } from '../ui.jsx';
+import { C, mono, card, smallBtn, chip, h2, Frame, Notice, Loading, ScoreLine } from '../ui.jsx';
 import { studentMenu } from './Result.jsx';
 
 const KIND = { '우수 사례': ['#DFF5EA', C.greenD], '전형적 오류': [C.redBg, C.red] };
@@ -43,17 +43,20 @@ const Head = ({ x, side }) => (
     {side && <span style={{ ...chip(SIDE[side], '#FFFFFF'), fontFamily: mono }}>{side}</span>}
     {x.kind && <span style={kindChip(x.kind)}>{x.kind}</span>}
     <span style={{ fontFamily: mono, fontSize: 15, fontWeight: 700 }}>{x.code}</span>
-    {x.score != null && <span style={{ fontFamily: mono, fontSize: 14 }}>{x.score}점 · <b style={{ color: gradeColor(x.grade) }}>{x.grade}</b></span>}
+    {x.score != null && <ScoreLine total={x.score} grade={x.grade} size={17} />}{/* 점수는 어디서나 「88 B+」 */}
     {x.mine && <span style={chip(C.gold, C.dark)}>내 답안</span>}
     {x.student?.name && !x.mine && <span style={{ fontSize: 12, color: C.sub }}>{x.student.name}</span>}
   </div>
 );
 
-function BookCard({ x, task }) {
-  const hasAnn = (x.annotations?.geo?.shapes || []).length > 0;
+function BookCard({ x, task, onOpen }) {
   return (
     <section style={card}>
-      <Head x={x} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0 }}><Head x={x} /></div>
+        {onOpen && <button type="button" style={smallBtn(false)} onClick={onOpen}>답안 보기</button>}
+      </div>
+      {x.note && <div style={{ fontSize: 15, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '10px 14px' }}><span style={{ display: 'block', fontSize: 12, color: C.sub, marginBottom: 2 }}>교관 해설</span>{x.note}</div>}
       {(x.points || []).length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           <span style={{ fontSize: 12, color: C.sub, width: 84 }}>학습 포인트</span>
@@ -61,7 +64,6 @@ function BookCard({ x, task }) {
         </div>
       )}
       {x.reason && <Field k="선정 사유">{x.reason}</Field>}
-      {x.note && <Field k="교관 해설"><div style={{ background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '8px 12px' }}>{x.note}</div></Field>}
       {x.vars && <Field k="상황 변수">{x.vars}</Field>}
       {(x.tmt || []).length > 0 && <Field k="전술임무과업"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tmt.map((m) => <span key={m} style={chip('#F2F4F6', '#333D4B')}>{m}</span>)}</div></Field>}
       {(x.tags || []).length > 0 && <Field k="치명적 오류"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tags.map((m) => <span key={m} style={chip(C.redBg, C.red)}>{m}</span>)}</div></Field>}
@@ -117,7 +119,7 @@ export default function Page({ preview } = {}) {
     const why = err.status === 403 ? '학습자료 공개 전'
       : err.status === 404 ? (t ? '공개된 학습 자료집 없음' : '과제 없음') : err.message;
     return (
-      <Frame {...head} footer={<><span style={{ flex: 1 }} />{t && <button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button>}</>}>
+      <Frame {...head}>
         <Notice kind={err.status === 403 || err.status === 404 ? 'warn' : 'error'}>{why}</Notice>
       </Frame>
     );
@@ -133,25 +135,19 @@ export default function Page({ preview } = {}) {
   const defB = book.find((x) => x.kind === '전형적 오류' && x !== defA) || book.find((x) => x !== defA) || defA;
   const A = byId(pick.A) || defA, B = byId(pick.B) || defB;
   const optLabel = (x) => (x.id === 'mine' ? `내 답안 ${x.code}` : `${x.code} · ${x.kind === '우수 사례' ? '우수' : x.kind === '전형적 오류' ? '오류' : x.kind || ''}${x.mine ? ' · 내 답안' : ''}`);
-  const footer = (
-    <>
-      
-      <span style={{ flex: 1, fontSize: 13, color: '#4E5968' }}>{''}</span>
-      {!preview && <button style={btn(false)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>}
-      {res && <button style={btn(true)} onClick={() => nav(`/s/${id}/Result`)}>내 평가 결과</button>}
-    </>
-  );
+  // 실제 답안지 (1~7단계 읽기 전용): 학생 = /l/ (학습자료 답안) · 교관 미리보기 = /v/ (학생 답안 보기) · 내 답안 = 내 답안 화면
+  const openOf = (x) => () => nav(x.mine ? `/s/${id}/Main` : preview ? `/v/${id}/${x.id}/Main` : `/l/${id}/${x.id}/Main`);
+  const seg = (on, label, onClick) => <button key={label} type="button" aria-pressed={on} onClick={onClick} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{label}</button>;
 
   return (
-    <Frame {...head} footer={footer}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1 }} />
-        <button style={smallBtn(mode === 'list')} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>자료 보기</button>
-        <button style={smallBtn(mode === 'cmp')} aria-pressed={mode === 'cmp'} onClick={() => setMode('cmp')}>나란히 비교</button>
-        {mineOpt && <button style={smallBtn(mode === 'cmp' && B?.id === mineOpt.id)} aria-pressed={mode === 'cmp' && B?.id === mineOpt.id} onClick={() => { setMode('cmp'); setPick({ A: (A && A.id !== mineOpt.id ? A : defA)?.id ?? null, B: mineOpt.id }); }}>내 답안과 비교</button>}
-      </div>
+    <Frame {...head}>{/* 꼬리줄 없음 — 「교관에게 질문」 「평가 결과」 는 머리줄 탭 (사용자 2026-11-16 「학습 자료 화면에 교관에게 질문? 내 평가 결과? 뭐 이리 많은 버튼이」) */}
+      <div style={{ columnSpan: 'all', display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}><div role="group" aria-label="보기" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+        {seg(mode === 'list', '자료 보기', () => setMode('list'))}
+        {seg(mode === 'cmp' && !(mineOpt && B?.id === mineOpt.id), '나란히 비교', () => { setMode('cmp'); if (mineOpt && B?.id === mineOpt.id) setPick({ A: defA?.id ?? null, B: defB?.id ?? null }); })}
+        {mineOpt && seg(mode === 'cmp' && B?.id === mineOpt.id, '내 답안과 비교', () => { setMode('cmp'); setPick({ A: (A && A.id !== mineOpt.id ? A : defA)?.id ?? null, B: mineOpt.id }); })}
+      </div></div>
 
-      {mode === 'list' && book.map((x) => <BookCard key={x.id} x={x} task={t} />)}
+      {mode === 'list' && book.map((x) => <BookCard key={x.id} x={x} task={t} onOpen={openOf(x)} />)}
 
       {mode === 'cmp' && A && B && (
         <>
@@ -169,7 +165,7 @@ export default function Page({ preview } = {}) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {[['A', A], ['B', B]].map(([side, x]) => (
               <section key={side} style={{ ...card, padding: '12px 12px', minWidth: 0 }}>
-                <Head x={x} side={side} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div style={{ flex: 1, minWidth: 0 }}><Head x={x} side={side} /></div><button type="button" style={smallBtn(false)} onClick={openOf(x)}>답안 보기</button></div>
                 <MapBox task={t} data={x.map} ann={x.annotations} height={300} />
                 {(x.tags || []).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{x.tags.map((m) => <span key={m} style={chip(C.redBg, C.red)}>{m}</span>)}</div>}
                 {x.points?.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{x.points.map((p) => <span key={p} style={chip(C.greenL, C.greenD)}>{p}</span>)}</div>}

@@ -65,7 +65,8 @@ function createStore(taskId, key = false, view = null) {
   }
   async function load() {
     try {
-      const r = await api.get(view ? `/submissions/${view}` : key ? `/tasks/${taskId}/keysub` : `/tasks/${taskId}/mine`);
+      // view 'L<번호>' = 학생이 학습자료의 답안을 연다 (GET /tasks/:id/learn/answer/:sub — 이름 가림)
+      const r = await api.get(view ? (String(view).startsWith('L') ? `/tasks/${taskId}/learn/answer/${String(view).slice(1)}` : `/submissions/${view}`) : key ? `/tasks/${taskId}/keysub` : `/tasks/${taskId}/mine`);
       if (view) { set({ loading: false, task: r.task, sub: recompute(r.submission, r.task), save: 'saved' }); return; } // 보기만 — 대기열 · 단말 저장 없음
       // a change made offline earlier is laid over the server copy, then sent
       const pend = readPending(r.submission.id);

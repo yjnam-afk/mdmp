@@ -77,6 +77,7 @@ export default function App() {
       <Route path="/s/:taskId/QnA" element={stud(<StudentQnA user={user} />)} />
       <Route path="/s/:taskId/Preview" element={stud(<Preview />)} />
       <Route path="/s/:taskId/:screen" element={stud(<StudentPage user={user} />)} />
+      <Route path="/l/:taskId/:subId/:screen" element={stud(<StudentPage user={user} viewMode learnView />)} />
       <Route path="/p/:name" element={<Proto />} />
       {/* 없는 주소: 처음 화면으로 말없이 돌리지 않고 오류 화면 (사용자 2026-11-13) */}
       <Route path="*" element={<ErrorPage kind="notFound" />} />

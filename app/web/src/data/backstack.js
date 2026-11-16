@@ -8,8 +8,8 @@ const TABS = new Set(['Result', 'Learn', 'QnA', 'Preview']);
 // 화면 묶음: 학생 답안 화면 (/s/:id/<단계 · 편집기>) 은 하나로 · 나머지는 주소 (쿼리 뺀) 그대로
 export function keyOf(path) {
   const p = String(path || '').split('?')[0];
-  const v = p.match(/^\/v\/(\d+)\/(\d+)\//); // 교관이 보는 학생 답안 화면
-  if (v) return `/v/${v[1]}/${v[2]}`;
+  const v = p.match(/^\/([vl])\/(\d+)\/(\d+)\//); // 교관이 보는 학생 답안 · 학생이 보는 학습자료 답안
+  if (v) return `/${v[1]}/${v[2]}/${v[3]}`;
   const m = p.match(/^\/([sk])\/(\d+)\/([^/]+)$/); // 학생 답안 · 모범답안 화면
   return m && !TABS.has(m[3]) ? `/${m[1]}/${m[2]}/답안` : p;
 }

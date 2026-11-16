@@ -109,3 +109,17 @@ release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   const mine = one('SELECT id FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id)?.id;
   res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
 });
+// 학습자료의 답안 하나를 학생 화면 그대로 (읽기 전용 · 이름 가림) — 사용자 2026-11-16 「학습 자료에서는 실제 답안지를 봐야하는거 아녀?」
+//   공개된 학습자료에 든 답안만 (위와 같은 확인)
+release.get('/tasks/:id/learn/answer/:sub', need('student'), (req, res) => {
+  const t = taskOf(req.params.id);
+  if (!forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
+  const items = P(t.release, {}).items || {};
+  if (t.status !== 'released' || items.learn === false) throw new HttpError(403, '학습자료가 아직 공개되지 않았습니다');
+  const { book, scope } = liveBook(t);
+  const sid = Number(req.params.sub);
+  if (scope < 1 || !book.some((x) => x.id === sid)) throw new HttpError(404, '학습자료에 없는 답안입니다');
+  const s = one('SELECT * FROM submissions WHERE id = ? AND task_id = ?', sid, t.id);
+  if (!s) throw new HttpError(404, '답안이 없습니다');
+  res.json({ task: taskRow(t), submission: subRow(s, { full: true, blind: s.student_id !== req.user.id }) });
+});
