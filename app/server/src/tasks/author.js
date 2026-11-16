@@ -166,14 +166,14 @@ author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
   const closeAt = b.closeAt ? iso(b.closeAt) : new Date(Date.parse(openAt) + Math.max(30, Number(t.minutes) || 0) * 60000).toISOString();
   if (closeAt <= openAt) throw new HttpError(400, '공개 · 마감 시각을 확인하세요 (마감은 공개 뒤)');
   run('UPDATE tasks SET status = ?, open_at = ?, close_at = ? WHERE id = ?', openAt <= now() ? 'open' : 'scheduled', openAt, closeAt, t.id);
-  changed(t.id);
+  changed(t.id, undefined, true);
   res.json(taskRow(taskOf(t.id), true));
 });
 author.post('/tasks/:id/unpublish', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (t.status !== 'scheduled') throw new HttpError(409, '공개 예정인 과제만 되돌릴 수 있습니다');
   run("UPDATE tasks SET status = 'draft' WHERE id = ?", t.id);
-  changed(t.id);
+  changed(t.id, 'all'); // 출제 중으로 돌아감 — 학생 목록에서 빠지게
   res.json(taskRow(taskOf(t.id), true));
 });
 author.post('/tasks/:id/close', need('instructor'), (req, res) => {
@@ -181,7 +181,7 @@ author.post('/tasks/:id/close', need('instructor'), (req, res) => {
   if (t.status !== 'open') throw new HttpError(409, '진행 중인 과제만 마감합니다');
   run("UPDATE tasks SET status = 'closed', close_at = ? WHERE id = ?", now(), t.id);
   onClosed({ ...t, status: 'closed' });
-  changed(t.id);
+  changed(t.id, undefined, true);
   res.json(taskRow(taskOf(t.id), true));
 });
 // 지우기: 결과 공개 전 (출제 중 · 공개 예정 · 진행 중 · 마감)이면 — 학생 답안 · 채점 · 질문 · 교관의 답안지 · 별지 그림도 같이 (화면이

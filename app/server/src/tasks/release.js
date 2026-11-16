@@ -55,14 +55,14 @@ release.post('/tasks/:id/release', need('instructor'), (req, res) => {
   //   공개 보류 (wait): 적지 않는다 — 채점을 마치는 대로 결과가 보인다 (사용자 2026-11-12 「공개항목은 학생과 연동 잘 되어 있는거 맞지?」 — 둘이 같게 동작했다)
   const excluded = missing === 'exclude' ? all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id).filter((x) => !gradeOf(x.id)?.done).map((x) => x.id) : [];
   run("UPDATE tasks SET status = 'released', release = ?, released_at = COALESCE(released_at, ?) WHERE id = ?", J({ items, missing, excluded }), now(), t.id);
-  changed(t.id);
+  changed(t.id, undefined, t.status !== 'released'); // 공개 설정만 다시 저장하면 알림 없음
   res.json({ task: taskRow(taskOf(t.id), true), state: releaseState(t) });
 });
 release.post('/tasks/:id/unrelease', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (t.status !== 'released') throw new HttpError(409, '공개된 결과가 없습니다');
   run("UPDATE tasks SET status = 'closed', released_at = NULL WHERE id = ?", t.id);
-  changed(t.id);
+  changed(t.id, undefined, true);
   res.json({ task: taskRow(taskOf(t.id), true), state: releaseState(t) });
 });
 

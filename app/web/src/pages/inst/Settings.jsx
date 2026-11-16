@@ -42,7 +42,7 @@ function StudentsPanel() {
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span role="group" aria-label="학생 거르기" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
-          {seg('all', '전체', all.length)}{seg('req', '비밀번호 요청', req.length)}
+          {seg('all', '전체', all.length)}{seg('req', '비밀번호 찾기 요청', req.length)}
         </span>
         <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ ...inp, width: 220 }} />
         <span style={{ flex: 1 }} />
@@ -53,7 +53,7 @@ function StudentsPanel() {
       {list === null ? <Loading /> : (
         <div role="table" aria-label="학생 명단" style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
           <div role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 40, padding: '0 14px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: C.sub }}>
-            <span>아이디</span><span>이름</span><span>비밀번호 요청</span><span />
+            <span>아이디</span><span>이름</span><span>비밀번호 찾기 요청</span><span />
           </div>
           {shown.map((u, i) => (
             <div key={u.id} role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 48, padding: '0 14px', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14 }}>
@@ -63,7 +63,7 @@ function StudentsPanel() {
               <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name}\n비밀번호를 초기화할까요?`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호 초기화, 초기 비밀번호 ${r.initPw}`); }} style={{ ...smallBtn(false), justifySelf: 'end', height: 40 }}>비밀번호 초기화</button>
             </div>
           ))}
-          {!shown.length && <div style={{ padding: 16, color: C.sub, fontSize: 14 }}>{key ? '찾는 학생 없음' : f === 'req' ? '비밀번호 요청 없음' : '학생 없음'}</div>}
+          {!shown.length && <div style={{ padding: 16, color: C.sub, fontSize: 14 }}>{key ? '찾는 학생 없음' : f === 'req' ? '비밀번호 찾기 요청 없음' : '학생 없음'}</div>}
         </div>
       )}
       {hit.length > PAGE && (

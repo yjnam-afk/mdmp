@@ -34,7 +34,7 @@ export function syncStatus(t) {
   let st = t.status;
   if (st === 'scheduled' && t.open_at && t.open_at <= n) st = 'open';
   if (st === 'open' && t.close_at && t.close_at <= n) st = 'closed';
-  if (st !== t.status) { run('UPDATE tasks SET status = ? WHERE id = ?', st, t.id); t.status = st; if (st === 'closed') onClosed(t); emit('task', { taskId: t.id, status: st }); }
+  if (st !== t.status) { run('UPDATE tasks SET status = ? WHERE id = ?', st, t.id); t.status = st; if (st === 'closed') onClosed(t); emit('task', { taskId: t.id, status: st, moved: true }, toTask(t)); }
   return t;
 }
 // 마감된 순간 한 번: 2차 채점 표본 고르기 (배포 설정) — 마감 시각이 지나서 (위) · 「지금 마감하기」 (author close)
@@ -44,6 +44,8 @@ export const taskOf = (id) => { const t = syncStatus(one('SELECT * FROM tasks WH
 export const STUDENT_VISIBLE = ['scheduled', 'open', 'closed', 'released'];
 // 학생에게 보이는 과제: 공개된 것 중 대상이면 (대상 지정이 없으면 모두)
 export const forStudent = (t, uid) => STUDENT_VISIBLE.includes(t.status) && (P(t.targets, []).length === 0 || P(t.targets, []).includes(uid));
+// 실시간 알림 받는 사람: 교관 모두 + 이 과제 대상 학생 (대상이 아닌 학생에게 「새 과제 공개」 가 떴다)
+export const toTask = (t) => (u) => u.role !== 'student' || forStudent(t, u.id);
 // 학생이 상급부대 계획 (명령서 · 별지 그림) 을 읽을 수 있는가 — 공개 예정인 과제는 아직
 // 사전 열람 허용 (배포 설정) 이면 공개 예정 과제도 문제지는 읽을 수 있다 (작성은 공개 뒤 — answers 가 막는다)
 export const canPreview = (t) => t.status === 'scheduled' && pubOpt(P(t.config, {}), 1);
@@ -52,6 +54,7 @@ export const canReadOrder = (t, uid) => forStudent(t, uid) && (t.status !== 'sch
 export const isBeforeOpen = (t) => ['draft', 'scheduled'].includes(t.status);
 
 // 과제가 바뀌었음을 열린 화면에 알린다 (live 'task')
-export const changed = (id, to = 'all') => { const t = one('SELECT id, status FROM tasks WHERE id = ?', id); emit('task', { taskId: id, status: t?.status || 'deleted' }, to); };
+//   moved = 상태가 바뀜 (공개 · 마감 · 결과 공개) — 학생 알림은 이때만 (고치기만 했는데 「새 과제 공개」 가 다시 떴다)
+export const changed = (id, to, moved = false) => { const t = one('SELECT id, status, targets FROM tasks WHERE id = ?', id); emit('task', { taskId: id, status: t?.status || 'deleted', moved }, to || (t ? toTask(t) : 'all')); };
 // 출제 중인 과제는 교관 화면에만
-export const changedTask = (t) => changed(t.id, t.status === 'draft' ? 'instructor' : 'all');
+export const changedTask = (t) => changed(t.id, t.status === 'draft' ? 'instructor' : undefined);

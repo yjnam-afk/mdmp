@@ -1,6 +1,6 @@
 // 실시간 연동: one Server-Sent Events stream per logged-in page (GET /api/live?token=…).
 // emit(type, data, to) pushes a change to the pages that should see it:
-//   to = 'instructor' | 'student' | 'all' | { user: id }
+//   to = 'instructor' | 'student' | 'all' | { user: id } | (user) => bool (과제 대상 학생만 — tasks/model toTask)
 // Events: submitted · graded · task · question · answer · learn (data carries taskId and what changed).
 import { one } from './db.js';
 
@@ -27,7 +27,7 @@ export function dropUser(id) {
 export function emit(type, data, to = 'all') {
   const msg = `event: change\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
   for (const c of clients) {
-    const ok = to === 'all' || (typeof to === 'string' ? c.user.role === to : c.user.id === to.user);
+    const ok = to === 'all' || (typeof to === 'function' ? to(c.user) : typeof to === 'string' ? c.user.role === to : c.user.id === to.user);
     if (ok) { try { c.res.write(msg); } catch { clients.delete(c); } }
   }
 }

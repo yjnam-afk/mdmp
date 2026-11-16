@@ -7,6 +7,7 @@ import { wire, texts, els } from '../dc/wire.js';
 import { remaining } from '../data/api.js';
 import { FrameTitle } from './common.jsx';
 import { KeyAi } from './instAuthor/KeyAi.jsx';
+import { notify } from '../pages/LiveNotice.jsx';
 
 const SAVE = {
   saved: ['자동 저장됨', '#15C47E'],
@@ -14,6 +15,17 @@ const SAVE = {
   offline: ['단말 저장됨 · 동기화 대기', '#FFBD51'],
   submitted: ['제출 완료 · 버전 고정', '#B0B8C1']
 };
+
+// 마감 임박 알림 (학생 알림 정책 — pages/LiveNotice): 쓰는 동안 남은 시간 30분 · 10분에 한 번씩. 끝 = 제한시간과 과제 마감 중 이른 것
+const warned = new Set();
+function warnLeft(sub, task) {
+  const end = Math.min(sub.startedAt && task.minutes ? Date.parse(sub.startedAt) + task.minutes * 60000 : Infinity, task.closeAt ? Date.parse(task.closeAt) : Infinity);
+  const left = end - Date.now();
+  const m = [10, 30].find((x) => left > 0 && left <= x * 60000);
+  if (!m || warned.has(sub.id + ':' + m)) return;
+  for (const x of [10, 30]) if (x >= m) warned.add(sub.id + ':' + x); // 10분 남기고 열면 30분 알림은 건너뜀
+  setTimeout(() => notify(`남은 시간 ${Math.ceil(left / 60000)}분`), 0);
+}
 
 function railOf(Gen, title) {
   const W = wire(Gen, (self, v) => {
@@ -35,6 +47,7 @@ function railOf(Gen, title) {
     //   3단계 「보관함에서 불러오기」 → 도/서식 보관함
     const name = ctx.screen === 'Library' ? '도/서식 보관함' : ctx.keyMode ? '모범답안' : ctx.viewMode ? '학생 답안' : sub.status === 'submitted' ? '제출 답안' : task.status !== 'open' ? '작성한 답안' : '답안 작성';
     const timing = !ctx.keyMode && !ctx.viewMode && sub.status !== 'submitted' && task.status === 'open';
+    if (timing && sub.id) warnLeft(sub, task);
     return {
       steps,
       $t: texts({

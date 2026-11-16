@@ -6,7 +6,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, learnKind, learnPoints, mainCoaOf } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
-import { taskRow, taskOf } from '../tasks/model.js';
+import { taskRow, taskOf, toTask } from '../tasks/model.js';
 import { overlaysOf } from '../answers/model.js';
 import { gradeOf } from './model.js';
 
@@ -68,6 +68,6 @@ learn.put('/tasks/:id/learn', need('instructor'), (req, res) => {
   if (L) run('UPDATE learn SET data = ?, updated_at = ?, registered_by = COALESCE(?, registered_by), registered_at = COALESCE(?, registered_at) WHERE task_id = ?', J(data), now(), reg ? req.user.id : null, reg, t.id);
   else run('INSERT INTO learn (task_id, data, updated_at, registered_by, registered_at) VALUES (?, ?, ?, ?, ?)', t.id, J(data), now(), reg ? req.user.id : null, reg);
   // 체크가 곧 학생 학습자료 — 결과 공개한 과제는 바꿀 때마다 학생 화면에 알린다 (등록 단계 없음)
-  if (reg || t.status === 'released') emit('learn', { taskId: t.id });
+  if (reg || t.status === 'released') emit('learn', { taskId: t.id }, toTask(t));
   res.json({ ok: true, registeredAt: one('SELECT registered_at r FROM learn WHERE task_id = ?', t.id).r });
 });

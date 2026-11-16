@@ -2,7 +2,7 @@
 //   상단 바 (pages/TopBar.jsx: 로고 · 내 과제 / 동기화 문제 · 알림 · 내 이름 메뉴)
 //   → 「지금 할 일」 큰 카드: 작성할 과제 (진행 중, 마감 가까운 순) · 아직 열어 보지 않은 평가 결과
 //   → 「전체 과제」 목록: 상태 칩 · 번호 · 제목 검색 · 최신 순 · 10줄씩
-//   · 교관 공지 · 알림 = 과제에서 만든 알림 (공개 · 마감 · 결과 공개 · 질문 답변) — 읽지 않음 = 이 단말의 지난 방문 뒤 (처음이면 최근 24시간)
+//   · 알림 목록 = 과제 (공개 · 마감 임박 · 미제출 마감 · 결과 공개) · 질문 답변 — 정책은 pages/LiveNotice 머리말
 //   · 실시간: 서버 변경이 오면 목록을 다시 받는다 · 동기화 문제 (단말에만 있는 답안 변경 · 연결 끊김) 는 있을 때만 상단에
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -42,18 +42,23 @@ function view(t) {
   return { status, state, primary, step, have, req, prog, m, path, used };
 }
 
-// 교관 공지 · 알림 (과제에서 만든다), 새 것부터
-function notices(tasks) {
-  const out = [];
+// 알림 목록 (학생 알림 정책 — pages/LiveNotice): 과제 · 질문 답변 두 묶음, 새 것부터. 줄을 누르면 그 화면
+//   과제   공개 예정 · 공개 · 마감 임박 (24시간 안, 미제출) · 미제출 마감 · 결과 공개 (제출한 과제) — 읽지 않음 = 지난번 알림 목록을 연 뒤
+//   질문   답변 온 과제마다 한 줄 — 읽지 않음 = 아직 열어 보지 않은 답변 (서버 answer_seen_at)
+function notices(tasks, nowMs) {
+  const task = [], qna = [];
   for (const t of tasks) {
-    const tag = `[${t.code}]`;
-    if (t.status === 'scheduled') out.push({ text: `${tag} ${t.title} · 공개 예정 ${mdhm(t.openAt)}`, at: t.openAt, future: true });
-    else if (t.openAt) out.push({ text: `${tag} ${t.title} · 공개 · 제한시간 ${t.minutes / 60}시간`, at: t.openAt });
-    if ((t.status === 'closed' || t.status === 'released') && t.closeAt) out.push({ text: `${tag} 작성 마감`, at: t.closeAt });
-    if (t.status === 'released' && t.releasedAt) out.push({ text: `${tag} 평가 결과 공개`, at: t.releasedAt, good: true });
-    if (t.questions?.answered) out.push({ text: `${tag} 질문 답변 ${t.questions.answered}건`, at: null });
+    const tag = `[${t.code}]`, v = view(t), go = v.primary?.[1] || null, sent = t.mine?.status === 'submitted';
+    if (t.status === 'scheduled') task.push({ text: `${tag} ${t.title}, 공개 예정 ${mdhm(t.openAt)}`, at: t.openAt, future: true, go });
+    else if (t.openAt) task.push({ text: `${tag} ${t.title}, 공개`, at: t.openAt, go });
+    if (t.status === 'open' && !sent && t.closeAt && Date.parse(t.closeAt) - nowMs < 86400000) task.push({ text: `${tag} 마감 임박 ${mdhm(t.closeAt)}`, at: new Date(Math.max(Date.parse(t.openAt || 0), Date.parse(t.closeAt) - 86400000)).toISOString(), go, warn: true });
+    if ((t.status === 'closed' || t.status === 'released') && !sent && t.closeAt) task.push({ text: `${tag} 미제출 마감`, at: t.closeAt, go });
+    if (t.status === 'released' && sent && t.releasedAt) task.push({ text: `${tag} 평가 결과 공개`, at: t.releasedAt, go: v.path('Result') });
+    const q = t.questions || {};
+    if (q.answered) qna.push({ text: q.unread ? `${tag} 새 답변 ${q.unread}건` : `${tag} 답변 ${q.answered}건`, at: q.lastAnsweredAt, unread: q.unread > 0, go: v.path('QnA') });
   }
-  return out.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  const by = (a, b) => String(b.at || '').localeCompare(String(a.at || ''));
+  return { task: task.sort(by).slice(0, 20), qna: qna.sort(by).slice(0, 20) }; // 최근 20건 (과제 130개면 알림이 250줄이었다)
 }
 function ago(iso, now) {
   if (!iso) return '';
@@ -63,25 +68,40 @@ function ago(iso, now) {
   return diff === 0 ? hhmm(iso) : diff === 1 ? '어제' : mdhm(iso).slice(0, 5);
 }
 
-// 상단 바 「알림」 단추 → 교관 공지 · 알림 목록 (누르면 숫자가 사라진다)
-function Bell({ list, seen, now }) {
+// 상단 바 「알림」 단추 → 알림 목록. 열면 과제 알림은 읽음 (이 단말에 연 시각) · 질문 답변은 답변을 열어 볼 때 읽음
+function Bell({ list, user, now, nav }) {
   const [open, setOpen] = useState(false);
-  const [read, setRead] = useState(false);
-  const unread = list.filter((n) => n.at && !n.future && n.at > seen).length;
+  const [seen, setSeen] = useState(() => { let x = ''; try { x = localStorage.getItem(SEEN(user.id)) || ''; } catch { /* storage blocked */ } return x || new Date(Date.now() - 86400000).toISOString(); });
+  const [shownSeen, setShownSeen] = useState(seen); // 열려 있는 동안은 연 때의 점을 그대로
+  const nowIso = now.toISOString();
+  const fresh = (n) => (n.unread !== undefined ? n.unread : n.at && !n.future && n.at <= nowIso && n.at > seen);
+  const dot = (n) => (n.unread !== undefined ? n.unread : n.at && !n.future && n.at <= nowIso && n.at > shownSeen);
+  const unread = [...list.task, ...list.qna].filter(fresh).length;
+  const toggle = () => {
+    if (!open) { setShownSeen(seen); const t = new Date().toISOString(); try { localStorage.setItem(SEEN(user.id), t); } catch { /* storage blocked */ } setSeen(t); }
+    setOpen(!open);
+  };
+  const row = (n, i) => (
+    <button key={i} type="button" disabled={!n.go} onClick={() => { setOpen(false); nav(n.go); }} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: 0, border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: 'none', textAlign: 'left', fontFamily: font, color: S2.ink, cursor: n.go ? 'pointer' : 'default' }}>
+      <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: dot(n) ? '#F57800' : '#D1D6DB' }} />
+      <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, wordBreak: 'keep-all', fontWeight: dot(n) ? 600 : 400 }}>{n.text}</span>
+      <span style={{ flex: 'none', fontSize: 12, color: S2.sub, fontFamily: mono }}>{n.future ? '예정' : ago(n.at, now)}</span>
+    </button>
+  );
+  const sec = (title, rows) => (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <span style={{ fontSize: 12, fontWeight: 600, color: S2.sub, padding: '10px 0 4px' }}>{title}</span>
+      {rows.length ? rows.map(row) : <span style={{ fontSize: 13, color: S2.sub, padding: '6px 0' }}>없음</span>}
+    </div>
+  );
   return (
     <div style={{ position: 'relative', flex: 'none' }}>
-      <TopBtn icon={ICON.bell} label="알림" count={read ? 0 : unread} aria-haspopup="dialog" aria-expanded={open} aria-label={`알림${unread && !read ? ` · 읽지 않음 ${unread}` : ''}`} onClick={() => { setOpen(!open); setRead(true); }} />
+      <TopBtn icon={ICON.bell} label="알림" count={unread} aria-haspopup="dialog" aria-expanded={open} aria-label={`알림${unread ? ` 읽지 않음 ${unread}` : ''}`} onClick={toggle} />
       {open && <>
         <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-        <div role="dialog" aria-label="교관 공지 · 알림" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: S2.ink, border: `1px solid ${C.line}`, borderRadius: 14, boxShadow: '0 12px 32px rgba(0,0,0,.12)', padding: '10px 16px', display: 'flex', flexDirection: 'column' }}>
-          <b style={{ fontSize: 15, padding: '4px 0 8px' }}>교관 공지 · 알림</b>
-          {list.length ? list.map((n, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, borderTop: i ? `1px solid ${C.line}` : 'none' }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: n.at && !n.future && n.at > seen ? '#F57800' : n.good ? '#3182F6' : '#8B95A1' }} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, wordBreak: 'keep-all' }}>{n.text}</span>
-              <span style={{ flex: 'none', fontSize: 12, color: S2.sub, fontFamily: mono }}>{n.future ? '예정' : ago(n.at, now)}</span>
-            </div>
-          )) : <span style={{ fontSize: 13, color: S2.sub, padding: '8px 0' }}>알림 없음</span>}
+        <div role="dialog" aria-label="알림" style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 41, width: 'min(420px, calc(100vw - 32px))', maxHeight: '60vh', overflowY: 'auto', background: '#FFFFFF', color: S2.ink, border: `1px solid ${C.line}`, borderRadius: 14, boxShadow: '0 12px 32px rgba(0,0,0,.12)', padding: '6px 16px 10px', display: 'flex', flexDirection: 'column' }}>
+          {sec('과제', list.task)}
+          {sec('질문 답변', list.qna)}
         </div>
       </>}
     </div>
@@ -198,9 +218,6 @@ export default function StudentHome({ user, onLogout }) {
   const [error, setError] = useState('');
   const [online, setOnline] = useState(true);
   const [now, setNow] = useState(new Date());
-  // 읽지 않음: 지난 방문 뒤의 알림
-  const [seen] = useState(() => { let s = ''; try { s = localStorage.getItem(SEEN(user.id)) || ''; } catch { /* storage blocked */ } return s || new Date(Date.now() - 86400000).toISOString(); });
-  useEffect(() => { try { localStorage.setItem(SEEN(user.id), new Date().toISOString()); } catch { /* storage blocked */ } }, [user.id]);
   const load = () => api.get('/tasks').then((r) => { setTasks(r); setError(''); setOnline(true); }).catch((e) => { setError(e.message); setOnline(false); setTasks((x) => x || []); });
   // 1초마다: 카드의 남은 시간
   useEffect(() => { load(); const i = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(i); }, []);
@@ -220,7 +237,7 @@ export default function StudentHome({ user, onLogout }) {
         <Brand title="내 과제" />
         {/* 동기화: 문제가 있을 때만 (동기화 대기 n건 · 연결 끊김) — 정상일 때 「동기화됨」 은 늘 같은 말 (2026-11-11) */}
         {!(online && !pend) && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 10px', fontSize: 13, fontWeight: 600, color: '#B25E00', whiteSpace: 'nowrap' }}><i style={{ width: 8, height: 8, borderRadius: '50%', background: '#F57800' }} />{pend ? `동기화 대기 ${pend}건` : '연결 끊김'}</span>}
-        <Bell list={notices(tasks || [])} seen={seen} now={now} />
+        <Bell list={notices(tasks || [], now.getTime())} user={user} now={now} nav={nav} />
         <Profile user={user} role="학생장교" onLogout={onLogout} />
       </header>
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
