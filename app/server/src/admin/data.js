@@ -16,7 +16,6 @@ export const LEARN_RULES = [
   '최종 등급은 1차 채점 등급입니다. 학생 결과와 같습니다. 2차 채점 등급은 비교용으로 따로 기록합니다.',
   'AI 판정이 있는 답안만 학습 대상입니다. 교관만 채점한 답안은 건수에만 포함합니다.',
   '평가 영역별로 AI 등급과 교관 등급이 모두 있는 경우만 비교하며, 두 등급이 같으면 일치로 봅니다.',
-  '교관이 AI 등급을 바꾸지 않고 그대로 저장한 영역은 따로 표시합니다. 이 영역의 일치는 교관이 따로 매긴 등급과의 일치가 아닙니다.',
   '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록합니다.'
 ];
 const GRADE_N = ['A+', 'A', 'B+', 'B', 'B-', 'C', 'D', 'F'];
@@ -59,8 +58,7 @@ function learnSet(F = learnFilter()) {
       const aiIdx = ag && Number.isInteger(ag.gradeIndex) && ag.gradeIndex >= 0 ? ag.gradeIndex : null;
       const instIdx = Number.isInteger(inst) ? inst : null;
       const both = aiIdx !== null && instIdx !== null;
-      // aiKept: 교관이 AI 기본 등급을 손대지 않고 저장 (일치여도 교관이 따로 매긴 것이 아니다 — 학습 때 가려 쓴다)
-      return { area: i, name: ar.name, weight: ar.w, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, aiLevel: ag?.level ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null, aiKept: P(fin.ai_kept, []).includes(i) };
+      return { area: i, name: ar.name, weight: ar.w, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null };
     });
     const cmp = out.filter((x) => x.compared), diff = cmp.some((x) => !x.agree);
     if ((F.agree === 'diff' && !diff) || (F.agree === 'same' && (!cmp.length || diff))) continue; // 일치 조건

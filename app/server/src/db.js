@@ -104,9 +104,6 @@ addCol('submissions', 'is_key', 'INTEGER NOT NULL DEFAULT 0');
 // { at, model, items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, reason}}, skipped:[tab…] }. 교관 전용 (never sent to students);
 // the instructor's own scores are never overwritten by it
 addCol('grades', 'ai', 'TEXT');
-// 교관이 AI 기본 등급을 손대지 않고 저장한 영역 (사용자 2026-11-16 「통계에서 AI 예상과 교관 점수는 저대로 괜찮냐」 — 등급 기본값이 AI 라
-//   「같음」 만으로는 교관이 확인했는지 그냥 뒀는지 모른다) · 통계 · 학습 데이터 내보내기가 읽는다
-addCol('grades', 'ai_kept', "TEXT NOT NULL DEFAULT '[]'");
 // 자동 AI 채점 대기열 (사용자 2026-11-10): 제출되면 한 줄 — queued · running · wait_key (모범답안 없음) · done · failed
 db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs (
   submission_id INTEGER PRIMARY KEY REFERENCES submissions(id) ON DELETE CASCADE,
