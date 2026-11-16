@@ -403,12 +403,14 @@ export const FATAL_ITEMS = {
   '철수 기준 미설정': ['ord.coord', 'war.rows'],
   '역습 조건 미설정': ['dec.decision', 'dec.adjust', 'war.rows']
 };
+// 학습자료 등록본의 서명 (등록 뒤 바뀐 내용 확인) — 교관 학습자료 화면과 예시 데이터가 같은 값을 내야 한다
+export const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 export const fatalItemsOf = (tag, items = []) => (items || []).filter((x) => (FATAL_ITEMS[tag] || []).some((k) => String(x.key || '').startsWith(k)));
 
 // ── 학습자료 (교관 학습자료 화면 · 학생 학습자료): 분류 둘 · 학습 포인트 여섯 (원본 InstLearn · DefInstLearn)
 //    분류: 치명적 오류 태그 또는 B- 미만 → 전형적 오류 · 그 밖 → 우수 사례
 export function learnKind(score, tags) {
-  const gi = [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
+  const gi = CUTS.findIndex(([c]) => score >= c);
   return (tags || []).length || gi > PASS_INDEX ? 'bad' : 'good';
 }
 export const LEARN_POINTS = {

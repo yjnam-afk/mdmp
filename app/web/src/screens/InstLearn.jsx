@@ -14,7 +14,7 @@ import { C, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../data/answer.js';
 import { api, mdhm } from '../data/api.js';
-import { RUBRIC_DEFAULT, GRADES, LEARN_POINTS, learnKind } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, GRADES, LEARN_POINTS, learnKind, hash } from '../../../shared/mdmp.js';
 import StudentLearn from '../pages/student/Learn.jsx';
 
 // prototype lists (공격 / 방어)
@@ -36,7 +36,6 @@ const CARD = { flexShrink: 0, borderRadius: '16px', padding: '8px 12px', display
 const LIST = { flex: 'none', display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '270px', overflowY: 'auto' };
 const MAP_H = 'max(280px, calc(100dvh / var(--z, 1) - 380px))';
 const ONE_LINE = { fontSize: '13px', lineHeight: '1.4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const nav = (ctx, screen, q) => (e) => { if (e) e.preventDefault(); ctx.nav(screen, q); };
 
 function learnOf(Gen, def) {

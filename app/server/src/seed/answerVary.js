@@ -1,7 +1,16 @@
 // 예시 답안을 실제처럼: 학생 답안을 모범답안에서 몇 군데 바꾸고, AI 판정은 실제로 다른 곳에만 부분 · 누락 · 상이를 단다
 //   (사용자 2026-11-16 「좀 리얼하게 답안지도 좀 다르게 해 놓고 다르다고 표시하면 안 되냐」 「모범답안 · 학생 답안 · 답안 평가 내 답안 다 싱크가 맞아야 해」)
 //   varySteps → 바꾼 항목 { key: { verdict, note } } · aiCompare → grades.ai 와 같은 모양 · commentOf → 채점 코멘트
-import { answerItems, verdictGrade, GRADES, fatalItemsOf } from '../../../shared/mdmp.js';
+import { answerItems, verdictGrade, GRADES, fatalItemsOf, ITEM_WEIGHT_ZERO, itemBase } from '../../../shared/mdmp.js';
+
+// 영역 등급 (grades.ai.areas) = 항목 판정 × 가중치 (shared verdictGrade)
+function areasOf(items, rubric, areas = {}) {
+  rubric.areas.forEach((a, i) => {
+    const g = verdictGrade(items.filter((x) => x.tab === i), rubric);
+    if (g) areas[i] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: g.counts, reason: `일치 ${g.counts['일치']} · 부분 ${g.counts['부분']} · 누락 ${g.counts['누락']} · 상이 ${g.counts['상이']}` };
+  });
+  return areas;
+}
 
 const eul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '을' : '를'; };
 
@@ -76,19 +85,15 @@ export function aiCompare(type, steps, keySteps, quality, rubric, marks, at) {
     }
     return { tab: x.tab, key: x.key, item: x.label, verdict, note };
   });
-  const areas = {};
-  rubric.areas.forEach((a, i) => {
-    const g = verdictGrade(items.filter((x) => x.tab === i), rubric);
-    if (g) areas[i] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: g.counts, reason: `일치 ${g.counts['일치']} · 부분 ${g.counts['부분']} · 누락 ${g.counts['누락']} · 상이 ${g.counts['상이']}` };
-  });
+  const areas = areasOf(items, rubric);
   const fatal = quality === 'full' ? [] : [{ name: rubric.fatal[0], note: def ? '지휘관 의도에 방어 종료 시 상태가 없어 실시와 연결되지 않음' : '지휘관 의도에 최종상태가 없어 실시와 연결되지 않음' }];
   return { at, model: 'seed', items, areas, fatal, skipped: [], errors: [], calls: 7, source: 'keysub' };
 }
 
 // 채점 코멘트: AI 가 짚은 것 중 가중치 있는 항목 둘
-const ZERO = new Set(['rcv.brief', 'rcv.assess', 'rcv.initial', 'rcv.plan', 'rcv.wnoAct', 'war.sync', 'war.fire', 'war.sust', 'war.etc', 'dec.total', 'dec.approved', 'ord.annex']);
+const ZERO = new Set(ITEM_WEIGHT_ZERO);
 export function commentOf(type, quality, ai) {
-  const notes = (ai?.items || []).filter((x) => x.verdict !== '일치' && !ZERO.has(x.key.replace(/(\.\d+)+$/, '')) && x.note)
+  const notes = (ai?.items || []).filter((x) => x.verdict !== '일치' && !ZERO.has(itemBase(x.key)) && x.note)
     .sort((a, b) => (a.verdict === '상이' ? 0 : 1) - (b.verdict === '상이' ? 0 : 1)).slice(0, 2).map((x) => `${x.item}: ${x.note.replace(/\.?$/, '.')}`);
   const good = type === 'def' ? '잘한 점: 경계지역 · EA 1 · 역습이 하나의 흐름으로 이어짐.' : '잘한 점: 방책 간 차이가 도하 지점으로 분명함.';
   if (quality === 'full') return `${good}${notes.length ? ' 보완할 점: ' + notes.join(' ') : ''}`;
@@ -121,9 +126,6 @@ export function fixFatal(type, steps, ai, tags, rubric) {
     ai.fatal = [...(ai.fatal || []).filter((f) => f.name !== tag), { name: tag, note: Object.values(marks)[0][1] }];
     changed = true;
   }
-  if (changed) rubric.areas.forEach((a, i) => {
-    const g = verdictGrade(ai.items.filter((x) => x.tab === i), rubric);
-    if (g) ai.areas[i] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: g.counts, reason: `일치 ${g.counts['일치']} · 부분 ${g.counts['부분']} · 누락 ${g.counts['누락']} · 상이 ${g.counts['상이']}` };
-  });
+  if (changed) areasOf(ai.items, rubric, ai.areas);
   return changed;
 }

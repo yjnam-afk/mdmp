@@ -19,7 +19,7 @@
 // 시연 학생 stu03 의 학생 화면 (사용자 2026-11-12 「학생장교쪽에도 샘플데이터」): D-01 2단계 임무분석 작성 중 (시작 50분 전) · D-04 결과 (어제) ·
 //   질문 넷 (답변 완료 · 학생 안 읽음 / 답변 대기 / 결과 과제에 답변 완료 · 읽음 / 공개 예정 과제에 답변 대기). A-02 는 처음부터 쓰는 시연용으로 비워 둔다 (test/api.test.js 도 stu03 의 A-02 를 처음부터 쓴다)
 // 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
-import { db, run, one, now, J, tx } from '../db.js';
+import { run, one, now, J, tx } from '../db.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
 import { RUBRIC_DEFAULT, MAP_LAYERS } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
@@ -146,7 +146,7 @@ function applyDef(s, coas, full) {
 }
 
 // 2단계 수정된 지휘관 계획지침 (모범답안 · 학생 답안 같은 글 — 비어 있으면 모든 답안이 「누락」 이었다)
-export const GUIDE2 = { atk: '도하는 B1 한 지점에 집중 · 예비대는 PL 1 통과 후 투입 준비 · 적 포병 대응을 화력 우선순위 1로', def: '경계지역은 PL 2까지 운용 · EA 1에 장애물과 화력 집중 · 역습은 적 주공이 장애물에 걸려 정지할 때' };
+const GUIDE2 = { atk: '도하는 B1 한 지점에 집중 · 예비대는 PL 1 통과 후 투입 준비 · 적 포병 대응을 화력 우선순위 1로', def: '경계지역은 PL 2까지 운용 · EA 1에 장애물과 화력 집중 · 역습은 적 주공이 장애물에 걸려 정지할 때' };
 // ── 답안 (steps) — shared/mdmp.js stepOutputs 의 필수 산출물 기준에 맞춘다
 function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   const def = type === 'def', full = quality === 'full', draft = quality === 'draft';

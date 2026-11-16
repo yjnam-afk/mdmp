@@ -9,12 +9,14 @@ import { taskRow, taskOf, needOf } from '../tasks/model.js';
 import { subRow, ownSub } from '../answers/model.js';
 import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf } from './model.js';
 
+// 블라인드 채점 (출제 배포 설정) 은 결과 공개 전까지만 이름을 가린다 (사용자 2026-11-16 「나중에 보고 싶으면 어캄?」)
+const blindOf = (t, cfg) => pubOpt(cfg, 0) && t.status !== 'released';
 export const grading = express.Router();
 grading.get('/tasks/:id/queue', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
   // 배포 설정: 2차 채점 표본 (마감 뒤 한 번 무작위로 골라 2차 요청) · 블라인드 채점 (이름을 보내지 않음)
-  const cfg = P(t.config, {}), sampled = ensureSample(t), blind = pubOpt(cfg, 0) && t.status !== 'released', needCfg = needOf(cfg); // needCfg: 줄마다 과제 설정을 다시 읽지 않게 (need = 권한 함수와 겹치지 않게)
+  const cfg = P(t.config, {}), sampled = ensureSample(t), blind = blindOf(t, cfg), needCfg = needOf(cfg); // needCfg: 줄마다 과제 설정을 다시 읽지 않게 (need = 권한 함수와 겹치지 않게)
   const rows = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((s) => {
     const r = subRow(s, { blind, need: needCfg });
     const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
@@ -35,7 +37,7 @@ grading.get('/submissions/:id', need(), (req, res) => {
   if (req.user.role === 'student') return res.json(subRow(s, { full: true }));
   const t = taskOf(s.task_id);
   const ids = all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY submitted_at, id", t.id).map((x) => x.id);
-  const cfg = P(t.config, {}), blind = pubOpt(cfg, 0) && t.status !== 'released', record = pubOpt(cfg, 3); // 배포 설정: 블라인드 채점 (결과 공개 전까지만 — 공개 뒤에는 이름을 볼 수 있다, 사용자 2026-11-16) · 작성 과정 기록
+  const cfg = P(t.config, {}), blind = blindOf(t, cfg), record = pubOpt(cfg, 3); // 배포 설정: 블라인드 채점 (결과 공개 전까지만 — 공개 뒤에는 이름을 볼 수 있다, 사용자 2026-11-16) · 작성 과정 기록
   res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: record, blind }), statusLabel: statusOf(s), sample: ensureSample(t).has(s.id) }, blind, record, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), aiJob: one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
 });
 grading.put('/submissions/:id/grade', need('instructor'), (req, res) => {

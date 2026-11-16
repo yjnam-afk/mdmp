@@ -5,7 +5,7 @@
 //    미채점 필터 · 답안 평가의 이전/다음과 겹침) · 모범답안 단추 · 학습자료 후보 필터 · 소요 · 제출 시각 칸 · 미리보기 요약 칸 (줄과 같은 내용) 은 뺐다.
 //    상단 바 = 마감 (진행 중 「지금 마감하기」 · 마감 뒤 「결과 공개」) 과 닫기만 · 모범답안이 없으면 안내 한 줄)
 //   탭: 상태별 알약 (전체 · 미채점 · 채점 중 · 2차 필요 · 완료 · 단계 부실, 숫자 포함) · 오른쪽 요약 (제출 n/m · 평균 · 2차 일치도) · 이름 보기
-//   목록: 답안 · 제출 · 단계별 산출물 (1~7 점, 빠진 단계는 속 빈 주황) · AI 채점 · 상태 · 점수 → 누르면 그 답안 미리보기
+//   목록: 답안 · 단계별 산출물 (1~7 점, 빠진 단계는 속 빈 주황) · 상태 · 점수 · 등급 (AI 채점은 완료가 아닐 때만 이름 아래) → 누르면 그 답안 미리보기
 //   미리보기 (사용자 「미리 보기는 하나 넣어줘라」): 가로 = 오른쪽 칸 · 세로 = 목록 위 — 점수 한 줄 (교관 · AI 예상) · 산출물 한 줄 · 「이 답안 평가하기」
 //   (점수 분포 막대는 뺐다 — 평균은 탭 줄 요약에)
 //   GET /tasks/:id/queue (30초마다) · 2차 채점 일치도는 2차 요청 답안의 상세 (GET /submissions/:id) 로 영역 등급 비교
@@ -20,8 +20,9 @@ import { C, mono, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 
 // 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 
-const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
+// AI 채점 상태 글 — 미리보기 「AI 예상」 칸 (AI 결과가 없을 때)
 const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['모범답안 대기', S2.sub], failed: ['실패', S2.red] };
+const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
 // 답안 · 단계별 산출물 · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나) — AI 채점 칸은 뺐다: 거의 늘 「완료」 라 정보가 없었다.
 //   완료가 아닌 답안만 이름 아래 「AI 채점 실패」 같은 한 줄 · 거르기 「AI 미완료」 (사용자 2026-11-16 「AI 채점은 무조건 완료 상태 아냐?」 → 「ㅇㅇ」)
 // 점수 · 등급은 두 칸 (숫자는 오른쪽 · 등급은 왼쪽 맞춤) — 한 칸에 「91 B+」 「82 B」 를 붙이니 들쑥날쑥했다 (사용자 2026-11-16)
@@ -109,7 +110,8 @@ function Queue() {
   const shown = rows.filter(match);
   if (sort) { const key = SORTS[sort.k]; shown.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }); }
   const sortBy = (k) => setSort((s) => (s?.k === k ? (s.dir === 1 ? { k, dir: -1 } : null) : { k, dir: k === 'score' ? -1 : 1 }));
-  const Th = ({ k, children, right }) => (
+  // 머리 칸 정렬 단추 — 함수로 부른다 (안에서 만든 컴포넌트는 매번 새로 붙어 누른 단추의 포커스를 잃었다)
+  const th = (k, children, right) => (
     <button type="button" onClick={() => sortBy(k)} aria-sort={sort?.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
       style={{ justifySelf: right ? 'end' : 'start', height: 44, padding: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, color: sort?.k === k ? S2.ink : S2.sub, cursor: 'pointer', whiteSpace: 'nowrap' }}>
       {children}{sort?.k === k ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}</button>
@@ -140,7 +142,7 @@ function Queue() {
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {FILTERS.map(([n, ok]) => { const k = rows.filter(ok).length; if (!ALWAYS.has(n) && !k && f !== n) return null;
-            return <button key={n} type="button" aria-pressed={f === n} style={S2.pill(f === n)} onClick={() => { setF(n); const top = rows.filter((FILTERS.find(([m]) => m === n) || FILTERS[0])[1]); if (top.length && !top.some((x) => x.id === selId)) pick(top[0]); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{k}</span></button>; })}
+            return <button key={n} type="button" aria-pressed={f === n} style={S2.pill(f === n)} onClick={() => { setF(n); const top = rows.filter(ok); if (top.length && !top.some((x) => x.id === selId)) pick(top[0]); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{k}</span></button>; })}
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, flex: 'none' }}>
           <span style={{ fontSize: 14, color: S2.sub, whiteSpace: 'nowrap' }}>
@@ -218,7 +220,7 @@ function Queue() {
         {shown.length ? (
           <div role="table" aria-label="제출 답안 목록" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
             <div role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-              <Th k="code">답안</Th><span>단계별 산출물</span><Th k="status">상태</Th><Th k="score" right>점수</Th><span>등급</span>
+              {th('code', '답안')}<span>단계별 산출물</span>{th('status', '상태')}{th('score', '점수', true)}<span>등급</span>
             </div>
             {shown.map((r, i) => {
               // 2차 채점: 차이가 크면 협의 필요 (빨강) · 2차를 마쳤으면 2차 점수 · 남았으면 표본 / 요청

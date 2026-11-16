@@ -1,12 +1,11 @@
 // 쓰던 DB 의 예시 답안을 실제처럼 (node src/seed/realAnswers.js · 한 번만 — 두 번 돌리면 또 바뀐다): 지우지 않고 그 자리에서
 //   학생 답안 → 모범답안에서 몇 군데 바꿈 · AI 판정 (grades.ai) → 그 차이대로 · 채점 코멘트 → AI 가 짚은 것 (예시 코멘트였던 답안만)
 //   교관 등급 · 학습자료 · 질문은 그대로. 옛 1단계 현상황 고지 글 칸 (briefTo · briefNote · briefAt) 은 지운다 (학생 화면은 체크 하나)
-import { db, run, J } from '../db.js';
+import { db, run, J, P } from '../db.js';
 import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
 import { varySteps, aiCompare, commentOf } from './answerVary.js';
 
 const OLD_COMMENT = ['잘한 점: 방책 간 차이가 도하 지점으로 분명함. 보완할 점: 예비대 투입 시점의 근거를 워게임 결과로 제시할 것.', '보완할 점: 지휘관 의도의 최종상태 누락 · 4단계 도표와 3단계 도/서식 일부 미제출.'];
-const P = (x, d) => { try { return x ? JSON.parse(x) : d; } catch { return d; } };
 const clean = (st) => { if (st?.rcv) { delete st.rcv.briefTo; delete st.rcv.briefNote; delete st.rcv.briefAt; } return st; };
 let n = 0, g = 0;
 for (const t of db.prepare('SELECT id, type, rubric FROM tasks').all()) {

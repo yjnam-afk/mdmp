@@ -3,7 +3,7 @@
 //   전형적 오류가 한 건도 없는 과제는 최저점 3건에 치명적 오류 태그와 코멘트를 붙여 오류 사례를 만든다
 //   쓰던 DB 에 넣기: node src/seed/seedLearn.js (학습자료를 손대지 않은 결과 공개 과제만) · --force 는 모두 다시
 import { db, run, one, now, J } from '../db.js';
-import { RUBRIC_DEFAULT, computeGrade, learnKind, learnPoints } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, computeGrade, learnKind, learnPoints, hash } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
 
 const iso = (min) => new Date(Date.now() + min * 60000).toISOString();
@@ -12,7 +12,6 @@ const DAY = 24 * 60;
 // 화면 (app/web/src/screens/InstLearn.jsx) 과 같은 규칙: 분류 · 등록 확인용 서명
 const kindOf = (c) => learnKind(c.score, c.tags);
 const LABEL = { good: '우수 사례', bad: '전형적 오류' };
-const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
 // 학습 포인트마다 [우수 사례 사유, 우수 사례 해설, 전형적 오류 사유, 전형적 오류 해설]
 const TEXT = {
@@ -69,7 +68,7 @@ const VARS = {
   atk: ['예비대 1개 중대가 줄면 조공을 고착에 집중하고 주공 축선은 그대로 둡니다.', '목표 1이 북쪽 고지로 바뀌면 도하 지점을 B1으로 옮겨야 합니다.', '포병 지원이 절반으로 줄면 돌파 시점을 야간으로 늦춥니다.', ''],
   def: ['적 주공이 남쪽 축선으로 오면 역습 부대 집결지를 2번 진지 뒤로 옮깁니다.', '경계지대 깊이가 3km로 줄면 철수 기준을 PL 2로 앞당깁니다.', '공병 지원이 없으면 장애물을 주방어지역 앞 한 줄로 줄입니다.', '']
 };
-const BAD_COMMENT = '보완할 점: 지휘관 의도의 최종상태가 실시와 연결되지 않음. 통제선과 도/서식을 다시 맞출 것.';
+export const BAD_COMMENT = '보완할 점: 지휘관 의도의 최종상태가 실시와 연결되지 않음. 통제선과 도/서식을 다시 맞출 것.';
 
 export function seedLearnSample(tid, type, { force = false } = {}) {
   const t = type === 'def' ? 'def' : 'atk';

@@ -91,8 +91,6 @@ export function BigView({ title, task, tools, onClose, children, z = 300 }) {
 // fill: 가로에서 두 단 흐름 (columns) 대신 두 칸 격자 — 카드가 화면 높이를 채운다 (교관 결과 공개 · 질문 답변 — 아래가 비었다)
 export function Frame({ title, sub, task, menu, current, right, children, footer, fill = false, onClose }) {
   const nav = useNavigate();
-  // 닫기 = 첫 화면 (과제 현황). 「뒤로」 로 바꿨더니 답안 평가 ↔ 답안 목록 닫기가 서로를 열어 빠져나갈 수 없었다 (사용자 2026-11-16 「영원히 빠져나갈 수가 없군」)
-  const back = () => nav('/');
   return (
     <div className="l2f" style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
       <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, boxSizing: 'border-box', flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -104,7 +102,7 @@ export function Frame({ title, sub, task, menu, current, right, children, footer
           <button key={l} type="button" aria-current={current === l ? 'page' : undefined} onClick={() => nav(to)} style={S2.soft({ height: 44, flex: 'none', ...(current === l ? { background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } : null) })}>{l}</button>
         ))}
         {right}
-        <button onClick={onClose || back} aria-label="닫기" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+        <button onClick={onClose || (() => nav('/'))} aria-label="닫기" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>
       <main className={fill ? 'l2g' : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 24px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
       {footer && <footer style={{ height: 72, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>{footer}</footer>}

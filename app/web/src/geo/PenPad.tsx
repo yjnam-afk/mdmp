@@ -3,7 +3,7 @@
 //   · PenPad   : a pointer layer over the map for what the AURON canvas has no tool for — 펜 필기 / 형광 (freehand →
 //                line or, closed, polygon), 사각형 (drag → 4-corner polygon) and 기호 놓기 (tap → palette item).
 //                With 손바닥 방지 on, once a pen has been used a finger pans / pinch-zooms the map instead of drawing.
-//   · MapTools : the original 확대 · 축소 · ↺15° · ↻15° · N · 맞춤 buttons and the ×zoom · bearing · scale readout.
+//   · MapTools : 확대 · 축소 · 맞춤 buttons and the 1:scale readout (회전 단추 · 배율 · 방위각 글은 2026-11-16 뺐다).
 //   · paletteTool : which geo tool stands for a 기호 팔레트 item (doctrine palettes, config.palettes).
 // Shapes are added to the store's working (editable) layer and are ordinary geo shapes (saved, versioned as usual).
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react'
@@ -292,7 +292,7 @@ function TextAsk({ map, kind, at, n, color, value, onChange, onOk, onCancel }: {
   )
 }
 
-/** The original map buttons (확대 · 축소 · ↺15° · ↻15° · N · 맞춤) and the ×zoom · bearing · 1:scale readout. */
+/** Map buttons (확대 · 축소 · 맞춤) and the 1:scale readout. */
 // simple (MDMP 학생 편집기): 확대 · 회전 단추 없이 「맞춤」 만 — 태블릿은 두 손가락으로 확대 · 회전한다 (교관 2026-10-29 「여기 영역은 필요한 영역이야?」)
 export function MapTools({ map, fit, top = 96, right = 32, simple = false }: { map: maplibregl.Map; fit: () => void; top?: number; right?: number; simple?: boolean }) {
   const [, tick] = useState(0)

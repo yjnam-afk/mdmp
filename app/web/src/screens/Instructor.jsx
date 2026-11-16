@@ -35,7 +35,7 @@ import { readBlind } from '../data/blind.js';
 import { appUrl } from '../role.js';
 import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP, LEARN_POINTS, learnPoints, learnKind, fatalItemsOf } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
-import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
+import { LAY, BARS, STEP_LABEL, NA, renumber, stepLines } from './instructor/answer.js';
 import { coasAll, approvedCoaOf } from '../data/answer.js';
 // 모범답안 비교에서 지도 편집기를 같이 보이는 단계 (영역 번호): 방책수립 · 방책분석 · 방책비교 (· 승인)
 const MAP_TABS = new Set([2, 3, 4]);
@@ -192,8 +192,7 @@ function instructorOf(Gen, def) {
             //   처음 값 = 채점 결과에서 (shared learnPoints — 학습자료 화면과 같은 값) · 누르면 켜고 끄기 · 학습자료 화면이 이 값을 달고 온다 (grades.learn_points)
             loaded && cand && !second ? (() => {
               const P = LEARN_POINTS[task.type === 'def' ? 'def' : 'atk'];
-              const auto = learnPoints(task.type, { items: ai?.items, common: g.common, tags: g.tags }, learnKind(res.total, g.tags) === 'bad');
-              const cur = Array.isArray(g.learnPoints) ? g.learnPoints : auto;
+              const cur = Array.isArray(g.learnPoints) ? g.learnPoints : learnPoints(task.type, { items: ai?.items, common: g.common, tags: g.tags }, learnKind(res.total, g.tags) === 'bad');
               return (
                 <div key="lp" className="g-head" style={{ position: 'relative', zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '0 4px' }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968', marginRight: 4 }}>학습 포인트</span>
@@ -468,7 +467,7 @@ function instructorOf(Gen, def) {
                 </button>
                 <button type="button" aria-label="다음 답안" disabled={off} onClick={() => go(pos.next)} style={{ ...nb, opacity: off ? 0.4 : 1 }}>›</button>
               </div>,
-              <HomeLink key="home" to={`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`} up="답안 목록" onClick={() => ctx.nav('InstQueue', sub.id ? { sub: sub.id } : undefined)} /> /* 앱 주소 (/i/…) 그대로 — appUrl 을 붙이면 /inst/inst/… 로 404 였다 */];
+              <HomeLink key="home" to={`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`} up="답안 목록" /> /* 앱 주소 (/i/…) 그대로 — appUrl 을 붙이면 /inst/inst/… 로 404 였다 */];
           }
           // 루브릭 머리 아래 한 줄: 2차 채점 안내 · 1차 · 2차 비교 (둘 다 마친 뒤) · 차이가 크면 협의 필요 (막지 않음 — 1차 채점관이 보고 고친다 · 학생 점수는 1차)
           case 'div#54': {
@@ -493,7 +492,7 @@ function instructorOf(Gen, def) {
             return (
               <div key="tools" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 {/* 보기 묶음 (AI 평가 | 학생 답안 | 모범답안) 은 뺐다 — AI 평가에 학생 글 · 모범답안 · 지도가 다 있어 겹쳤다. 원본 화면은 「⋯」 (사용자 2026-11-16 「봐야 할까?」 → 「ㅇㅇ」) */}
-                {/* 덜 쓰는 것은 「⋯」 안에 (사용자 2026-11-15 「답안평가 화면이 너무 복잡하다」): 작성 과정 재생 (단계별 소요 분) · AI 비교 · 크게 보기 */}
+                {/* 덜 쓰는 것은 「⋯」 안에 (사용자 2026-11-15 「답안평가 화면이 너무 복잡하다」) */}
                 <span style={{ position: 'relative', flex: 'none' }}>
                   <button type="button" aria-label="더보기" aria-expanded={!!st.more} disabled={!loaded} onClick={() => self.setState({ more: !st.more })} style={{ ...tb, width: 40, padding: 0, fontSize: 18, fontWeight: 700 }}>⋯</button>
                   {st.more && <>
@@ -545,11 +544,9 @@ function instructorOf(Gen, def) {
               </div>
             );
           }
-          case 'label#77': { // 서랍 아래 꼬리줄 (원본 footer 셋 · 서랍을 내려도 늘 보임): 학습자료 후보 · 2차 채점 요청 · 평가 저장 · 다음 답안 — 사용자 2026-11-16 「하단은 현재 탭에 대한 평가… 왜 다른 답안지로 넘어가는 버튼이」
+          case 'label#77': { // 서랍 아래 꼬리줄 (서랍을 내려도 늘 보임): 평가 저장 · 다음 답안 — 학습자료 후보 · 2차 채점 요청은 맨 위 요약 띠 — 사용자 2026-11-16 「하단은 현재 탭에 대한 평가… 왜 다른 답안지로 넘어가는 버튼이」
             if (!loaded) return null;
-            const ck = (on, label, f) => <button key={label} type="button" aria-pressed={on} onClick={f} style={{ height: 44, padding: '0 12px', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>
-              <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box' }} />{label}</button>;
-            return <div key="cks" className="g-rub-foot" style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px -14px -10px', padding: '10px 14px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>
+            return <div key="cks" style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px -14px -10px', padding: '10px 14px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>
               <button type="button" onClick={saveNext} title={firstNote + saveTxt} style={{ marginLeft: 'auto', height: 48, padding: '0 20px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{st.save === 'saving' || st.save === 'pending' ? '저장 중…' : '평가 저장 · 다음 답안'}</button></div>;
           }
           // 루브릭 서랍: 바깥을 누르면 닫힘 · 머리 오른쪽 「닫기」
