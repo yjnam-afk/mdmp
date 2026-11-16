@@ -37,7 +37,9 @@ function layerData(overlays, coa) {
 export function liveBook(t) {
   const d = P(one('SELECT data FROM learn WHERE task_id = ?', t.id)?.data, {});
   const items = d.items || {}, opt = Array.isArray(d.opt) && d.opt.length === 3 ? d.opt : [true, true, true];
-  const book = candidatesOf(t).filter((c) => items[c.id]?.on ?? c.candidate).map((c) => {
+  // 학생에게 나가는 사례 = 체크했고 (채점 때 「학습자료 후보」 면 처음부터 체크) 교관 해설을 쓴 것 — 해설 없는 사례는 나가지 않는다
+  //   (사용자 2026-11-16 「학습 자료는 교관 해설이 추가되어야 학생에게 공개되는거네?」 → 해설 없이도 나가는 것은 「헷갈릴 것 같은데」)
+  const book = candidatesOf(t).filter((c) => (items[c.id]?.on ?? c.candidate) && String(items[c.id]?.note || '').trim()).map((c) => {
     const it = items[c.id] || {}, coa = mainCoaOf(c.steps) || '1';
     const x = { id: c.id, code: c.code, score: c.score, grade: c.grade, kind: KIND_LABEL[learnKind(c.score, c.tags)], points: Array.isArray(it.points) ? it.points : c.autoPoints, reason: it.reason || '', tmt: Array.isArray(it.tmt) ? it.tmt : [], vars: it.vars || '', note: it.note || '', scores: c.scores, tags: c.tags, coa, map: layerData(c.overlays, coa), submittedAt: c.submittedAt };
     if (opt[1]) x.comment = c.comment;

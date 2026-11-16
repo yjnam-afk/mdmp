@@ -89,7 +89,9 @@ function learnOf(Gen, def) {
       const ag = c && opt[2] && c.annotations?.geo?.shapes?.length ? c.annotations.geo : null;
       return { data: det ? layerData(det.submission.overlays, approvedCoa(det.submission.steps)) : {}, extra: ag ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: ag.shapes, layers: ag.layers }] : undefined, lite: true, ...extraProps };
     };
-    const included = cands.filter((c) => item(c).on);
+    // 학생에게 나가는 것 = 체크 + 교관 해설 (서버 liveBook 과 같은 규칙) · 체크했는데 해설이 없으면 나가지 않는다
+    const included = cands.filter((c) => item(c).on && String(item(c).note || '').trim());
+    const noNote = cands.filter((c) => item(c).on && !String(item(c).note || '').trim()).length;
 
     return {
       count: included.length,
@@ -123,7 +125,7 @@ function learnOf(Gen, def) {
           // 학생이 보는 때: 결과 공개 + 공개 항목 「학습자료」 (사용자 2026-11-16 「학습자료는 뭐가 이상타?」 — 등록만 하면 바로 보이는 줄 알았다)
           const rel = task.status !== 'released' ? '결과 공개 후 학생 공개' : task.release?.items?.learn === false ? '결과 공개 항목에서 꺼짐, 학생 비공개' : scope < 1 ? '공개 범위 교관용, 학생 비공개' : '학생 공개 중';
           // 등록 단계 없음 — 체크한 답안이 곧 학생 학습자료 (사용자 2026-11-16 「학생 학습자료로 등록은 뭐냐」 → 「ㅇㅇ」)
-          return <>학생 학습자료 {included.length}건, {SCOPES[scope]}{s.saving ? ', 저장 중' : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
+          return <>학생 학습자료 {included.length}건{noNote ? <span style={{ color: '#C24700' }}>, 해설 없음 {noNote}건</span> : null}, {SCOPES[scope]}{s.saving ? ', 저장 중' : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
         }
         if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
         if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>답안 {cur.code}</b></> : '전술임무과업 태그';
@@ -206,7 +208,7 @@ function learnOf(Gen, def) {
           const t = Number.isInteger(s.tab) ? s.tab : 2;
           return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{[[2, '전체 후보'], [0, '우수 사례'], [1, '전형적 오류']].map(([i, n]) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
         }
-        if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length}</b>건</span>;
+        if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length + noNote}</b>건</span>;
         // 지도마다 「크게 보기」 (사용자 2026-11-16 「두 도식 편집기 중 어떤 거를 크게 보겠다는 겨」) — 그 답안 지도 하나만 화면 전체
         if ((k === 'dc-import#30' && A) || (k === 'dc-import#34' && B)) return <BigButton key="big1" onClick={() => self.setState({ bigOne: k === 'dc-import#30' ? 'a' : 'b' })} style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }} />;
         // 머리 오른쪽 「둘 다 크게 보기」 → 두 지도가 화면 반씩
