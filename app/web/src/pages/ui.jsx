@@ -2,6 +2,7 @@
 // 학습자료 · 교관에게 질문). Same palette, type, radii and button sizes as the prototypes; 800px tablet frame.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { closeTarget } from '../data/backstack.js';
 
 export const C = { ink: '#191F28', sub: '#4E5968', line: '#E5E8EB', input: '#D1D6DB', green: '#3182F6', greenL: '#E8F3FF', greenD: '#027648', dark: '#191F28', dark2: '#333D4B', gold: '#FFBD51', warn: '#E45600', warnBg: '#FFE0B0', red: '#8A1420', redBg: '#FFEEEE', bg: '#F7F8FA', blue: '#1957C2' };
 export const font = "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif";
@@ -113,10 +114,10 @@ export function Frame({ title, sub, task, menu, current, right, children, footer
         <FrameTitle title={title} task={task} sub={sub} />
         {(menu || []).map(([l, to]) => (
           // 메뉴 단추도 상단 바의 다른 단추와 같은 크기 (S2.soft 44) — 지금 화면은 연한 파랑 (사용자 2026-11-12 「탑바 … 일관성있게」)
-          <button key={l} type="button" aria-current={current === l ? 'page' : undefined} onClick={() => nav(to)} style={S2.soft({ height: 44, flex: 'none', ...(current === l ? { background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } : null) })}>{l}</button>
+          <button key={l} type="button" aria-current={current === l ? 'page' : undefined} onClick={() => nav(to, { state: { sibling: true } })} style={S2.soft({ height: 44, flex: 'none', ...(current === l ? { background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } : null) })}>{l}</button>
         ))}
         {right}
-        <button onClick={onClose || (() => nav('/'))} aria-label="닫기" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+        <button onClick={onClose || (() => nav(closeTarget()))} aria-label="닫기" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>
       <main className={fill ? 'l2g' : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 24px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
       {footer && <footer style={{ height: 72, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>{footer}</footer>}

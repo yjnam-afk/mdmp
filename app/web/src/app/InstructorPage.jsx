@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { closeTarget } from '../data/backstack.js';
 import { SCREENS } from '../screens/registry.jsx';
 import { ScreenCtx } from '../data/ctx.js';
 import { api } from '../data/api.js';
@@ -18,7 +19,7 @@ export function InstructorPage({ user }) {
   const S = SCREENS[protoName(screen, task.type)];
   const ctx = {
     role: 'instructor', user, task, params: query, screen,
-    nav: (to, q) => nav(`/i/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`), home: () => nav('/')
+    nav: (to, q) => nav(`/i/${taskId}/${to}${q ? '?' + new URLSearchParams(q) : ''}`), home: () => nav(closeTarget())
   };
   return <ScreenCtx.Provider value={ctx}><div className="screen l2"><S key={screen + JSON.stringify(query)} /></div></ScreenCtx.Provider>;
 }

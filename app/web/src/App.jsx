@@ -11,6 +11,7 @@
 // 앱 나눔 (src/role.js): 학생 앱에는 교관 주소 · 화면이 없다 (/i · /k · /v — app/instructor.jsx 의 instRoutes). 교관 앱 · 브라우저 화면은 모두
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { onRoute } from './data/backstack.js';
 import { GEN } from './screens/registry.jsx';
 import './screens/index.js';
 import { dropAnswers, totalPending } from './data/answer.js';
@@ -43,6 +44,8 @@ export default function App() {
   useEffect(() => { const f = () => logout(); window.addEventListener('mdmp:logout-request', f); return () => window.removeEventListener('mdmp:logout-request', f); });
   // 실시간 연동 while logged in
   useEffect(() => { if (user && !user.pwTemp) startLive(); else stopLive(); return () => stopLive(); }, [user?.id, user?.pwTemp]);
+  // 닫기가 갈 곳 — 연 화면을 쌓는다 (data/backstack)
+  useEffect(() => { onRoute(loc.pathname + loc.search, loc.state); }, [loc.key]);
   const [fresh, setFresh] = useState(0);
   const refresh = () => { dropAnswers(); setFresh((n) => n + 1); };
   if (user === undefined) return <Loading />;

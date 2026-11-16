@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { closeTarget } from '../data/backstack.js';
 import { SCREENS } from '../screens/registry.jsx';
 import { ScreenCtx } from '../data/ctx.js';
 import { useAnswer, coasOf } from '../data/answer.js';
@@ -82,7 +83,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false }) {
     readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
     nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/v/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
-    home: () => { if (keyMode) { try { sessionStorage.removeItem('mdmp.keyCheck.' + taskId); } catch { /* 비공개 창 */ } } nav(viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/'); }, homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
+    home: () => { if (keyMode) { try { sessionStorage.removeItem('mdmp.keyCheck.' + taskId); } catch { /* 비공개 창 */ } } nav(closeTarget(null, viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/')); }, homeHref: viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
     // 지도 칸 (3 · 4단계): 화면이 방책 · 층을 고르면 여기로 알린다 — 칸은 그 방책 · 층의 편집기를 띄운다
     mapPane: hasMap ? (() => {
       const hooks = (hooksRef.current[screen] ||= {});
