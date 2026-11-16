@@ -155,7 +155,7 @@ function instructorOf(Gen, def) {
                 <div key="sum" className="g-head" role="status" aria-label="AI 평가 요약" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 14, color: '#6B7684', padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12 }}>
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
                   {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
-                  {outLine && <span style={{ paddingLeft: 14, borderLeft: '1px solid #D1D6DB' }}>산출물 <b style={{ color: '#191F28' }}>{String(outLine[1]).split(' · ')[0]}</b></span>}
+                  {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
                   {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
                   {why && <span style={{ flexBasis: '100%', fontSize: 13 }}>{why}</span>}
                 </div>
@@ -199,7 +199,6 @@ function instructorOf(Gen, def) {
     // 항목 보기도 단계 탭대로: 5단계 · 6단계 탭은 「5~6 비교·승인」 영역의 항목을 나눠 보인다 (전에는 두 탭이 같은 목록)
     const part = seven && tab === 4 ? (st.scr6 ? 6 : 5) : null;
     const allLines = loaded ? stepLines(tab, sub, def, part) : [['', st.err || '불러오는 중…']];
-    const outLine = allLines.find(([l]) => l === '산출물');
     // AI 평가 목록 (사용자 2026-11-16 「확인할 항목 그 위가 화면 절반」 · 많은 글은 요약 먼저): 산출물은 맨 위 한 줄로, 확인할 항목 (부분 · 누락 · 상이 · AI 판정 없음) 을 먼저 펼쳐 두고
     //   「일치」 는 아래에 한 줄씩 접는다 (누르면 학생 답 · 모범답안). 글 위 펜 주석은 항목 이름으로 붙어 있어 순서가 바뀌어도 제자리
     const aiOf = (label) => ai && (ai.items || []).find((x) => x.tab === tab && x.item === label);
