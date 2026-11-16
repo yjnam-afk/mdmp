@@ -76,7 +76,7 @@ export default function Page() {
         <div role="radiogroup" aria-label="단계" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {STAGE_NAMES.map((n, i) => (
             <button key={i} type="button" role="radio" aria-checked={stage === i} onClick={() => setStage(i)}
-              style={{ height: 44, padding: '0 14px', borderRadius: 999, border: stage === i ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: stage === i ? C.greenL : '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: stage === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>
+              style={{ height: 44, padding: '0 14px', borderRadius: 999, border: stage === i ? `1.5px solid ${C.green}` : `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: stage === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>
           ))}
         </div>
         <textarea aria-label="질문 내용" rows={5} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="질문 내용" style={{ ...textarea, minHeight: 120, lineHeight: 1.5 }} />
@@ -116,7 +116,7 @@ export default function Page() {
             </div>
           )}
           {q.answer ? (
-            <div style={{ background: C.greenL, border: '1px solid #90C2FF', borderRadius: 10, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 12, color: C.greenD, fontWeight: 700 }}>교관 답변 <span style={{ fontFamily: mono, fontWeight: 400, color: C.sub }}>· {mdhm(q.answeredAt)}</span></span>
               <span style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{q.answer}</span>
             </div>

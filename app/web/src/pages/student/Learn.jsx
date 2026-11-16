@@ -61,7 +61,7 @@ function BookCard({ x, task }) {
         </div>
       )}
       {x.reason && <Field k="선정 사유">{x.reason}</Field>}
-      {x.note && <Field k="교관 해설"><div style={{ background: C.greenL, borderRadius: 10, padding: '8px 12px' }}>{x.note}</div></Field>}
+      {x.note && <Field k="교관 해설"><div style={{ background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '8px 12px' }}>{x.note}</div></Field>}
       {x.vars && <Field k="상황 변수">{x.vars}</Field>}
       {(x.tmt || []).length > 0 && <Field k="전술임무과업"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tmt.map((m) => <span key={m} style={chip('#F2F4F6', '#333D4B')}>{m}</span>)}</div></Field>}
       {(x.tags || []).length > 0 && <Field k="치명적 오류"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{x.tags.map((m) => <span key={m} style={chip(C.redBg, C.red)}>{m}</span>)}</div></Field>}

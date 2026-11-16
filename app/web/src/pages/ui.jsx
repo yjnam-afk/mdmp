@@ -9,7 +9,7 @@ export const font = "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-se
 export const mono = "'IBM Plex Mono', monospace";
 export const card = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 };
 export const btn = (primary, extra) => ({ height: 48, padding: '0 20px', boxSizing: 'border-box', borderRadius: 10, border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, fontSize: primary ? 16 : 14, fontWeight: 600, cursor: 'pointer', fontFamily: font, ...extra });
-export const smallBtn = (on) => ({ height: 44, padding: '0 14px', borderRadius: 10, border: on ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: on ? C.greenL : '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: font });
+export const smallBtn = (on) => ({ height: 44, padding: '0 14px', borderRadius: 10, border: on ? `1.5px solid ${C.green}` : `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer', fontFamily: font });
 export const chip = (bg, fg) => ({ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: bg, color: fg, whiteSpace: 'nowrap' });
 export const input = { height: 46, boxSizing: 'border-box', padding: '0 12px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 15, color: C.ink, fontFamily: font, width: '100%' };
 export const textarea = { boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, color: C.ink, fontFamily: font, resize: 'vertical', width: '100%' };

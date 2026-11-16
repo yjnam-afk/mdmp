@@ -159,7 +159,7 @@ export default function Page() {
       {d.comment != null && (
         <section style={card}>
           <h2 style={h2}>교관 종합 코멘트</h2>
-          <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: C.greenL, borderRadius: 10, padding: '10px 14px' }}>{d.comment.trim() || '코멘트 없음'}</div>
+          <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '10px 14px' }}>{d.comment.trim() || '코멘트 없음'}</div>
         </section>
       )}
 

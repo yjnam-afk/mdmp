@@ -34,7 +34,7 @@ export function Panel({ title, children, onClose }) {
 export const Pre = ({ text, max = 260 }) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.6, color: C.ink, maxHeight: max, overflowY: 'auto', background: '#F9FAFB', borderRadius: 10, padding: '8px 10px' }}>{text}</div>;
 
 // pressed look for prototype secondary buttons (the prototype's "on" palette)
-export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px solid ${C.green}`, fontWeight: 700 } : {});
+export const pressed = (on) => (on ? { background: '#FFFFFF', border: `1.5px solid ${C.green}`, fontWeight: 700 } : {}); // 눌림 = 파란 테두리 · 흰 바탕 (색은 테두리만 — 사용자 2026-11-16 「컬러가 들어가서 먼저 눈에 띈다」)
 
 // saved kinds of 도/서식 (map layers + 'org')
 // 교관 화면은 위계대로 (교관 2026-10-30 「뭘 들어가도 상단에 과제출제부터 … 쭉 다 보이는 거야? 레벨이 안 맞잖아」):

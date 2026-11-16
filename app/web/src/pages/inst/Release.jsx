@@ -20,12 +20,11 @@ const DEFAULT_ITEMS = Object.fromEntries(ITEMS.map(([k]) => [k, true]));
 function Toggle({ on, onClick, title, desc }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onClick}
-      style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, border: on ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: on ? C.greenL : '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink, boxSizing: 'border-box' }}>
-      <span aria-hidden style={{ width: 40, height: 24, borderRadius: 16, background: on ? C.green : '#D1D6DB', position: 'relative', flex: 'none' }}>
-        <span style={{ position: 'absolute', top: 3, left: on ? 19 : 3, width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF' }} />
-      </span>
+      style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, border: `1px solid ${C.input}`, background: '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink, boxSizing: 'border-box' }}>
+      {/* 켜고 끄기 = 단추 + 확인란 · 흰 바탕 (단추 규칙 ② · 사용자 2026-11-16 「현황보다 공개 항목이 먼저 눈에 띄는 이유는 컬러」 — 연두 바탕 · 굵은 초록 테두리였다) */}
+      <span aria-hidden style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 14, lineHeight: '18px', textAlign: 'center' }}>{on ? '✓' : ''}</span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{title} <span style={{ fontSize: 12, color: on ? C.greenD : C.sub, fontWeight: 500 }}>{on ? '공개' : '비공개'}</span></span>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{title} <span style={{ fontSize: 12, color: C.sub, fontWeight: 500 }}>{on ? '공개' : '비공개'}</span></span>
         <span style={{ fontSize: 12, color: C.sub }}>{desc}</span>
       </span>
     </button>
@@ -72,8 +71,9 @@ export default function Page() {
   const unrelease = () => act(() => api.post(`/tasks/${id}/unrelease`), '결과 공개 취소');
 
   const tiles = [
-    ['제출', `${s.submitted} / ${s.total}`, C.ink], ['미제출', s.notSubmitted, s.notSubmitted ? C.red : C.ink], ['채점 완료', s.done, C.greenD],
-    ['채점 중', s.grading, C.warn], ['2차 필요', s.second, C.red], ['미채점', s.ungraded, '#333D4B']
+    ['제출', `${s.submitted} / ${s.total}`, C.ink], ['미제출', s.notSubmitted, s.notSubmitted ? C.red : C.ink], ['채점 완료', s.done, C.ink],
+    // 숫자 색은 손댈 것이 있을 때만 (0 인데 주황 · 빨강이었다 — 사용자 2026-11-16 「컬러가 들어가서 먼저 눈에 띈다」)
+    ['채점 중', s.grading, s.grading ? C.warn : C.ink], ['2차 필요', s.second, s.second ? C.red : C.ink], ['미채점', s.ungraded, s.ungraded ? C.warn : C.ink]
   ];
   // 공개 전 확인: [됨?, 이름표, 무슨 뜻인지 한 문장, 이동 단추] (사용자 2026-11-16 「공개 전 확인 항목들 이해가 잘 안 가고」 — 상태만 늘어놓아 무엇을 확인하는지 몰랐다)
   const checks = [
@@ -87,7 +87,7 @@ export default function Page() {
 
   return (
     // 머리줄 한 줄 (답안 채점 · 통계와 같은 모양) · 오른쪽 「통계」 — 공개 전에 점수 분포를 보고 정한다 (첫 화면 카드 아래 줄에서는 뺐다, 사용자 2026-11-12)
-    <Frame fill title={st === 'open' ? '작성 마감' : '결과 공개'} task={task} current="결과 공개"
+    <Frame title={st === 'open' ? '작성 마감' : '결과 공개'} task={task} current="결과 공개"
       right={(st === 'closed' || st === 'released') && <button type="button" style={S2.soft({ height: 44 })} onClick={() => nav(`/i/${task.id}/Stats`)}>통계</button>}
       footer={
         <>
@@ -192,7 +192,7 @@ export default function Page() {
 
       {live && (
         <>
-          <section style={{ ...card, gridColumn: '1 / -1' }}>
+          <section style={{ ...card, gridColumn: '1 / -1', alignSelf: 'start' }}>
             <h2 style={h2}>공개 항목</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 8 }}>
               {/* 학습자료는 이 칸 하나 (사용자 2026-11-16 「결과 공개 학습자료는 끝까지 해결 안 해 주네」 — 현황 · 공개 전 확인 · 공개 항목 세 곳에 있었다): 공개 여부 + 등록 상태 + 학습자료 화면 */}
@@ -213,7 +213,7 @@ export default function Page() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2 style={{ ...h2, flex: 1 }}>공개 전 확인</h2><button style={btn(false, { height: 44 })} onClick={() => nav(`/i/${id}/InstQueue`)}>답안 목록</button></div>
             {checks.map(([ok, label, text, links], i) => (<div key={i} style={{ paddingTop: i ? 8 : 0, borderTop: i ? '1px solid #F2F4F6' : 'none' }}>
               <div style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-                <span aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, boxSizing: 'border-box', background: ok ? C.green : '#FFFFFF', color: ok ? '#FFFFFF' : C.warn, border: `2px solid ${ok ? C.green : C.warn}` }}>{ok ? '✓' : '!'}</span>
+                <span aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, boxSizing: 'border-box', background: '#FFFFFF', color: ok ? C.green : C.warn, border: `2px solid ${ok ? C.green : C.warn}` }}>{ok ? '✓' : '!'}</span>
                 <b style={{ flex: 'none', width: 72, fontSize: 14, color: '#191F28' }}>{label}</b>
                 <span style={{ flex: 1, lineHeight: 1.45, color: ok ? '#4E5968' : '#C24700' }}>{text}</span>
                 {links.map(([l, to]) => <button key={l} style={btn(false, { height: 44 })} onClick={() => nav(to)}>{l}</button>)}
