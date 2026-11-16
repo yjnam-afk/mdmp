@@ -64,8 +64,10 @@ function railOf(Gen, title) {
         'span#11': timing ? { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '15px' } } : { hidden: true },
         'span#12': { style: { fontSize: '12px', color: '#6B7684', display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' } },
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
-        // 도/서식 보관함 단추는 단계 바에 없다 — 편집기 꼬리줄에서 연다 (교관 2026-10-29 「여기엔 왜 있니」)
-        'a#5': { hidden: true },
+        // 도/서식 보관함 단추 (원본 머리줄 자리 — 사용자 2026-11-16 「학생 보관함 어디갔어」 · 2026-10-29 교관 「여기엔 왜 있니」 로 뺐던 것을 되살림):
+        //   학생이 답안을 쓰거나 읽을 때 · 보관함 화면이면 눌린 모양 · 교관이 보는 학생 답안 · 학습자료 답안에는 없음
+        'a#5': ctx.viewMode ? { hidden: true } : { href: undefined, role: 'button', 'aria-pressed': ctx.screen === 'Library', onClick: (e) => { e.preventDefault(); if (ctx.screen !== 'Library') ctx.nav('Library'); }, style: { height: '44px', padding: '0 14px', boxSizing: 'border-box', borderRadius: '10px', border: ctx.screen === 'Library' ? '1.5px solid #3182F6' : 'none', background: '#F2F4F6', color: '#333D4B', fontSize: '14px', fontWeight: '600', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '6px', flex: 'none', cursor: 'pointer', whiteSpace: 'nowrap' } },
+        'svg#6': { hidden: true },
         // 답안 평가 칸 안 (bare): 제목 줄 없이 단계 바만
         ...(ctx.bare ? { 'div#1': { hidden: true } } : {}),
         ...(ctx.bare ? { 'nav:MDMP 단계': { hidden: true } } : {}), // 답안 평가 칸 안: 단계는 답안 평가의 단계 탭이 고른다

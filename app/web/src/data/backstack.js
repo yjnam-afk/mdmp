@@ -4,7 +4,7 @@
 //   이미 쌓인 화면으로 다시 가면 그 위를 걷어 낸다 — 「답안 평가 → 답안 목록」 단추로 올라간 뒤 닫기가 다시 답안 평가로 가서 영원히
 //   못 빠져나오던 일 (2026-11-16) 이 없다
 let stack = [], prev = null, skip = false;
-const TABS = new Set(['Result', 'Learn', 'QnA', 'Preview']);
+const TABS = new Set(['Result', 'Learn', 'QnA', 'Preview', 'Library']); // 보관함은 단계 위에 연 화면 — 닫으면 연 단계로
 // 화면 묶음: 학생 답안 화면 (/s/:id/<단계 · 편집기>) 은 하나로 · 나머지는 주소 (쿼리 뺀) 그대로
 export function keyOf(path) {
   const p = String(path || '').split('?')[0];
