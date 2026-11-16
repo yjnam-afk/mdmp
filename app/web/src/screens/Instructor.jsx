@@ -77,6 +77,8 @@ function instructorOf(Gen, def) {
     const stepTabs = seven ? MDMP_STEPS.map((s, k) => ({ name: `${s.n} ${s.name}`, area: [0, 1, 2, 3, 4, 4, 5][k], scr6: k === 5, screen: s.screen }))
       : areas.map((a, i) => ({ name: a.name, area: i, scr6: false, screen: ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order'][i] || 'Main' }));
     const curStep = stepTabs.find((x) => x.area === tab && (tab !== 4 || !seven || x.scr6 === !!st.scr6)) || stepTabs[0];
+    // 등급 줄 = 지금 탭의 평가 → 단추는 다음 단계로 (마지막 단계에서는 「전체 평가」 가 파랑 · 평가 저장 · 다음 답안은 그 서랍 아래) — 사용자 2026-11-16 「저장-다음 버튼이 1 계획명령수령에서 2 임무분석으로 넘어가는 버튼인 줄 알았네. 그게 맞아」
+    const nextStep = stepTabs[stepTabs.indexOf(curStep) + 1] || null;
 
     // header
     const blindQ = ctx.params.blind;
@@ -483,16 +485,17 @@ function instructorOf(Gen, def) {
                   <span title={`채점 ${res.done}/${areas.length}`}><b style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 20 }}>{res.total}</b><span style={{ fontSize: 12, color: C.sub }}>점{res.done < areas.length ? ` · 채점 ${res.done}/${areas.length}` : ''}</span></span>
                   <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: gc[0], color: gc[1] }}>{gradeTxt}</span>
                 </span>
-                <button type="button" aria-expanded={!!st.rubOpen} onClick={() => self.setState({ rubOpen: true })} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: cmp?.review ? '#8A1420' : '#333D4B', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{cmp?.review ? '협의 필요' : '전체 평가'}{!cmp?.review && (cand || sec) ? <span aria-label={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} title={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#3182F6', marginLeft: 6, verticalAlign: 'middle' }} /> : null}</button>
-                <button type="button" disabled={!loaded} onClick={saveNext} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', opacity: loaded ? 1 : 0.4 }} title={firstNote + saveTxt}>{st.save === 'saving' || st.save === 'pending' ? '저장 중…' : '저장 · 다음'}</button>
+                <button type="button" aria-expanded={!!st.rubOpen} onClick={() => self.setState({ rubOpen: true })} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: nextStep ? '#F2F4F6' : '#3182F6', color: !nextStep ? '#FFFFFF' : cmp?.review ? '#8A1420' : '#333D4B', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{cmp?.review ? '협의 필요' : '전체 평가'}{!cmp?.review && (cand || sec) ? <span aria-label={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} title={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#3182F6', marginLeft: 6, verticalAlign: 'middle' }} /> : null}</button>
+                {nextStep && <button type="button" onClick={() => self.setState({ tab: nextStep.area, scr6: nextStep.scr6 })} title={nextStep.name + '(으)로 · 등급은 자동 저장'} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>다음 단계</button>}
               </div>
             );
           }
-          case 'label#77': { // 서랍 맨 아래: 학습자료 후보 · 2차 채점 요청
+          case 'label#77': { // 서랍 아래 꼬리줄 (원본 footer 셋 · 서랍을 내려도 늘 보임): 학습자료 후보 · 2차 채점 요청 · 평가 저장 · 다음 답안 — 사용자 2026-11-16 「하단은 현재 탭에 대한 평가… 왜 다른 답안지로 넘어가는 버튼이」
             if (!loaded) return null;
             const ck = (on, label, f) => <button key={label} type="button" aria-pressed={on} onClick={f} style={{ height: 44, padding: '0 12px', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>
               <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box' }} />{label}</button>;
-            return <div key="cks" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 0 2px' }}>{ck(cand, '학습자료 후보', toggleCand)}{ck(sec, '2차 채점 요청', toggleSec)}</div>;
+            return <div key="cks" className="g-rub-foot" style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px -14px -10px', padding: '10px 14px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>{ck(cand, '학습자료 후보', toggleCand)}{ck(sec, '2차 채점 요청', toggleSec)}
+              <button type="button" onClick={saveNext} title={firstNote + saveTxt} style={{ marginLeft: 'auto', height: 48, padding: '0 20px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{st.save === 'saving' || st.save === 'pending' ? '저장 중…' : '평가 저장 · 다음 답안'}</button></div>;
           }
           // 루브릭 서랍: 바깥을 누르면 닫힘 · 머리 오른쪽 「닫기」
           case 'section:루브릭': return st.rubOpen ? <div key="rubscrim" onClick={() => self.setState({ rubOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 69, background: 'rgba(25,31,40,0.35)' }} /> : null;

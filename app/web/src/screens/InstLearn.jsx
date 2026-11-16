@@ -13,31 +13,22 @@ import { C, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../data/answer.js';
 import { api, mdhm } from '../data/api.js';
-import { RUBRIC_DEFAULT, GRADES, PASS_INDEX } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, GRADES, LEARN_POINTS, learnKind } from '../../../shared/mdmp.js';
 import StudentLearn from '../pages/student/Learn.jsx';
 
 // prototype lists (공격 / 방어)
-const POINTS = {
-  atk: ['임무분석', '방책 차별성', '전술임무과업', '용어 · 부호', '통제수단', '도/서식 정합'],
-  def: ['임무분석', '종심 · 지형 활용', '전술임무과업', '용어 · 부호', '철수 · 역습 통제', '도/서식 정합']
-};
+const POINTS = LEARN_POINTS;
 const TMT = { atk: ['점령', '확보', '격멸', '차단', '고착', '돌파', '추격'], def: ['고수', '저지', '지연', '차단', '방어', '역습', '확보'] };
 const OPTS = ['학생 식별정보 제거', '교관 코멘트 포함', '교관 주석 레이어 포함'];
 const SCOPES = ['교관용', '학급 공유', '교육사 전체'];
-// 치명적 오류 태그 → 학습 포인트 (처음 열 때의 기본값; 교관이 고치면 그 값)
-const TAG_POINT = {
-  '의도–실시 불일치': '임무분석', '필수과업 누락': '임무분석', '통제수단 미설정': '통제수단', '도/서식 간 모순': '도/서식 정합',
-  '경계–주전투 연계 부재': '종심 · 지형 활용', '철수 기준 미설정': '철수 · 역습 통제', '역습 조건 미설정': '철수 · 역습 통제'
-};
 // 영역 등급(GRADES index) → 5단계
 const LEVEL = [5, 5, 4, 4, 3, 2, 1, 1];
 const level = (g) => (g === null || g === undefined || !GRADES[g] ? 0 : LEVEL[g]);
-const gradeIndex = (score) => [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
 
 const KIND = { good: ['우수 사례', '#DFF5EA', '#027648'], bad: ['전형적 오류', '#FFEEEE', '#8A1420'] };
 // 우수 사례 · 전형적 오류 둘뿐 (원본) — 「참고 사례」 를 따로 두니 91점 답안이 우수 사례 탭에 없었다 (사용자 2026-11-16 A-05 「작동을 안 하네」 「참고사례는 뭐지?」)
 export function kindOf(c) {
-  return (c.tags || []).length || gradeIndex(c.score) > PASS_INDEX ? 'bad' : 'good';
+  return learnKind(c.score, c.tags);
 }
 
 const CARD = { flexShrink: 0, borderRadius: '16px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' };
@@ -263,7 +254,7 @@ function learnOf(Gen, def) {
       const x = (this.state.data.items || {})[c.id] || {};
       return {
         on: x.on ?? c.candidate,
-        points: Array.isArray(x.points) ? x.points : [...new Set((c.tags || []).map((t) => TAG_POINT[t]).filter((p) => p && POINTS[this.context.task.type === 'def' ? 'def' : 'atk'].includes(p)))],
+        points: Array.isArray(x.points) ? x.points : c.autoPoints || [], // 교관이 고치기 전에는 채점 결과에서 (서버 learnPoints)
         reason: x.reason || '', tmt: Array.isArray(x.tmt) ? x.tmt : [], vars: x.vars || '', note: x.note || ''
       };
     }

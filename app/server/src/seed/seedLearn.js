@@ -3,21 +3,16 @@
 //   전형적 오류가 한 건도 없는 과제는 최저점 3건에 치명적 오류 태그와 코멘트를 붙여 오류 사례를 만든다
 //   쓰던 DB 에 넣기: node src/seed/seedLearn.js (학습자료를 손대지 않은 결과 공개 과제만) · --force 는 모두 다시
 import { db, run, one, now, J } from '../db.js';
-import { RUBRIC_DEFAULT, PASS_INDEX, computeGrade } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, computeGrade, learnKind, learnPoints } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
 
 const iso = (min) => new Date(Date.now() + min * 60000).toISOString();
 const DAY = 24 * 60;
 
 // 화면 (app/web/src/screens/InstLearn.jsx) 과 같은 규칙: 분류 · 등록 확인용 서명
-const gradeIndex = (score) => [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
-const kindOf = (c) => ((c.tags || []).length || gradeIndex(c.score) > PASS_INDEX ? 'bad' : 'good');
+const kindOf = (c) => learnKind(c.score, c.tags);
 const LABEL = { good: '우수 사례', bad: '전형적 오류' };
 const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const TAG_POINT = {
-  '의도–실시 불일치': '임무분석', '필수과업 누락': '임무분석', '통제수단 미설정': '통제수단', '도/서식 간 모순': '도/서식 정합',
-  '경계–주전투 연계 부재': '종심 · 지형 활용', '철수 기준 미설정': '철수 · 역습 통제', '역습 조건 미설정': '철수 · 역습 통제'
-};
 
 // 학습 포인트마다 [우수 사례 사유, 우수 사례 해설, 전형적 오류 사유, 전형적 오류 해설]
 const TEXT = {
@@ -82,8 +77,8 @@ export function seedLearnSample(tid, type, { force = false } = {}) {
   const P = Object.keys(TEXT[t]);
   const old = one('SELECT data FROM learn WHERE task_id = ?', tid);
   if (old && !force && JSON.parse(old.data || '{}').items) return false; // 교관이 손댄 학습자료는 두고
-  const q = () => db.prepare("SELECT s.id, s.code, s.submitted_at, g.id gid, g.scores, g.tags, g.comment, g.annotations, g.candidate FROM submissions s JOIN grades g ON g.submission_id = s.id AND g.kind = 'first' WHERE s.task_id = ? AND s.is_key = 0 AND s.status = 'submitted' AND g.done = 1").all(tid)
-    .map((r) => { const scores = JSON.parse(r.scores), tags = JSON.parse(r.tags), res = computeGrade(scores, tags, rubric.areas); return { ...r, scores, tags, annotations: JSON.parse(r.annotations), candidate: !!r.candidate, score: res.total, grade: res.grade }; })
+  const q = () => db.prepare("SELECT s.id, s.code, s.submitted_at, g.id gid, g.scores, g.tags, g.comment, g.annotations, g.candidate, g.ai, g.common FROM submissions s JOIN grades g ON g.submission_id = s.id AND g.kind = 'first' WHERE s.task_id = ? AND s.is_key = 0 AND s.status = 'submitted' AND g.done = 1").all(tid)
+    .map((r) => { const scores = JSON.parse(r.scores), tags = JSON.parse(r.tags), res = computeGrade(scores, tags, rubric.areas); return { ...r, scores, tags, annotations: JSON.parse(r.annotations), candidate: !!r.candidate, score: res.total, grade: res.grade, auto: learnPoints(t, { items: JSON.parse(r.ai || '{}')?.items, common: JSON.parse(r.common || '{}'), tags }, learnKind(res.total, tags) === 'bad') }; })
     .sort((a, b) => b.score - a.score);
   let rows = q();
   if (rows.length < 4) return false;
@@ -96,13 +91,12 @@ export function seedLearnSample(tid, type, { force = false } = {}) {
   const items = {}, n = { good: 0, bad: 0 };
   for (const r of rows) {
     const k = kindOf(r), i = n[k]++;
-    const tagPts = r.tags.map((x) => TAG_POINT[x]).filter((p) => P.includes(p));
-    const main = k === 'bad' ? tagPts[0] || P[(i * 2 + 1) % P.length] : P[(i * 2) % P.length];
-    const extra = P[(P.indexOf(main) + 3) % P.length];
+    // 학습 포인트는 채점 결과에서 (learnPoints · 화면과 같은 값) — 사유 · 해설은 그 첫 포인트 문구
+    const main = r.auto[0] || P[(i * 2 + (k === 'bad' ? 1 : 0)) % P.length];
     const [gr, gn, br, bn] = TEXT[t][main];
-    if (k === 'good') items[r.id] = i < 6 ? { on: i < 3, points: i % 2 ? [main] : [main, extra], reason: gr, tmt: [TMT[t][i % 7], TMT[t][(i + 2) % 7]], vars: VARS[t][i % 4], note: i < 3 ? gn : '' }
-      : { on: false, points: i % 3 === 2 ? [] : [main], reason: i % 3 === 2 ? '' : ALT[t][main], tmt: [], vars: '', note: '' }; // 뒤쪽 우수 사례는 사유 한 줄만 (몇 건은 비워 둠)
-    else if (k === 'bad') items[r.id] = { on: i < 2, points: [main], reason: br, tmt: [TMT[t][(i + 1) % 7]], vars: i < 2 ? VARS[t][(i + 1) % 4] : '', note: i < 4 ? bn : '' };
+    if (k === 'good') items[r.id] = i < 6 ? { on: i < 3, reason: gr, tmt: [TMT[t][i % 7], TMT[t][(i + 2) % 7]], vars: VARS[t][i % 4], note: i < 3 ? gn : '' }
+      : { on: false, reason: i % 3 === 2 ? '' : ALT[t][main], tmt: [], vars: '', note: '' }; // 뒤쪽 우수 사례는 사유 한 줄만 (몇 건은 비워 둠)
+    else if (k === 'bad') items[r.id] = { on: i < 2, reason: br, tmt: [TMT[t][(i + 1) % 7]], vars: i < 2 ? VARS[t][(i + 1) % 4] : '', note: i < 4 ? bn : '' };
   }
   // 학생 학습자료 = 체크한 답안 (화면의 등록과 같은 모양 · 같은 서명이라 「갱신」 안내가 뜨지 않는다)
   const opt = [true, true, true], scope = 1;
@@ -113,7 +107,7 @@ export function seedLearnSample(tid, type, { force = false } = {}) {
   };
   const book = rows.filter((r) => items[r.id].on).map((r) => {
     const it = items[r.id];
-    const x = { id: r.id, code: r.code, score: r.score, grade: r.grade, kind: LABEL[kindOf(r)], points: it.points, reason: it.reason, tmt: it.tmt, vars: it.vars, note: it.note, scores: r.scores, tags: r.tags, comment: r.comment, annotations: r.annotations };
+    const x = { id: r.id, code: r.code, score: r.score, grade: r.grade, kind: LABEL[kindOf(r)], points: r.auto, reason: it.reason, tmt: it.tmt, vars: it.vars, note: it.note, scores: r.scores, tags: r.tags, comment: r.comment, annotations: r.annotations };
     x.sig = hash(JSON.stringify([x, opt, scope]));
     return { ...x, coa: '1', map: mapOf(r.id), submittedAt: r.submitted_at };
   });

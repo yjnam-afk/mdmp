@@ -392,6 +392,39 @@ for (const type of ['atk', 'def']) RUBRIC_DEFAULT[type].areas.forEach((a, i) => 
 // ── AI 비교 등급 = 규칙 (교관 2026-11-01 「다 고쳐」): AI 는 항목 판정만 (일치 · 부분 · 누락 · 상이), 영역 등급은 판정 × 항목 가중치로 계산
 //    — 같은 판정이면 늘 같은 등급. 항목 가중치: 핵심 항목 기본값 (아래) · 교관이 출제 › 채점 기준에서 바꿈 (rubric.itemW { 항목: 0~3 }, 0 = 등급에 안 넣음)
 export const VERDICT_SCORE = { '일치': 1, '부분': 0.5, '누락': 0, '상이': 0 };
+// ── 학습자료 (교관 학습자료 화면 · 학생 학습자료): 분류 둘 · 학습 포인트 여섯 (원본 InstLearn · DefInstLearn)
+//    분류: 치명적 오류 태그 또는 B- 미만 → 전형적 오류 · 그 밖 → 우수 사례
+export function learnKind(score, tags) {
+  const gi = [96, 92, 86, 82, 78, 70, 60, 0].findIndex((x) => score >= x);
+  return (tags || []).length || gi > PASS_INDEX ? 'bad' : 'good';
+}
+export const LEARN_POINTS = {
+  atk: ['임무분석', '방책 차별성', '전술임무과업', '용어 · 부호', '통제수단', '도/서식 정합'],
+  def: ['임무분석', '종심 · 지형 활용', '전술임무과업', '용어 · 부호', '철수 · 역습 통제', '도/서식 정합']
+};
+// 채점 항목 → 학습 포인트 자리 (위 배열 번호 · 공격 · 방어 같은 자리)
+const LP_KEYS = [['msn.', 0], ['ord.mission', 0], ['ord.intent', 0], ['ord.endstate', 0], ['coa.cells', 1], ['coa.concept', 1], ['dec.pros', 1], ['dec.crit', 1], ['dec.total', 1],
+  ['ord.keytasks', 2], ['ord.subTasks', 2], ['ord.coord', 4], ['war.sync', 4], ['war.rows', 4], ['dec.decision', 4], ['ord.annex', 5], ['ord.concept', 5], ['war.revised', 5], ['dec.adjust', 5]];
+const LP_TAG = { '의도–실시 불일치': 0, '필수과업 누락': 0, '통제수단 미설정': 4, '도/서식 간 모순': 5, '경계–주전투 연계 부재': 1, '철수 기준 미설정': 4, '역습 조건 미설정': 4 };
+// 공통 지표 (COMMON 번호 → 학습 포인트 자리): 용어 · 부호 → 용어 · 부호 · 단계 간 연계 → 도/서식 정합 · 차별성 → 방책 차별성 (공격만)
+const LP_COMMON = { atk: [[0, 3], [1, 5], [4, 1]], def: [[0, 3], [1, 5]] };
+// 학습 포인트 (학습자료 후보가 달고 오는 값): 채점 결과에서 — 우수 사례는 잘한 주제 (AI 항목이 거의 일치 · 공통 지표 양호) 둘까지,
+//   전형적 오류는 틀린 주제 (치명적 오류 태그 · AI 항목 부분 · 누락이 많은 주제 · 공통 지표 보완) 셋까지 (사용자 2026-11-16 「어디서 걸러졌으니 학습포인트를 달고 오는 거잖아」)
+export function learnPoints(type, { items, common, tags } = {}, bad = false) {
+  const t = type === 'def' ? 'def' : 'atk', P = LEARN_POINTS[t];
+  const st = P.map(() => ({ n: 0, ok: 0 }));
+  for (const x of items || []) {
+    if (!x || !(x.verdict in VERDICT_SCORE)) continue;
+    const m = LP_KEYS.find(([k]) => String(x.key || '').startsWith(k));
+    if (m) { st[m[1]].n += 1; st[m[1]].ok += VERDICT_SCORE[x.verdict]; }
+  }
+  const out = [];
+  if (bad) for (const g of tags || []) if (g in LP_TAG) out.push(LP_TAG[g]);
+  const rate = st.map((x, i) => ({ i, r: x.n >= 2 ? x.ok / x.n : null })).filter((x) => x.r !== null).sort((a, b) => (bad ? a.r - b.r : b.r - a.r) || a.i - b.i);
+  for (const x of rate) if (bad ? x.r < 0.75 : x.r >= 0.9) out.push(x.i);
+  for (const [ci, pi] of LP_COMMON[t]) if (Number((common || {})[ci]) === (bad ? 2 : 1)) out.push(pi);
+  return [...new Set(out)].slice(0, bad ? 3 : 2).map((i) => P[i]);
+}
 // 방책마다 · 사건마다 같은 항목 (coa.concept.1 · war.rows.2.0) 은 한 이름 (coa.concept · war.rows)
 export const itemBase = (key) => String(key || '').replace(/(\.\d+)+$/, '');
 // 모범답안에 쓰지 않아도 되는 산출물 (채점에 안 씀 — 사용자 2026-11-12 「모범답안은 모두 기입 필요하냐」): 1단계 체크 셋 · 4단계 결과물 표 셋
