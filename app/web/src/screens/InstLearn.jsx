@@ -43,6 +43,7 @@ export function kindOf(c) {
 
 const CARD = { flexShrink: 0, borderRadius: '16px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' };
 const LIST = { flex: 'none', display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '270px', overflowY: 'auto' };
+const MAP_H = 'max(280px, calc(100dvh / var(--z, 1) - 380px))';
 const ONE_LINE = { fontSize: '13px', lineHeight: '1.4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const nav = (ctx, screen, q) => (e) => { if (e) e.preventDefault(); ctx.nav(screen, q); };
@@ -64,13 +65,11 @@ function learnOf(Gen, def) {
       'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined), style: HDR_BTN },
       'a:학습자료': { onClick: nav(ctx, 'InstLearn'), 'aria-current': 'page', style: { ...HDR_BTN, background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } }
     };
-    // 보기 둘 (사용자 2026-11-16 「여기 ui/ux 정리는 많이도 필요하다」 · 「나란히 비교의 방책 지도는 크게도 못 보고」): 답안 고르기 (후보 · 해설) | 나란히 비교 (두 지도 크게)
-    const view = s.view === 'cmp' ? 'cmp' : 'pick';
+    // 원본 순서 한 화면 (사용자 2026-11-16 「학습자료는 지금 원본이랑 멀어지고 있다」 「방책 편집기가 실종되었잖아」): 후보 목록 → 나란히 비교 → 해설 칸 → 자료집 설정 → 등록 단추
     const SEG = { flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' };
     const segBtn = (on) => ({ height: 38, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' });
     const SEC = { height: 44, padding: '0 16px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
-    const viewSeg = <span key="view" role="group" aria-label="학습자료 보기" style={SEG}>{[['pick', '답안 고르기'], ['cmp', '나란히 비교']].map(([k, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => self.setState({ view: k })} style={segBtn(view === k)}>{n}</button>)}</span>;
-    const head = (k) => (k === 'div#3' ? [<FrameTitle key="title" title="학습자료" task={task} />, viewSeg, <HomeLink key="home" />] : undefined);
+    const head = (k) => (k === 'div#3' ? [<FrameTitle key="title" title="학습자료" task={task} />, <HomeLink key="home" />] : undefined);
     const L = s.L;
     if (!L) {
       return {
@@ -158,7 +157,7 @@ function learnOf(Gen, def) {
         return undefined;
       },
       $el: (k, idx) => {
-        if (k === 'main#6') return { className: 'g-learn g-learn-' + view + (view === 'pick' && !s.open ? ' g-learn-solo' : '') }; // 가로: 후보 | 태그 · 해설 두 칸 · 나란히 비교는 따로 된 보기 (styles.css g-learn-pick · g-learn-cmp)
+        if (k === 'main#6') return { className: 'g-learn' }; // 가로도 원본처럼 한 줄로 위에서 아래로 (styles.css g-learn)
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {
@@ -179,9 +178,9 @@ function learnOf(Gen, def) {
             return { 'aria-pressed': on, 'aria-label': `답안 ${c.code}를 ${ab ? 'A' : 'B'}로 비교`, style: { flex: 'none', width: '52px', height: '44px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: on ? col : '#F2F4F6', color: on ? '#FFFFFF' : col, cursor: 'pointer' } }; }
           case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
           case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true }; // 두 답안을 같은 레이어로 비교
-          // 나란히 비교 보기: 두 지도가 화면 반씩 크게 (예전 목록 아래 150px — 사용자 2026-11-16 「크게도 못 보고」)
-          case 'div#29': return { ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: view === 'cmp' ? 'max(260px, calc(100dvh / var(--z, 1) - 420px))' : '150px', position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
-          case 'div#33': return { ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: view === 'cmp' ? 'max(260px, calc(100dvh / var(--z, 1) - 420px))' : '150px', position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
+          // 나란히 비교 지도: 원본 150px → 화면 높이에 맞춰 크게 (사용자 2026-11-16 「나란히 비교의 방책 지도는 크게도 못 보고」)
+          case 'div#29': return { ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
+          case 'div#33': return { ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
           case 'span#39': { const g = A && A.scores[idx[0]]; return { title: A && GRADES[g] ? `A 등급 ${GRADES[g][0]}` : '' }; }
           case 'span#42': { const g = B && B.scores[idx[0]]; return { title: B && GRADES[g] ? `B 등급 ${GRADES[g][0]}` : '' }; }
           case 'button#45': {
@@ -190,7 +189,9 @@ function learnOf(Gen, def) {
           }
           case 'input:예: 예비대 1개 중대 감소 · 목표 위치 변경 시 대안 방책': return field(ci?.vars, (x) => cur && self.setItem(cur, { vars: x }), !cur);
           case 'textarea:이 답안이 좋은/부족한 이유를 루브릭 항목에 연결하여 서술': return field(ci?.note, (x) => cur && self.setItem(cur, { note: x }), !cur);
-          case 'div#50': case 'div#54': return { style: { display: 'none' }, 'aria-hidden': true }; // 자료집 설정 → 아래 줄 「자료집 설정 ▾」
+          // 자료집 설정 (원본 자리 · 해설 칸 아래): 공개 범위 = 하나 고르기 묶음
+          case 'div#54': return { role: 'group', 'aria-label': '공개 범위', style: SEG };
+          case 'button#55': return { 'aria-pressed': scope === idx[0], style: segBtn(scope === idx[0]) };
           // 단추 규칙 (2026-11-16): 분류 탭 = 하나 고르기 묶음 (아래 $after button#8) · 학습 포인트 = 회색 칩 (고른 것만 진한 바탕) · 답안 번호는 한 줄
           case 'button#8': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
           case 'button#13': { const n = ['전체', ...P][idx[0]], on = s.pt === n; return { 'aria-pressed': on, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: 'pointer' } }; }
@@ -226,18 +227,6 @@ function learnOf(Gen, def) {
         }
         if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length}</b>건</span>;
         if (k === 'span#57') return [
-          <span key="set" style={{ position: 'relative', flex: 'none' }}>
-            <button type="button" aria-haspopup="dialog" aria-expanded={!!s.setOpen} onClick={() => self.setState({ setOpen: !s.setOpen })} style={SEC}>자료집 설정 ▾</button>
-            {s.setOpen && <>
-              <div aria-hidden="true" onClick={() => self.setState({ setOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-              <div role="dialog" aria-label="자료집 설정" style={{ position: 'absolute', bottom: 52, right: 0, zIndex: 41, width: 300, padding: 12, background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {OPTS.map((n, i) => <button key={n} type="button" role="menuitemcheckbox" aria-checked={!!opt[i]} onClick={() => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, height: 44, padding: '0 8px', border: 'none', borderRadius: 8, background: 'transparent', fontSize: 14, fontFamily: 'inherit', color: '#191F28', cursor: 'pointer', textAlign: 'left' }}>
-                  <span aria-hidden="true" style={{ flex: 'none', width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: opt[i] ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 13, lineHeight: '16px', textAlign: 'center' }}>{opt[i] ? '✓' : ''}</span>{n}</button>)}
-                <span style={{ fontSize: 13, color: '#4E5968', padding: '6px 8px 0' }}>공개 범위</span>
-                <span role="group" aria-label="공개 범위" style={{ ...SEG, alignSelf: 'flex-start', marginLeft: 8 }}>{SCOPES.map((n, i) => <button key={n} type="button" aria-pressed={scope === i} onClick={() => self.patch({ scope: i })} style={segBtn(scope === i)}>{n}</button>)}</span>
-              </div>
-            </>}
-          </span>,
           <button key="pv" type="button" disabled={!L.registeredAt} title={L.registeredAt ? '등록한 학생 학습자료를 학생 화면 그대로 봅니다' : '학생 학습자료로 등록하면 볼 수 있습니다'} onClick={() => self.setState({ preview: true })} style={{ ...SEC, opacity: L.registeredAt ? 1 : 0.5 }}>학생 화면으로 보기</button>,
           s.preview && L.registeredAt ? (
             <div key="pvw" role="dialog" aria-label="학생 화면 미리보기" style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#F2F4F6' }}>

@@ -453,13 +453,9 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
   .screen.l2 main.g-queue > :nth-child(2), .screen.l2 main.g-queue > :nth-child(3) { grid-column: 1; }
   .screen.l2 main.g-queue > :nth-child(4) { grid-column: 2; grid-row: 2 / span 2; align-items: stretch; }
   .screen.l2 main.g-queue > :nth-child(4) > * { height: auto; }
-  /* 학습자료: 왼쪽 = 학습 포인트 · 후보 목록 · 나란히 비교 / 오른쪽 = 태그 · 해설 (세 줄 높이로 늘어남) */
-  .screen.l2 main.g-learn { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto minmax(0, 1fr); column-count: auto; gap: 12px; align-items: stretch; }
-  .screen.l2 main.g-learn > * { margin-bottom: 0 !important; min-width: 0; }
-  .screen.l2 main.g-learn > :nth-child(1) { grid-column: 1 / -1; }
-  .screen.l2 main.g-learn > :nth-child(2), .screen.l2 main.g-learn > :nth-child(3) { grid-column: 1; }
-  .screen.l2 main.g-learn > :nth-child(4) { grid-column: 1; grid-row: 4; }
-  .screen.l2 main.g-learn > :nth-child(5) { grid-column: 2; grid-row: 2 / span 3; }
+  /* 학습자료: 원본처럼 한 줄 — 분류 · 학습 포인트 · 후보 목록 · 나란히 비교 · 해설 칸 순서로 위에서 아래로 (두 단 흐름 아님) */
+  .screen.l2 main.g-learn { display: flex !important; flex-direction: column; column-count: auto; gap: 12px; }
+  .screen.l2 main.g-learn > * { margin-bottom: 0 !important; min-width: 0; flex: none !important; }
 }
 
 /* 출제 › 채점 기준 · AI 비교 항목 가중치: 가로 화면은 두 줄씩 */
@@ -640,11 +636,3 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
 .screen.bare :is(input, textarea)[readonly]::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; }
 .screen.bare select:disabled { appearance: none; -webkit-appearance: none; background-image: none !important; }
 
-/* 학습자료 보기 둘 (사용자 2026-11-16 「여기 ui/ux 정리는 많이도 필요하다」): 답안 고르기 = 후보 목록이 왼쪽 높이를 다 쓰고 나란히 비교는 숨김 · 나란히 비교 = 비교 칸만 화면 가득 */
-.screen.l2 main.g-learn.g-learn-pick > section[aria-label="비교"] { display: none !important; }
-.screen.l2 main.g-learn.g-learn-pick > section[aria-label="후보 답안"] { grid-row: 3 / span 2; max-height: none !important; min-height: 0; }
-.screen.l2 main.g-learn.g-learn-cmp > :not(section[aria-label="비교"]) { display: none !important; }
-.screen.l2 main.g-learn.g-learn-cmp > section[aria-label="비교"] { grid-column: 1 / -1; grid-row: 1 / -1; }
-/* 답안 고르기 기본 (g-learn-solo): 체크 목록이 칸 전체 · 해설 칸은 답안 줄을 눌러 펼쳤을 때만 오른쪽에 (사용자 2026-11-16 「체크만 하고 끝나는 거잖아」) */
-.screen.l2 main.g-learn.g-learn-solo > section[aria-label="자료 편집"] { display: none !important; }
-.screen.l2 main.g-learn.g-learn-solo > * { grid-column: 1 / -1 !important; }
