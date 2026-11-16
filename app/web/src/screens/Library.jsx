@@ -97,6 +97,15 @@ async function duplicate(self, c, to) {
   } catch (e) { self.setState({ busy: null, note: { key: c.key, text: `복제하지 못했습니다. ${e.message}` } }); }
 }
 
+async function removeSheet(self, c) {
+  const what = c.kind === 'org' ? `${coaLabel(c.coa)} 전투편성` : c.name;
+  if (!window.confirm(`${what}
+모든 버전을 지웁니다. 되돌릴 수 없습니다.`)) return;
+  self.setState({ busy: c.key, note: null });
+  try { await self.context.store.deleteSheet({ layer: c.kind === 'org' ? 'org' : c.kind, coa: c.coa }); self.setState({ busy: null, dup: null, note: null }); }
+  catch (e) { self.setState({ busy: null, note: { key: c.key, text: `지우지 못했습니다. ${e.message}` } }); }
+}
+
 function libraryOf(Gen, def) {
   const MapC = def ? DefMap : AtkMap;
   return wire(Gen, (self, v) => {
@@ -106,7 +115,6 @@ function libraryOf(Gen, def) {
     const s = self.state;
     const coas = coasOf(sub);
     const all = buildCards(sub);
-    const shown = all.filter((c) => s.f === '전체' || (c.kind === 'comp' ? '합성' : typeName(c.kind)) === s.f);
     const saved = all.filter((c) => c.kind !== 'comp' && !c.missing).length;
     const missing = KINDS.filter((k) => k !== 'enemy' && all.every((c) => c.kind !== k || c.missing)).length;
     const hrefOf = (c) => (c.given ? 'Overlay.dc.html?layer=enemy' : c.kind === 'org' ? `TaskOrg.dc.html?coa=${c.coa}` : c.kind === 'comp' ? `COA.dc.html?coa=${c.coa}` : `Overlay.dc.html?layer=${c.kind}&coa=${c.coa}`);
@@ -236,6 +244,7 @@ function libraryOf(Gen, def) {
     const F = ['전체', '적 방책', '기동', '전투편성', '정보', '화력', '방호', '지속지원', '지휘통제', '합성'];
     const fsel = F.includes(s.f) ? s.f : '전체';
     const fit = (c) => fsel === '전체' || (c.kind === 'comp' ? '합성' : typeName(c.kind)) === fsel;
+    const shown = all.filter((c) => !c.given && fit(c));
     const filterBar = (
       <div key="lib-filter" role="group" aria-label="도/서식 종류" style={{ alignSelf: 'flex-start', display: 'flex', flexWrap: 'wrap', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
         {F.map((n) => { const on = fsel === n; return <button key={n} type="button" aria-pressed={on} onClick={() => self.setState({ f: n })} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{n}</button>; })}
@@ -278,7 +287,7 @@ function libraryOf(Gen, def) {
       $el: (key, idx) => {
         const c = idx && shown[idx[0]];
         switch (key) {
-          case 'section#10': return { hidden: true }; // 시안의 카드 격자 — 대신 $after 의 방책별 목록
+          case 'section#10': return { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px', alignContent: 'start' } }; // 원본 카드 격자 (방책별 묶음 목록이었다)
           case 'div#8': return { hidden: true }; // 시안의 유형 칩 자리 — 거르기는 목록 위 회색 묶음 (filterBar)
           case 'div#4': return { hidden: true }; // 본문 제목 「도/서식 보관함 공격작전」 — 상단 바 제목 (Rail FrameTitle) 과 같은 말 (사용자 2026-11-12 「탑바 … 일관성있게」)
           case 'div#12': {
@@ -288,19 +297,25 @@ function libraryOf(Gen, def) {
             return { ...open, style: { height: '96px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #F2F4F6', position: 'relative', cursor: 'pointer', opacity: c.missing ? 0.45 : 1 } };
           }
           case 'dc-import#13': return c ? { data: mapData(c), still: true, hq: !!c.given, ...showProps(c) } : undefined;
-          case 'a:편집': return c && c.kind === 'comp' ? { title: '합성은 보기 전용' } : undefined;
+          // 편집 = 그 편집기로 바로 (링크 대신 — 「편집 안 먹힘」 2026-10-29) · 회색 동작 단추 (파랑은 「+ 새 도/서식」 하나)
+          case 'a:편집': return c ? { onClick: (e) => { e.preventDefault(); if (!(ro && c.missing)) openCard(c); }, style: { flex: '1', height: '44px', boxSizing: 'border-box', borderRadius: '10px', background: '#F2F4F6', color: '#333D4B', fontSize: '13px', fontWeight: '600', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: ro && c.missing ? 0.45 : 1 } } : undefined;
           case 'button:복제': {
             if (!c) return undefined;
             const ok = !ro && !c.missing && !c.given && (c.kind !== 'comp' || targets(c).length > 0);
-            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용 없음' : undefined, style: { flex: '1', height: '44px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px', ...(ok ? pressed(s.dup === c.key) : { opacity: 0.45 }) } };
+            return { onClick: () => ok && self.setState({ dup: s.dup === c.key ? null : c.key, note: null }), disabled: !ok, 'aria-expanded': s.dup === c.key, title: ro ? '제출한 답안은 복제할 수 없습니다' : c.missing ? '저장된 내용 없음' : undefined, style: { flex: '1', height: '44px', borderRadius: '10px', border: s.dup === c.key ? '1.5px solid #3182F6' : 'none', background: '#F2F4F6', color: '#333D4B', fontSize: '13px', fontWeight: '600', ...(ok ? {} : { opacity: 0.45 }) } };
           }
           case 'button:+ 새 도/서식': return { onClick: () => !ro && self.setState({ nw: { kind: null, coa: null } }), disabled: ro, style: { height: '48px', padding: '0 20px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '15px', fontWeight: '600', /* 이 화면의 주 버튼 하나 */ ...(ro ? { opacity: 0.45 } : {}) } };
           default: return undefined;
         }
       },
       $after: (key, idx) => {
-        if (key === 'section#10') return list;
         const c = idx && shown[idx[0]];
+        if (key === 'div#8') return filterBar;
+        if (key === 'section#10') return importBlock || null;
+        if (key === 'button:복제' && c) {
+          const ok = !ro && !c.missing && !c.given && c.kind !== 'comp';
+          return <button type="button" disabled={!ok || !!s.busy} onClick={() => removeSheet(self, c)} title={ok ? undefined : c.kind === 'comp' ? '합성은 지울 수 없습니다' : undefined} style={{ flex: 1, height: 44, borderRadius: 10, border: 'none', background: '#F2F4F6', color: ok ? '#8A1420' : '#B0B8C1', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: ok ? 'pointer' : 'default' }}>삭제</button>;
+        }
         if (key === 'div#24' && c) {
           const note = s.note && s.note.key === c.key ? <div role="status" style={{ fontSize: 12, color: /못했/.test(s.note.text) ? C.red : C.green, lineHeight: 1.4 }}>{s.note.text}</div> : null;
           if (s.dup !== c.key) return note;

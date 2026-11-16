@@ -192,6 +192,17 @@ answers.post('/submissions/:id/orgs', need(), (req, res) => {
   run('UPDATE submissions SET updated_at = ? WHERE id = ?', now(), s.id);
   res.json(orgRow(one('SELECT * FROM orgs WHERE id = ?', id)));
 });
+// 도/서식 보관함 「삭제」: 그 방책의 그 도/서식 (모든 버전) 또는 그 방책의 전투편성 (사용자 2026-11-16 「보관함에서 편집, 삭제, 복제 등도 가능해야」 · 「그 자체에서도 편집 복제 삭제를 하라고」)
+//   body { layer, coa } — layer 'org' = 전투편성. 쓸 수 있는 답안만 (제출 · 마감 뒤는 막힘)
+answers.post('/submissions/:id/sheet/delete', need(), (req, res) => {
+  const s = writable(req);
+  const layer = String(req.body?.layer || ''), coa = String(req.body?.coa || '');
+  if (!layer || !coa) throw new HttpError(400, '지울 도/서식을 고르세요');
+  const n = layer === 'org' ? run('DELETE FROM orgs WHERE submission_id = ? AND coa = ?', s.id, coa).changes
+    : run('DELETE FROM overlays WHERE submission_id = ? AND layer = ? AND coa = ?', s.id, layer, coa).changes;
+  run('UPDATE submissions SET updated_at = ? WHERE id = ?', now(), s.id);
+  res.json({ ok: true, deleted: n });
+});
 // 교관에게 제출 — fixes the version
 answers.post('/submissions/:id/submit', need('student'), (req, res) => {
   const s = ownSub(req); editable(s);

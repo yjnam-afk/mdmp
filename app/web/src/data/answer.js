@@ -149,6 +149,14 @@ function createStore(taskId, key = false, view = null) {
       });
       return r.kind ? latestOf(state.sub.orgs, (x) => String(x.coa) === String(coa)) : r;
     },
+    // 도/서식 보관함 「삭제」: 그 방책의 그 도/서식 (모든 버전) · layer 'org' = 전투편성 — 연결이 있을 때만 (지우기는 대기열에 두지 않는다)
+    async deleteSheet({ layer, coa }) {
+      await flush();
+      await api.post(`/submissions/${state.sub.id}/sheet/delete`, { layer, coa: String(coa) });
+      if (layer !== 'org') { try { localStorage.removeItem(`mdmp.ovgeo.${state.sub.id}.${layer}.${coa}`); } catch { /* blocked */ } } // 이 기기의 임시 저장 (screens/overlay/doc.js DKEY) 도
+      set({ sub: recompute(layer === 'org' ? { ...state.sub, orgs: state.sub.orgs.filter((x) => String(x.coa) !== String(coa)) } : { ...state.sub, overlays: state.sub.overlays.filter((x) => !(x.layer === layer && String(x.coa) === String(coa))) }) });
+      snapshot();
+    },
     // 방책 추가: 서버가 그 번호에 남은 것을 비우고 더한다 · 이 기기의 안 보낸 도/서식 (지운 방책 것) 도 버린다
     async addCoa(coa) {
       await flush();
