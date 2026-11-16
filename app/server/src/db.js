@@ -157,6 +157,9 @@ addCol('questions', 'seen_at', 'TEXT');
 addCol('questions', 'answer_seen_at', 'TEXT');
 // 학생 도/서식 보관함 (이름 메뉴) 에서 뺀 도/서식 — 답안은 그대로, 보관함 목록에서만 안 보인다 (사용자 2026-11-16 「삭제 왜 안돼?」)
 //   그 버전 하나만 (그 도/서식을 다시 고치면 새 버전이 보관함에 다시 보인다)
+// 보관함 사본 (사용자 2026-11-16 「도서식 보관함에 복제가 그런 복제냐?」): 보관함 안에서 복제한 도/서식 — 답안과 따로 고치고 지우고,
+//   편집기 「보관함」 서랍에서 방책에 넣는다. src = 어디서 복제했는지 (보기용 글)
+db.exec(`CREATE TABLE IF NOT EXISTS library_items (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, layer TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', shapes TEXT NOT NULL DEFAULT '[]', layers TEXT NOT NULL DEFAULT '[]', src TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS library_hidden (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, overlay_id INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, overlay_id))`);
 
 export const now = () => new Date().toISOString();

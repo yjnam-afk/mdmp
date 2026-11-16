@@ -175,6 +175,28 @@ answers.get('/me/overlays', need(), (req, res) => {
   out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   res.json(out);
 });
+// 보관함 사본 (db.js library_items): 목록 · 복제로 만들기 · 고치기 · 지우기 — 내 것만
+const LIB_LAYERS = new Set(MAP_LAYERS);
+const libRow = (x) => ({ id: x.id, layer: x.layer, name: x.name, shapes: P(x.shapes, []), layers: P(x.layers, []), src: x.src || '', createdAt: x.created_at, updatedAt: x.updated_at });
+const myItem = (req) => { const x = one('SELECT * FROM library_items WHERE id = ? AND user_id = ?', req.params.id, req.user.id); if (!x) throw new HttpError(404, '보관함에 없는 도/서식입니다'); return x; };
+answers.get('/me/library', need(), (req, res) => res.json(all('SELECT * FROM library_items WHERE user_id = ? ORDER BY updated_at DESC, id DESC', req.user.id).map(libRow)));
+answers.post('/me/library', need(), (req, res) => {
+  const { layer, name = '', shapes = [], layers = [], src = '' } = req.body || {};
+  if (!LIB_LAYERS.has(layer)) throw new HttpError(400, '도/서식 종류가 올바르지 않습니다');
+  checkGeo(shapes, layers);
+  if (one('SELECT COUNT(*) n FROM library_items WHERE user_id = ?', req.user.id).n >= 500) throw new HttpError(409, '보관함 사본은 500개까지입니다');
+  const id = run('INSERT INTO library_items (user_id, layer, name, shapes, layers, src, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', req.user.id, layer, String(name).slice(0, 80), J(shapes), J(layers), String(src).slice(0, 120), now(), now()).lastInsertRowid;
+  res.json(libRow(one('SELECT * FROM library_items WHERE id = ?', id)));
+});
+answers.put('/me/library/:id', need(), (req, res) => {
+  const x = myItem(req);
+  const b = req.body || {};
+  const shapes = b.shapes ?? P(x.shapes, []), layers = b.layers ?? P(x.layers, []);
+  checkGeo(shapes, layers);
+  run('UPDATE library_items SET name = ?, shapes = ?, layers = ?, updated_at = ? WHERE id = ?', String(b.name ?? x.name).slice(0, 80), J(shapes), J(layers), now(), x.id);
+  res.json(libRow(one('SELECT * FROM library_items WHERE id = ?', x.id)));
+});
+answers.delete('/me/library/:id', need(), (req, res) => { const x = myItem(req); run('DELETE FROM library_items WHERE id = ?', x.id); res.json({ ok: true }); });
 // 보관함에서 빼기 (답안은 그대로) — 내 도/서식만
 answers.post('/me/overlays/:id/hide', need(), (req, res) => {
   const o = one('SELECT o.id FROM overlays o JOIN submissions s ON s.id = o.submission_id WHERE o.id = ? AND s.student_id = ?', req.params.id, req.user.id);

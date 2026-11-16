@@ -9,7 +9,7 @@ import { GeoMap } from '../../map/geo.jsx';
 // ── 가져오기 (레일 「가져오기」 옆칸): 내 계정이 그린 방책도 전부 (이 과제의 다른 방책 · 다른 과제) — 그린 것은 따로 저장하지 않아도 모두 후보다
 //   (교관 2026-10-29 「기존에 사용했던 거는 자동 저장하면 되는 거 아냐 · 미리 보고 적용」). 줄을 누르면 지도에 반투명으로 미리 보이고,
 //   「넣기 / 겹쳐 넣기」 「바꾸기」 로 이 방책도에 복사한다 (새 id · 다른 답안 · 방책의 편제 링크는 떼고). 도/서식 보관함 화면을 대신한다
-export const importLabel = (o) => `${o.taskCode || ''} ${coaLabel(o.coa)} ${TAB_NAME[o.layer] || o.layer}`.trim();
+export const importLabel = (o) => (o.copy ? `보관함 사본 ${o.name || TAB_NAME[o.layer] || ''}`.trim() : `${o.taskCode || ''} ${coaLabel(o.coa)} ${TAB_NAME[o.layer] || o.layer}`.trim());
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 export function copyOf(o, keepOob) {
   const lm = new Map((o.layers || []).map((l) => [l.id, 'L' + uid()]));
@@ -40,12 +40,13 @@ export function ImportPanel({ self }) {
   useEffect(() => {
     if (ed.imports) return undefined;
     let on = true;
-    api.get('/me/overlays').then((r) => { ed.imports = r; if (on) setList(r); }).catch((e) => { if (on) setErr(e.message); });
+    // 이름 메뉴 › 도/서식 보관함과 같은 것: 보관함 사본 (먼저) + 답안 도/서식
+    Promise.all([api.get('/me/library'), api.get('/me/overlays')]).then(([c, r]) => { const all = [...c.map((x) => ({ ...x, id: 'c' + x.id, copy: true, createdAt: x.updatedAt })), ...r]; ed.imports = all; if (on) setList(all); }).catch((e) => { if (on) setErr(e.message); });
     return () => { on = false; };
   }, []);
   // 이름 메뉴 › 도/서식 보관함과 같은 목록 · 같은 종류 (적 방책도 — 사용자 2026-11-16 「도서식 보관함 메뉴의 내용은 방책을 위한 도식에디터에서도 활용가능해야」)
   const sheets = MAP_LAYERS;
-  const mine = (o) => o.submissionId === ctx.sub.id && String(o.coa) === String(s.coa);
+  const mine = (o) => !o.copy && o.submissionId === ctx.sub.id && String(o.coa) === String(s.coa);
   const rows = (list || []).filter((o) => o.layer === kind && !(mine(o) && o.layer === s.type));
   const cur = () => ed.handle.current?.getValue?.() || ed.last || s.value || { shapes: [], layers: [] };
   const empty = cur().shapes.length === 0;
@@ -75,8 +76,8 @@ export function ImportPanel({ self }) {
             <div key={o.id} role="listitem" data-on={on ? 1 : 0} onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 8, background: on ? '#E8F3FF' : 'transparent', border: `1px solid ${on ? '#3182F6' : 'transparent'}`, cursor: 'pointer' }}>
               <Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)}{mine(o) ? '' : ''}</span>
-                <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.copy ? (o.name || '보관함 사본') : `${o.taskCode} · ${coaLabel(o.coa)}`}</span>
+                <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.copy ? '보관함 사본' : o.taskTitle}</span>
                 <span style={{ fontSize: 10, color: on ? '#027648' : C.sub }}>{(o.shapes || []).length}개 · {when(o.createdAt)}{on ? ' · 지도에 미리 보는 중' : ''}</span>
               </span>
             </div>

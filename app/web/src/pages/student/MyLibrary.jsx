@@ -1,14 +1,14 @@
 // 학생 · 도/서식 보관함 (/s/library — 첫 화면 이름 메뉴, 교관 「루브릭 · 학생 명단」 처럼 따로 들어가는 화면)
-//   (사용자 2026-11-16 「도서식 보관함은 따로 메뉴를 파야하지 않을까 · 메인에서 이름 누르면 나오는 그곳에」 · 「그거는 따로 메뉴를 만들어서, 설정 처럼 들어가야」 ·
-//    「보관함에서 편집, 삭제, 복제 등도 가능해야」)
-//   내가 모든 과제에서 그린 도/서식 (답안 · 방책 · 종류마다 마지막 버전 — GET /me/overlays) 을 원본 보관함처럼 카드 격자로:
-//   썸네일 · 이름 · 종류 · 과제 · 객체 수 · 저장 시각 / 거르기 = 종류 하나 고르기 + 과제
-//   편집 → 그 답안의 도/서식 편집기 (쓰는 중인 답안 · 제출 · 마감 뒤는 보기) · 복제 → 쓰는 중인 답안의 방책으로 새 버전 · 삭제 → 그 방책의 그 도/서식 (쓰는 중인 답안만)
-//   그리는 중에 바로 쓰는 것은 편집기 머리줄 「보관함」 서랍 (screens/overlay/ImportPanel) 그대로
+//   (사용자 2026-11-16 「도서식 보관함은 따로 메뉴를 파야하지 않을까」 · 「설정 처럼 들어가야」 · 「보관함에서 편집, 삭제, 복제」 · 「복제가 그런 복제냐?」)
+//   카드 두 가지 (원본 보관함처럼 격자 · 거르기 = 종류 하나 고르기 + 출처):
+//     답안 도/서식 — 내가 과제에서 그린 것 (답안 · 방책 · 종류마다 마지막 버전, GET /me/overlays)
+//       편집 / 보기 → 그 답안의 편집기 (쓰는 중인 답안만 고침) · 복제 → 보관함 사본 · 삭제 → 보관함에서만 뺌 (답안은 그대로)
+//     보관함 사본 — 보관함에서 복제한 것 (GET /me/library) · 답안과 따로
+//       편집 → 사본 편집기 (/s/library/:id) · 복제 → 사본 하나 더 · 삭제 → 사본 지움
+//   방책을 그릴 때는 편집기 「보관함」 서랍 (screens/overlay/ImportPanel) 에서 둘 다 골라 넣는다
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, when } from '../../data/api.js';
-import { coasOf } from '../../data/answer.js';
 import { MAP_LAYERS } from '../../../../shared/mdmp.js';
 import { TAB_NAME, LAYER_COLOR } from '../../map/layers.js';
 import { coaLabel } from '../../screens/overlay/doc.js';
@@ -19,48 +19,46 @@ import { notify } from '../LiveNotice.jsx';
 const TAG = { enemy: ['#FFD4D6', '#A51926'], friendly: ['#C9E2FF', '#194AA6'], intel: ['#E6DDF0', '#4B2E73'], fire: ['#F7E3CF', '#7A2E00'], obstacle: ['#EADFCF', '#4A2E15'], sustain: ['#E5E8EB', '#025A37'], c2: ['#E5E8EB', '#333D4B'] };
 const gray = (on = true) => ({ flex: 1, height: 44, border: 'none', borderRadius: 10, background: '#F2F4F6', color: on ? '#333D4B' : '#B0B8C1', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: on ? 'pointer' : 'default' });
 const segBtn = (on) => ({ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' });
+const titleOf = (o) => o.name || `${TAB_NAME[o.layer]}${o.copy ? '' : ` (${coaLabel(o.coa)})`}`;
 
 export default function MyLibrary() {
   const nav = useNavigate();
-  const [list, setList] = useState(null);
+  const [sheets, setSheets] = useState(null); // 답안 도/서식
+  const [copies, setCopies] = useState(null); // 보관함 사본
   const [err, setErr] = useState('');
   const [kind, setKind] = useState('');
-  const [task, setTask] = useState('');
-  const [dup, setDup] = useState(null); // 복제 창: 고른 도/서식
-  const [targets, setTargets] = useState(null); // 쓰는 중인 답안 [{ sid, code, title, coas }]
-  const [busy, setBusy] = useState(false);
-  const load = () => api.get('/me/overlays').then(setList).catch((e) => { setErr(e.message); setList([]); });
+  const [from, setFrom] = useState(''); // '' 모두 · 'copy' 보관함 사본 · 과제 id
+  const load = () => Promise.all([
+    api.get('/me/overlays').then(setSheets),
+    api.get('/me/library').then((r) => setCopies(r.map((x) => ({ ...x, copy: true }))))
+  ]).catch((e) => { setErr(e.message); setSheets((x) => x || []); setCopies((x) => x || []); });
   useEffect(() => { load(); }, []);
-  // 복제할 곳: 쓰는 중인 답안 (진행 중 과제 · 제출 전) 과 그 답안의 방책
-  const openDup = async (o) => {
-    setDup(o); setTargets(null);
+
+  // 복제 = 보관함 안에 사본 하나 (답안은 그대로)
+  const duplicate = async (o) => {
     try {
-      const ts = (await api.get('/tasks')).filter((t) => t.status === 'open' && t.mine?.status === 'draft');
-      const out = [];
-      for (const t of ts) { const r = await api.get(`/tasks/${t.id}/mine`); out.push({ sid: r.submission.id, code: t.code, title: t.title, coas: o.layer === 'enemy' ? ['common'] : ['common', ...coasOf(r.submission)] }); }
-      setTargets(out);
-    } catch (e) { setErr(e.message); setTargets([]); }
-  };
-  const copyTo = async (t, coa) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const { shapes, layers } = copyOf(dup, dup.submissionId === t.sid && String(dup.coa) === String(coa));
-      await api.post(`/submissions/${t.sid}/overlays`, { layer: dup.layer, coa, name: dup.name || '', format: 'geo', shapes, layers, auto: false });
-      notify(`[${t.code}] ${coaLabel(coa)} ${TAB_NAME[dup.layer]}에 복제`);
-      setDup(null); await load();
+      const { shapes, layers } = copyOf(o, false);
+      const name = `${titleOf(o)} 사본`;
+      await api.post('/me/library', { layer: o.layer, name, shapes, layers, src: o.copy ? `사본 ${titleOf(o)}` : `[${o.taskCode}] ${coaLabel(o.coa)} ${TAB_NAME[o.layer]}` });
+      notify(`「${name}」 만듦`); await load();
     } catch (e) { setErr(e.message); }
-    setBusy(false);
   };
   const remove = async (o) => {
-    // 보관함에서만 뺀다 — 답안 (제출한 것 · 쓰는 중인 것) 의 도/서식은 그대로 (사용자 2026-11-16 「삭제 왜 안돼?」 — 제출한 답안 것은 회색이었다)
+    if (o.copy) {
+      if (!window.confirm(`「${titleOf(o)}」\n보관함 사본을 지웁니다. 되돌릴 수 없습니다.`)) return;
+      try { await api.delete(`/me/library/${o.id}`); notify('사본 삭제'); await load(); } catch (e) { setErr(e.message); }
+      return;
+    }
+    // 답안 도/서식은 보관함에서만 뺀다 — 답안 (제출한 것 · 쓰는 중인 것) 의 도/서식은 그대로 (사용자 2026-11-16 「삭제 왜 안돼?」)
     if (!window.confirm(`[${o.taskCode}] ${coaLabel(o.coa)} ${TAB_NAME[o.layer]}\n보관함에서 지웁니다. 답안의 도/서식은 그대로 남습니다.`)) return;
     try { await api.post(`/me/overlays/${o.id}/hide`); notify('보관함에서 삭제'); await load(); } catch (e) { setErr(e.message); }
   };
+  const edit = (o) => nav(o.copy ? `/s/library/${o.id}` : `/s/${o.taskId}/Overlay?layer=${o.layer}&coa=${o.coa}&back=lib`);
 
-  const all = list || [];
-  const tasks = [...new Map(all.map((o) => [o.taskId, `${o.taskCode} ${o.taskTitle}`])).entries()];
-  const shown = all.filter((o) => (!kind || o.layer === kind) && (!task || String(o.taskId) === task));
+  const loading = sheets === null || copies === null;
+  const all = [...(copies || []), ...(sheets || [])];
+  const tasks = [...new Map((sheets || []).map((o) => [o.taskId, `${o.taskCode} ${o.taskTitle}`])).entries()];
+  const shown = all.filter((o) => (!kind || o.layer === kind) && (!from || (from === 'copy' ? o.copy : !o.copy && String(o.taskId) === from)));
   return (
     <Frame title="도/서식 보관함">
       <div style={{ columnSpan: 'all', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -68,30 +66,32 @@ export default function MyLibrary() {
           <div role="group" aria-label="종류" style={{ display: 'inline-flex', flexWrap: 'wrap', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
             {[['', '전체'], ...MAP_LAYERS.map((k) => [k, TAB_NAME[k]])].map(([k, n]) => <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} style={segBtn(kind === k)}>{n}</button>)}
           </div>
-          <select aria-label="과제" value={task} onChange={(e) => setTask(e.target.value)} style={{ height: 44, padding: '0 10px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', color: C.ink, maxWidth: 280 }}>
-            <option value="">모든 과제</option>
+          <select aria-label="출처" value={from} onChange={(e) => setFrom(e.target.value)} style={{ height: 44, padding: '0 10px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 14, fontFamily: 'inherit', color: C.ink, maxWidth: 280 }}>
+            <option value="">모두</option>
+            <option value="copy">보관함 사본</option>
             {tasks.map(([id, n]) => <option key={id} value={String(id)}>{n}</option>)}
           </select>
           <span style={{ flex: 1 }} />
           <span style={{ fontSize: 13, color: C.sub }}>{shown.length}개</span>
         </div>
         {err && <Notice kind="error">{err}</Notice>}
-        {list === null ? <Loading /> : !shown.length ? <span style={{ fontSize: 14, color: C.sub, padding: '12px 4px' }}>{all.length ? '조건에 맞는 도/서식 없음' : '그린 도/서식 없음'}</span> : (
+        {loading ? <Loading /> : !shown.length ? <span style={{ fontSize: 14, color: C.sub, padding: '12px 4px' }}>{all.length ? '조건에 맞는 도/서식 없음' : '그린 도/서식 없음'}</span> : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
             {shown.map((o) => {
               const [bg, fg] = TAG[o.layer] || ['#F2F4F6', '#333D4B'];
+              const canEdit = o.copy || o.writable;
               return (
-                <article key={o.id} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div className="lib-thumb" style={{ borderRadius: 10, overflow: 'hidden', background: '#F2F4F6', aspectRatio: '3 / 2' }}><Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} w="100%" h="100%" /></div>
-                  <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name || `${TAB_NAME[o.layer]} (${coaLabel(o.coa)})`}</b>
+                <article key={(o.copy ? 'c' : 's') + o.id} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ borderRadius: 10, overflow: 'hidden', background: '#F2F4F6', aspectRatio: '3 / 2' }}><Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} w="100%" h="100%" /></div>
+                  <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleOf(o)}</b>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: bg, color: fg }}>{TAB_NAME[o.layer]}</span>
-                    <span style={{ fontSize: 12, color: o.writable ? '#1957C2' : C.sub }}>{o.writable ? '작성 중' : '제출함'}</span>
+                    <span style={{ fontSize: 12, color: o.copy || o.writable ? '#1957C2' : C.sub }}>{o.copy ? '보관함 사본' : o.writable ? '작성 중' : '제출함'}</span>
                   </span>
-                  <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.45, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>[{o.taskCode}] {coaLabel(o.coa)} | 객체 {(o.shapes || []).length} | {when(o.createdAt)}</span>
+                  <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.45, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.copy ? (o.src || '사본') : `[${o.taskCode}] ${coaLabel(o.coa)}`} | 객체 {(o.shapes || []).length} | {when(o.updatedAt || o.createdAt)}</span>
                   <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>
-                    <button type="button" style={gray()} onClick={() => nav(`/s/${o.taskId}/Overlay?layer=${o.layer}&coa=${o.coa}&back=lib`)}>{o.writable ? '편집' : '보기'}</button>
-                    <button type="button" style={gray()} onClick={() => openDup(o)}>복제</button>
+                    <button type="button" style={gray()} onClick={() => edit(o)}>{canEdit ? '편집' : '보기'}</button>
+                    <button type="button" style={gray()} onClick={() => duplicate(o)}>복제</button>
                     <button type="button" style={{ ...gray(), color: '#8A1420' }} onClick={() => remove(o)}>삭제</button>
                   </div>
                 </article>
@@ -100,23 +100,6 @@ export default function MyLibrary() {
           </div>
         )}
       </div>
-      {dup && (
-        <div role="dialog" aria-label="복제할 곳" onClick={() => setDup(null)} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: 520, maxWidth: '100%', maxHeight: '80vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <b style={{ fontSize: 17, flex: 1 }}>복제할 곳</b>
-              <button type="button" onClick={() => setDup(null)} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontFamily: 'inherit', fontSize: 14, cursor: 'pointer' }}>닫기</button>
-            </div>
-            <span style={{ fontSize: 13, color: C.sub }}>[{dup.taskCode}] {coaLabel(dup.coa)} {TAB_NAME[dup.layer]} → 고른 방책의 {TAB_NAME[dup.layer]} 새 버전</span>
-            {targets === null ? <Loading /> : !targets.length ? <span style={{ fontSize: 14, color: C.sub }}>쓰는 중인 답안 없음</span> : targets.map((t) => (
-              <div key={t.sid} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6, borderTop: `1px solid ${C.line}` }}>
-                <b style={{ fontSize: 14 }}>[{t.code}] {t.title}</b>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{t.coas.map((c) => <button key={c} type="button" disabled={busy} onClick={() => copyTo(t, c)} style={{ ...gray(!busy), flex: 'none', padding: '0 14px' }}>{coaLabel(c)}</button>)}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </Frame>
   );
 }
