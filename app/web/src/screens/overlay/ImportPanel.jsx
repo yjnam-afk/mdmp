@@ -4,6 +4,7 @@ import { LAYER_COLOR, TAB_NAME } from '../../map/layers.js';
 import { MAP_LAYERS } from '../../../../shared/mdmp.js';
 import { api, when } from '../../data/api.js';
 import { coaLabel, AUTOSAVE_MS, saveNow } from './doc.js';
+import { GeoMap } from '../../map/geo.jsx';
 
 // ── 가져오기 (레일 「가져오기」 옆칸): 내 계정이 그린 방책도 전부 (이 과제의 다른 방책 · 다른 과제) — 그린 것은 따로 저장하지 않아도 모두 후보다
 //   (교관 2026-10-29 「기존에 사용했던 거는 자동 저장하면 되는 거 아냐 · 미리 보고 적용」). 줄을 누르면 지도에 반투명으로 미리 보이고,
@@ -22,27 +23,13 @@ export function copyOf(o, keepOob) {
   });
   return { shapes, layers };
 }
-// a small still of the drawing (lon/lat → box, no map tiles — cheap enough for a long list)
-export function Thumb({ shapes, color }) {
-  const pts = [];
-  for (const sh of shapes || []) for (const p of sh.points || []) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push(p);
-  const W = 84, H = 56, pad = 5;
-  if (!pts.length) return <svg width={W} height={H} aria-hidden="true" style={{ display: 'block', background: '#F2F4F6', borderRadius: 4 }} />;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  const kx = Math.cos(((y0 + y1) / 2) * Math.PI / 180);
-  const sx = (x1 - x0) * kx || 1e-6, sy = (y1 - y0) || 1e-6, sc = Math.min((W - pad * 2) / sx, (H - pad * 2) / sy);
-  const ox = (W - sx * sc) / 2, oy = (H - sy * sc) / 2;
-  const X = (x) => ox + (x - x0) * kx * sc, Y = (y) => H - oy - (y - y0) * sc;
+// 작은 그림: 편집기와 같은 지도 · 같은 그리기 (GeoMap static — 지도 위에 도/서식 렌더러 그대로). 예전 SVG 선 그림은 지도도 기호도 없어
+//   편집기 화면과 달랐다 (사용자 2026-11-16 「도서식 보관함 방책을 위한 에디터와 다른데?」). 화면에 들어올 때 그린다 (lazy)
+export function Thumb({ shapes, layers, color, w = 84, h = 56 }) {
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ display: 'block', background: '#F2F4F6', borderRadius: 4, flex: 'none' }}>
-      {(shapes || []).map((sh, i) => {
-        const ps = (sh.points || []).filter((p) => Array.isArray(p)).map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`);
-        if (!ps.length) return null;
-        if (ps.length === 1) { const [cx, cy] = ps[0].split(','); return <circle key={i} cx={cx} cy={cy} r={2.4} fill={color} />; }
-        return sh.type === 'polygon' ? <polygon key={i} points={ps.join(' ')} fill={color} fillOpacity={0.15} stroke={color} strokeWidth={1.3} /> : <polyline key={i} points={ps.join(' ')} fill="none" stroke={color} strokeWidth={1.3} />;
-      })}
-    </svg>
+    <div aria-hidden="true" style={{ width: w, height: h, flex: 'none', borderRadius: 6, overflow: 'hidden', background: '#E6EAE0' }}>
+      <GeoMap static overlays={[{ key: 'thumb', color, shapes: shapes || [], layers: layers || [] }]} height="100%" label="도/서식" />
+    </div>
   );
 }
 export function ImportPanel({ self }) {
@@ -86,7 +73,7 @@ export function ImportPanel({ self }) {
           const on = s.pv && s.pv.id === o.id;
           return (
             <div key={o.id} role="listitem" data-on={on ? 1 : 0} onClick={() => preview(o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 8, background: on ? '#E8F3FF' : 'transparent', border: `1px solid ${on ? '#3182F6' : 'transparent'}`, cursor: 'pointer' }}>
-              <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} />
+              <Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)}{mine(o) ? '' : ''}</span>
                 <span style={{ fontSize: 10, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle}</span>

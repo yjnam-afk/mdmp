@@ -228,7 +228,7 @@ function libraryOf(Gen, def) {
         {s.imports && !irows.length && <div style={{ fontSize: 12, color: C.sub, padding: '4px 2px' }}>가져올 {TAB_NAME[ikind]} 투명도 없음</div>}
         {irows.map((o) => (
           <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 10, border: `1px solid ${C.line}` }}>
-            <Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} />
+            <Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} />
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskCode} · {coaLabel(o.coa)} {TAB_NAME[o.layer]}{o.submissionId === sub.id ? ' · 이 과제' : ''}</b>
               <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.taskTitle} · 객체 {(o.shapes || []).length} · {when(o.createdAt)}</span>

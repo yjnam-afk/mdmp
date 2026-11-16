@@ -82,7 +82,7 @@ export default function MyLibrary() {
               const [bg, fg] = TAG[o.layer] || ['#F2F4F6', '#333D4B'];
               return (
                 <article key={o.id} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div className="lib-thumb" style={{ borderRadius: 10, overflow: 'hidden', background: '#F2F4F6', aspectRatio: '3 / 2' }}><Thumb shapes={o.shapes} color={LAYER_COLOR[o.layer] || '#191F28'} /></div>
+                  <div className="lib-thumb" style={{ borderRadius: 10, overflow: 'hidden', background: '#F2F4F6', aspectRatio: '3 / 2' }}><Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} w="100%" h="100%" /></div>
                   <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name || `${TAB_NAME[o.layer]} (${coaLabel(o.coa)})`}</b>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: bg, color: fg }}>{TAB_NAME[o.layer]}</span>
