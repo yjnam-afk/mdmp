@@ -645,3 +645,6 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
 .screen.l2 main.g-learn.g-learn-pick > section[aria-label="후보 답안"] { grid-row: 3 / span 2; max-height: none !important; min-height: 0; }
 .screen.l2 main.g-learn.g-learn-cmp > :not(section[aria-label="비교"]) { display: none !important; }
 .screen.l2 main.g-learn.g-learn-cmp > section[aria-label="비교"] { grid-column: 1 / -1; grid-row: 1 / -1; }
+/* 답안 고르기 기본 (g-learn-solo): 체크 목록이 칸 전체 · 해설 칸은 답안 줄을 눌러 펼쳤을 때만 오른쪽에 (사용자 2026-11-16 「체크만 하고 끝나는 거잖아」) */
+.screen.l2 main.g-learn.g-learn-solo > section[aria-label="자료 편집"] { display: none !important; }
+.screen.l2 main.g-learn.g-learn-solo > * { grid-column: 1 / -1 !important; }

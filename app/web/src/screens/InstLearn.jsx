@@ -144,7 +144,13 @@ function learnOf(Gen, def) {
       scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#191F28' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#191F28', fw: scope === i ? '700' : '500' })),
       $t: (k) => {
         // 아래 두 줄 안내 없음 — 등록 상태만 한 줄 (모바일 검수 2026-10-30)
-        if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') return s.msg || (L.registeredAt ? `학생 학습자료 ${(d.book || []).length}건 · 등록 ${mdhm(L.registeredAt)} · ${SCOPES[d.bookScope ?? scope]}${dirty ? ' · 등록 뒤 바뀐 내용이 있습니다' : ''}` : `고른 답안 ${included.length}건 · 아직 학생 학습자료로 등록하지 않았습니다`);
+        if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') {
+          if (s.msg) return s.msg;
+          // 학생이 보는 때: 결과 공개 + 공개 항목 「학습자료」 (사용자 2026-11-16 「학습자료는 뭐가 이상타?」 — 등록만 하면 바로 보이는 줄 알았다)
+          const rel = task.status !== 'released' ? '결과를 공개하면 학생에게 보입니다.' : task.release?.items?.learn === false ? '결과 공개에서 학습자료가 꺼져 있어 학생에게 보이지 않습니다.' : (d.bookScope ?? scope) < 1 ? '공개 범위가 교관용이라 학생에게 보이지 않습니다.' : '학생에게 보이고 있습니다.';
+          if (!L.registeredAt) return <>아직 학생 학습자료로 등록하지 않았습니다. 체크한 {included.length}건을 등록하세요.<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
+          return <>학생 학습자료 {(d.book || []).length}건 · 등록 {mdhm(L.registeredAt)} · {SCOPES[d.bookScope ?? scope]}.{dirty ? <b style={{ color: '#191F28', fontWeight: 600 }}> 체크한 {included.length}건으로 바꾸려면 갱신을 누르세요.</b> : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
+        }
         if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
         if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>· 답안 {cur.code}</b></> : '전술임무과업 태그';
         // 단추 = 학생 학습자료로 등록 (사용자 2026-11-16 「학습자료 화면인데 학습 자료집에 추가하는 버튼은 뭐지」 — 학생 쪽 「학습자료」 화면에 보일 묶음을 정한다)
@@ -152,7 +158,7 @@ function learnOf(Gen, def) {
         return undefined;
       },
       $el: (k, idx) => {
-        if (k === 'main#6') return { className: 'g-learn g-learn-' + view }; // 가로: 후보 | 태그 · 해설 두 칸 · 나란히 비교는 따로 된 보기 (styles.css g-learn-pick · g-learn-cmp)
+        if (k === 'main#6') return { className: 'g-learn g-learn-' + view + (view === 'pick' && !s.open ? ' g-learn-solo' : '') }; // 가로: 후보 | 태그 · 해설 두 칸 · 나란히 비교는 따로 된 보기 (styles.css g-learn-pick · g-learn-cmp)
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {
@@ -167,7 +173,8 @@ function learnOf(Gen, def) {
             const tap = (e) => { if (e.target.closest && e.target.closest('button')) return; self.setState({ cur: c.id, open: s.open === c.id ? null : c.id }); if (s.cur !== c.id) self.patch({ cur: c.id }); };
             return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: on ? '#E8F3FF' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : on ? '1.5px solid #64A8FF' : '1px solid #E5E8EB' } }; }
           case 'span#22': return { style: { ...ONE_LINE, color: item(c).reason ? C.ink : C.sub }, title: item(c).reason || c.comment || '' };
-          case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : C.warn } };
+          case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : '#8B95A1' } };
+          case 'span#10': return { style: { display: 'none' }, 'aria-hidden': true }; // 「선택 n건 …」 → 아래 $after (체크 수 · 등록 수를 같은 말로)
           case 'button:A': case 'button:B': { const ab = k === 'button:A', on = ab ? !!(A && A.id === c.id) : !!(B && B.id === c.id), col = ab ? '#1957C2' : '#E45600';
             return { 'aria-pressed': on, 'aria-label': `답안 ${c.code}를 ${ab ? 'A' : 'B'}로 비교`, style: { flex: 'none', width: '52px', height: '44px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: on ? col : '#F2F4F6', color: on ? '#FFFFFF' : col, cursor: 'pointer' } }; }
           case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
@@ -217,6 +224,7 @@ function learnOf(Gen, def) {
           const t = Number.isInteger(s.tab) ? s.tab : 2;
           return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{['우수 사례', '전형적 오류', '전체 후보'].map((n, i) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
         }
+        if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length}</b>건</span>;
         if (k === 'span#57') return [
           <span key="set" style={{ position: 'relative', flex: 'none' }}>
             <button type="button" aria-haspopup="dialog" aria-expanded={!!s.setOpen} onClick={() => self.setState({ setOpen: !s.setOpen })} style={SEC}>자료집 설정 ▾</button>
