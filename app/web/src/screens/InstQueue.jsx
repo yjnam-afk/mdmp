@@ -23,11 +23,11 @@ import { C, mono, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
 const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['모범답안 대기', S2.sub], failed: ['실패', S2.red] };
 const COLS = 'minmax(110px, 1fr) 122px 64px 70px 64px'; // 답안 · 단계별 산출물 · AI · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나)
-// 한 줄 사유: 한 단계 → 「n단계 산출물 k종 미작성」, 여럿 → 「3·4·6단계 산출물 미작성」
-function weakNote(progress = []) {
-  const w = progress.filter((p) => p.have < p.req);
+// 한 줄 사유: 한 단계 → 서버가 준 빠진 산출물 이름 (「3단계 적 방책 미작성」), 여럿 → 「3·4·6단계 산출물 미작성」 (전부는 줄에 올리면)
+function weakNote(r) {
+  const w = (r.progress || []).filter((p) => p.have < p.req);
   if (!w.length) return '';
-  return w.length === 1 ? `${w[0].n}단계 산출물 ${w[0].req - w[0].have}종 미작성` : `${w.map((p) => p.n).join('·')}단계 산출물 미작성`;
+  return w.length === 1 ? (r.weak?.[0] || `${w[0].n}단계 산출물 ${w[0].req - w[0].have}종 미작성`) : `${w.map((p) => p.n).join('·')}단계 산출물 미작성`;
 }
 
 const KEY_MIN = 8; // server/src/grading/model.js 와 같은 값
@@ -196,7 +196,7 @@ function Queue() {
             {shown.map((r, i) => {
               // 2차 채점: 차이가 크면 협의 필요 (빨강) · 2차를 마쳤으면 2차 점수 · 남았으면 표본 / 요청
               const sec2 = secondNote(r);
-              const note = (r.review ? sec2 : '') || weakNote(r.progress) || sec2 || (r.topPick ? '학습자료 후보' : '');
+              const note = (r.review ? sec2 : '') || weakNote(r) || sec2 || (r.topPick ? '학습자료 후보' : '');
               const ai = AI[r.ai];
               return (
                 // 줄을 누르면 오른쪽 미리보기 → 그 아래 「이 답안 평가하기」 (줄마다 단추를 두지 않는다 — 사용자 「오른쪽에서 버튼 하나로」)

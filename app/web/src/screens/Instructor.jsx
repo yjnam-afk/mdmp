@@ -269,9 +269,11 @@ function instructorOf(Gen, def) {
       if (!loaded) return;
       if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
       if (res.done < areas.length) { self.setState({ msg: `${areas.length - res.done}개 영역이 미채점입니다 — 모든 영역을 채점해야 평가를 저장할 수 있습니다`, msgWarn: true }); return; }
-      // AI 기본 등급으로 둔 영역도 교관이 확인한 등급으로 같이 저장
-      self.setState((x) => ({ g: { ...x.g, scores: effScores, done: true }, msgWarn: false }));
-      const r = await save(self, { scores: effScores, done: true });
+      // AI 기본 등급으로 둔 영역도 교관이 확인한 등급으로 같이 저장 · 어느 영역을 그대로 뒀는지 (aiKept — 통계 · 학습 데이터용)
+      const keptPrev = new Set(g.aiKept || []);
+      const aiKept = areas.map((_, i) => i).filter((i) => aiDef(i) != null || (keptPrev.has(i) && aiArea(i) && g.scores[i] === aiArea(i).gradeIndex));
+      self.setState((x) => ({ g: { ...x.g, scores: effScores, aiKept, done: true }, msgWarn: false }));
+      const r = await save(self, { scores: effScores, aiKept, done: true });
       if (!r) return;
       if (pos.next != null && pos.next !== sub.id) go(pos.next);
       else self.setState({ msg: '평가 저장됨 · 다음 답안이 없습니다' });

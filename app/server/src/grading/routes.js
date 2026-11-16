@@ -21,7 +21,8 @@ grading.get('/tasks/:id/queue', need('instructor'), (req, res) => {
     const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
     const weak = r.progress.filter((p) => p.have < p.req);
     const sec = secondOf(s, sampled, rubric.areas, g, g2);
-    return { ...r, outputs: undefined, status: statusOf(s, sampled, g, g2), second: sec.state, review: !!sec.cmp?.review, score2: sec.cmp ? sec.cmp.second.total : null, score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), sample: sampled.has(s.id), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`),
+    return { ...r, outputs: undefined, status: statusOf(s, sampled, g, g2), second: sec.state, review: !!sec.cmp?.review, score2: sec.cmp ? sec.cmp.second.total : null, score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), sample: sampled.has(s.id), // 빠진 산출물 이름까지 (사용자 2026-11-16 「단계 부실 작동 안 한다」 — 「3단계 산출물 1종 미작성」 만으로는 무엇이 빠졌는지 몰라 모든 답안이 같아 보였다)
+      weak: weak.map((p) => { const miss = (r.outputs?.[p.n] || []).filter((x) => !x.done).map((x) => (x.lack?.length ? x.lack.join(' · ') : x.name)); return `${p.n}단계 ${miss.length ? miss.join(' · ') : p.name + ' ' + (p.req - p.have) + '종'} 미작성`; }),
       ai: g?.ai ? 'done' : one('SELECT state FROM ai_jobs WHERE submission_id = ?', s.id)?.state || null }; // 답안 목록의 AI 채점 칸 (done · queued · running · wait_key · failed)
   });
   // 학습자료 후보 자동 추천 (배포 설정): 채점 마친 답안 상위 10%
@@ -49,9 +50,11 @@ grading.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   const scores = b.scores ?? P(cur?.scores, {});
   for (const [k, v] of Object.entries(scores)) if (!(Number(k) >= 0 && Number(k) < rubric.areas.length) || !(v === null || (Number.isInteger(v) && v >= 0 && v < GRADES.length))) throw new HttpError(400, '등급이 올바르지 않습니다');
   const tags = (b.tags ?? P(cur?.tags, [])).filter((x) => rubric.fatal.includes(x));
-  const row = [J(scores), J(b.common ?? P(cur?.common, {})), J(tags), String(b.comment ?? cur?.comment ?? '').slice(0, 5000), J(b.annotations ?? P(cur?.annotations, {})), (b.candidate ?? !!cur?.candidate) ? 1 : 0, (b.secondReq ?? !!cur?.second_req) ? 1 : 0, (b.done ?? !!cur?.done) ? 1 : 0, now()];
-  if (cur) run('UPDATE grades SET scores = ?, common = ?, tags = ?, comment = ?, annotations = ?, candidate = ?, second_req = ?, done = ?, updated_at = ?, grader_id = ? WHERE id = ?', ...row, req.user.id, cur.id);
-  else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
+  // AI 기본 등급을 그대로 두고 저장한 영역 번호 (없으면 지난 값 그대로)
+  const kept = (Array.isArray(b.aiKept) ? b.aiKept : P(cur?.ai_kept, [])).map(Number).filter((k) => Number.isInteger(k) && k >= 0 && k < rubric.areas.length);
+  const row = [J(scores), J(b.common ?? P(cur?.common, {})), J(tags), String(b.comment ?? cur?.comment ?? '').slice(0, 5000), J(b.annotations ?? P(cur?.annotations, {})), (b.candidate ?? !!cur?.candidate) ? 1 : 0, (b.secondReq ?? !!cur?.second_req) ? 1 : 0, (b.done ?? !!cur?.done) ? 1 : 0, J([...new Set(kept)]), now()];
+  if (cur) run('UPDATE grades SET scores = ?, common = ?, tags = ?, comment = ?, annotations = ?, candidate = ?, second_req = ?, done = ?, ai_kept = ?, updated_at = ?, grader_id = ? WHERE id = ?', ...row, req.user.id, cur.id);
+  else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, ai_kept, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
   const g = gradeOf(s.id, kind);
   emit('graded', { taskId: s.task_id, submissionId: s.id, code: s.code, done: !!g.done }, 'instructor');
   res.json({ grade: gradeRow(g), result: computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas), statusLabel: statusOf(s) });
