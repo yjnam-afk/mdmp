@@ -249,7 +249,10 @@ function overlayOf(Gen, def) {
       <div key="bar" className="ed-bar">
         {title}{layerTabs}
         <span className="ed-bar-sp" />
-        <span className="ed-bar-st">{given ? status : `${n}개${off ? (n > hi ? ' 과다' : ' 부족') : ''} · 권장 ${lo}–${hi} · ${status}`}</span>
+        {/* 도형 수 | 저장 상태 — 따로 (사용자 2026-11-16 「n개 부족 어쩌고 저쩌고 텍스트 뭐야?」: 「6개 부족 · 권장 8–16 · 자동 저장됨」 이 한 줄로 붙어
+            「6개가 부족」 으로 읽혔다). 권장 범위를 벗어나면 도형 수만 주황 */}
+        {!given && <span className="ed-bar-st" title={`이 도/서식에 그린 도형 ${n}개 · 권장 ${lo}~${hi}개`} style={{ color: off ? '#C24700' : undefined, fontWeight: off ? 600 : undefined }}>도형 {n} / 권장 {lo}~{hi}</span>}
+        <span className="ed-bar-st">{status}</span>
         {orgBtn}{libBtn}{closeBtn}
       </div>
     );
