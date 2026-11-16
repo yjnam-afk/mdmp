@@ -256,7 +256,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
       <div role="region" aria-label="상급부대 작전명령" style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink }}>
         <div style={{ width: '100%', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
           <header style={{ borderBottom: '1px solid #E5E8EB', height: 44, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#1B64DA' }}>{xcur ? xcur.label : cur ? cur.label : ''}</b>{xcur || cur ? ' · ' : ''}<span style={{ color: '#B0B8C1' }}>{title || '작전명령'}</span></span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ color: '#1B64DA' }}>{xcur ? xcur.label : cur ? cur.label : ''}</b>{/* 문서 이름 (올린 파일 이름이기도) 은 뺐다 — 아래 명령서 머리에 같은 말 (사용자 2026-11-16 「학생 답안 작성에 문서 파일명 왜있지」) */}</span>
             {onClose && <button type="button" onClick={onClose} style={hbtn}>핵심 항목</button>}
             {onFold && <button type="button" className="pp-fold" onClick={onFold} title="문제지 접기" style={hbtn}>접기 ▴</button>}
           </header>
