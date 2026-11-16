@@ -11,7 +11,7 @@ import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
-import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading } from '../ui.jsx';
+import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, BigButton, BigView } from '../ui.jsx';
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)
 export const studentMenu = (id, status) => (status === 'released'
@@ -58,6 +58,7 @@ export default function Page() {
   const [task, setTask] = useState(null);
   const [coa, setCoa] = useState(null);
   const [showAnn, setShowAnn] = useState(true);
+  const [big, setBig] = useState(false); // 내 답안 도식 크게 보기
   useEffect(() => {
     setD(null); setErr(null);
     api.get(`/tasks/${id}/result`).then((r) => { setD(r); setTask(r.task); }).catch((e) => {
@@ -196,7 +197,19 @@ export default function Page() {
           <h2 style={{ ...h2, flex: 1 }}>내 답안 · 도/서식</h2>
           {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
+          <BigButton onClick={() => setBig(true)} />
         </div>
+        {big && (
+          // 크게 보기 (사용자 2026-11-16 「평가 결과에 내 답안 도식은 크게 보기 없어?」) — 같은 지도 · 같은 방책 · 교관 주석
+          <BigView title="내 답안 · 도/서식" task={t} onClose={() => setBig(false)} tools={<>
+            {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
+            {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
+          </>}>
+            <div className="pb-mini" style={{ position: 'absolute', inset: 0 }}>
+              <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />
+            </div>
+          </BigView>
+        )}
         {/* 읽기 전용 지도: 편집기 도구 줄 · 레일 없음 (pb-mini — styles.css) */}
         <div className="pb-mini" style={{ position: 'relative', height: 420, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
           <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />

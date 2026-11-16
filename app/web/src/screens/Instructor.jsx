@@ -19,6 +19,7 @@
 //     No 답안지 → 「답안지가 없습니다 — 과제 출제 › 채점 기준 › 답안지 쓰기, 또는 답안 평가 › 모범답안」.
 import { Fragment } from 'react';
 import { register } from './registry.jsx';
+import { BigButton, BigClose } from '../pages/ui.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
@@ -577,12 +578,13 @@ function instructorOf(Gen, def) {
                 </>}
               </span>,
               // 크게 보기 = 화면 전체를 덮는 창 · 교관 펜은 여기서만 (styles.css g-big) — 닫기는 오른쪽 끝
-              !st.mapBig && <button key="big" type="button" onClick={() => self.setState({ mapBig: true })} style={{ ...SEC, order: -1 }}>크게 보기</button>,
+              !st.mapBig && <BigButton key="big" onClick={() => self.setState({ mapBig: true })} style={{ order: -1 }} />,
+              st.mapBig && <b key="bigt" style={{ order: -2, fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap', marginRight: 8 }}>답안 {sub.code} · 방책 지도</b>,
               <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />,
               st.mapBig && <span key="pens" role="group" aria-label="교관 펜" style={SEG}>
                 {TOOLS.map(([name, dot], i) => { const on = (st.tool || 0) === i; return <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => self.setState({ tool: i })} style={{ ...segBtn(on), width: 40, padding: 0, justifyContent: 'center' }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: '50%', background: dot }} /></button>; })}
               </span>,
-              st.mapBig && <button key="bigx" type="button" onClick={() => self.setState({ mapBig: false })} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' }}>✕ 닫기</button>
+              st.mapBig && <BigClose key="bigx" onClick={() => self.setState({ mapBig: false })} />
             ];
           }
           case 'div#41': {

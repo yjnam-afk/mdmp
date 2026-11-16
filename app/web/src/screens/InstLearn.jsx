@@ -5,7 +5,8 @@
 //   나란히 비교 → A · B 두 답안의 승인 방책 도/서식 + 6개 평가 영역 등급을 5단계 막대로 환산 (A+/A→5 · B+/B→4 · B-→3 · C→2 · D/F→1)
 //   자료 편집 → 선택한 답안의 전술임무과업 태그 · 상황 변수 · 교관 해설 / 공개 설정 · 공개 범위 (자료집 전체)
 //   모두 learn.data에 자동 저장(PUT /tasks/:id/learn) · 「학습 자료집에 추가」 → register:true + 자료집 사본(book) · 등록 시각
-import { register } from './registry.jsx';
+import { register, AtkMap, DefMap } from './registry.jsx';
+import { BigButton, BigView } from '../pages/ui.jsx';
 import GenInstLearn from './gen/InstLearn.jsx';
 import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
@@ -216,6 +217,22 @@ function learnOf(Gen, def) {
           return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{[[2, '전체 후보'], [0, '우수 사례'], [1, '전형적 오류']].map(([i, n]) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
         }
         if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length}</b>건</span>;
+        // 나란히 비교 크게 보기 (사용자 2026-11-16 「크게 보는 거는 전체적으로 통일성 있는 디자인」): 머리 오른쪽 「크게 보기」 → 두 지도가 화면 반씩
+        if (k === 'span#25') {
+          const MapC = task.type === 'def' ? DefMap : AtkMap;
+          const pane = (c, det, extra, col, tag) => (
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, padding: 12 }}>
+              <b style={{ fontSize: 15, color: col }}>{tag} · {c ? `답안 ${c.code} (${c.score} ${c.grade})` : '—'}</b>
+              <div style={{ flex: 1, minHeight: 0, position: 'relative', border: `2px solid ${col}`, borderRadius: 10, overflow: 'hidden' }}>{c && <MapC {...mapOf(c, det, extra)} />}</div>
+            </div>
+          );
+          return [
+            <BigButton key="cmpbig" onClick={() => self.setState({ cmpBig: true })} />,
+            s.cmpBig ? <BigView key="cmpview" title="나란히 비교 · 아군 방책" task={task} onClose={() => self.setState({ cmpBig: false })}>
+              {pane(A, detA, {}, '#1957C2', 'A')}{pane(B, detB, { showFire: true }, '#E45600', 'B')}
+            </BigView> : null
+          ];
+        }
         if (k === 'span#57') return [
           <button key="pv" type="button" disabled={!L.registeredAt} title={L.registeredAt ? '등록한 학생 학습자료를 학생 화면 그대로 봅니다' : '학생 학습자료로 등록하면 볼 수 있습니다'} onClick={() => self.setState({ preview: true })} style={{ ...SEC, opacity: L.registeredAt ? 1 : 0.5 }}>학생 화면으로 보기</button>,
           s.preview && L.registeredAt ? (

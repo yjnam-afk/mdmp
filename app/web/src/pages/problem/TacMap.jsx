@@ -6,7 +6,7 @@
 // pick = { label, onPick([lng, lat]), onCancel } (aetem 「＋ 배치」 → 지도 클릭): 십자 커서 · 아래 안내 줄 — 누른 자리 하나를 돌려준다.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { GeoEditorMap, boundsArea } from '../../map/geo.jsx';
-import { C } from '../ui.jsx';
+import { C, BIG_BTN } from '../ui.jsx';
 
 const GeoEditor = lazy(() => import('@geo/GeoEditor'));
 const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1957c2' : 'transparent', color: on ? '#FFFFFF' : '#E5E8EB' });
@@ -81,8 +81,8 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
           <button type="button" onClick={pick.onCancel} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
         </div>
       )}
-      {onBig && !editing && !pick && <button type="button" onClick={() => onBig(shown)} aria-label="지도 크게 보기" title="지도 크게 보기"
-        style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: 'rgba(25,31,40,0.85)', color: '#E5E8EB', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>⤢ 크게</button>}
+      {onBig && !editing && !pick && <button type="button" onClick={() => onBig(shown)} aria-label="크게 보기"
+        style={{ ...BIG_BTN, position: 'absolute', right: 8, bottom: 8, zIndex: 5, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }}>크게 보기</button>}
     </div>
   );
 }

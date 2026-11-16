@@ -82,7 +82,6 @@ export default function Page() {
     [s.second === 0, '2차 채점', s.second === 0 ? '요청한 2차 채점이 모두 끝났습니다.' : `요청한 2차 채점 ${s.second}건이 남았습니다. 학생에게는 1차 등급이 공개됩니다.`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
     ...(s.sampleLeft ? [[false, '2차 표본', `일치도를 보려고 고른 표본 ${s.sampleLeft}건의 2차 채점이 남았습니다. 공개 등급에는 영향이 없습니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
     ...(s.review ? [[false, '채점 협의', `1차와 2차 등급 차이가 큰 답안 ${s.review}건은 협의가 필요합니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
-    [!!s.learnRegistered || !items.learn, '학습자료', s.learnRegistered ? `${mdhm(s.learnRegistered)}에 등록했습니다. 공개하면 학생에게 보입니다.` : items.learn ? '아직 등록하지 않았습니다. 공개해도 학생에게 학습자료는 보이지 않습니다.' : '공개 항목에서 학습자료를 껐습니다.', [['학습자료', `/i/${id}/InstLearn`]]]
   ];
   const live = st === 'closed' || st === 'released';
 
@@ -171,7 +170,13 @@ export default function Page() {
           <section style={{ ...card, gridColumn: '1 / -1' }}>
             <h2 style={h2}>공개 항목 · 학생 「평가 결과」에 보이는 것</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 8 }}>
-              {ITEMS.map(([k, t, d]) => <Toggle key={k} on={!!items[k]} title={t} desc={d} onClick={() => setItems({ ...items, [k]: !items[k] })} />)}
+              {/* 학습자료는 이 칸 하나 (사용자 2026-11-16 「결과 공개 학습자료는 끝까지 해결 안 해 주네」 — 현황 · 공개 전 확인 · 공개 항목 세 곳에 있었다): 공개 여부 + 등록 상태 + 학습자료 화면 */}
+              {ITEMS.map(([k, t, d]) => k === 'learn'
+                ? <div key={k} style={{ display: 'flex', alignItems: 'stretch', gap: 6 }}>
+                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={!!items[k]} title={t} desc={s.learnRegistered ? `${mdhm(s.learnRegistered)}에 등록한 학습자료` : '아직 등록한 학습자료가 없습니다'} onClick={() => setItems({ ...items, [k]: !items[k] })} /></div>
+                    <button type="button" onClick={() => nav(`/i/${id}/InstLearn`)} style={{ flex: 'none', padding: '0 14px', border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학습자료</button>
+                  </div>
+                : <Toggle key={k} on={!!items[k]} title={t} desc={d} onClick={() => setItems({ ...items, [k]: !items[k] })} />)}
             </div>
             {!ITEMS.some(([k]) => items[k]) && <Notice kind="warn">공개 항목 없음</Notice>}
           </section>

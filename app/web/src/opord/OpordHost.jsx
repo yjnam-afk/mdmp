@@ -10,6 +10,7 @@
 //   · 가져오기 (oplan-bundle JSON) · 내려받기 (JSON) · 밝게 / 어둡게 · 닫기
 // Lazy-load it (TipTap + the map editor).
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BigButton, BigClose } from '../pages/ui.jsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import OpordManualEditor, { defaultManual, normalizeManual, oplanOverlayId } from './OpordManualEditor';
 import { buildOplanBundle, parseOplanBundle } from './oplanBundle';
@@ -182,7 +183,7 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
           {!embed && !readOnly && <button style={hb} onClick={() => fileRef.current?.click()} title="작전계획 파일(JSON) 가져오기">가져오기</button>}
           {!embed && <button style={hb} onClick={exportJson} title="작전계획 파일(JSON)로 내려받기">내려받기</button>}
           {!embed && <button style={hb} onClick={toggleTheme}>{light ? '어둡게' : '밝게'}</button>}
-          {(inline || embed) && <button style={hb} onClick={() => setBig(!big)}>{big ? '작게 보기' : '크게 보기'}</button>}
+          {(inline || embed) && (big ? <BigClose onClick={() => setBig(false)} /> : <BigButton onClick={() => setBig(true)} />)}
           {!embed && <button style={{ ...hb, background: '#248aff', borderColor: '#248aff', color: '#FFFFFF', fontWeight: 700 }} onClick={async () => { if (timer.current) await save(); onClose?.(); }}>닫기</button>}
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={importJson} style={{ display: 'none' }} />
         </header>}
@@ -191,7 +192,7 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
           <Heading value={header} onChange={setHeader} readOnly={readOnly} light={light} folded={embed} extra={embed && !big ? <>
             <span style={{ fontSize: 12, color: status.t === 'error' ? '#ef4444' : '#8B948C', flex: 'none' }} aria-live="polite">{msg || st}</span>
             {headingExtra}
-            <button type="button" onClick={() => setBig(true)} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #C2C9BF', background: '#FFFFFF', color: '#1A211D', fontSize: 13, cursor: 'pointer', flex: 'none' }}>크게 보기</button>
+            <BigButton onClick={() => setBig(true)} />
           </> : null} />
           {/* minBody (학생 7단계만): 본문 칸은 최소 높이를 지킨다 — 펼친 표제가 태블릿에서 칸을 다 먹어 본문이 100px 남짓으로 눌렸다; 모자라면 표제가 위로 밀려 지나간다 */}
           <div style={minBody ? { flex: '1 0 min(560px, 78vh)', minHeight: 'min(560px, 78vh)', display: 'flex', flexDirection: 'column' } : { display: 'contents' }}>

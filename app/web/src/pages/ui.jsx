@@ -63,6 +63,29 @@ export function FrameTitle({ title, task, sub, style }) {
   );
 }
 
+// ── 크게 보기 (모든 화면 같은 모양 — 사용자 2026-11-16 「크게 보는 거는 전체적으로 통일성 있는 디자인」)
+//   여는 단추 = 칸 오른쪽 위 회색 「크게 보기」 (BigButton) · 열린 창 = 화면 전체 (BigView): 위 줄 64px 에 제목 (FrameTitle) · 도구 · 「✕ 닫기」 — 화면 머리줄과 같은 모양
+//   작은 칸은 보기만, 그리기 · 표시는 크게 연 창에서 (답안 평가 지도 · 학생 편집기와 같은 규칙)
+export const BIG_BTN = { height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
+export const BigButton = ({ onClick, label = '크게 보기', style }) => <button type="button" onClick={onClick} style={{ ...BIG_BTN, ...style }}>{label}</button>;
+export const BigClose = ({ onClick }) => (
+  <button type="button" onClick={onClick} aria-label="크게 보기 닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}>
+    <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
+  </button>
+);
+export function BigView({ title, task, tools, onClose, children, z = 300 }) {
+  return (
+    <div role="dialog" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: z, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
+      <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF' }}>
+        <FrameTitle title={title} task={task} />
+        {tools}
+        <BigClose onClick={onClose} />
+      </header>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>{children}</div>
+    </div>
+  );
+}
+
 // page frame: dark header (like the 단계 바 / 교관 화면 header) with a way back to the 첫 화면, then the body
 //   menu: [[label, path]] buttons on the right of the header (current one highlighted)
 // fill: 가로에서 두 단 흐름 (columns) 대신 두 칸 격자 — 카드가 화면 높이를 채운다 (교관 결과 공개 · 질문 답변 — 아래가 비었다)

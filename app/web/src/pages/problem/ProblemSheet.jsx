@@ -14,7 +14,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { hqBundle, enemySheets, useHqImages } from '../../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../../map/geo.jsx';
-import { C, ConfirmButton, FrameTitle, Loading } from '../ui.jsx';
+import { C, ConfirmButton, FrameTitle, Loading, BigButton, BigView } from '../ui.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor } from '../../data/tacLayers.js';
@@ -227,7 +227,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const editSheets = (label, only) => editable && <button style={{ ...btn(false), flex: 'none' }} onClick={() => setPop({ label, only })}>{label}</button>;
   // 지도 크게 보기: the same map full screen (닫기)
   const [big, setBig] = useState(null); // { ids, label }
-  const bigBtn = (ids, label, imgs = []) => hq && bundle && <button style={btn(false)} onClick={() => setBig({ ids, label, imgs })}>지도 크게 보기</button>;
+  const bigBtn = (ids, label, imgs = []) => hq && bundle && <BigButton onClick={() => setBig({ ids, label, imgs })} />; // 크게 보기 — 모든 화면 같은 단추 (pages/ui.jsx)
   // the editor: wait for the stored document once, then keep it mounted (its autosave updates task.hq)
   const editorReady = mounted.current === epoch || !hq || !!bundle;
   if (tab === 0 && editorReady) mounted.current = epoch;
@@ -424,19 +424,11 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         </div>
       )}
       {big && (
-        <div role="dialog" aria-label={big.label} style={{ position: 'fixed', inset: 0, zIndex: 60, background: C.bg, display: 'flex', flexDirection: 'column' }}>
-          <header style={{ borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' }}>
-            <FrameTitle title={big.label} />
-            <button onClick={() => setBig(null)} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-              <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
-            </button>
-          </header>
-          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <BigView title={big.label} onClose={() => setBig(null)} z={60}>
             {/* 크게에도 지도에 맞춘 별지 그림 (적 상황판) — 빈 목록을 넘겨 크게 열면 도식이 사라졌다 (사용자 2026-11-12 「도식 크게 열기할 때 안 나오는데?」) */}
             {big.tac ? <TacMap full student={student} bundle={bundle} layers={big.tac} images={big.imgs} docKey={'pbbig' + task.id + big.label + (hq?.savedAt || '')} label={big.label} />
               : <GeoEditorMap key={'big' + big.label + (hq?.savedAt || '')} overlays={hqOverlays(bundle, big.ids)} images={big.imgs} height="100%" chip={big.label} docKey={'pbbig' + task.id + big.label} label={big.label} />}
-          </div>
-        </div>
+        </BigView>
       )}
       {pop === 'shelf' && ScenarioShelf && <Suspense fallback={null}><ScenarioShelf task={task} onTask={(t) => { setTask(t); setEpoch((n) => n + 1); }} onClose={() => setPop(null)} /></Suspense>}
       {pop?.only && HqSheets && <Suspense fallback={null}><HqSheets task={task} only={pop.only} images={enemyImagesFor(bundle, images, pop.only)} title={pop.label} oob={pop.label === '적 상황 편집' ? (brief.enemyOob || []) : null} onTask={setTask} onClose={() => setPop(null)} /></Suspense>}
