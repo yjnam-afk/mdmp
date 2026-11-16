@@ -1,5 +1,6 @@
 // 답안 (submissions 줄) 공통: 화면으로 보내는 모양 · 도/서식 · 전투편성 버전 · 누가 읽고 쓸 수 있는가
-import { one, all, P } from '../db.js';
+import { one, all, run, now, P } from '../db.js';
+import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { progress, stepOutputs } from '../../../shared/mdmp.js';
 import { needOf, taskOf } from '../tasks/model.js';
@@ -41,9 +42,31 @@ export const writable = (req) => {
   editable(s);
   return s;
 };
+// 제한시간 (과제 minutes — 학생이 시작한 때부터) 이 지난 작성 중 답안 = 쓴 데까지 자동 제출 (사용자 2026-11-16 「풀이 시간이 지나면 자동 마감 아냐?」)
+//   제출 시각 = 제한시간이 끝난 때 · AI 채점 대기열 · 교관 화면에 「제출」 · 학생 화면에 「제한시간 끝」 (live timeup)
+//   과제 마감 시각 (close_at) 에 남은 작성 중 답안은 전처럼 미제출
+const timeUpAt = (s, t) => (s.started_at && Number(t.minutes) > 0 ? Date.parse(s.started_at) + Number(t.minutes) * 60000 : Infinity);
+export function autoSubmit(s, t) {
+  if (!s || s.is_key || s.status !== 'draft' || !t || t.status !== 'open') return false;
+  const end = timeUpAt(s, t);
+  if (end > Date.now()) return false;
+  const at = new Date(end).toISOString();
+  run("UPDATE submissions SET status = 'submitted', submitted_at = ?, updated_at = ? WHERE id = ? AND status = 'draft'", at, now(), s.id);
+  run("INSERT OR IGNORE INTO ai_jobs (submission_id, state, created_at, updated_at) VALUES (?, 'queued', ?, ?)", s.id, now(), now());
+  emit('submitted', { taskId: s.task_id, submissionId: s.id, code: s.code }, 'instructor');
+  emit('timeup', { taskId: s.task_id, submissionId: s.id }, { user: s.student_id });
+  s.status = 'submitted'; s.submitted_at = at;
+  return true;
+}
+// 서버가 15초마다 (index.js) — 화면을 닫아 둔 학생 답안도
+export function sweepTimeUp() {
+  for (const t of all("SELECT id, status, minutes FROM tasks WHERE status = 'open'"))
+    for (const s of all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'draft'", t.id)) autoSubmit(s, t);
+}
 export const editable = (s) => {
   if (s.status === 'submitted') throw new HttpError(409, '제출한 답안은 고칠 수 없습니다');
   const t = taskOf(s.task_id);
+  if (autoSubmit(s, t)) throw new HttpError(409, '제한시간이 끝나 자동 제출했습니다');
   if (t.status !== 'open') throw new HttpError(409, t.status === 'scheduled' ? '아직 공개되지 않은 과제입니다' : '작성 기간이 끝난 과제입니다');
 };
 //   geo: { layer, coa, name, format:'geo', shapes, layers, auto } — auto (자동 저장) rewrites the current auto version in place;

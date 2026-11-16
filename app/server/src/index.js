@@ -17,6 +17,7 @@ import { release } from './tasks/release.js';
 import { stats } from './grading/stats.js';
 import { questions } from './tasks/questions.js';
 import { answers } from './answers/routes.js';
+import { sweepTimeUp } from './answers/model.js';
 import { grading } from './grading/routes.js';
 import { rubrics, setupRubricTemplates } from './grading/rubrics.js';
 import { learn } from './grading/learn.js';
@@ -105,6 +106,6 @@ if (process.env.MDMP_AUTO_BACKUP !== '0') startAutoBackup();
 // 예전 글 문제지 → 작전명령서 (교관 출제 · 학생 문제지가 같은 명령서)
 upgradePlainOrders();
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
-setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); }, 15000).unref();
+setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); sweepTimeUp(); }, 15000).unref(); // 공개 · 마감 시각 · 학생 제한시간 (자동 제출)
 app.listen(PORT, () => console.log(`MDMP server http://localhost:${PORT}`));
 if (INST_PORT) app.listen(INST_PORT, () => { instUp = true; console.log(`MDMP 교관 브라우저 http://localhost:${INST_PORT}/inst/`); }).on('error', (e) => console.error('교관 포트', INST_PORT, e.message, '— 교관 화면은 학생 포트의 /inst 그대로'));

@@ -7,7 +7,7 @@ import { HttpError } from '../http.js';
 import { MAP_LAYERS, coaAddSteps, coaDeleteSteps, pubOpt } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { taskRow, taskOf, forStudent } from '../tasks/model.js';
-import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo } from './model.js';
+import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo, autoSubmit } from './model.js';
 import { startKeyFill, keyFillJobs, keyStale } from '../grading/keyFill.js';
 
 export const answers = express.Router();
@@ -17,6 +17,7 @@ answers.get('/tasks/:id/mine', need('student'), (req, res) => {
   const t = taskOf(req.params.id);
   if (!forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   let s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id);
+  autoSubmit(s, t); // 제한시간이 지났으면 먼저 자동 제출
   if (!s && t.status === 'scheduled') throw new HttpError(403, '아직 공개되지 않은 과제입니다');
   if (!s && t.status !== 'open') throw new HttpError(409, '작성 기간이 끝나 답안을 새로 만들 수 없습니다');
   if (!s) {

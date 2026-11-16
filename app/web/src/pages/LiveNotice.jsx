@@ -1,7 +1,7 @@
 // 실시간 알림: 화면 아래에 잠깐 뜨는 알림 (7초). 내가 한 일은 알리지 않는다.
 // 학생 알림 정책 (사용자 2026-11-16 「학생 알림은 과제 관련, 교관 질문 관련이잖아? 여기도 정책을 정해서 넣어줘」):
 //   과제   새 과제 공개 → 내 과제 · 결과 공개 → 평가 결과 · 학습자료 갱신 → 학습자료 (한 과제에 10분에 한 번)
-//          작성 마감 → 그 과제를 보고 있을 때만 · 마감 30분 · 10분 전 → 쓰는 중일 때만 (screens/Rail 이 notify 로)
+//          작성 마감 → 그 과제를 보고 있을 때만 · 마감 30분 · 10분 전 → 쓰는 중일 때만 (screens/Rail 이 notify 로) · 제한시간 끝 → 자동 제출
 //   질문   교관 답변 도착 → 교관에게 질문
 //   보내는 쪽: 서버가 과제 대상 학생에게만 · 상태가 바뀔 때만 (moved) — 내용만 고친 것은 알리지 않는다
 //   지난 알림은 첫 화면 상단 「알림」 목록 (pages/student/Home Bell) 에 남는다
@@ -42,7 +42,8 @@ export default function LiveNotice({ user, onRefresh }) {
       if (d.status === 'open') show('새 과제 공개', ['보기', go('/')]);
       else if (d.status === 'released') show('평가 결과 공개', ['보기', go(`/s/${d.taskId}/Result`)]);
       else if (d.status === 'closed' && String(d.taskId) === here) show('작성 마감, 읽기 전용', null);
-    } else if (d.type === 'answer' && d.answered) show('질문 답변 도착', ['보기', go(`/s/${d.taskId}/QnA`)]);
+    } else if (d.type === 'timeup') { show('제한시간 끝, 자동 제출', null); onRefresh(); } // 서버가 쓴 데까지 제출했다 (answers/model autoSubmit)
+    else if (d.type === 'answer' && d.answered) show('질문 답변 도착', ['보기', go(`/s/${d.taskId}/QnA`)]);
     else if (d.type === 'learn' && Date.now() - (learnShown.get(d.taskId) || 0) > 600000) {
       learnShown.set(d.taskId, Date.now());
       show('학습자료 갱신', ['보기', go(`/s/${d.taskId}/Learn`)]);
