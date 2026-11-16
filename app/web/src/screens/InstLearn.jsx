@@ -249,6 +249,16 @@ function learnOf(Gen, def) {
   }, (self) => { self.cache = {}; return { L: null, data: {}, err: '', cur: null, open: null, saving: false, savedAt: '', msg: '' }; });
 
   class Learn extends Wired {
+    // 결과 공개 뒤에는 학생과 같은 화면이 먼저 (사용자 2026-11-16 「결과 공개 후 학습자료는 교관과 학생이 동일한 화면이면 되는거 아닌가?」) —
+    //   머리줄 「학습자료 편집」 을 누르면 지금의 고르기 · 해설 쓰기 화면 (공개 전에는 늘 이 화면)
+    render() {
+      const ctx = this.context;
+      if (ctx?.role !== 'instructor' || ctx.task?.status !== 'released' || this.state.editing) return super.render();
+      if (!this.state.pub && !this.pubReq) { this.pubReq = true; api.get(`/tasks/${ctx.task.id}/learn/preview`).then((r) => { if (this.alive) this.setState({ pub: r }); }).catch((e) => { if (this.alive) this.setState({ pub: { book: [] }, msg: e.message }); }); }
+      if (!this.state.pub) return null;
+      const edit = <button type="button" onClick={() => this.setState({ editing: true })} style={{ height: 44, padding: '0 16px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>학습자료 편집</button>;
+      return <StudentLearn preview={{ task: ctx.task, d: this.state.pub, title: '학습자료', right: edit, onClose: () => ctx.home() }} />;
+    }
     componentDidMount() { this.alive = true; this.load(); }
     componentWillUnmount() { this.alive = false; clearTimeout(this.saveT); clearTimeout(this.msgT); if (this.pending) this.save(); }
     async load() {

@@ -30,7 +30,7 @@ const tags = (list) => <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }
 function CaseMap({ x, task, big }) {
   const Map = task.type === 'def' ? DefMap : AtkMap;
   const g = x.annotations?.geo?.shapes?.length ? x.annotations.geo : null;
-  return <Map task={task} data={x.map || {}} extra={g ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: g.shapes, layers: g.layers }] : undefined} still={!big} />;
+  return <Map task={task} data={x.map || {}} extra={g ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: g.shapes, layers: g.layers }] : undefined} />; // 편집기 틀 (다른 미리보기와 같게 — 그림 한 장이라 「왜 저런 거야」) · 한 화면에 셋까지, 그 뒤는 그림으로 (map/geo.jsx)
 }
 function Case({ x, task, onOpen }) {
   const [big, setBig] = useState(false);
@@ -50,7 +50,7 @@ function Case({ x, task, onOpen }) {
       {x.reason && <Field k="선정 사유">{x.reason}</Field>}
       {(x.tmt || []).length > 0 && <Field k="전술임무과업">{tags(x.tmt)}</Field>}
       {x.vars && <Field k="상황 변수">{x.vars}</Field>}
-      {task && <div style={{ position: 'relative', height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+      {task && <div className="pb-mini" style={{ position: 'relative', height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>{/* pb-mini: 평가 결과 지도처럼 편집기 도구 줄 · 레일 없이 */}
         <CaseMap x={x} task={task} />
         <MapBigButton onClick={() => setBig(true)} />
       </div>}
@@ -74,7 +74,7 @@ export default function Page({ preview } = {}) {
   }, [id]);
 
   const t = task;
-  const head = preview ? { title: '학생 화면 미리보기', task: t || undefined, onClose: preview.onClose } : { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status), current: '학습자료' };
+  const head = preview ? { title: preview.title || '학생 화면 미리보기', task: t || undefined, onClose: preview.onClose, right: preview.right } : { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status), current: '학습자료' };
   if (err) {
     const why = err.status === 403 ? '학습자료 공개 전' : err.status === 404 ? (t ? '공개된 학습자료 없음' : '과제 없음') : err.message;
     return <Frame {...head}><Notice kind={err.status === 403 || err.status === 404 ? 'warn' : 'error'}>{why}</Notice></Frame>;
