@@ -288,25 +288,25 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
     out.push(it(4, 'dec.total', '총계 · 우선순위', coas.map((k) => `방책 ${k}: ${tot[k]} (${order.indexOf(k) + 1}순위)`).join(' · ')));
   } else out.push(it(4, 'dec.total', '총계 · 우선순위', ''));
   out.push(it(4, 'dec.recommend', '건의 방책 · 근거', d.recommend));
-  out.push(it(4, 'dec.approved', '방책승인', d.approved && coas.includes(String(d.approved)) ? `방책 ${d.approved}` : ''));
-  out.push(it(4, 'dec.decision', '지휘관 결심', d.decision));
-  out.push(it(4, 'dec.adjust', '조정 · 보완된 방책 사항', d.adjust));
+  out.push(it(5, 'dec.approved', '방책승인', d.approved && coas.includes(String(d.approved)) ? `방책 ${d.approved}` : ''));
+  out.push(it(5, 'dec.decision', '지휘관 결심', d.decision));
+  out.push(it(5, 'dec.adjust', '조정 · 보완된 방책 사항', d.adjust));
   // 7단계 — 작전명령 5개항 (학생 미리보기와 같은 번호 · 이름)
   const an = Array.isArray(o.annex) ? o.annex : [];
   const ms = w5.every(Boolean) ? missionSentence(m) : '';
   const ofw = FWS[def ? 0 : Math.min(2, Math.max(0, Number(o.fw) || 0))];
-  out.push(it(5, 'ord.situation', '1. 상황', situationText(o)));
-  out.push(it(5, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 임무진술 연결)` : '')));
-  out.push(it(5, 'ord.intent', '3.가 (1) 지휘관 의도 · 목적', o.intent));
-  out.push(it(5, 'ord.keytasks', '3.가 (2) 주요과업', o.keytasks));
-  out.push(it(5, 'ord.endstate', '3.가 (3) 최종상태', o.endstate));
+  out.push(it(6, 'ord.situation', '1. 상황', situationText(o)));
+  out.push(it(6, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 임무진술 연결)` : '')));
+  out.push(it(6, 'ord.intent', '3.가 (1) 지휘관 의도 · 목적', o.intent));
+  out.push(it(6, 'ord.keytasks', '3.가 (2) 주요과업', o.keytasks));
+  out.push(it(6, 'ord.endstate', '3.가 (3) 최종상태', o.endstate));
   const oc = ordConcept(o.concept, ofw[1]);
-  out.push(it(5, 'ord.concept', '3.가 (4) 작전개념', oc.length ? (oc.length === 1 && !oc[0][0] ? s_(oc[0][1]) : `${ofw[0]} — ` + oc.map(([n, x]) => `${n}: ${s_(x) || '(미기재)'}`).join(' / ')) : ''));
-  out.push(it(5, 'ord.subTasks', '3.나 예하부대 과업', o.subTasks));
-  out.push(it(5, 'ord.coord', '3.다 협조지시', o.coord));
-  out.push(it(5, 'ord.sustain', '4. 지속지원', o.sustain));
-  out.push(it(5, 'ord.c2', '5. 지휘 및 통신', o.c2));
-  out.push(it(5, 'ord.annex', '부록 · 도/서식', an.some(Boolean) ? `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
+  out.push(it(6, 'ord.concept', '3.가 (4) 작전개념', oc.length ? (oc.length === 1 && !oc[0][0] ? s_(oc[0][1]) : `${ofw[0]} — ` + oc.map(([n, x]) => `${n}: ${s_(x) || '(미기재)'}`).join(' / ')) : ''));
+  out.push(it(6, 'ord.subTasks', '3.나 예하부대 과업', o.subTasks));
+  out.push(it(6, 'ord.coord', '3.다 협조지시', o.coord));
+  out.push(it(6, 'ord.sustain', '4. 지속지원', o.sustain));
+  out.push(it(6, 'ord.c2', '5. 지휘 및 통신', o.c2));
+  out.push(it(6, 'ord.annex', '부록 · 도/서식', an.some(Boolean) ? `${an.filter(Boolean).length} / ${ANNEXES.length} · ` + ANNEXES.filter((_, i) => an[i]).map((x) => x[0]).join(' · ') : ''));
   return out;
 }
 
@@ -337,10 +337,16 @@ const LV_COMMON = {
     D: '전쟁게임이 없거나 형식만 있다'
   },
   compare: {
-    A: '평가요소가 지휘관 지침 · 작전 원칙에서 나왔고 가중치 · 총계 계산이 맞으며, 장 · 단점과 우선순위로 건의 방책을 논리적으로 제시하고 조정 · 보완 사항을 정리했다',
+    A: '평가요소가 지휘관 지침 · 작전 원칙에서 나왔고 가중치 · 총계 계산이 맞으며, 장 · 단점과 우선순위로 건의 방책을 논리적으로 제시했다',
     B: '비교는 했으나 평가요소 일부의 근거가 약하거나 장 · 단점이 일반적이다',
     C: '가중치 · 총계 계산이 틀렸거나 건의 근거가 비교 결과와 맞지 않는다',
-    D: '비교 없이 방책을 골랐거나 승인 방책이 없다'
+    D: '장 · 단점 · 평가요소 없이 방책을 골랐다'
+  },
+  approve: {
+    A: '비교 결과와 지휘관 지침에 맞는 방책을 승인하고, 결심의 근거를 밝혔으며 조정 · 보완 사항을 명령에 반영할 수 있게 정리했다',
+    B: '승인 방책과 결심은 있으나 근거가 일반적이거나 조정 · 보완 사항이 구체적이지 않다',
+    C: '승인 방책이 비교 결과와 맞지 않는데 까닭이 없거나 조정 · 보완 사항이 없다',
+    D: '승인 방책 또는 지휘관 결심이 없다'
   },
   order: {
     A: '5개항 (상황 · 임무 · 실시 · 전투근무지원 · 지휘 및 통신) 이 승인 방책과 일치하고, 작전개념 · 예하부대 과업 · 협조지시가 구체적이며 부록 7종이 본문과 맞는다',
@@ -364,7 +370,30 @@ const LV_COA = {
   }
 };
 const LV_PLAN_DEF = { ...LV_COMMON.plan, A: '계획지침 · 시간사용계획 · 준비명령을 모두 작성했고, 방어 준비 완료 시간을 기준으로 1/3 · 2/3 원칙에 맞게 시간을 나눴으며, 준비명령에 진지 점령 · 장애물 등 예하부대가 바로 준비할 과업이 들어 있다', C: '산출물 하나가 빠졌거나 시간사용계획이 방어 준비 완료 시간과 맞지 않는다' };
-const levelsOf = (type) => [type === 'def' ? LV_PLAN_DEF : LV_COMMON.plan, LV_COMMON.mission, LV_COA[type], LV_COMMON.analysis, LV_COMMON.compare, LV_COMMON.order];
+const levelsOf = (type) => [type === 'def' ? LV_PLAN_DEF : LV_COMMON.plan, LV_COMMON.mission, LV_COA[type], LV_COMMON.analysis, LV_COMMON.compare, LV_COMMON.approve, LV_COMMON.order];
+// 평가 영역 = MDMP 7단계 하나씩 (사용자 2026-11-16 「루브릭에 묶여 있다고?」 → 「따로 해 따로」): 원본 시안은 5 · 6단계를 「5~6 비교·승인」 한 영역 (가중치 10) 으로
+//   채점했다 — 화면은 7단계인데 채점만 6칸이라 곳곳에 「5~6」 이 나왔다. 이제 5 방책비교 · 6 방책승인 을 따로 (기본 가중치 5 · 5).
+//   저장된 6영역 루브릭 · 채점은 서버를 켤 때 7영역으로 옮긴다 (splitRubric56 · splitScores56 — server grading/rubrics.js): 가중치는 반씩 · 등급은 두 단계에 같은 값 (총점 그대로)
+export const AREA_56_OLD = '5~6 비교·승인';
+export const AREA_56 = '5·6 방책비교·승인';
+const STEP6_LABELS = new Set(['방책승인', '지휘관 결심', '조정 · 보완된 방책 사항']); // answerItems 의 6단계 항목 이름 (예전에는 5 · 6단계가 탭 4 하나)
+// 6영역 루브릭 → 7영역 (아니면 null)
+export function splitRubric56(rb) {
+  if (!rb || !Array.isArray(rb.areas) || rb.areas.length !== 6) return null;
+  const a = rb.areas[4] || {}, w = Number.isInteger(a.w) ? a.w : 10, w5 = Math.ceil(w / 2);
+  const std = a.name === AREA_56 || a.name === AREA_56_OLD || !String(a.name || '').trim();
+  const five = { ...a, name: std ? '5 방책비교' : `${a.name} (비교)`, w: w5, ...(std ? { desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 건의 방책' } : {}) };
+  const six = { ...a, name: std ? '6 방책승인' : `${a.name} (승인)`, w: w - w5, ...(std ? { desc: '승인 방책 · 지휘관 결심 · 조정·보완 사항', levels: { ...LV_COMMON.approve } } : {}) };
+  return { ...rb, areas: [...rb.areas.slice(0, 4), five, six, rb.areas[5]] };
+}
+// 영역 번호로 적힌 값 (등급 · AI 영역 판정) 을 옮긴다: 0~3 그대로 · 4 → 4 와 5 · 5 → 6
+export function splitScores56(o) {
+  const out = {};
+  for (const [k, v] of Object.entries(o || {})) { const i = Number(k); if (i < 4) out[i] = v; else if (i === 4) { out[4] = v; out[5] = v; } else if (i === 5) out[6] = v; }
+  return out;
+}
+// 항목이 적힌 탭 번호 (AI 항목 판정 · 글 위 주석): 탭 5 (7단계) → 6 · 탭 4 의 6단계 항목 → 5
+export const splitTab56 = (tab, label) => (tab === 5 ? 6 : tab === 4 && STEP6_LABELS.has(String(label || '')) ? 5 : tab);
 export const RUBRIC_DEFAULT = {
   atk: {
     areas: [
@@ -372,7 +401,8 @@ export const RUBRIC_DEFAULT = {
       { name: '2 임무분석', w: 30, desc: '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI' },
       { name: '3 방책수립', w: 20, desc: '상대적 전투력 · 작전의 틀 · 작전개념 · 도/서식 7종' },
       { name: '4 방책분석', w: 20, desc: '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책' },
-      { name: '5~6 비교·승인', w: 10, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항' },
+      { name: '5 방책비교', w: 5, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 건의 방책' },
+      { name: '6 방책승인', w: 5, desc: '승인 방책 · 지휘관 결심 · 조정·보완 사항' },
       { name: '7 명령완성', w: 10, desc: '5개항 · 주요과업 · 작전개념 · 부록 7종' }
     ],
     fatal: ['의도–실시 불일치', '필수과업 누락', '통제수단 미설정', '도/서식 간 모순']
@@ -383,7 +413,8 @@ export const RUBRIC_DEFAULT = {
       { name: '2 임무분석', w: 30, desc: '필수 산출물 6종 · 준수/금지사항 · 임무진술 · 최초 지휘관 의도 · CCIR/EEFI' },
       { name: '3 방책수립', w: 20, desc: '상대적 전투력 · 작전의 틀(경계 · 주방어 · 예비/역습) · 작전개념 · 도/서식 7종' },
       { name: '4 방책분석', w: 20, desc: '아 행동–적 대응–아 역대응 · 통합전투력운용도표 · 보완된 방책' },
-      { name: '5~6 비교·승인', w: 10, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 조정·보완 사항' },
+      { name: '5 방책비교', w: 5, desc: '장·단점 · 평가요소/가중치 · 총계/우선순위 · 건의 방책' },
+      { name: '6 방책승인', w: 5, desc: '승인 방책 · 지휘관 결심 · 조정·보완 사항' },
       { name: '7 명령완성', w: 10, desc: '5개항 · 주요과업 · 작전개념 · 부록 7종' }
     ],
     fatal: ['경계–주전투 연계 부재', '철수 기준 미설정', '역습 조건 미설정', '도/서식 간 모순']
@@ -491,7 +522,7 @@ export const levelsText = (a) => LEVELS.filter(([k]) => String(a?.levels?.[k] ||
 // 루브릭 본문 검사 · 정리 (과제 루브릭 · 루브릭 관리 템플릿 같은 규칙) → { rubric } 또는 { error }
 export function cleanRubric(b = {}) {
   const areas = Array.isArray(b.areas) ? b.areas : [];
-  if (areas.length !== 6 || areas.some((a) => !a || !String(a.name || '').trim() || !(Number.isInteger(a.w) && a.w >= 0))) return { error: '평가 영역 6개와 가중치를 입력하세요' };
+  if (areas.length !== 7 || areas.some((a) => !a || !String(a.name || '').trim() || !(Number.isInteger(a.w) && a.w >= 0))) return { error: '평가 영역 7개와 가중치를 입력하세요' };
   if (areas.reduce((x, a) => x + a.w, 0) !== 100) return { error: '가중치 합계는 100이어야 합니다' };
   const fatal = [...new Set((Array.isArray(b.fatal) ? b.fatal : []).map((x) => String(x).trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
   // AI 비교 항목 가중치 { 항목 (itemBase): 0~3 } — 기본값과 다른 것만

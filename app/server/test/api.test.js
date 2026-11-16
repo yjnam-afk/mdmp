@@ -73,7 +73,7 @@ test('grading: fatal tag caps the grade at B-, rubric validated, queue status fo
   const t = await login('inst01');
   const q = (await call('GET', '/tasks/2/queue', t)).body;
   const row = q.rows.find((x) => x.status === '미채점');
-  const all = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const all = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
   let r = await call('PUT', `/submissions/${row.id}/grade`, t, { scores: all, tags: [], done: true });
   assert.equal(r.body.result.grade, 'A+');
   r = await call('PUT', `/submissions/${row.id}/grade`, t, { tags: [q.task.rubric.fatal[0]] });
@@ -114,7 +114,7 @@ test('통계: 채점 마친 답안 기준 점수 · 등급 분포 · 영역 · �
   assert.ok(r.body.n > 0);
   assert.equal(r.body.grades.reduce((a, g) => a + g.n, 0), r.body.n);
   assert.ok(r.body.score.min <= r.body.score.avg && r.body.score.avg <= r.body.score.max);
-  assert.equal(r.body.areas.length, 6);
+  assert.equal(r.body.areas.length, 7); // 영역 = 7단계 (2026-11-16 5 · 6단계 따로)
   assert.ok(r.body.ai && r.body.ai.n > 0);
   assert.equal((await call('GET', '/tasks/1/stats', await login('stu01'))).status, 403);
 });

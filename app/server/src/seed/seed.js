@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { toGeo } from './seedGeo.js';
 import { seedLearnSample } from './seedLearn.js';
-import { varySteps, aiCompare, commentOf } from './answerVary.js';
+import { varySteps, aiCompare, commentFrom } from './answerVary.js';
 import { fixFatalAll } from './fatalFix.js';
 import { checkBundle, metaOf } from '../hq/bundle.js';
 const HQ_FILE = new URL('../../seed/hq-700-def.json', import.meta.url); // 700여단 방어 작전계획 (oplan-bundle/1)
@@ -308,7 +308,7 @@ export function seedDemo(opts = {}) {
           const ann = k % 3 === 0 ? { geo: (() => { const g = toGeo([{ t: 'ellipse', pts: [[420, 170], [500, 220]], c: '#C62828', w: 3 }, { t: 'text', pts: [[520, 240]], c: '#1E4A78', w: 2, label: '예비대 투입 시점 근거?' }], 'ann'); g.shapes[1].pin = 1; return g; })() } : {};
           run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, ai) VALUES (?, ?, \'first\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             sid, k % 2 ? 101 : 102, J(scores), J({ 0: 1, 1: k % 3 ? 1 : 2, 2: 1 }), J(tags),
-            done ? (ai ? commentOf(type, p.quality, ai) : p.quality === 'full' ? '잘한 점: 방책 간 차이가 도하 지점으로 분명함.' : '보완할 점: 지휘관 의도의 최종상태 누락.') : '',
+            done ? commentFrom(rubric, scores, ai) : '', // 그 답안의 등급 · AI 판정에서 (answerVary commentFrom — 모든 답안이 같은 문장이었다)
             J(ann), done && k % 5 === 1 ? 1 : 0, second ? 1 : 0, done ? 1 : 0, iso(end + 60), ai ? J(ai) : null);
           if (second && P0.status === 'released') {
             const s2 = Object.fromEntries(Object.entries(scores).map(([a, g]) => [a, Math.min(7, Math.max(0, g + (rnd() < 0.7 ? 0 : 1)))]));
@@ -355,7 +355,7 @@ function studentKinds() {
   const a5 = sub(9), t9 = one('SELECT minutes FROM tasks WHERE id = 9');
   if (a5 && a5.status === 'draft' && t9) run('UPDATE submissions SET started_at = ? WHERE id = ?', iso(-(t9.minutes + 20)), a5.id);
   const d5 = sub(10);
-  if (d5) run('UPDATE grades SET scores = ?, tags = ?, done = 1 WHERE submission_id = ? AND kind = ?', J({ 0: 6, 1: 5, 2: 6, 3: 6, 4: 5, 5: 6 }), '[]', d5.id, 'first');
+  if (d5) run('UPDATE grades SET scores = ?, tags = ?, done = 1 WHERE submission_id = ? AND kind = ?', J({ 0: 6, 1: 5, 2: 6, 3: 6, 4: 5, 5: 5, 6: 6 }), '[]', d5.id, 'first');
   const a4 = sub(7);
   if (a4 && a4.status === 'submitted') { run('DELETE FROM grades WHERE submission_id = ?', a4.id); run("UPDATE submissions SET status = 'draft', submitted_at = NULL WHERE id = ?", a4.id); }
   // 작성 중 D-01 (사용자 2026-11-16 「학생 샘플 데이터 넣어줘」): 시작 50분 전으로 되돌리고 (제한시간이 지나면 자동 제출되므로 — 시연 전에

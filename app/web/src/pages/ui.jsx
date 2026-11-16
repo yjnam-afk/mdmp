@@ -91,6 +91,20 @@ export const BigClose = ({ onClick }) => (
     <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
   </button>
 );
+// 「잘한 점: … 보완할 점: …」 로 쓴 글 (채점 코멘트 · 학습자료 해설) 을 두 줄로 — 이름표에 색 (교관 학습자료 카드와 같은 모양 · 학생 학습자료 화면이 쓴다).
+//   그 모양이 아니면 글 그대로
+export function NoteText({ text }) {
+  const t = String(text || '').trim();
+  const m = /^잘한\s*점\s*[:：]\s*([\s\S]*?)(?:\s*보완할\s*점\s*[:：]\s*([\s\S]*))?$/.exec(t);
+  if (!m) return t;
+  // 색 이름표 없이 줄만 나눈다 (고르는 항목처럼 보이지 않게 — 교관이 글로 쓴 것 그대로)
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {m[1].trim() && <span>잘한 점: {m[1].trim()}</span>}
+      {m[2] && m[2].trim() && <span>보완할 점: {m[2].trim()}</span>}
+    </span>
+  );
+}
 export function BigView({ title, task, tools, onClose, children, z = 300 }) {
   return (
     <div role="dialog" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: z, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
@@ -115,7 +129,8 @@ export function Frame({ title, sub, task, menu, current, right, children, footer
         {/* 나가기는 오른쪽 「✕ 닫기」 하나 — 단계 화면과 같은 자리 (모바일 검수 2026-10-30: 같은 자리가 로그아웃이라 잘못 눌렀다) */}
         {/* task 가 있으면 한 줄: 화면 제목 | 타입 태그 · [번호] 과제명 (사용자 2026-11-12 「메뉴 제목과 답안지명 위치 정리」 — 작은 회색 윗줄 + 제목 두 줄이었다) */}
         <FrameTitle title={title} task={task} sub={sub} />
-        {(menu || []).map(([l, to]) => (
+        {/* 지금 화면의 단추는 그리지 않는다 — 제목이 이미 그 이름 (사용자 2026-11-16 「평가 결과 화면 상단에 평가 결과는 또 왜 있지?」) */}
+        {(menu || []).filter(([l]) => l !== current).map(([l, to]) => (
           // 메뉴 단추도 상단 바의 다른 단추와 같은 크기 (S2.soft 44) — 지금 화면은 연한 파랑 (사용자 2026-11-12 「탑바 … 일관성있게」)
           <button key={l} type="button" aria-current={current === l ? 'page' : undefined} onClick={() => nav(to, { state: { sibling: true } })} style={S2.soft({ height: 44, flex: 'none', ...(current === l ? { background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } : null) })}>{l}</button>
         ))}

@@ -1,8 +1,8 @@
 // 루브릭 관리 (교관 메인 › 설정 › 루브릭): 공격 · 방어 템플릿. 처음엔 기본 루브릭 둘 (RUBRIC_DEFAULT)
 import express from 'express';
-import { one, all, run, now, J, P } from '../db.js';
+import { one, all, run, tx, now, J, P } from '../db.js';
 import { HttpError } from '../http.js';
-import { RUBRIC_DEFAULT, cleanRubric } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, cleanRubric, splitRubric56, splitScores56, splitTab56 } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 
 // 서버를 켤 때 (index.js): 템플릿이 하나도 없으면 기본 둘 · 기본 루브릭의 수준 설명 채우기
@@ -14,6 +14,33 @@ export function setupRubricTemplates() {
     if (!rb || !Array.isArray(rb.areas) || !def || rb.areas.some((x) => x.levels && Object.keys(x.levels).length)) continue;
     rb.areas = rb.areas.map((x, i) => ({ ...x, levels: { ...def.areas[i].levels } }));
     run('UPDATE rubric_templates SET rubric = ?, updated_at = ? WHERE id = ?', J(rb), now(), r.id);
+  }
+  split56();
+}
+// 평가 영역 6개 → 7개 (2026-11-16 「5 · 6단계 따로」 — shared splitRubric56): 템플릿 · 과제 루브릭, 그리고 그 과제의 채점 (등급 · AI 영역 판정 · AI 항목 탭 · 글 위 주석 탭).
+//   가중치는 반씩 · 등급은 두 단계에 같은 값이라 총점은 그대로. 영역이 이미 7개면 건드리지 않는다 (한 번만) · 과제 하나씩 묶어서 (tx)
+export function split56() {
+  for (const r of all('SELECT id, rubric FROM rubric_templates')) { const rb = splitRubric56(P(r.rubric, null)); if (rb) run('UPDATE rubric_templates SET rubric = ?, updated_at = ? WHERE id = ?', J(rb), now(), r.id); }
+  for (const t of all('SELECT id, rubric FROM tasks')) {
+    const rb = splitRubric56(P(t.rubric, null));
+    if (!rb) continue;
+    tx(() => {
+      run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rb), t.id);
+      for (const g of all('SELECT g.id, g.scores, g.ai, g.annotations FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ?', t.id)) {
+        const ai = P(g.ai, null), ann = P(g.annotations, {});
+        if (ai) {
+          if (ai.areas) ai.areas = splitScores56(ai.areas);
+          if (Array.isArray(ai.items)) ai.items = ai.items.map((x) => ({ ...x, tab: splitTab56(x.tab, x.item) }));
+          if (Array.isArray(ai.skipped)) ai.skipped = [...new Set(ai.skipped.flatMap((x) => (x === 4 ? [4, 5] : x === 5 ? [6] : [x])))].sort();
+        }
+        if (ann.text && typeof ann.text === 'object') {
+          const tx2 = {};
+          for (const [k, list] of Object.entries(ann.text)) for (const st of list || []) { const nk = splitTab56(Number(k), st.it); (tx2[nk] = tx2[nk] || []).push(st); }
+          ann.text = tx2;
+        }
+        run('UPDATE grades SET scores = ?, ai = ?, annotations = ? WHERE id = ?', J(splitScores56(P(g.scores, {}))), ai ? J(ai) : g.ai, J(ann), g.id);
+      }
+    });
   }
 }
 const tplRow = (r) => ({ id: r.id, type: r.type, name: r.name, rubric: P(r.rubric, RUBRIC_DEFAULT[r.type]), updatedAt: r.updated_at });

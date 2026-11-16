@@ -86,14 +86,15 @@ export function RubricMatrix({ rubric, type }) {
       {/* 치명적 오류 · 공통 지표 · AI 비교 가중치 (사용자 2026-11-13 「눈에 안 들어와」 — 한 줄에 「·」 로 이은 글이었다): 카드 셋 (가로 나란히 · 세로 위아래)
            — 카드 = 제목 · 한 줄 설명 / 항목은 하나씩 떨어진 이름표. AI 가중치는 점수별 개수 넷 · 「항목 보기」 는 영역마다 이름표 (진할수록 무겁다) */}
       <div className="rb-extra" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-        <ExtraCard title="치명적 오류" note="하나라도 해당하면 최고 B-" tone={C.red}>
+        <ExtraCard title="치명적 오류" note="해당하면 최고 B-" tone={C.red}>
           {(rubric?.fatal || []).length ? rubric.fatal.map((f) => <Tag key={f} kind="fatal">{f}</Tag>) : <span style={{ color: C.sub }}>없음</span>}
         </ExtraCard>
         {/* 공통 지표 — 원본 답안 평가 화면의 「공통 지표」 (답안마다 양호 / 보완) */}
         <ExtraCard title="공통 지표" note="점수 미반영, 답안마다 양호 / 보완">
           {COMMON.map((x) => <Tag key={x}>{x}</Tag>)}
         </ExtraCard>
-        <ExtraCard title="AI 비교 가중치" note={changed ? `기본값에서 ${changed}개 바꿈` : '기본값'}
+        {/* 무엇인지 카드에서 바로 읽히게 (사용자 2026-11-16 「가려놓으니 뭔지 몰겠네」): 제목 · 한 줄 설명을 풀어 쓴다 — 숫자 넷만 보여서는 뜻을 알 수 없었다 */}
+        <ExtraCard title="AI 비교 항목의 무게" note={`무거울수록 AI 등급 제안에 크게 반영${changed ? ` · ${changed}개 바꿈` : ''}`}
           action={<button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, width: '100%' }}>
             {W_DESC.map(([v, nm]) => (
@@ -146,7 +147,7 @@ export function RubricViewer({ title, sub, rubric, type, onClose }) {
 }
 
 // ── 편집 창 (전체 화면 · 저장 / 취소)
-const AREA_NAMES = ['1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5~6 비교·승인', '7 명령완성'];
+const AREA_NAMES = ['1 계획·명령수령', '2 임무분석', '3 방책수립', '4 방책분석', '5 방책비교', '6 방책승인', '7 명령완성'];
 export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameField }) {
   const base = RUBRIC_DEFAULT[type] || RUBRIC_DEFAULT.atk;
   const [d, setD] = useState(() => JSON.parse(JSON.stringify(rubric || base)));

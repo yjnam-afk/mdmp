@@ -8,13 +8,14 @@ import { publishMissing } from './author.js';
 import { taskRow, studentTaskRow, syncStatus, taskOf, forStudent } from './model.js';
 import { subRow, autoSubmit } from '../answers/model.js';
 import { gradeOf, queueCounts } from '../grading/model.js';
+import { studentHasLearn } from '../grading/learn.js';
 
 export const taskList = express.Router();
 taskList.get('/tasks', need(), (req, res) => {
   let rows = all('SELECT * FROM tasks ORDER BY id').map(syncStatus);
   if (req.user.role === 'student') rows = rows.filter((t) => forStudent(t, req.user.id));
   // 교관: 출제 중 카드는 서버 출제 점검 그대로 (빠진 필수 항목 — 다 됐으면 「배포」 단추) · 이미 읽은 과제 줄로 (다시 조회하지 않음)
-  rows = rows.map((t) => (req.user.role === 'instructor' ? { ...taskRow(t, true), ...(t.status === 'draft' ? { missing: publishMissing(t) } : {}) } : studentTaskRow(t))); // 학생: 공개 예정 과제는 사전 열람일 때만 문제지 내용
+  rows = rows.map((t) => (req.user.role === 'instructor' ? { ...taskRow(t, true), ...(t.status === 'draft' ? { missing: publishMissing(t) } : {}) } : { ...studentTaskRow(t), learn: studentHasLearn(t) })); // 학생: 공개 예정 과제는 사전 열람일 때만 문제지 내용
   for (const t of rows) if (req.user.role === 'student') { t.questions = one("SELECT COUNT(*) total, SUM(answer IS NOT NULL) answered, SUM(answer IS NOT NULL AND answer_seen_at IS NULL) unread, MAX(answered_at) lastAnsweredAt FROM questions WHERE task_id = ? AND student_id = ?", t.id, req.user.id); t.questions.answered = t.questions.answered || 0; t.questions.unread = t.questions.unread || 0; } // 알림: 아직 안 읽은 답변
   if (req.user.role === 'student') {
     for (const t of rows) {
@@ -32,5 +33,5 @@ taskList.get('/tasks/:id', need(), (req, res) => {
   const t = taskOf(req.params.id);
   if (req.user.role === 'student' && !forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   // 학생: 공개 예정 과제는 사전 열람 (배포 설정) 일 때만 문제지 내용 · preview 표시
-  res.json(req.user.role === 'instructor' ? taskRow(t, true) : studentTaskRow(t));
+  res.json(req.user.role === 'instructor' ? taskRow(t, true) : { ...studentTaskRow(t), learn: studentHasLearn(t) }); // learn = 학생이 볼 학습자료가 있음 (단추를 보일지)
 });

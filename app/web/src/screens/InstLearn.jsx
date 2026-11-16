@@ -14,7 +14,7 @@ import { C, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../data/answer.js';
 import { api, mdhm } from '../data/api.js';
-import { RUBRIC_DEFAULT, GRADES, LEARN_POINTS, learnKind, hash } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, GRADES, LEARN_POINTS, STEPS as MDMP_STEPS, learnKind, hash } from '../../../shared/mdmp.js';
 import StudentLearn from '../pages/student/Learn.jsx';
 
 // prototype lists (공격 / 방어)
@@ -25,6 +25,30 @@ const SCOPES = ['교관용', '학급 공유', '교육사 전체'];
 // 영역 등급(GRADES index) → 5단계
 const LEVEL = [5, 5, 4, 4, 3, 2, 1, 1];
 const level = (g) => (g === null || g === undefined || !GRADES[g] ? 0 : LEVEL[g]);
+
+// 채점 코멘트를 읽기 쉽게 (사용자 2026-11-16 「채점 코멘트 눈에 잘 안 들어오니 정리」): 「잘한 점: … 보완할 점: …」 로 쓴 코멘트는 두 줄로 나누고 이름표에 색 —
+//   회색 한 줄에 「채점 코멘트: 잘한 점: … 보완할 점: …」 이 이어져 어디까지가 무엇인지 안 보였다. 그 모양이 아니면 「채점 코멘트」 이름표 + 글 그대로
+const TAG = (bg, fg) => ({ display: 'inline-block', padding: '0 6px', marginRight: 6, borderRadius: 4, fontSize: 11, fontWeight: 700, lineHeight: '18px', background: bg, color: fg, verticalAlign: '1px' });
+export function commentView(text) {
+  const t = String(text || '').trim();
+  if (!t) return null;
+  const m = /^(?:채점\s*코멘트\s*[:：]\s*)?잘한\s*점\s*[:：]\s*([\s\S]*?)(?:\s*보완할\s*점\s*[:：]\s*([\s\S]*))?$/.exec(t);
+  if (!m) return <span><span style={TAG('#F2F4F6', '#4E5968')}>채점 코멘트</span>{t}</span>;
+  // 색 이름표 (잘한 점 · 보완할 점) 는 뺐다 — 고르는 항목처럼 보여 「어디서 체크하냐」 가 됐다 (사용자 2026-11-17). 답안 평가의 「종합 코멘트」 에 쓴 글 그대로, 줄만 나눈다
+  return (
+    <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+      <span style={{ ...TAG('#F2F4F6', '#4E5968'), flex: 'none', marginRight: 0 }}>채점 코멘트</span>
+      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        {m[1].trim() && <span>잘한 점: {m[1].trim()}</span>}
+        {m[2] && m[2].trim() && <span>보완할 점: {m[2].trim()}</span>}
+      </span>
+    </span>
+  );
+}
+// 나란히 비교의 등급 줄 = 학생 · 모범답안과 같은 7단계 (사용자 2026-11-16 「5~6 비교 승인이 뭐야 7단계 다 나와야지」) — 루브릭 영역이 여섯 개일 때 5 · 6단계는 같은 영역 (4) 의 등급
+const stepRows = (areas) => (areas.length === 6
+  ? MDMP_STEPS.map((st, k) => ({ name: `${st.n} ${st.name}`, area: [0, 1, 2, 3, 4, 4, 5][k], shared: k === 4 || k === 5 }))
+  : areas.map((a, k) => ({ name: a.name, area: k, shared: false })));
 
 const KIND = { good: ['우수 사례', '#DFF5EA', '#027648'], bad: ['전형적 오류', '#FFEEEE', '#8A1420'] };
 // 우수 사례 · 전형적 오류 둘뿐 (원본) — 「참고 사례」 를 따로 두니 91점 답안이 우수 사례 탭에 없었다 (사용자 2026-11-16 A-05 「작동을 안 하네」 「참고사례는 뭐지?」)
@@ -51,8 +75,9 @@ function learnOf(Gen, def) {
       //   「교관 모드 · 과제 …」 윗줄 + 「학습자료 큐레이션」 두 줄이었다) · 이동 단추는 Frame 메뉴와 같은 S2.soft (지금 화면 = 연한 파랑)
       'header#2': { style: HDR }, 'div#3': { hidden: true },
       // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
-      'a:답안 목록': { onClick: nav(ctx, 'InstQueue'), style: HDR_BTN },
-      'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined), style: HDR_BTN },
+      // 머리줄의 「답안 목록」 「답안 평가」 단추는 뺐다 — 학습자료를 고르는 화면에서 채점 화면으로 갈 일이 없다 · 닫기로 돌아간다 (사용자 2026-11-16 「답안 목록, 답안 평가 필요하나?」)
+      'a:답안 목록': { style: { display: 'none' } },
+      'a:답안 평가': { style: { display: 'none' } },
       'a:학습자료': { hidden: true } // 지금 화면 표시 단추 — 눌러도 같은 화면이라 뺐다 (사용자 2026-11-16 「학습자료 화면에 학습자료 버튼이 뭐냐」)
     };
     // 원본 순서 한 화면 (사용자 2026-11-16 「학습자료는 지금 원본이랑 멀어지고 있다」 「방책 편집기가 실종되었잖아」): 후보 목록 → 나란히 비교 → 해설 칸 → 자료집 설정 → 등록 단추
@@ -81,6 +106,7 @@ function learnOf(Gen, def) {
     const tabKind = ['good', 'bad', null][s.tab];
     const shown = cands.filter((c) => (!tabKind || kindOf(c) === tabKind) && (s.pt === '전체' || item(c).points.includes(s.pt)));
     const A = byId[self.ab('a')] || null, B = byId[self.ab('b')] || null;
+    const rows = stepRows(rubric.areas);
     const cur = byId[s.cur] || null;
     const ci = cur ? item(cur) : null;
     const det = (c) => (c && self.cache[c.id] && self.cache[c.id] !== 'loading' ? self.cache[c.id] : null);
@@ -90,9 +116,31 @@ function learnOf(Gen, def) {
       return { data: det ? layerData(det.submission.overlays, approvedCoa(det.submission.steps)) : {}, extra: ag ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: ag.shapes, layers: ag.layers }] : undefined, lite: true, ...extraProps };
     };
     // 학생에게 나가는 것 = 체크 + 교관 해설 (서버 liveBook 과 같은 규칙) · 체크했는데 해설이 없으면 나가지 않는다
-    const included = cands.filter((c) => item(c).on && String(item(c).note || '').trim());
-    const noNote = cands.filter((c) => item(c).on && !String(item(c).note || '').trim()).length;
+    const noteOf = (c) => String(item(c).note || '').trim(); // 해설을 쓴 답안만 학생에게 (서버 liveBook 과 같은 규칙)
+    // 보내기: 지금 고른 것 (초안) 과 학생에게 보낸 것 (data.sent) 을 견준다 — 다르면 「학생에게 보내기」 가 켜진다
+    const sent = d.sent || null;
+    const packOf = (items, o, sc, cmp) => JSON.stringify([cmp || [], cands.map((c) => { const x = (items || {})[c.id] || {}; const on = x.on ?? c.candidate, note = String(x.note || '').trim(); return on && note ? [c.id, note, x.points || null, x.reason || '', x.tmt || [], x.vars || ''] : null; }).filter(Boolean), o || [true, true, true], Number.isInteger(sc) ? sc : 1]);
+    const sentIds = new Set(sent ? cands.filter((c) => { const x = (sent.items || {})[c.id] || {}; return (x.on ?? c.candidate) && String(x.note || '').trim(); }).map((c) => c.id) : []);
+    // 나란히 비교도 보내는 것의 일부: 지금 고른 A · B (끄면 null) 와 보낸 A · B 를 견준다
+    //   켜고 끄는 확인란은 없다 — 교관이 고른 비교는 늘 학생에게 간다 (사용자 2026-11-17 「학생에게도 보냄 체크박스는 왜 있는겨 · 교관이 골라서 학생에게는 가야지」)
+    //   여러 쌍: 「비교 담기」 로 담은 쌍 (d.pairs) 이 모두 간다 · 담은 것이 없으면 지금 보이는 A · B 한 쌍 (서버 liveBook 과 같은 규칙)
+    const okPair = (p) => Array.isArray(p) && p.length === 2 && byId[p[0]] && byId[p[1]] && p[0] !== p[1];
+    const pairs = (Array.isArray(d.pairs) ? d.pairs : []).filter(okPair);
+    const pairsOf = (src, cur) => { const ps = (Array.isArray(src.pairs) ? src.pairs : []).filter(okPair); return ps.length ? ps : okPair(cur) ? [cur] : []; };
+    const cmpNow = pairsOf(d, A && B ? [A.id, B.id] : null), cmpSent = sent ? pairsOf(sent, [sent.a, sent.b]) : [];
+    const hasPair = (a, b) => pairs.some((p) => p[0] === a && p[1] === b);
+    const dirty = packOf(d.items, d.opt, d.scope, cmpNow) !== (sent ? packOf(sent.items, sent.opt, sent.scope, cmpSent) : packOf({}, d.opt, d.scope, []));
+    const included = cands.filter((c) => item(c).on && noteOf(c));
+    const noNote = cands.filter((c) => item(c).on && !noteOf(c)).length;
 
+    // 등급 막대: 줄 = 7단계 · 글자 = 실제 등급 (A+ ~ F — 예전 「5단계 환산」 숫자 5 · 4 는 무슨 뜻인지 알 수 없었다) · 막대 길이 = 그 등급의 점수 (F 40 ~ A+ 98)
+    const wOf = (pts) => (pts ? Math.max(8, Math.round(((pts - 35) / 63) * 100)) : 0); // F (40) ≈ 8% … A+ (98) = 100% — 점수 그대로 (40 ~ 98%) 는 등급 차이가 막대에 안 보였다
+    const bars = rows.map((r) => {
+      const ga = A ? A.scores[r.area] : null, gb = B ? B.scores[r.area] : null;
+      const pa = GRADES[ga] ? GRADES[ga][1] : 0, pb = GRADES[gb] ? GRADES[gb][1] : 0;
+      return { name: r.name, a: A ? (GRADES[ga] ? GRADES[ga][0] : '—') : '', b: B ? (GRADES[gb] ? GRADES[gb][0] : '—') : '', aw: wOf(pa) + '%', bw: wOf(pb) + '%' };
+    });
+    const differ = (i) => !(A && B) || bars[i]?.a !== bars[i]?.b; // 둘 다 골랐을 때 등급이 다른 줄만 진하게 (하나만 골랐으면 모두 진하게)
     return {
       count: included.length,
       cards: shown.map((c) => {
@@ -100,8 +148,10 @@ function learnOf(Gen, def) {
         return {
           code: c.code, score: <>{c.score}<span style={{ fontSize: 11, fontWeight: 600, marginLeft: 3, color: C.sub }}>{c.grade}</span></>,
           kind: k[0], kindBg: k[1], kindFg: k[2],
-          points: it.points.join(' · '), // 없으면 비움 (원본 카드는 학습 포인트만 · 「미지정」 문구 없음 — 사용자 2026-11-16 「학습포인트 미지정은 뭔소리여」)
-          reason: it.reason || (c.comment ? '채점 코멘트: ' + c.comment : '선정 사유를 입력하세요'),
+          // 카드마다 학생에게 나가는지 한눈에: 체크 + 해설 = 「학생 공개」 · 체크만 = 「해설 필요」 (해설을 써야 나간다) · 그 뒤에 학습 포인트
+          // 카드마다 학생에게 가는 상태: 「학생에게 보냄」 (보낸 것에 들어 있음) · 「보내기 전」 (체크 + 해설, 아직 안 보냄) · 「해설 필요」 (체크만 — 해설을 써야 보낼 수 있다)
+          points: <>{it.on ? (noteOf(c) ? (sentIds.has(c.id) && !dirty ? <span style={TAG('#E8F3FF', '#1B64DA')}>학생에게 보냄</span> : <span style={TAG('#FFF3E0', '#C24700')}>보내기 전</span>) : <span style={TAG('#F2F4F6', '#4E5968')}>해설 필요</span>) : null}{it.points.join(' · ')}</>, // 학습 포인트는 없으면 비움
+          reason: it.reason ? <span><span style={TAG('#E8F3FF', '#1B64DA')}>선정 사유</span>{it.reason}</span> : c.comment ? commentView(c.comment) : <span style={{ color: C.sub }}>선정 사유를 입력하세요</span>,
           on: it.on, box: it.on ? '#3182F6' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : '1px solid #E5E8EB',
           toggle: () => self.setItem(c, { on: !it.on }),
           setA: () => self.setAB('a', c.id), setB: () => self.setAB('b', c.id),
@@ -111,10 +161,7 @@ function learnOf(Gen, def) {
       }),
       a: A ? { code: A.code, score: `${A.score} ${A.grade}` } : { code: '—', score: '—' },
       b: B ? { code: B.code, score: `${B.score} ${B.grade}` } : { code: '—', score: '—' },
-      bars: rubric.areas.map((r, k) => {
-        const la = A ? level(A.scores[k]) : 0, lb = B ? level(B.scores[k]) : 0;
-        return { name: `${r.name} (${r.w})`, a: A ? (la || '—') : '', b: B ? (lb || '—') : '', aw: Math.round(la / 5 * 100) + '%', bw: Math.round(lb / 5 * 100) + '%' };
-      }),
+      bars,
       tmt: TM.map((n) => ({ name: n })),
       opts: OPTS.map((n, i) => ({ name: n, on: opt[i], box: opt[i] ? '#3182F6' : '#FFFFFF', pick: () => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); } })),
       scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#191F28' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#191F28', fw: scope === i ? '700' : '500' })),
@@ -125,7 +172,7 @@ function learnOf(Gen, def) {
           // 학생이 보는 때: 결과 공개 + 공개 항목 「학습자료」 (사용자 2026-11-16 「학습자료는 뭐가 이상타?」 — 등록만 하면 바로 보이는 줄 알았다)
           const rel = task.status !== 'released' ? '결과 공개 후 학생 공개' : task.release?.items?.learn === false ? '결과 공개 항목에서 꺼짐, 학생 비공개' : scope < 1 ? '공개 범위 교관용, 학생 비공개' : '학생 공개 중';
           // 등록 단계 없음 — 체크한 답안이 곧 학생 학습자료 (사용자 2026-11-16 「학생 학습자료로 등록은 뭐냐」 → 「ㅇㅇ」)
-          return <>학생 학습자료 {included.length}건{noNote ? <span style={{ color: '#C24700' }}>, 해설 없음 {noNote}건</span> : null}, {SCOPES[scope]}{s.saving ? ', 저장 중' : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}</span></>;
+          return <>{sent ? <>학생에게 보낸 학습자료 <b>{sentIds.size}건</b> ({mdhm(sent.at)}){dirty ? <span style={{ color: '#C24700' }}>, 보낸 뒤 바뀐 내용이 있습니다</span> : null}</> : <>아직 학생에게 보내지 않았습니다</>}{noNote ? <span style={{ color: '#C24700' }}>, 해설이 없어 못 보내는 답안 {noNote}건</span> : null}{s.saving ? ', 저장 중' : ''}<br /><span style={{ color: '#8B95A1' }}>{rel}, 공개 범위 {SCOPES[scope]}</span></>;
         }
         if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
         if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>답안 {cur.code}</b></> : '전술임무과업 태그';
@@ -148,26 +195,28 @@ function learnOf(Gen, def) {
             // (자료집 포함 · A · B 버튼은 그 동작만)
             const tap = (e) => { if (e.target.closest && e.target.closest('button')) return; self.setState({ cur: c.id, open: s.open === c.id ? null : c.id }); if (s.cur !== c.id) self.patch({ cur: c.id }); };
             return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: '#FFFFFF', border: on ? '2px solid #3182F6' : it.on ? '1.5px solid #90C2FF' : '1px solid #E5E8EB' } }; } // 색은 테두리만 — 파란 바탕이었다
-          case 'span#22': return { style: { ...ONE_LINE, color: item(c).reason ? C.ink : C.sub }, title: item(c).reason || c.comment || '' };
+          case 'span#22': return { style: { fontSize: '13px', lineHeight: '1.5', color: C.ink, minWidth: 0, wordBreak: 'keep-all', overflowWrap: 'anywhere' }, title: item(c).reason || c.comment || '' };
           case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : '#8B95A1' } };
           case 'span#10': return { style: { display: 'none' }, 'aria-hidden': true }; // 「선택 n건 …」 → 아래 $after (체크 수 · 등록 수를 같은 말로)
           case 'button:B': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
           case 'button:A': { const inA = !!(A && A.id === c.id), inB = !!(B && B.id === c.id), col = inA ? '#1957C2' : inB ? '#E45600' : null;
             return { onClick: () => self.cmpToggle(c.id), 'aria-pressed': inA || inB, 'aria-label': `답안 ${c.code} 나란히 비교`, style: { flex: 'none', minWidth: '76px', height: '44px', padding: '0 12px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: col || '#F2F4F6', color: col ? '#FFFFFF' : '#333D4B', cursor: 'pointer', whiteSpace: 'nowrap' } }; }
-          case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
-          case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true }; // 두 답안을 같은 레이어로 비교
+          // 크게 보기가 떠 있는 동안 아래 작은 지도 둘은 그림 한 장으로 (still) — 한 화면의 편집기 틀 지도는 셋까지라 (map/geo.jsx MAX_LIVE), 작은 지도 둘이 자리를
+          //   차지한 채 「둘 다 크게 보기」 를 열면 오른쪽 (네 번째) 이 도구 없는 그림으로 떨어졌다 (사용자 2026-11-16 「왜 왼쪽만 선택 레이어 버튼이 생겨?」)
+          case 'dc-import#30': return { ...mapOf(A, detA), lite: true, still: !!(s.cmpBig || s.bigOne) };
+          case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true, still: !!(s.cmpBig || s.bigOne) }; // 두 답안을 같은 레이어로 비교
           // 나란히 비교 지도: 원본 150px → 화면 높이에 맞춰 크게 (사용자 2026-11-16 「나란히 비교의 방책 지도는 크게도 못 보고」)
           case 'div#26': return { style: { display: 'flex', gap: '10px', minWidth: 0 } };
           case 'div#27': case 'div#31': return { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' } };
           case 'div#29': return { className: 'pb-mini', ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
           case 'div#33': return { className: 'pb-mini', ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
           // 등급 막대: 가운데 영역 이름 · A (파랑) 왼쪽으로 · B (주황) 오른쪽으로 — 위 지도 (A 왼쪽 · B 오른쪽) 와 같은 방향 (사용자 2026-11-16 「중심도 안 맞는댜」)
-          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 160px minmax(0, 1fr)', gap: '10px', alignItems: 'center' } };
+          case 'div#35': return { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 150px minmax(0, 1fr)', gap: '12px', alignItems: 'center', minHeight: 30, padding: '0 4px', borderRadius: 8, background: idx[0] % 2 ? 'transparent' : '#F7F8FA' } };
+          case 'div#38': case 'div#41': return { style: { height: 14, width: (k === 'div#38' ? bars[idx[0]]?.aw : bars[idx[0]]?.bw) || '0%', background: k === 'div#38' ? '#1957C2' : '#E45600', borderRadius: 4, opacity: differ(idx[0]) ? 1 : 0.55 } };
           case 'div#37': return { style: { order: 0, display: 'flex', flexDirection: 'row-reverse', alignItems: 'center', gap: '6px' } };
-          case 'span#36': return { style: { order: 1, fontSize: '12px', fontWeight: '600', textAlign: 'center', whiteSpace: 'nowrap' } };
+          case 'span#36': return { style: { order: 1, fontSize: '13px', fontWeight: '700', textAlign: 'center', whiteSpace: 'nowrap', color: C.ink } };
           case 'div#40': return { style: { order: 2, display: 'flex', alignItems: 'center', gap: '6px' } };
-          case 'span#39': { const g = A && A.scores[idx[0]]; return { title: A && GRADES[g] ? `A 등급 ${GRADES[g][0]}` : '' }; }
-          case 'span#42': { const g = B && B.scores[idx[0]]; return { title: B && GRADES[g] ? `B 등급 ${GRADES[g][0]}` : '' }; }
+          case 'span#39': case 'span#42': return { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '13px', fontWeight: differ(idx[0]) ? 700 : 500, color: differ(idx[0]) ? C.ink : C.sub, width: 26, flex: 'none', textAlign: k === 'span#39' ? 'right' : 'left' } };
           case 'button#45': {
             const n = TM[idx[0]], on = !!ci && ci.tmt.includes(n);
             return { onClick: () => { if (!cur) return; self.setItem(cur, { tmt: on ? ci.tmt.filter((x) => x !== n) : [...ci.tmt, n] }); }, 'aria-pressed': on, disabled: !cur, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: cur ? 'pointer' : 'default', opacity: cur ? 1 : 0.6 } };
@@ -212,7 +261,22 @@ function learnOf(Gen, def) {
           const t = Number.isInteger(s.tab) ? s.tab : 2;
           return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{[[2, '전체 후보'], [0, '우수 사례'], [1, '전형적 오류']].map(([i, n]) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
         }
-        if (k === 'span#10') return <span key="cnt" style={{ fontSize: 13, color: '#4E5968' }}>체크한 답안 <b style={{ color: '#191F28' }}>{included.length + noNote}</b>건</span>;
+        // 교관이 한 일이 학생에게 어떻게 가는지 한 줄로 (사용자 2026-11-16 「학습자료의 교관-학생 연결점을 모르겠어」): 후보 → 체크 → 학생에게 n건 (언제) —
+        //   마지막 칸을 누르면 학생이 볼 화면 그대로. 「체크한 답안 n건」 숫자 하나로는 그것이 학생에게 가는 것인지 알 수 없었다
+        if (k === 'span#10') {
+          const chip = { display: 'inline-flex', alignItems: 'baseline', gap: 5, height: 36, padding: '0 12px', borderRadius: 10, background: '#F2F4F6', color: '#4E5968', fontSize: 13, whiteSpace: 'nowrap', lineHeight: '36px' };
+          const arrow = <span aria-hidden="true" style={{ color: '#B0B8C1' }}>›</span>;
+          const when = task.status !== 'released' ? '결과 공개 때 공개' : task.release?.items?.learn === false || (sent ? sent.scope : scope) < 1 ? '지금은 비공개' : '공개 중';
+          const n = included.length, m = sentIds.size;
+          return (
+            <span key="flow" role="group" aria-label="학습자료가 학생에게 가는 순서" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <span style={chip}>채점한 답안 <b style={{ color: '#191F28' }}>{cands.length}</b></span>{arrow}
+              <span style={chip}>체크 <b style={{ color: '#191F28' }}>{n + noNote}</b></span>{arrow}
+              <span style={chip}>해설 씀 <b style={{ color: '#191F28' }}>{n}</b></span>{arrow}
+              <span style={{ ...chip, background: m ? '#E8F3FF' : '#F2F4F6', color: m ? '#1B64DA' : '#8B95A1', fontWeight: 600 }}>학생에게 보냄 <b>{m}</b>{m ? ` · ${when}` : ''}</span>
+            </span>
+          );
+        }
         // 지도마다 「크게 보기」 (사용자 2026-11-16 「두 도식 편집기 중 어떤 거를 크게 보겠다는 겨」) — 그 답안 지도 하나만 화면 전체
         if ((k === 'dc-import#30' && A) || (k === 'dc-import#34' && B)) return <MapBigButton key="big1" onClick={() => self.setState({ bigOne: k === 'dc-import#30' ? 'a' : 'b' })} />;
         // 머리 오른쪽 「둘 다 크게 보기」 → 두 지도가 화면 반씩
@@ -226,7 +290,18 @@ function learnOf(Gen, def) {
           );
           const one = s.bigOne === 'a' ? [A, detA, {}, '#1957C2', 'A'] : s.bigOne === 'b' ? [B, detB, { showFire: true }, '#E45600', 'B'] : null;
           return [
+            // 비교 담기: 지금 보이는 A · B 를 학생에게 보낼 비교로 담는다 (여러 쌍) — 담은 쌍은 아래 줄에, 누르면 그 쌍을 다시 보고 ✕ 로 뺀다
+            A && B ? <button key="cmpadd" type="button" disabled={hasPair(A.id, B.id)} onClick={() => self.patch({ pairs: [...pairs, [A.id, B.id]] })} title="지금 보이는 두 답안을 학생에게 보낼 비교로 담습니다 — 여러 쌍을 담을 수 있습니다"
+              style={{ height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: hasPair(A.id, B.id) ? '#F2F4F6' : '#E8F3FF', color: hasPair(A.id, B.id) ? '#8B95A1' : '#1B64DA', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: hasPair(A.id, B.id) ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>{hasPair(A.id, B.id) ? '담은 비교' : '+ 비교 담기'}</button> : null,
             <BigButton key="cmpbig" label="둘 다 크게 보기" onClick={() => self.setState({ cmpBig: true })} />,
+            pairs.length ? <div key="pairs" role="list" aria-label="학생에게 보낼 비교" style={{ flex: '1 1 100%', order: 9, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 13, color: C.sub }}>
+              학생에게 보낼 비교 {pairs.length}쌍
+              {pairs.map((pr, i) => { const on = A && B && pr[0] === A.id && pr[1] === B.id;
+                return <span key={pr.join('-')} role="listitem" style={{ display: 'inline-flex', alignItems: 'center', height: 36, borderRadius: 10, border: `1px solid ${on ? '#3182F6' : '#D1D6DB'}`, background: '#FFFFFF', overflow: 'hidden' }}>
+                  <button type="button" onClick={() => self.patch({ a: pr[0], b: pr[1] }, () => self.fetchAB())} style={{ height: 36, padding: '0 10px', border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: on ? 700 : 500, color: C.ink, cursor: 'pointer', whiteSpace: 'nowrap' }}>{i + 1}. {byId[pr[0]].code} ↔ {byId[pr[1]].code}</button>
+                  <button type="button" aria-label={`비교 ${i + 1} 빼기`} onClick={() => self.patch({ pairs: pairs.filter((x) => x !== pr) })} style={{ height: 36, width: 32, border: 'none', borderLeft: '1px solid #E5E8EB', background: 'transparent', color: '#8B95A1', fontSize: 14, cursor: 'pointer' }}>✕</button>
+                </span>; })}
+            </div> : null,
             one && one[0] ? <BigView key="oneview" title={`${one[4]} · 답안 ${one[0].code}`} task={task} onClose={() => self.setState({ bigOne: null })}>{pane(...one)}</BigView> : null,
             s.cmpBig ? <BigView key="cmpview" title="나란히 비교 · 아군 방책" task={task} onClose={() => self.setState({ cmpBig: false })}>
               {pane(A, detA, {}, '#1957C2', 'A')}{pane(B, detB, { showFire: true }, '#E45600', 'B')}
@@ -234,7 +309,10 @@ function learnOf(Gen, def) {
           ];
         }
         if (k === 'span#57') return [
-          <button key="pv" type="button" disabled={!included.length} onClick={() => self.openPreview()} style={{ ...SEC, opacity: included.length ? 1 : 0.5 }}>학생 화면으로 보기</button>,
+          // 학생에게 나갈 학습자료 (체크 + 교관 해설) 가 없으면 단추를 보이지 않는다 — 꺼진 단추가 왜 꺼졌는지 알 수 없었다 (사용자 2026-11-16 「학습 자료 없는 경우 버튼 노출 시키지마」)
+          included.length ? <button key="pv" type="button" onClick={() => self.openPreview()} style={SEC}>학생 화면으로 보기</button> : null,
+          // 학생에게 보내기 — 지금 체크하고 해설을 쓴 답안을 학생 학습자료로 (결과 공개 전이면 공개될 때 나간다). 보낸 것과 같으면 「보냄」 (꺼짐) · 보낼 것도 보낸 것도 없으면 단추 없음
+          included.length || sentIds.size ? <button key="send" type="button" disabled={!dirty || s.saving} onClick={() => self.send()} style={{ height: 48, padding: '0 22px', borderRadius: 12, border: 'none', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap', cursor: dirty ? 'pointer' : 'default', background: dirty ? '#3182F6' : '#F2F4F6', color: dirty ? '#FFFFFF' : '#8B95A1' }}>{dirty ? `학생에게 보내기 (${included.length}건)` : '학생에게 보냄'}</button> : null,
           s.preview ? (
             <div key="pvw" role="dialog" aria-label="학생 화면 미리보기" style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#F2F4F6' }}>
               <StudentLearn preview={{ task, onClose: () => self.setState({ preview: null }), d: s.preview }} />
@@ -244,8 +322,8 @@ function learnOf(Gen, def) {
         if (k === 'section:후보 답안' && !shown.length) {
           return <div style={{ flex: 'none', padding: '14px', textAlign: 'center', fontSize: 13, color: C.sub, background: '#FFFFFF', border: `1px dashed ${C.input}`, borderRadius: 16 }}>{cands.length ? '조건에 맞는 후보 없음' : '채점 완료 답안 없음'}</div>;
         }
-        if (k === 'div#35' && idx[0] === rubric.areas.length - 1) {
-          return <span style={{ fontSize: 11, color: C.sub }}>영역 등급 5단계 환산</span>;
+        if (k === 'div#35' && idx[0] === rows.length - 1) {
+          return <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.5 }}>막대 = 단계별 등급 (A+ ~ F) · 진한 줄 = A와 B의 등급이 다른 단계{rows.some((r) => r.shared) ? ' · 5 · 6단계는 한 영역 (비교·승인) 으로 채점해 등급이 같습니다' : ''}</span>;
         }
         return null;
       }
@@ -323,6 +401,9 @@ function learnOf(Gen, def) {
     setItem(c, patch) {
       const items = { ...(this.state.data.items || {}) };
       items[c.id] = { ...this.itemOf(c), ...patch };
+      // 해설을 쓰면 그 답안은 자료집에 넣는 것 — 체크가 따로라, 카드를 골라 해설만 쓴 답안은 체크가 꺼진 채 저장돼 학생에게 나가지 않았다
+      //   (사용자 2026-11-16 「학습자료가 교관과 학생이 안 이어져」: 저장된 항목이 { on: false, note: '…' } 였다). 체크를 직접 끄는 것은 그대로 된다 (patch.on)
+      if (patch.note !== undefined && patch.on === undefined && String(patch.note).trim()) items[c.id].on = true;
       this.patch({ items });
     }
     patch(p, cb) {
@@ -331,15 +412,21 @@ function learnOf(Gen, def) {
       clearTimeout(this.saveT);
       this.saveT = setTimeout(() => this.save(), 700);
     }
-    async save(register) {
+    // 학생에게 보내기: 남은 자동 저장을 마치고, 지금 초안을 보낸 것으로 (서버 data.sent)
+    async send() {
+      clearTimeout(this.saveT);
+      const r = await this.save(false, true);
+      if (r && this.alive) { this.setState({ msg: this.context.task.status === 'released' ? '학생에게 보냈습니다 — 학생 학습자료에 바로 나옵니다' : '보냈습니다 — 결과 공개 때 학생 학습자료에 나옵니다' }); this.flash && this.flash(); }
+    }
+    async save(register, send) {
       const ctx = this.context;
       this.pending = false;
       if (this.alive) this.setState({ saving: true });
       try {
-        const r = await api.put(`/tasks/${ctx.task.id}/learn`, { data: { ...this.state.data, cur: this.state.cur }, register: !!register });
+        const r = await api.put(`/tasks/${ctx.task.id}/learn`, { data: { ...this.state.data, cur: this.state.cur, ...(send ? { a: this.ab('a') ?? -1, b: this.ab('b') ?? -1 } : {}) }, register: !!register, send: !!send }); // 보낼 때는 지금 화면에 보이는 A · B 를 적어 보낸다 (고르지 않았으면 기본값이 보이고 있다)
         if (!this.alive) return r;
         const t = new Date();
-        this.setState((st) => ({ saving: false, savedAt: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`, L: { ...st.L, registeredAt: r.registeredAt } }));
+        this.setState((st) => ({ saving: false, savedAt: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`, L: { ...st.L, registeredAt: r.registeredAt }, data: { ...st.data, sent: r.sent || undefined } }));
         return r;
       } catch (e) {
         if (this.alive) { this.setState({ saving: false, msg: '저장하지 못했습니다. ' + e.message }); this.flash(); }

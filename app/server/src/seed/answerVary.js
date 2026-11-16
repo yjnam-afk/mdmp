@@ -129,3 +129,20 @@ export function fixFatal(type, steps, ai, tags, rubric) {
   if (changed) areasOf(ai.items, rubric, ai.areas);
   return changed;
 }
+
+// 샘플 채점 코멘트를 그 답안의 채점에서 만든다 (사용자 2026-11-16 「하드코딩 안되고 … 등록된대로 다 나와야해」): 전에는 「잘한 점: 방책 간 차이가 도하 지점으로 분명함 …」
+//   한 문장이 모든 답안 (방어 과제에도) 에 똑같이 들어가, 학습자료 후보 카드가 전부 같은 글이었다.
+//   잘한 점 = 등급이 가장 좋은 단계 + 그 단계에서 모범답안과 일치한 항목 · 보완할 점 = 등급이 가장 낮은 단계 + AI 가 짚은 항목 (누락 · 상이 · 부분)
+export function commentFrom(rubric, scores, ai) {
+  const areas = (rubric?.areas || []).map((a, i) => ({ i, name: a.name, g: scores?.[i] })).filter((a) => Number.isInteger(a.g) && GRADES[a.g]);
+  if (!areas.length) return '';
+  const best = areas.reduce((x, y) => (y.g < x.g ? y : x)), worst = areas.reduce((x, y) => (y.g > x.g ? y : x));
+  const items = (ai?.items || []).filter((x) => !ZERO.has(itemBase(x.key)));
+  const hit = items.filter((x) => x.tab === best.i && x.verdict === '일치').map((x) => x.item)[0];
+  const miss = items.filter((x) => x.tab === worst.i && x.verdict !== '일치').sort((a, b) => (a.verdict === '상이' ? 0 : a.verdict === '누락' ? 1 : 2) - (b.verdict === '상이' ? 0 : b.verdict === '누락' ? 1 : 2))[0];
+  const good = `잘한 점: ${best.name} (${GRADES[best.g][0]})${hit ? ` — ${hit} 항목이 모범답안과 맞습니다.` : '.'}`;
+  const pass = best.g <= 4; // 가장 좋은 단계도 B- 아래면 「잘한 점」 은 쓰지 않는다 (「잘한 점: 1 계획·명령수령 (F)」 가 됐다)
+  if (worst.g === best.g && pass) return good;
+  const bad = `보완할 점: ${worst.name} (${GRADES[worst.g][0]})${miss ? ` — ${miss.item} ${miss.verdict}${miss.note ? `: ${String(miss.note).replace(/\.?$/, '.')}` : '.'}` : '.'}`;
+  return pass ? `${good} ${bad}` : bad;
+}

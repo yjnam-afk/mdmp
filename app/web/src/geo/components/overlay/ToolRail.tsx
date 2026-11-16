@@ -72,7 +72,8 @@ export default function ToolRail({ tool, allow, canDraw = true, pointActive, lay
         <Btn id="select" on={tool === 'select'} title="선택 (V)" onClick={() => onSelect('select')} />
       )}
       {hasOrbat && simple && <Btn id="orbat" on={orbatOpen} title="편제" onClick={() => onToggleOrbat?.()} />}
-      <Btn id="layers" on={layersOpen} title="레이어" onClick={onToggleLayers} />
+      {/* MDMP: 보기 전용 (그릴 수 없는 지도) 에는 레이어 단추도 없다 (사용자 2026-11-16 「레이어도」) */}
+      {canDraw && <Btn id="layers" on={layersOpen} title="레이어" onClick={onToggleLayers} />}
       {hasImport && simple && <Btn id="import" on={importOpen} title="가져오기" onClick={() => onToggleImport?.()} />}
       {hasOrbat && !simple && <Btn id="orbat" on={orbatOpen} title="편제" onClick={() => onToggleOrbat?.()} />}
       {canDraw && !simple && (<>

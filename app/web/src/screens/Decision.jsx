@@ -143,6 +143,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
       cois: coas.slice(0, 5).map((n) => ({ n })), chips: (v.chips || []).map((c, j) => (j === 3 ? { ...c, name: '방책 특성' } : c)), // 방책 선별 기준 다섯 (교관 2026-10-30 ㅇㅇ)
       rows: crit.map((r, i) => ({ ph: rowPh(i), w: '' })),
       $t: texts({
+        '5~6단계 · 방책비교 · 방책승인': approveMode ? '6단계 · 방책승인' : '5단계 · 방책비교', 'COA Comparison &amp; Approval': approveMode ? 'COA Approval' : 'COA Comparison', // 화면마다 제 단계 이름 (사용자 2026-11-16 「5~6단계 합쳐져 있는거」)
         '방책 1': cols[0] ? `방책 ${cols[0]}` : '—', '방책 2': cols[1] ? `방책 ${cols[1]}` : '—', '방책 3': cols[2] ? `방책 ${cols[2]}` : '—',
         100: fmt(wsum),
         0: any[0] ? fmt(totals[0]) : '0', '0~2': any[1] ? fmt(totals[1]) : '0', '0~3': any[2] ? fmt(totals[2]) : '0',

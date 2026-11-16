@@ -3065,8 +3065,8 @@ export default function OverlayEditorCanvas({
     {canDraw && !simple && firstDrawer() && <button className={`mi${drawerKey ? ' is-on' : ''}`}
       onClick={() => openPane(drawerKey ? null : firstDrawer())}
       title="도구 서랍 열기/닫기">도구</button>}
-    {!simple && <button className={`mi${objectsOpen ? ' is-on' : ''}`} onClick={() => setObjectsOpen(v => !v)}
-      title="레이어 옆칸 열기/닫기">레이어</button>}
+    {!simple && !viewOnly && <button className={`mi${objectsOpen ? ' is-on' : ''}`} onClick={() => setObjectsOpen(v => !v)}
+      title="레이어 옆칸 열기/닫기">레이어</button>}{/* MDMP: 보기 전용에는 없다 */}
     {mapToggles}
   </>)
 
@@ -3524,7 +3524,8 @@ export default function OverlayEditorCanvas({
         })()}
 
         {/* 세부 속성 칸 — 목업 `.pane.at-right`. 지도를 리플로우하는 flex 열로 세운다. */}
-        {selectedShape && showRightPane && (
+        {/* MDMP: 보기 전용 (viewOnly) 에서는 세부 속성 칸을 열지 않는다 — 고칠 수 없는 지도에서 도형을 누를 때마다 속성 창이 지도를 덮었다 (사용자 2026-11-16) */}
+        {selectedShape && showRightPane && !viewOnly && (
           <ShapeEditPanel
             key={selectedShape.id}
             shape={selectedShape}

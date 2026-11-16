@@ -14,8 +14,9 @@ import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
 import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, MapBigButton, BigView, ScoreLine } from '../ui.jsx';
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)
-export const studentMenu = (id, status) => (status === 'released'
-  ? [['평가 결과', `/s/${id}/Result`], ['학습자료', `/s/${id}/Learn`], ['교관에게 질문', `/s/${id}/QnA`]]
+// learn = 학생이 볼 학습자료가 있음 (서버 studentHasLearn) — 없으면 「학습자료」 단추를 그리지 않는다 (사용자 2026-11-16 「학습 자료 없는 경우 버튼 노출 시키지마」)
+export const studentMenu = (id, status, learn = true) => (status === 'released'
+  ? [['평가 결과', `/s/${id}/Result`], ...(learn ? [['학습자료', `/s/${id}/Learn`]] : []), ['교관에게 질문', `/s/${id}/QnA`]]
   : [['교관에게 질문', `/s/${id}/QnA`]]);
 const ITEM_NAMES = { grade: '최종 등급 · 점수 분포', areas: '영역별 등급', common: '공통 지표', comment: '교관 코멘트', ann: '교관 주석', learn: '학습자료' };
 const gradeIdx = (g) => GRADES.findIndex((x) => x[0] === g);
@@ -62,7 +63,7 @@ export default function Page() {
 
   const t = task;
   // 상단 바 한 줄: 평가 결과 (탭 이름과 같은 말) | 타입 · [번호] 과제명 (사용자 2026-11-12 「탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」)
-  const head = { title: '평가 결과', task: t || undefined, menu: studentMenu(id, t?.status), current: '평가 결과' };
+  const head = { title: '평가 결과', task: t || undefined, menu: studentMenu(id, t?.status, d ? !!d.learn : !!t?.learn), current: '평가 결과' };
   if (err) {
     const why = err.status === 403 ? '결과 공개 전'
       : err.status === 404 ? (t ? '제출한 답안 없음' : '과제 없음') : err.message;
@@ -114,7 +115,7 @@ export default function Page() {
               <span>영역</span><span style={{ textAlign: 'right' }}>점수 / 배점</span><span style={{ textAlign: 'center' }}>등급</span>
             </div>
             {d.areas.map((a, i) => {
-              const m = String(a.name).match(/^([\d~]+)\s+(.*)$/);
+              const m = String(a.name).match(/^([\d~·]+)\s+(.*)$/); // 「5·6 방책비교·승인」 도 단계 이름표로
               const step = m ? m[1] : '', name = m ? m[2] : a.name;
               const desc = String(a.desc || '').split(/\s*·\s*/).filter(Boolean).join(', ');
               const got = a.points != null ? Math.round(a.w * a.points / 10) / 10 : null;
@@ -149,7 +150,7 @@ export default function Page() {
           )}
           {d.common && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h2 style={h2}>공통 지표 6종</h2>
+              <h2 style={h2}>공통 지표</h2>{/* 「6종」 이라고 개수를 글자로 박아 두었었다 — 목록 (shared COMMON) 이 바뀌면 틀린다 */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
                 {COMMON.map((n, i) => {
                   const x = Number(d.common[i]) || 0;
@@ -176,7 +177,8 @@ export default function Page() {
 
       {/* 내 답안 지도 + 교관 주석 */}
       <section style={card}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {/* 단추는 모두 오른쪽 정렬 — 줄이 바뀌어도 같은 쪽에 붙는다 (사용자 2026-11-16 「왜 정렬 방향이 달라?」: 넘친 「단계별 답안 보기」 만 왼쪽으로 갔다) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
           <h2 style={{ ...h2, flex: '1 0 auto', whiteSpace: 'nowrap' }}>내 답안 · 도/서식</h2>
           {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}

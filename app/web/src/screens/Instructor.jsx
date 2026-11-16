@@ -75,10 +75,12 @@ function instructorOf(Gen, def) {
     const tab = Math.min(st.tab, areas.length - 1);
     // 왼쪽 답안의 단계 탭 = 학생 · 모범답안과 같은 7단계 순서 (사용자 2026-11-15 「학생 답안이 교관 모범답안 순서와 맞지도 않고」 — 루브릭 영역 여섯 개를 탭으로 써서
     //   「5~6 비교·승인」 하나가 5단계 화면만 보였고 6단계 방책승인 화면은 볼 길이 없었다). 루브릭 영역은 여섯 개 그대로: 5 · 6단계 탭은 같은 영역 (4) 을 보고 화면만 다르다 (st.scr6)
-    const seven = areas.length === 6;
-    const stepTabs = seven ? MDMP_STEPS.map((s, k) => ({ name: `${s.n} ${s.name}`, area: [0, 1, 2, 3, 4, 4, 5][k], scr6: k === 5, screen: s.screen }))
+    // 2026-11-16 「5 · 6단계 따로」: 루브릭 영역이 7단계 하나씩이라 탭 = 영역 = 단계 (예전: 영역 6개 · 5~6 을 탭 둘이 같이 썼다 — scr6 · part 는 그때의 것, 이제 늘 꺼짐)
+    const seven = areas.length === 7;
+    const stepTabs = seven ? MDMP_STEPS.map((s, k) => ({ name: `${s.n} ${s.name}`, area: k, scr6: false, screen: s.screen }))
       : areas.map((a, i) => ({ name: a.name, area: i, scr6: false, screen: ['Main', 'Mission', 'COA', 'Wargame', 'Decision', 'Order'][i] || 'Main' }));
-    const curStep = stepTabs.find((x) => x.area === tab && (tab !== 4 || !seven || x.scr6 === !!st.scr6)) || stepTabs[0];
+    const curStep = stepTabs.find((x) => x.area === tab) || stepTabs[0];
+    const barOf = (area) => (seven ? (area === 5 ? { m: 0 } : bar([0, 1, 2, 3, 4, 4, 5][area])) : bar(area)); // 단계별 소요 분 — 5 · 6단계는 한 덩이 (steps.dec) 라 5단계에만
     // 등급 줄 = 지금 탭의 평가 → 단추는 다음 단계로 (마지막 단계에서는 「전체 평가」 가 파랑 · 평가 저장 · 다음 답안은 그 서랍 아래) — 사용자 2026-11-16 「저장-다음 버튼이 1 계획명령수령에서 2 임무분석으로 넘어가는 버튼인 줄 알았네. 그게 맞아」
     const nextStep = stepTabs[stepTabs.indexOf(curStep) + 1] || null;
     const prevStep = stepTabs[stepTabs.indexOf(curStep) - 1] || null; // 「이전 단계」 (사용자 2026-11-16 「다음 버튼은 있는데 이전 버튼이 없네?」)
@@ -240,7 +242,7 @@ function instructorOf(Gen, def) {
     const firstNote = second && first && g.done ? (() => { const r = computeGrade(first.scores, first.tags, areas); return `1차 ${r.grade ? r.grade + ' · ' + r.total + '점' : '미채점'} · `; })() : '';
 
     // 항목 보기도 단계 탭대로: 5단계 · 6단계 탭은 「5~6 비교·승인」 영역의 항목을 나눠 보인다 (전에는 두 탭이 같은 목록)
-    const part = seven && tab === 4 ? (st.scr6 ? 6 : 5) : null;
+    const part = null;
     const allLines = loaded ? stepLines(tab, sub, def, part) : [['', st.err || '불러오는 중…']];
     // AI 평가 목록 (사용자 2026-11-16 「확인할 항목 그 위가 화면 절반」 · 많은 글은 요약 먼저): 산출물은 맨 위 한 줄로, 확인할 항목 (부분 · 누락 · 상이 · AI 판정 없음) 을 먼저 펼쳐 두고
     //   「일치」 는 아래에 한 줄씩 접는다 (누르면 학생 답 · 모범답안). 글 위 펜 주석은 항목 이름으로 붙어 있어 순서가 바뀌어도 제자리
@@ -282,7 +284,7 @@ function instructorOf(Gen, def) {
         if (self.dead) return;
         const n = (r.ai.items || []).length, na = Object.keys(r.ai.areas || {}).length;
         const fz = (r.ai.fatal || []).length ? `, 치명적 오류 제안 ${r.ai.fatal.map((f) => f.name).join(', ')}` : '';
-        const warn = (r.ai.errors || []).length ? ', ' + r.ai.errors.join(' / ') : (r.ai.skipped || []).length ? `, 답안지에 없는 ${r.ai.skipped.map((t) => ['1', '2', '3', '4', '5·6', '7'][t]).join(', ')}단계 비교 제외` : '';
+        const warn = (r.ai.errors || []).length ? ', ' + r.ai.errors.join(' / ') : (r.ai.skipped || []).length ? `, 답안지에 없는 ${r.ai.skipped.map((t) => String(t + 1)).join(', ')}단계 비교 제외` : '';
         self.setState((x) => ({ aiBusy: false, msgWarn: !!(r.ai.errors || []).length, msg: `AI 비교 완료, 항목 ${n}개, 영역 제안 ${na}개${fz}${warn}`, d: { ...x.d, grade: x.d.grade ? { ...x.d.grade, ai: r.ai } : r.grade } }));
       } catch (e) {
         if (self.dead) return;
@@ -349,12 +351,13 @@ function instructorOf(Gen, def) {
           case 'button:이전 답안': return { disabled: !loaded || pos.total < 2 };
           case 'button:다음 답안': return { disabled: !loaded || pos.total < 2 };
           case 'span#11': return { style: { display: 'none' } };
+          case 'span#57': return { style: { display: 'none' } }; // 시안의 「채점 n/6」 (6 이 글자로 박혀 있다) — 영역 수대로 다시 쓴다 ($after)
           case 'section:답안 이동': return { style: { display: 'none' } }; // 답안 넘기기는 머리줄로 ($after div#3)
           case 'div#44': return { style: { display: 'none' } };
           case 'footer#79': return { style: { display: 'none' } }; // 꼬리줄 (학습자료 후보 · 2차 채점 요청 · 저장) 은 답안 높이를 먹는다 — 저장은 등급 줄로, 두 체크는 「전체 평가」 서랍으로 (2026-11-15 「답안 본문은 1/4 다」) // 소요시간 줄 · 막대 → 단계 탭의 분 · 탭 줄의 「작성 과정」 단추
           case 'div#13': return { role: 'tablist', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 2px', padding: '4px 10px 0', borderBottom: '1px solid #F2F4F6', flex: 'none' } };
           case 'button#14': { const x = stepTabs[idx[0]], on = x === curStep;
-            return { title: record && !x.scr6 && bar(x.area).m ? `${x.name} · ${bar(x.area).m}분` : undefined, style: { flex: '1 1 0', minWidth: 78, minHeight: 48, padding: '4px 3px', boxSizing: 'border-box', border: 'none', borderBottom: `3px solid ${on ? '#3182F6' : 'transparent'}`, background: 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: on ? 700 : 500, color: on ? '#191F28' : '#4E5968', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, lineHeight: 1.2, whiteSpace: 'normal', wordBreak: 'keep-all', textAlign: 'center', cursor: 'pointer' } }; } // 좁으면 이름이 두 줄 (세로 태블릿)
+            return { title: record && !x.scr6 && barOf(x.area).m ? `${x.name} · ${barOf(x.area).m}분` : undefined, style: { flex: '1 1 0', minWidth: 78, minHeight: 48, padding: '4px 3px', boxSizing: 'border-box', border: 'none', borderBottom: `3px solid ${on ? '#3182F6' : 'transparent'}`, background: 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: on ? 700 : 500, color: on ? '#191F28' : '#4E5968', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, lineHeight: 1.2, whiteSpace: 'normal', wordBreak: 'keep-all', textAlign: 'center', cursor: 'pointer' } }; } // 좁으면 이름이 두 줄 (세로 태블릿)
           // 답안 이름 칸을 누르면 답안 고르기 서랍 (사용자 2026-11-12 「학생 지정 방식이 너무 빡빡해 · 200명이면」 — ‹ › 로 하나씩만 넘겼다)
           case 'div#7': return { role: 'button', tabIndex: 0, title: '답안 고르기', className: 'hdr-btn', onClick: () => loaded && self.setState({ pick: true }), onKeyDown: (e) => { if (e.key === 'Enter' && loaded) self.setState({ pick: true }); }, style: { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '0 10px', borderRadius: 10, cursor: 'pointer' } };
           case 'span#8': return blind && loaded ? { title: '블라인드 채점 · 학생 이름 숨김' } : undefined;
@@ -528,7 +531,7 @@ function instructorOf(Gen, def) {
               <div key="dock" className="g-dock" style={{ flex: 'none', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px', padding: '10px 14px', borderTop: '1px solid #E5E8EB', background: '#FFFFFF' }}>
                 {/* 알림 (미채점 영역 · AI 비교 결과 · 저장 실패) 은 등급 줄 위 한 줄 전체 — 평소 저장 상태 (「평가 저장됨 20:06」) 는 머리줄 (좁은 칸에서 「평가 저…」 로 잘렸다) */}
                 {loaded && (st.msg || st.save === 'error') && <div role="status" style={{ flex: '1 1 100%', fontSize: 13, lineHeight: 1.45, color: st.save === 'error' || st.msgWarn ? C.warn : C.sub }}>{firstNote + saveTxt}</div>}
-                <span style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}><b style={{ fontSize: 15 }}>{R.name}</b><span style={{ padding: '1px 7px', borderRadius: 6, background: '#DFF5EA', color: '#027648', fontSize: 12, fontWeight: 700 }}>{R.w}%</span></span>
+                <span style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }} title={false ? '5 · 6단계는 한 영역으로 채점합니다 — 등급 하나' : undefined}><b style={{ fontSize: 15 }}>{false ? curStep.name : R.name}</b>{false && <span style={{ fontSize: 12, color: C.sub }}>5·6 공통</span>}<span style={{ padding: '1px 7px', borderRadius: 6, background: '#DFF5EA', color: '#027648', fontSize: 12, fontWeight: 700 }}>{R.w}%</span></span>
                 <div role="group" aria-label={`${R.name} 등급`} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(8, 42px)', gap: 4 }}>
                   {R.opts.map((o, gi) => { const aiPick = R.aiIndex === gi && effScores[tab] !== gi;
                     return <button key={gi} type="button" aria-label={o.aria} aria-pressed={effScores[tab] === gi} onClick={o.pick} title={aiPick ? 'AI 제안 등급 — 누르면 이 등급으로' : undefined} style={{ position: 'relative', height: 44, padding: 0, borderRadius: 8, fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, fontWeight: 600, cursor: 'pointer', ...(aiPick ? { background: '#E8F3FF', color: '#191F28', border: '2px dashed #3182F6' } : { background: o.bg, color: o.fg, border: `1px solid ${o.bd}` }) }}>{o.v}
@@ -559,6 +562,7 @@ function instructorOf(Gen, def) {
           }
           // 루브릭 서랍: 바깥을 누르면 닫힘 · 머리 오른쪽 「닫기」
           case 'section:루브릭': return st.rubOpen ? <div key="rubscrim" onClick={() => self.setState({ rubOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 69, background: 'rgba(25,31,40,0.35)' }} /> : null;
+          case 'span#57': return <span key="cnt" style={{ fontSize: 12, color: '#4E5968' }}>채점 {res.done}/{areas.length}</span>;
           case 'span#60': return <button key="rubx" type="button" className="g-rub-x" aria-label="루브릭 닫기" onClick={() => self.setState({ rubOpen: false })} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>✕ 닫기</button>;
           case 'div#13': return [
           ...(view === 'items' ? headRow() : []),
@@ -577,7 +581,7 @@ function instructorOf(Gen, def) {
           case 'span#40': return [
             // 확인할 항목이 없으면 「일치」 머리를 바로 여기에
             loaded && ai && !chkLines.length && okLines.length ? okHead : null,
-            tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
+            tab === areas.length - 1 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
           ];
           case 'button:작성 과정 재생':
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts

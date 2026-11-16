@@ -152,7 +152,7 @@ function NowCard({ t, v, nav }) {
       {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
-        {st === '평가 완료' && <button type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>}
+        {st === '평가 완료' && t.learn && <button type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>}{/* 볼 학습자료가 있을 때만 (서버 learn) */}
       </div>
     </section>
   );

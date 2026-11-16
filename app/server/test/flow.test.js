@@ -51,13 +51,13 @@ test('출제: draft hidden from students, checks block publish, publish → open
   const S2 = await demo('stu03');
   assert.equal((await call('GET', `/tasks/${t.id}/mine`, S2)).status, 409, 'no new answers after closing');
   assert.equal((await call('GET', `/tasks/${t.id}/result`, S)).status, 403, 'no result before release');
-  await call('PUT', `/submissions/${mine.id}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, comment: '잘함', done: true });
+  await call('PUT', `/submissions/${mine.id}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, comment: '잘함', done: true });
   const rel = (await call('POST', `/tasks/${t.id}/release`, I, { items: { comment: false } })).body;
   assert.equal(rel.task.status, 'released');
   const r = (await call('GET', `/tasks/${t.id}/result`, S)).body;
   assert.equal(r.result.grade, 'B+');
   assert.equal(r.comment, null, 'comment not released');
-  assert.equal(r.areas.length, 6);
+  assert.equal(r.areas.length, 7);
   assert.equal((await call('POST', `/tasks/${t.id}/unrelease`, I)).body.task.status, 'closed');
   // 공개 항목을 끄면 학생에게 그 항목이 오지 않는다
   await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: false, areas: false, common: false, ann: false, learn: false } });
@@ -108,27 +108,27 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   assert.equal(q.rows.filter((r) => r.sample).length, 1, '표본 1건');
   assert.ok(q.rows.every((r) => r.student === null), '블라인드 채점');
   assert.equal(q.counts.ungraded, 2);
-  for (const r of q.rows) await call('PUT', `/submissions/${r.id}/grade`, I, { scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3 }, done: true });
+  for (const r of q.rows) await call('PUT', `/submissions/${r.id}/grade`, I, { scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3 }, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   const smp = q.rows.find((r) => r.sample);
   // 2차 채점 규칙 (2026-11-15): 표본 2차는 막지 않는다 — 1차만 마치면 완료 · 2차는 남은 일로만 (sampleLeft) · 최종 점수는 1차
   assert.equal(smp.status, '완료', '표본은 1차만 마치면 완료');
   assert.equal(smp.second, 'wait', '표본 2차는 남은 일');
   assert.deepEqual([q.counts.second, q.counts.sampleLeft], [0, 1]);
-  await call('PUT', `/submissions/${smp.id}/grade`, I, { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, done: true });
+  await call('PUT', `/submissions/${smp.id}/grade`, I, { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.ok(q.rows.every((r) => r.status === '완료'), '모두 완료');
   const smp2 = q.rows.find((r) => r.id === smp.id);
   assert.deepEqual([smp2.second, smp2.review, q.counts.sampleLeft], ['done', false, 0], '2차를 마치면 비교 — 차이가 작으면 협의 없음');
   assert.equal(smp2.score, smp.score, '점수는 1차 그대로');
   const st2 = (await call('GET', `/tasks/${t.id}/stats`, I)).body.second;
-  assert.deepEqual([st2.n, st2.areaAgree], [1, 83], '1차 · 2차 일치도: 영역 6개 중 5개 같음');
+  assert.deepEqual([st2.n, st2.areaAgree], [1, 86], '1차 · 2차 일치도: 영역 7개 중 6개 같음');
   // 교관이 직접 켠 2차 채점 요청은 2차가 끝날 때까지 「2차 필요」 · 차이가 크면 (총점 10점 이상 · 합격이 갈림) 협의 필요
   const other = q.rows.find((r) => r.id !== smp.id);
   await call('PUT', `/submissions/${other.id}/grade`, I, { secondReq: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.counts.second], ['2차 필요', 1]);
-  await call('PUT', `/submissions/${other.id}/grade`, I, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6 }, done: true });
+  await call('PUT', `/submissions/${other.id}/grade`, I, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6, 6: 6 }, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.rows.find((r) => r.id === other.id).review, q.counts.review], ['완료', true, 1]);
   assert.equal(q.rows.filter((r) => r.topPick).length, 1, '학습자료 후보 = 상위 10% (적어도 1건)');
@@ -152,7 +152,7 @@ test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공
   let r = (await call('GET', '/tasks/4/result', U)).body;
   assert.equal(r.graded, false); assert.equal(r.excluded, true);
   const sid = r.submission.id;
-  await call('PUT', `/submissions/${sid}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2 }, done: true });
+  await call('PUT', `/submissions/${sid}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true });
   assert.equal((await call('GET', '/tasks/4/result', U)).body.graded, false, '제외는 나중에 채점해도 그대로');
   await call('POST', '/tasks/4/release', I, { missing: 'wait' });
   r = (await call('GET', '/tasks/4/result', U)).body;

@@ -20,7 +20,7 @@ import { answers } from './answers/routes.js';
 import { sweepTimeUp } from './answers/model.js';
 import { grading } from './grading/routes.js';
 import { rubrics, setupRubricTemplates } from './grading/rubrics.js';
-import { learn } from './grading/learn.js';
+import { learn, setupLearnSent } from './grading/learn.js';
 import { answerKey } from './grading/answerKey.js';
 import { ai, startAiQueue } from './grading/ai.js';
 import { hq } from './hq/routes.js';
@@ -105,6 +105,7 @@ ensureAdmin();
 if (process.env.MDMP_AUTO_BACKUP !== '0') startAutoBackup();
 // 예전 글 문제지 → 작전명령서 (교관 출제 · 학생 문제지가 같은 명령서)
 upgradePlainOrders();
+setupLearnSent(); // 학습자료 「보내기」 가 생기기 전에 공개된 과제 — 지금 체크한 것을 보낸 것으로
 // 공개 예정 → 진행 중 · 진행 중 → 마감 by the clock, pushed to open pages even when nobody is asking
 setInterval(() => { for (const t of allRows("SELECT * FROM tasks WHERE status IN ('scheduled', 'open')")) syncStatus(t); sweepTimeUp(); }, 15000).unref(); // 공개 · 마감 시각 · 학생 제한시간 (자동 제출)
 app.listen(PORT, () => console.log(`MDMP server http://localhost:${PORT}`));

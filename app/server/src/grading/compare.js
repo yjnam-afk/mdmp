@@ -15,7 +15,7 @@ const MODEL = process.env.MDMP_LLM_MODEL || 'gemma-4-26b';
 export const compareEnabled = !!LLM;
 
 export const VERDICTS = ['일치', '부분', '누락', '상이'];
-const TAB_NAME = ['1단계 계획·명령수령', '2단계 임무분석', '3단계 방책수립', '4단계 방책분석', '5·6단계 방책비교·승인', '7단계 명령완성'];
+const TAB_NAME = ['1단계 계획·명령수령', '2단계 임무분석', '3단계 방책수립', '4단계 방책분석', '5단계 방책비교', '6단계 방책승인', '7단계 명령완성'];
 const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 채점 보조다. 교관이 쓴 답안지(모범답안)와 학생장교의 답안을 항목별로 비교해 교관이 확인할 초안을 만든다. '
   + '표현이 달라도 핵심 내용(부대 · 시간 · 장소 · 과업 · 목적 · 수치)이 같으면 일치, 일부만 같거나 빠진 요소가 있으면 부분, 학생이 쓰지 않았거나 (미기재)이면 누락, '
   + '썼지만 답안지와 다른 내용 · 틀린 내용이면 상이. note에는 무엇이 빠졌는지 · 무엇이 다른지만 120자 이내로 쓰고 일치면 빈 문자열. '
@@ -84,7 +84,7 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
   const relabel = kc.length === 1 && kc[0] !== appr ? (l) => l.replace(`(방책 ${kc[0]})`, `(방책 ${appr})`) : (l) => l;
   const keyBy = new Map(key.map((x) => [relabel(x.label), x.text]));
   const ctx = { code: task.code, title: task.title, type: task.type, problem: String(problem || '').trim().slice(0, 6000) };
-  const tabs = [0, 1, 2, 3, 4, 5].filter((tab) => rubric.areas[tab]);
+  const tabs = [0, 1, 2, 3, 4, 5, 6].filter((tab) => rubric.areas[tab]);
   const items = [], areas = {}, skipped = [], errors = [];
   let fatal = [];
   const fatalList = Array.isArray(rubric.fatal) ? rubric.fatal : [];
@@ -102,7 +102,7 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
     // 학생 · 답안지 둘 다 비어 있는 항목 (쓰지 않은 방책 3 · 기타 결과물 …) 은 묻지도 세지도 않는다
     // 7단계: the 답안지 문서's order text stands for every item when the form has nothing for it
     const list = stu.filter((x) => x.tab === tab)
-      .map((x) => ({ label: x.label, key: x.key, w: itemWeight(rubric, x.key), stu: x.text, ref: keyBy.get(x.label) || (tab === 5 && keyText ? '(답안지 문서 전문 참조) ' + keyText : '') }))
+      .map((x) => ({ label: x.label, key: x.key, w: itemWeight(rubric, x.key), stu: x.text, ref: keyBy.get(x.label) || (tab === 6 && keyText ? '(답안지 문서 전문 참조) ' + keyText : '') }))
       .filter((x) => (x.stu || x.ref) && x.w > 0); // 가중치 0 (체크 여부 · 칸 수만 세는 표 · 계산값 …) 은 묻지 않는다
     if (!list.some((x) => x.ref)) { skipped.push(tab); return; }
     try {

@@ -6,7 +6,7 @@ export const LAY = [['enemy', '적 방책'], ['friendly', '기동'], ['intel', '
 const LAYER_NAME = Object.fromEntries(LAY);
 // step-time bar segments (prototype order) ↔ stepTimes keys
 export const BARS = [['div#48', '1', 'rcv'], ['div#49', '2 임무분석', 'msn'], ['div#50', '3 방책수립', 'coa'], ['div#51', '4', 'war'], ['div#52', '5·6', 'dec'], ['div#53', '7 명령', 'ord']];
-export const STEP_LABEL = { rcv: '1단계 계획·명령수령', msn: '2단계 임무분석', coa: '3단계 방책수립', war: '4단계 방책분석', dec: '5·6단계 비교·승인', ord: '7단계 명령완성' };
+export const STEP_LABEL = { rcv: '1단계 계획·명령수령', msn: '2단계 임무분석', coa: '3단계 방책수립', war: '4단계 방책분석', dec: '5·6단계 방책비교·승인', ord: '7단계 명령완성' };
 const FIELD = {
   acts: '주요 활동', guide: '지휘관 최초 계획지침', tRecv: '시간사용계획', tH: '시간사용계획', wnoMission: '준비명령', wnoOrder: '준비명령',
   tasks: '과업 목록', must: '준수사항', mustNot: '금지사항', facts: '사실 및 가정', problem: '문제규정', who: '임무진술', when: '임무진술', where: '임무진술',
@@ -36,15 +36,15 @@ export const mainCoa = (sub) => mainCoaOf(sub?.steps || {});
 
 // ── the student's answer per tab (rubric area) as read-only lines [label, text] — shared answerItems: 학생 화면의 항목 이름
 //    그대로 · AI 비교와 같은 항목 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
-const PROD_STEPS = [[1], [2], [3], [4], [5, 6], [7]];
+const PROD_STEPS = [[1], [2], [3], [4], [5], [6], [7]]; // 영역 = 7단계 하나씩 (2026-11-16 — 예전 [5, 6] 한 영역)
 // part (5 · 6): 「5~6 비교·승인」 영역을 단계 탭 둘로 나눠 볼 때 — 5단계 = 장단점 · 비교표 · 총계 · 건의, 6단계 = 방책승인 · 지휘관 결심 · 조정 사항 (학생 화면 Decision · Approve 와 같은 나눔)
 const STEP6_KEYS = new Set(['dec.approved', 'dec.decision', 'dec.adjust']);
 export function stepLines(tab, sub, def, part = null) {
   const out = sub.outputs || {};
-  const list = (tab === 4 && part ? [part] : PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
+  const list = (PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
   const miss = list.filter((x) => !x.done).map((x) => x.name);
   const prod = ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
-  return [prod, ...answerItems(sub.steps || {}, coasAll(sub), def).filter((x) => x.tab === tab && (tab !== 4 || !part || STEP6_KEYS.has(x.key) === (part === 6))).map((x) => [x.label, x.text || NA])];
+  return [prod, ...answerItems(sub.steps || {}, coasAll(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA])];
 }
 
 // ── 작성 과정: start, step edits (history), 도/서식 · 전투편성 versions, submit — in time order

@@ -3,7 +3,7 @@
 //   교관 등급 · 학습자료 · 질문은 그대로. 옛 1단계 현상황 고지 글 칸 (briefTo · briefNote · briefAt) 은 지운다 (학생 화면은 체크 하나)
 import { db, run, J, P } from '../db.js';
 import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
-import { varySteps, aiCompare, commentOf } from './answerVary.js';
+import { varySteps, aiCompare, commentFrom } from './answerVary.js';
 
 const OLD_COMMENT = ['잘한 점: 방책 간 차이가 도하 지점으로 분명함. 보완할 점: 예비대 투입 시점의 근거를 워게임 결과로 제시할 것.', '보완할 점: 지휘관 의도의 최종상태 누락 · 4단계 도표와 3단계 도/서식 일부 미제출.'];
 const clean = (st) => { if (st?.rcv) { delete st.rcv.briefTo; delete st.rcv.briefNote; delete st.rcv.briefAt; } return st; };
@@ -23,11 +23,11 @@ for (const t of db.prepare('SELECT id, type, rubric FROM tasks').all()) {
     const rnd = () => { seedN = (seedN * 16807) % 2147483647; return (seedN - 1) / 2147483646; };
     const marks = varySteps(steps, t.type, k, quality, rnd);
     run('UPDATE submissions SET steps = ? WHERE id = ?', J(steps), s.id); n++;
-    const gr = db.prepare("SELECT id, ai, comment FROM grades WHERE submission_id = ? AND kind = 'first'").get(s.id);
+    const gr = db.prepare("SELECT id, ai, comment, scores FROM grades WHERE submission_id = ? AND kind = 'first'").get(s.id);
     if (!gr || !gr.ai) continue;
     const old = P(gr.ai, {});
     const ai = aiCompare(t.type, steps, keySteps, quality, rubric, marks, old.at || new Date().toISOString());
-    const comment = OLD_COMMENT.includes(gr.comment) ? commentOf(t.type, quality, ai) : gr.comment;
+    const comment = OLD_COMMENT.includes(gr.comment) ? commentFrom(rubric, P(gr.scores, {}), ai) : gr.comment; // 그 답안의 등급 · AI 판정에서 (모든 답안이 같은 문장이 되지 않게)
     run('UPDATE grades SET ai = ?, comment = ? WHERE id = ?', J(ai), comment, gr.id); g++;
   }
 }
