@@ -2,12 +2,16 @@
 //   (사용자 2026-11-16 「학생 화면에서는 전체 / 우수 사례 / 전형적 오류 이렇게 필터를 걸어야겠군? 거기에 교관이 교관 화면에서 작성한 내용이 보이면 되겠군?」
 //    → 「여전히 이상타」): 위 = 거르기 하나 / 사례 한 줄에 하나 = 교관 학습자료 화면에서 쓴 것만 (교관 해설 · 학습 포인트 · 선정 사유 ·
 //    전술임무과업 · 상황 변수) + 「답안 보기」 (그 답안을 학생 화면 그대로 1~7단계 읽기 전용 — 도/서식 지도도 거기서).
-//   나란히 비교 · 내 답안과 비교 · 채점 코멘트 · 지도 칸은 뺐다 (학습자료가 아니라 채점 기록 · 화면이 두 단으로 엉켰다)
+//   + 승인 방책의 방책 지도 (사용자 2026-11-16 「학생 학습자료에 왜 방책지도가 없어」 — 한때 뺐다) · 「크게 보기」 = 다른 화면과 같은 BigView
+//   나란히 비교 · 내 답안과 비교 · 채점 코멘트는 뺐다 (학습자료가 아니라 채점 기록 · 화면이 두 단으로 엉켰다)
 // preview = { d, task, onClose }: 교관이 학생 화면을 미리 본다 (받은 자료로)
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
-import { C, card, smallBtn, chip, Frame, Notice, Loading, ScoreLine } from '../ui.jsx';
+import { C, card, smallBtn, chip, Frame, Notice, Loading, ScoreLine, BigButton, BigView } from '../ui.jsx';
+import { AtkMap, DefMap } from '../../screens/registry.jsx';
+import '../../screens/index.js';
+import { coaLabel } from '../../screens/overlay/doc.js';
 import { studentMenu } from './Result.jsx';
 
 const KINDS = ['우수 사례', '전형적 오류'];
@@ -22,7 +26,14 @@ const Field = ({ k, children }) => (
 );
 const tags = (list) => <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{list.map((m) => <span key={m} style={chip('#F2F4F6', '#333D4B')}>{m}</span>)}</div>;
 
-function Case({ x, onOpen }) {
+// 방책 지도: 승인 방책의 도/서식 + 교관 주석 (공개 설정에 따라) — 미리보기 지도 (편집기 틀 · 그린 것에 맞춤)
+function CaseMap({ x, task, big }) {
+  const Map = task.type === 'def' ? DefMap : AtkMap;
+  const g = x.annotations?.geo?.shapes?.length ? x.annotations.geo : null;
+  return <Map task={task} data={x.map || {}} extra={g ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: g.shapes, layers: g.layers }] : undefined} still={!big} />;
+}
+function Case({ x, task, onOpen }) {
+  const [big, setBig] = useState(false);
   return (
     <section style={{ ...card, gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -39,6 +50,11 @@ function Case({ x, onOpen }) {
       {x.reason && <Field k="선정 사유">{x.reason}</Field>}
       {(x.tmt || []).length > 0 && <Field k="전술임무과업">{tags(x.tmt)}</Field>}
       {x.vars && <Field k="상황 변수">{x.vars}</Field>}
+      {task && <div style={{ position: 'relative', height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}>
+        <CaseMap x={x} task={task} />
+        <div style={{ position: 'absolute', top: 8, right: 8 }}><BigButton onClick={() => setBig(true)} /></div>
+      </div>}
+      {big && <BigView title={`답안 ${x.code} · ${coaLabel(x.coa || '1')} 방책 지도`} task={task} onClose={() => setBig(false)}><div className="pb-mini" style={{ position: 'absolute', inset: 0 }}><CaseMap x={x} task={task} big /></div></BigView>}
     </section>
   );
 }
@@ -80,7 +96,7 @@ export default function Page({ preview } = {}) {
         <div role="group" aria-label="사례 거르기" style={{ alignSelf: 'flex-start', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
           {['전체', ...KINDS].map(seg)}
         </div>
-        {shown.map((x) => <Case key={x.id} x={x} onOpen={openOf(x)} />)}
+        {shown.map((x) => <Case key={x.id} x={x} task={t} onOpen={openOf(x)} />)}
         {!shown.length && <span style={{ fontSize: 14, color: C.sub, padding: '12px 4px' }}>{kf} 없음</span>}
       </div>
     </Frame>
