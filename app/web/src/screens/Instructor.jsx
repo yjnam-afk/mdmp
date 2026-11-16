@@ -551,7 +551,7 @@ function instructorOf(Gen, def) {
               </div>
             );
           case 'span#21': {
-            // 지도 위 한 줄: 방책 (규칙 ①) · 겹쳐 보기 ▾ (규칙 ② 층 · 교관 주석 확인란) … 펜 (규칙 ① 색 점 넷 — 누르고 있으면 이름)
+            // 지도 위 한 줄: 방책 (규칙 ①) · 겹쳐 보기 ▾ (규칙 ② 층 · 교관 주석 확인란 — 두 줄로 나눠 짧게, 사용자 2026-11-16 「드롭다운이 너무 길다」) … 펜 (규칙 ① 색 점 넷 — 누르고 있으면 이름)
             const layOn = (k) => vis[k] !== false;
             const nOn = LAY.filter(([k]) => layOn(k)).length + (st.ann ? 1 : 0);
             const ck = (on, label, f) => <button key={label} type="button" role="menuitemcheckbox" aria-checked={on} onClick={f} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', height: 44, padding: '0 12px', border: 'none', borderRadius: 8, background: 'transparent', fontSize: 14, fontFamily: 'inherit', color: '#191F28', cursor: 'pointer', textAlign: 'left' }}>
@@ -564,9 +564,9 @@ function instructorOf(Gen, def) {
                 <button type="button" aria-haspopup="menu" aria-expanded={!!st.layOpen} onClick={() => self.setState({ layOpen: !st.layOpen })} style={SEC}>겹쳐 보기 {nOn} / {LAY.length + 1} ▾</button>
                 {st.layOpen && <>
                   <div aria-hidden="true" onClick={() => self.setState({ layOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-                  <div role="menu" aria-label="겹쳐 보기" style={{ position: 'absolute', top: 44, left: 0, zIndex: 41, width: 200, padding: 6, background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+                  <div role="menu" aria-label="겹쳐 보기" style={{ position: 'absolute', top: 44, left: 0, zIndex: 41, width: 320, padding: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 2, background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
                     {LAY.map(([k, name]) => ck(layOn(k), name, () => self.setState({ vis: { ...vis, [k]: !layOn(k) } })))}
-                    <div style={{ height: 1, background: '#F2F4F6', margin: '4px 6px' }} />
+                    <div style={{ gridColumn: '1 / -1', height: 1, background: '#F2F4F6', margin: '4px 6px' }} />
                     {ck(!!st.ann, '교관 주석', () => self.setState({ ann: !st.ann }))}
                   </div>
                 </>}
