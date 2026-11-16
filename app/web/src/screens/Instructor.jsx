@@ -141,6 +141,12 @@ function instructorOf(Gen, def) {
     const note = (t) => self.setState({ msg: t });
     // 단추 규칙 (사용자 2026-11-16 「계속 통일성이 없어 보이는」): ① 하나 고르기 = 회색 바탕 묶음 (고른 칸만 흰색) · ② 여러 개 켜고 끄기 = 단추 하나 + 펼치는 확인란 목록 ·
     //   ③ 동작 = 회색 바탕 단추 (파랑은 「저장 · 다음」 하나) · ④ 표시 = 테두리 없는 작은 글자 표
+    const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 비공개 창 */ } };
+    const rubHide = st.rubHide ?? lsGet('mdmp.grade.rubHide') === '1';
+    const lvOpen = st.lvOpen ?? lsGet('mdmp.grade.lvOpen') === '1';
+    const setRubHide = (v) => { lsSet('mdmp.grade.rubHide', v ? '1' : '0'); self.setState({ rubHide: v }); };
+    const setLvOpen = (v) => { lsSet('mdmp.grade.lvOpen', v ? '1' : '0'); self.setState({ lvOpen: v }); };
     const SEG = { flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' };
     const segBtn = (on, off) => ({ height: 34, padding: '0 11px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: off ? 'default' : 'pointer', opacity: off ? 0.5 : 1, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6 });
     const SEC = { height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
@@ -155,28 +161,29 @@ function instructorOf(Gen, def) {
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
                   {ai ? <span>일치 {vCount('일치')} · 부분 {vCount('부분')} · 누락 {vCount('누락')} · 상이 {vCount('상이')}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
                   {outLine && <span>산출물 {String(outLine[1]).split(' · ')[0]}</span>}
-                  {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
+                  {ai && !second && <button key="lvt" type="button" aria-expanded={!rubHide} onClick={() => setRubHide(!rubHide)} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {rubHide ? '▾' : '▴'}</button>}
                   {/* 원본 항목 「학생 원본은 수정되지 않음」 · 「학생 답안 · 읽기 전용 — 펜으로 … 교관 주석으로 따로 저장」 (예전에 숨겼던 것 — 항목은 그대로) */}
                   <span style={{ flexBasis: '100%', fontSize: 12, color: '#8B95A1' }}>학생 원본은 수정되지 않습니다. 펜으로 밑줄이나 동그라미를 그리면 교관 주석으로 따로 저장됩니다.</span>
                 </div>
               ); })() : null,
             // 루브릭 칸 (사용자 2026-11-16 「답안 평가에는 모범답안만 활용된 듯한 느낌」): 지금 등급이 루브릭 어느 수준인지 · 그 수준 문구 ·
             //   AI 의 루브릭 수준 판단 (근거) — 계산 등급 (판정 × 가중치) 과 다르면 교관이 확인할 일로. 수준 문구가 없으면 모범답안 일치도로만 판정했다고
-            loaded && !second && ai ? (() => { const A = aiArea(tab), ar = areas[tab] || {}, gi = effScores[tab];
+            loaded && !second && ai && !rubHide ? (() => { const A = aiArea(tab), ar = areas[tab] || {}, gi = effScores[tab];
               const lvOf = (x) => (x == null ? null : x <= 1 ? 'A' : x <= 4 ? 'B' : x === 5 ? 'C' : 'D');
               const L = lvOf(gi), lvTxt = L && ar.levels?.[L], lvName = (LEVELS.find(([k]) => k === L) || [])[2];
               const diff = A?.level && L && A.level !== L;
               return (
                 <div key="rubcard" className="g-head g-rub-card" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: '4px 14px', alignItems: 'center', padding: '10px 14px', borderRadius: 12, background: '#F7F8FA' }}>
                   <span style={{ gridRow: '1 / 5', minWidth: 40, textAlign: 'center', fontFamily: "'IBM Plex Mono', monospace", fontSize: 26, fontWeight: 700, color: gi == null ? '#B0B8C1' : gi <= 4 ? '#191F28' : '#8A1420' }}>{gi == null ? '—' : GRADES[gi][0]}</span>
-                  <span style={{ fontSize: 14, color: '#191F28' }}><b>{L ? `루브릭 ${L} 수준 (${lvName})` : '등급 전'}</b><span style={{ color: '#4E5968' }}>{A ? ` · 가중 득점 ${A.pct}%` : ''} · {ar.name} 가중치 {ar.w}%</span></span>
+                  <span style={{ fontSize: 14, color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><span><b>{L ? `루브릭 ${L} 수준 (${lvName})` : '등급 전'}</b><span style={{ color: '#4E5968' }}>{A ? ` · 가중 득점 ${A.pct}%` : ''} · {ar.name} 가중치 {ar.w}%</span></span>
+                    {LEVELS.some(([k]) => ar.levels?.[k]) && <button type="button" aria-expanded={lvOpen} onClick={() => setLvOpen(!lvOpen)} style={{ ...SEC, height: 32, padding: '0 10px', fontSize: 13, marginLeft: 'auto' }}>{lvOpen ? 'A~D 접기' : 'A~D 모두 보기'}</button>}</span>
                   <span style={{ fontSize: 13, lineHeight: 1.5, color: '#4E5968', wordBreak: 'keep-all' }}>{lvTxt || (LEVELS.some(([k]) => ar.levels?.[k]) ? '이 수준의 문구가 비어 있습니다.' : '이 영역은 루브릭 수준 문구가 없어 모범답안 일치도로만 판정했습니다. 출제의 채점 기준에서 쓸 수 있습니다.')}</span>
                   {A?.level && <span style={{ fontSize: 13, lineHeight: 1.5, color: diff ? '#8A1420' : '#4E5968', wordBreak: 'keep-all' }}><b>AI 수준 판단 {A.level}{diff ? ' · 등급과 다름, 확인 필요' : ''}</b>{A.levelWhy ? ` · ${A.levelWhy}` : ''}</span>}
                   {/* AI 의 이 영역 한 줄 요약 (잘된 점 · 부족한 점) — 예전 맨 위 한 줄에서 옮김 */}
                   {A && A.reason.includes(' — ') && <span style={{ gridColumn: 2, fontSize: 13, lineHeight: 1.5, color: '#4E5968', wordBreak: 'keep-all' }}>AI 요약 · {A.reason.split(' — ').slice(1).join(' — ')}</span>}
                 </div>
               ); })() : null,
-            LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && st.lvOpen ? (
+            LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && lvOpen && !rubHide && ai && !second ? (
               <div key="lv" role="note" aria-label={`${areas[tab].name} 루브릭 수준`} className="lv-row g-head" style={{ padding: '0 14px',  position: 'relative', zIndex: 3, display: 'grid', gap: 6 }}>
                 {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 10, border: '1px solid #E5E8EB', background: { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' }[k], color: areas[tab].levels?.[k] ? C.ink : '#B0B8C1' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
               </div>
@@ -363,7 +370,12 @@ function instructorOf(Gen, def) {
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
-          case 'div#39': return { ref: self.textBoxRef, className: 'g-text', style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
+          // 글 위 펜: 획 층 (svg) 은 누름을 받지 않는다 (예전에는 목록을 덮어 항목을 눌러도 안 열렸다 — 사용자 2026-11-16 「방책분석은 각각 항목 왜 누르면 안 열려?」).
+          //   스타일러스 (pen) 는 어디서든 그리고, 마우스는 누르는 칸 (항목 줄 · 단추) 밖에서 그린다. 손가락은 누르기 · 넘기기
+          case 'div#39': return { ref: self.textBoxRef, className: 'g-text',
+            onPointerDownCapture: (e) => { if (!st.ann || e.pointerType === 'touch') return; if (e.pointerType === 'mouse' && e.target.closest('button, [role=button], a, select, input, textarea')) return; self.textPen.down(e); },
+            onPointerMove: (e) => self.textPen.move(e), onPointerUp: (e) => self.textPen.up(e), onPointerCancel: (e) => self.textPen.up(e),
+            style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
           // 항목 한 칸 (사용자 2026-11-11 「왼쪽에는 각각 뭘 입력했는지 좀 보기 좋게」 — 이름 118 · 답 · AI 180 세 칸이라 답이 200px 에 네 줄로 접혔다):
           //   윗줄 = 항목 이름 (왼쪽) · AI 판정 (오른쪽) / 아래 = 학생 답 전체 폭 · 그 밑에 모범답안 전체 폭
           case 'div#41': if (folded(lines[idx[0]])) { const l = lines[idx[0]]; return { 'data-line': idx[0], role: 'button', tabIndex: 0, 'aria-expanded': false, title: '눌러서 학생 답 · 모범답안 보기', onClick: () => toggleLine(l[0]), onKeyDown: (e) => { if (e.key === 'Enter') toggleLine(l[0]); }, style: { display: 'grid', gridTemplateColumns: 'minmax(120px, 0.8fr) minmax(0, 2fr) auto', alignItems: 'center', columnGap: 12, minHeight: 48, padding: '0 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF', cursor: 'pointer' } }; }
@@ -600,8 +612,7 @@ function instructorOf(Gen, def) {
             const strokes = shownText; // 항목 칸 자리로 옮긴 획 (위 shownText)
             return (
               <svg ref={self.textPen.ref} width="100%" height={st.textH || 300} aria-label="교관 주석 (답안 위 필기)"
-                style={{ position: 'absolute', left: 0, top: 0, display: st.ann ? 'block' : 'none', touchAction: 'pan-y', cursor: 'crosshair', overflow: 'visible' }}
-                onPointerDown={(e) => { if (e.pointerType !== 'touch') self.textPen.down(e); }} onPointerMove={self.textPen.move} onPointerUp={self.textPen.up} onPointerCancel={self.textPen.up}>
+                style={{ position: 'absolute', left: 0, top: 0, display: st.ann ? 'block' : 'none', pointerEvents: 'none', overflow: 'visible' }}>
                 {strokes.map((x, i) => <StrokeShape key={i} s={x} i={i} />)}
                 {st.tdraft && <StrokeShape s={st.tdraft} />}
               </svg>
