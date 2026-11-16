@@ -328,7 +328,7 @@ function instructorOf(Gen, def) {
               geoEdit: {
                 key: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`, docKey: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`,
                 value: st.ann ? ann.geo || { shapes: [], layers: [] } : null, reference, readOnly: !drawOn, workLayerName: '교관 주석', valueLabel: '교관 주석',
-                memoryKey: `mdmp.task.${task.id}`, tool: drawOn ? tool[2] : null, item: null, color: tool[1], width: 3, dash: false, pressure: false, snap: false, palm: true,
+                memoryKey: `mdmp.task.${task.id}`, tool: drawOn ? tool[2] : null, item: null, color: tool[1], width: 3, dash: false, pressure: true, snap: false, palm: true,
                 onChange: (json, dirty) => { if (dirty && drawOn) self.setAnn({ geo: { shapes: json.shapes, layers: json.layers } }); },
                 onRelease: () => {}, handleRef: self.annHandle
               }
@@ -606,7 +606,7 @@ function instructorOf(Gen, def) {
     self.setAnn = setAnn;
     self.annHandle = { current: null };
     self.textPen = createPen({
-      get: () => ({ tool: toolOf(), color: (TOOLS[self.state.tool] || TOOLS[0])[1], width: 2.5 }),
+      get: () => ({ tool: toolOf(), color: (TOOLS[self.state.tool] || TOOLS[0])[1], width: 2.5, pressure: true }),
       // 엔진은 목록 상자 좌표로 일한다 — 보이는 획 (self.textShown) 을 주고, 바뀐 목록은 항목 기준 좌표로 되돌려 저장 (새 획 = 첫 점이 놓인 항목, 없으면 가장 가까운 항목)
       strokes: () => self.textShown || [],
       onChange: (next) => {
