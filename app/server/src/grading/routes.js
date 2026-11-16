@@ -52,6 +52,8 @@ grading.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   const row = [J(scores), J(b.common ?? P(cur?.common, {})), J(tags), String(b.comment ?? cur?.comment ?? '').slice(0, 5000), J(b.annotations ?? P(cur?.annotations, {})), (b.candidate ?? !!cur?.candidate) ? 1 : 0, (b.secondReq ?? !!cur?.second_req) ? 1 : 0, (b.done ?? !!cur?.done) ? 1 : 0, now()];
   if (cur) run('UPDATE grades SET scores = ?, common = ?, tags = ?, comment = ?, annotations = ?, candidate = ?, second_req = ?, done = ?, updated_at = ?, grader_id = ? WHERE id = ?', ...row, req.user.id, cur.id);
   else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
+  // 학습 포인트 (학습자료 후보와 함께): 배열이면 저장 · null 이면 지움 (채점 결과에서 다시 계산)
+  if (Array.isArray(b.learnPoints) || b.learnPoints === null) run('UPDATE grades SET learn_points = ? WHERE submission_id = ? AND kind = ?', b.learnPoints ? J(b.learnPoints.map(String).slice(0, 6)) : null, s.id, kind);
   const g = gradeOf(s.id, kind);
   emit('graded', { taskId: s.task_id, submissionId: s.id, code: s.code, done: !!g.done }, 'instructor');
   res.json({ grade: gradeRow(g), result: computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas), statusLabel: statusOf(s) });

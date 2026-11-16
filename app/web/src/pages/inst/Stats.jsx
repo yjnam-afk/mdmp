@@ -71,16 +71,32 @@ export default function Stats() {
             <Tile label="채점 마침" value={n} unit={`/ ${c.submitted}건`} foot={`대상 ${c.total}명 · 미제출 ${Math.max(0, c.total - c.submitted)}명`} />
           </div>
 
+          {/* 치명적 오류: 숫자 칸 바로 아래 (사용자 2026-11-16 「치명적 오류는 위로 올라가야지」) */}
+          <div>
+            <section style={card} aria-label="치명적 오류">
+              <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>· 하나라도 있으면 B- 상한</span></h3>
+              {fatal.some((f) => f.n) ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {[...fatal].sort((a, b) => b.n - a.n).map((f) => <BarRow key={f.name} label={f.name} value={f.n} max={fMax} text={`${f.n}명`} tip={`${f.name} ${f.n}명 · ${Math.round((f.n / n) * 100)}%`} />)}
+                </div>
+              ) : <span style={note}>치명적 오류가 표시된 답안이 없습니다</span>}
+            </section>
+          </div>
           <div className="now-grid">
             <section style={card} aria-label="등급 분포">
               <h3 style={h3}>등급 분포</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {grades.map((g, i) => <div key={g.name}>
-                  <BarRow label={g.name} sub={`${g.lo}점~`} value={g.n} max={gMax} text={`${g.n}명`} tip={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} />
-                  {/* 합격선 — B- 아래 */}
-                  {i === passIdx && <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}><span style={{ flex: 1, borderTop: '1px dashed #D1D6DB' }} /><span style={{ fontSize: 12, color: S2.sub }}>합격선</span><span style={{ flex: 1, borderTop: '1px dashed #D1D6DB' }} /></div>}
-                </div>)}
+              <div role="img" aria-label={grades.map((g) => `${g.name} ${g.n}명`).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 200, padding: '8px 4px 0', borderBottom: '1px solid #D1D6DB' }}>
+                {grades.map((g, i) => (
+                  <div key={g.name} title={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, borderLeft: i === passIdx + 1 ? '1px dashed #B0B8C1' : 'none' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: g.n ? S2.ink : '#B0B8C1', fontVariantNumeric: 'tabular-nums' }}>{g.n}</span>
+                    <span style={{ width: '70%', maxWidth: 44, height: `${Math.round((g.n / gMax) * 140)}px`, minHeight: g.n ? 4 : 0, background: i <= passIdx ? S2.blue : '#B0B8C1', borderRadius: '4px 4px 0 0' }} />
+                  </div>
+                ))}
               </div>
+              <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
+                {grades.map((g) => <span key={g.name} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 13, fontWeight: 600, color: S2.ink }}>{g.name}<br /><span style={{ fontSize: 11, fontWeight: 400, color: S2.sub }}>{g.lo}~</span></span>)}
+              </div>
+              <span style={note}>파랑은 합격 (B- 이상), 회색은 불합격입니다. 점선이 합격선입니다.</span>
             </section>
             <section style={card} aria-label="영역별 평균">
               <h3 style={h3}>영역별 평균 <span style={{ ...note, fontWeight: 500 }}>· 100점 기준 · 배점</span></h3>
@@ -116,16 +132,6 @@ export default function Stats() {
               </> : <span style={note}>AI 예상과 교관 점수가 모두 같습니다</span>}
             </> : <span style={note}>AI 판정이 있는 답안이 없습니다</span>}
           </section>
-          <div>
-            <section style={card} aria-label="치명적 오류">
-              <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>· 하나라도 있으면 B- 상한</span></h3>
-              {fatal.some((f) => f.n) ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {[...fatal].sort((a, b) => b.n - a.n).map((f) => <BarRow key={f.name} label={f.name} value={f.n} max={fMax} text={`${f.n}명`} tip={`${f.name} ${f.n}명 · ${Math.round((f.n / n) * 100)}%`} />)}
-                </div>
-              ) : <span style={note}>치명적 오류가 표시된 답안이 없습니다</span>}
-            </section>
-          </div>
           {/* 1차 · 2차 채점 일치도 (2차까지 마친 답안 — 표본 · 교관 요청): 학생 점수는 1차 · 차이가 크면 협의 필요 (사용자 2026-11-15) */}
           {sec2 && (
             <section style={card} aria-label="1차 · 2차 채점 일치도">

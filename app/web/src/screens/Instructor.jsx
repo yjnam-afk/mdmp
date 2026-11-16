@@ -33,7 +33,7 @@ import { createPen } from '../map/pen.js';
 import { api, hhmm, getToken } from '../data/api.js';
 import { readBlind } from '../data/blind.js';
 import { appUrl } from '../role.js';
-import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP, LEARN_POINTS, learnPoints, learnKind } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
 import { coasAll, approvedCoaOf } from '../data/answer.js';
@@ -80,6 +80,7 @@ function instructorOf(Gen, def) {
     const curStep = stepTabs.find((x) => x.area === tab && (tab !== 4 || !seven || x.scr6 === !!st.scr6)) || stepTabs[0];
     // 등급 줄 = 지금 탭의 평가 → 단추는 다음 단계로 (마지막 단계에서는 「전체 평가」 가 파랑 · 평가 저장 · 다음 답안은 그 서랍 아래) — 사용자 2026-11-16 「저장-다음 버튼이 1 계획명령수령에서 2 임무분석으로 넘어가는 버튼인 줄 알았네. 그게 맞아」
     const nextStep = stepTabs[stepTabs.indexOf(curStep) + 1] || null;
+    const prevStep = stepTabs[stepTabs.indexOf(curStep) - 1] || null; // 「이전 단계」 (사용자 2026-11-16 「다음 버튼은 있는데 이전 버튼이 없네?」)
 
     // header
     const blindQ = ctx.params.blind;
@@ -156,11 +157,29 @@ function instructorOf(Gen, def) {
                 <div key="sum" className="g-head" role="status" aria-label="AI 평가 요약" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 14, color: '#6B7684', padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12 }}>
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
                   {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
+                  {/* 치명적 오류 (사용자 2026-11-16 「답안 평가할 때 치명적 오류 표기는 되냐?」 — 서랍 안에만 있었다): 고른 것 · 없으면 AI 제안 수 — 누르면 전체 평가 서랍 */}
+                  {ai && (g.tags.length > 0 || aiFatal.size > 0) && <button type="button" onClick={() => self.setState({ rubOpen: true })} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>치명적 오류 {g.tags.length ? g.tags.join(', ') : `AI 제안 ${aiFatal.size}건`}</button>}
                   {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
-                  {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
+                  {/* 학습자료 후보 · 2차 채점 요청 (사용자 2026-11-16 「전체 평가에만 숨어 있네?」): 켜고 끄기 = 단추 + 확인란 · 맨 위 띠 오른쪽 */}
+                  {loaded && [[cand, '학습자료 후보', toggleCand], [sec, '2차 채점 요청', toggleSec]].map(([on, label, fn]) => <button key={label} type="button" aria-pressed={!!on} onClick={fn} style={{ marginLeft: label === '학습자료 후보' ? 'auto' : 0, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#333D4B', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}><span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 12, lineHeight: '14px', textAlign: 'center' }}>{on ? '✓' : ''}</span>{label}</button>)}
+                  {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, background: '#FFFFFF' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
                   {why && <span style={{ flexBasis: '100%', fontSize: 13 }}>{why}</span>}
                 </div>
               ); })() : null,
+            // 학습자료 후보로 고르면 학습 포인트도 여기서 (사용자 2026-11-16 「학습 자료 후보 선정 시 이래저래 학습 포인트를 설정해야 학습자료에서 사용하는 거 아냐」)
+            //   처음 값 = 채점 결과에서 (shared learnPoints — 학습자료 화면과 같은 값) · 누르면 켜고 끄기 · 학습자료 화면이 이 값을 달고 온다 (grades.learn_points)
+            loaded && cand && !second ? (() => {
+              const P = LEARN_POINTS[task.type === 'def' ? 'def' : 'atk'];
+              const auto = learnPoints(task.type, { items: ai?.items, common: g.common, tags: g.tags }, learnKind(res.total, g.tags) === 'bad');
+              const cur = Array.isArray(g.learnPoints) ? g.learnPoints : auto;
+              return (
+                <div key="lp" className="g-head" style={{ position: 'relative', zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '0 4px' }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968', marginRight: 4 }}>학습 포인트</span>
+                  {P.map((n) => { const on = cur.includes(n); return <button key={n} type="button" aria-pressed={on} onClick={() => change(self, { learnPoints: on ? cur.filter((x) => x !== n) : [...cur, n] })} style={{ height: 36, padding: '0 12px', borderRadius: 999, border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}
+                  {!Array.isArray(g.learnPoints) && <span style={{ fontSize: 12, color: '#8B95A1' }}>채점 결과에서 고른 값입니다</span>}
+                </div>
+              );
+            })() : null,
             LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && st.lvOpen ? (
               <div key="lv" role="note" aria-label={`${areas[tab].name} 루브릭 수준`} className="lv-row g-head" style={{ padding: '0 14px',  position: 'relative', zIndex: 3, display: 'grid', gap: 6 }}>
                 {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 10, border: '1px solid #E5E8EB', background: { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' }[k], color: areas[tab].levels?.[k] ? C.ink : '#B0B8C1' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
@@ -418,7 +437,7 @@ function instructorOf(Gen, def) {
                 </button>
                 <button type="button" aria-label="다음 답안" disabled={off} onClick={() => go(pos.next)} style={{ ...nb, opacity: off ? 0.4 : 1 }}>›</button>
               </div>,
-              <HomeLink key="home" to={`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`} up="답안 목록" /> /* 앱 주소 (/i/…) 그대로 — appUrl 을 붙이면 /inst/inst/… 로 404 였다 */];
+              <HomeLink key="home" to={`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`} up="답안 목록" onClick={() => ctx.nav('InstQueue', sub.id ? { sub: sub.id } : undefined)} /> /* 앱 주소 (/i/…) 그대로 — appUrl 을 붙이면 /inst/inst/… 로 404 였다 */];
           }
           // 루브릭 머리 아래 한 줄: 2차 채점 안내 · 1차 · 2차 비교 (둘 다 마친 뒤) · 차이가 크면 협의 필요 (막지 않음 — 1차 채점관이 보고 고친다 · 학생 점수는 1차)
           case 'div#54': {
@@ -485,6 +504,7 @@ function instructorOf(Gen, def) {
                   <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: gc[0], color: gc[1] }}>{gradeTxt}</span>
                 </span>
                 <button type="button" aria-expanded={!!st.rubOpen} onClick={() => self.setState({ rubOpen: true })} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: nextStep ? '#F2F4F6' : '#3182F6', color: !nextStep ? '#FFFFFF' : cmp?.review ? '#8A1420' : '#333D4B', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{cmp?.review ? '협의 필요' : '전체 평가'}{!cmp?.review && (cand || sec) ? <span aria-label={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} title={[cand && '학습자료 후보', sec && '2차 채점 요청'].filter(Boolean).join(' · ')} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#3182F6', marginLeft: 6, verticalAlign: 'middle' }} /> : null}</button>
+                {prevStep && <button type="button" onClick={() => self.setState({ tab: prevStep.area, scr6: prevStep.scr6 })} title={prevStep.name + '(으)로'} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>이전 단계</button>}
                 {nextStep && <button type="button" onClick={() => self.setState({ tab: nextStep.area, scr6: nextStep.scr6 })} title={nextStep.name + '(으)로 · 등급은 자동 저장'} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>다음 단계</button>}
               </div>
             );
@@ -493,7 +513,7 @@ function instructorOf(Gen, def) {
             if (!loaded) return null;
             const ck = (on, label, f) => <button key={label} type="button" aria-pressed={on} onClick={f} style={{ height: 44, padding: '0 12px', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>
               <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box' }} />{label}</button>;
-            return <div key="cks" className="g-rub-foot" style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px -14px -10px', padding: '10px 14px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>{ck(cand, '학습자료 후보', toggleCand)}{ck(sec, '2차 채점 요청', toggleSec)}
+            return <div key="cks" className="g-rub-foot" style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px -14px -10px', padding: '10px 14px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>
               <button type="button" onClick={saveNext} title={firstNote + saveTxt} style={{ marginLeft: 'auto', height: 48, padding: '0 20px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{st.save === 'saving' || st.save === 'pending' ? '저장 중…' : '평가 저장 · 다음 답안'}</button></div>;
           }
           // 루브릭 서랍: 바깥을 누르면 닫힘 · 머리 오른쪽 「닫기」

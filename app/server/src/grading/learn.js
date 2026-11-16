@@ -18,7 +18,8 @@ learn.get('/tasks/:id/learn', need('instructor'), (req, res) => {
   const candidates = subs.map((s) => ({ s, g: gradeOf(s.id) })).filter(({ g }) => g && g.done).map(({ s, g }) => {
     const tags = P(g.tags, []), r = computeGrade(P(g.scores, {}), tags, rubric.areas);
     // autoPoints = 학습 포인트 기본값 (교관이 학습자료 화면에서 고치기 전) — 채점 결과 (AI 항목 판정 · 공통 지표 · 치명적 오류) 에서
-    const autoPoints = learnPoints(t.type, { items: P(g.ai, {})?.items, common: P(g.common, {}), tags }, learnKind(r.total, tags) === 'bad');
+    // 답안 평가에서 학습자료 후보로 고를 때 정한 학습 포인트가 있으면 그것 · 없으면 채점 결과에서
+    const autoPoints = P(g.learn_points, null) || learnPoints(t.type, { items: P(g.ai, {})?.items, common: P(g.common, {}), tags }, learnKind(r.total, tags) === 'bad');
     return { id: s.id, code: s.code, score: r.total, grade: r.grade, scores: P(g.scores, {}), tags, comment: g.comment, candidate: !!g.candidate, autoPoints, overlays: overlaysOf(s.id), annotations: P(g.annotations, {}) };
   }).sort((a, b) => b.score - a.score);
   const L = one('SELECT * FROM learn WHERE task_id = ?', t.id);

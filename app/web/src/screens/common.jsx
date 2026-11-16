@@ -39,7 +39,8 @@ export const pressed = (on) => (on ? { background: C.greenL, border: `1.5px soli
 //   과제 현황 (메인 · 과제 카드 단추) → 과제 출제 · 채점 작업 (답안 목록 · 답안 평가 · 학습자료) · 결과 공개 · 질문 답변
 //   채점 작업 셋은 시안대로 머리줄에 서로 가는 단추 (같은 층) · 그 밖 화면은 단추 없이 「✕ 닫기」 (→ 과제 현황) 하나
 // 교관 머리줄의 나가기 = 학생 화면 (평가 결과 · 학습자료 · 질문 — pages/ui Frame) 과 같은 오른쪽 끝 「✕ 닫기」 (교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」)
-export const HomeLink = ({ to = '/', up = '과제 현황' }) => <a key="home" href={to} aria-label={`닫기 · ${up}`} style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#191F28', background: 'transparent', border: '1px solid #D1D6DB' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
+// onClick 이 있으면 앱 안에서 화면을 바꾼다 (href 는 새 탭 · 길게 누르기용) — 주소를 통째로 다시 열면 태블릿 앱에서 깨질 수 있다
+export const HomeLink = ({ to = '/', up = '과제 현황', onClick }) => <a key="home" href={to} onClick={onClick ? (e) => { e.preventDefault(); onClick(); } : undefined} aria-label={`닫기 · ${up}`} style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#191F28', background: 'transparent', border: '1px solid #D1D6DB' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>;
 // 시안 화면 머리줄을 Frame 머리줄과 같게 (사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」):
 //   높이 64 · 좌우 24 · 흰 바탕 · 아래 줄 #E5E8EB — 제목은 FrameTitle 한 줄, 이동 단추는 S2.soft (44)
 export const HDR = { borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' };

@@ -4,7 +4,7 @@ import { progress, pubSample, secondCompare, RUBRIC_DEFAULT } from '../../../sha
 
 export const gradeOf = (sid, kind = 'first') => one('SELECT * FROM grades WHERE submission_id = ? AND kind = ?', sid, kind);
 // ai = the AI 비교 result (grading/ai.js POST /submissions/:id/compare) — instructor screens only; students get their results through tasks/release.js's own picked fields
-export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, annotations: P(g.annotations, {}), candidate: !!g.candidate, secondReq: !!g.second_req, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
+export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, annotations: P(g.annotations, {}), candidate: !!g.candidate, learnPoints: P(g.learn_points, null), secondReq: !!g.second_req, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
 // 2차 채점 규칙 (사용자 2026-11-15 — 원본 「2차 채점 표본 · 평가자 간 일치도 계산에 사용」 대로 일치도 확인용):
 //   · 학생 점수 · 통계 · 내보내기의 최종 등급은 늘 1차 채점 (2차는 비교용으로 따로)
 //   · 교관이 직접 켠 「2차 채점 요청」 은 2차가 끝날 때까지 「2차 필요」 (결과 공개 전에 끝낼 일)

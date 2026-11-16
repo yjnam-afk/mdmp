@@ -104,6 +104,7 @@ addCol('submissions', 'is_key', 'INTEGER NOT NULL DEFAULT 0');
 // { at, model, items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, reason}}, skipped:[tab…] }. 교관 전용 (never sent to students);
 // the instructor's own scores are never overwritten by it
 addCol('grades', 'ai', 'TEXT');
+addCol('grades', 'learn_points', 'TEXT'); // 학습자료 후보로 고를 때 교관이 정한 학습 포인트 (없으면 채점 결과에서 — shared learnPoints)
 // 자동 AI 채점 대기열 (사용자 2026-11-10): 제출되면 한 줄 — queued · running · wait_key (모범답안 없음) · done · failed
 db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs (
   submission_id INTEGER PRIMARY KEY REFERENCES submissions(id) ON DELETE CASCADE,
