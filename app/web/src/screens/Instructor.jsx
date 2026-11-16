@@ -341,7 +341,12 @@ function instructorOf(Gen, def) {
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
-          case 'div#39': return { ref: self.textBoxRef, className: 'g-text', style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
+          // 글 위 펜: 획 층 (svg) 은 누름을 받지 않는다 (예전에는 목록을 덮어 항목을 눌러도 안 열렸다 — 사용자 2026-11-16 「방책분석은 각각 항목 왜 누르면 안 열려?」).
+          //   스타일러스 (pen) 는 어디서든 그리고, 마우스는 누르는 칸 (항목 줄 · 단추) 밖에서 그린다. 손가락은 누르기 · 넘기기
+          case 'div#39': return { ref: self.textBoxRef, className: 'g-text',
+            onPointerDownCapture: (e) => { if (!st.ann || e.pointerType === 'touch') return; if (e.pointerType === 'mouse' && e.target.closest('button, [role=button], a, select, input, textarea')) return; self.textPen.down(e); },
+            onPointerMove: (e) => self.textPen.move(e), onPointerUp: (e) => self.textPen.up(e), onPointerCancel: (e) => self.textPen.up(e),
+            style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
           // 항목 한 칸 (사용자 2026-11-11 「왼쪽에는 각각 뭘 입력했는지 좀 보기 좋게」 — 이름 118 · 답 · AI 180 세 칸이라 답이 200px 에 네 줄로 접혔다):
           //   윗줄 = 항목 이름 (왼쪽) · AI 판정 (오른쪽) / 아래 = 학생 답 전체 폭 · 그 밑에 모범답안 전체 폭
           case 'div#41': if (folded(lines[idx[0]])) { const l = lines[idx[0]]; return { 'data-line': idx[0], role: 'button', tabIndex: 0, 'aria-expanded': false, title: '눌러서 학생 답 · 모범답안 보기', onClick: () => toggleLine(l[0]), onKeyDown: (e) => { if (e.key === 'Enter') toggleLine(l[0]); }, style: { display: 'grid', gridTemplateColumns: 'minmax(120px, 0.8fr) minmax(0, 2fr) auto', alignItems: 'center', columnGap: 12, minHeight: 48, padding: '0 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF', cursor: 'pointer' } }; }
@@ -573,8 +578,7 @@ function instructorOf(Gen, def) {
             const strokes = shownText; // 항목 칸 자리로 옮긴 획 (위 shownText)
             return (
               <svg ref={self.textPen.ref} width="100%" height={st.textH || 300} aria-label="교관 주석 (답안 위 필기)"
-                style={{ position: 'absolute', left: 0, top: 0, display: st.ann ? 'block' : 'none', touchAction: 'pan-y', cursor: 'crosshair', overflow: 'visible' }}
-                onPointerDown={(e) => { if (e.pointerType !== 'touch') self.textPen.down(e); }} onPointerMove={self.textPen.move} onPointerUp={self.textPen.up} onPointerCancel={self.textPen.up}>
+                style={{ position: 'absolute', left: 0, top: 0, display: st.ann ? 'block' : 'none', pointerEvents: 'none', overflow: 'visible' }}>
                 {strokes.map((x, i) => <StrokeShape key={i} s={x} i={i} />)}
                 {st.tdraft && <StrokeShape s={st.tdraft} />}
               </svg>
