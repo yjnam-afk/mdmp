@@ -75,13 +75,14 @@ export default function Page() {
     ['제출', `${s.submitted} / ${s.total}`, C.ink], ['미제출', s.notSubmitted, s.notSubmitted ? C.red : C.ink], ['채점 완료', s.done, C.greenD],
     ['채점 중', s.grading, C.warn], ['2차 필요', s.second, C.red], ['미채점', s.ungraded, '#333D4B']
   ];
+  // 공개 전 확인: [됨?, 이름표, 무슨 뜻인지 한 문장, 이동 단추] (사용자 2026-11-16 「공개 전 확인 항목들 이해가 잘 안 가고」 — 상태만 늘어놓아 무엇을 확인하는지 몰랐다)
   const checks = [
-    [left === 0, left === 0 ? `제출 답안 ${s.submitted}건 채점 완료` : `채점이 끝나지 않은 답안 ${left}건 (채점 중 ${s.grading} · 미채점 ${s.ungraded})`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
+    [left === 0, '채점', left === 0 ? `제출 답안 ${s.submitted}건을 모두 채점했습니다.` : `${left}건이 아직 채점 전입니다. 채점 중 ${s.grading}건, 미채점 ${s.ungraded}건입니다. 아래 「미채점 답안 처리」대로 공개됩니다.`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
     // 2차 채점 (2026-11-15): 학생 점수는 늘 1차 — 교관이 요청한 2차 · 표본 2차가 남았거나 1차 · 2차 차이가 크면 (협의 필요) 알리기만 한다
-    [s.second === 0, s.second === 0 ? '교관이 요청한 2차 채점 남은 답안 없음' : `교관이 요청한 2차 채점이 남은 답안 ${s.second}건 (1차 등급으로 공개)`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
-    ...(s.sampleLeft ? [[false, `2차 채점 표본 ${s.sampleLeft}건의 2차 채점이 남았습니다 (일치도 확인용 · 공개는 1차 등급 그대로)`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
-    ...(s.review ? [[false, `1차 · 2차 채점 차이가 큰 답안 ${s.review}건 — 협의 필요`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
-    [!!s.learnRegistered || !items.learn, s.learnRegistered ? `학습 자료집 등록 ${mdhm(s.learnRegistered)}` : items.learn ? '학습 자료집 미등록' : '학습자료 비공개', [['학습자료', `/i/${id}/InstLearn`]]]
+    [s.second === 0, '2차 채점', s.second === 0 ? '요청한 2차 채점이 모두 끝났습니다.' : `요청한 2차 채점 ${s.second}건이 남았습니다. 학생에게는 1차 등급이 공개됩니다.`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
+    ...(s.sampleLeft ? [[false, '2차 표본', `일치도를 보려고 고른 표본 ${s.sampleLeft}건의 2차 채점이 남았습니다. 공개 등급에는 영향이 없습니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
+    ...(s.review ? [[false, '채점 협의', `1차와 2차 등급 차이가 큰 답안 ${s.review}건은 협의가 필요합니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
+    [!!s.learnRegistered || !items.learn, '학습자료', s.learnRegistered ? `${mdhm(s.learnRegistered)}에 등록했습니다. 공개하면 학생에게 보입니다.` : items.learn ? '아직 등록하지 않았습니다. 공개해도 학생에게 학습자료는 보이지 않습니다.' : '공개 항목에서 학습자료를 껐습니다.', [['학습자료', `/i/${id}/InstLearn`]]]
   ];
   const live = st === 'closed' || st === 'released';
 
@@ -168,9 +169,9 @@ export default function Page() {
 
       {live && (
         <>
-          <section style={card}>
+          <section style={{ ...card, gridColumn: '1 / -1' }}>
             <h2 style={h2}>공개 항목 · 학생 「평가 결과」에 보이는 것</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 8 }}>
               {ITEMS.map(([k, t, d]) => <Toggle key={k} on={!!items[k]} title={t} desc={d} onClick={() => setItems({ ...items, [k]: !items[k] })} />)}
             </div>
             {!ITEMS.some(([k]) => items[k]) && <Notice kind="warn">공개 항목 없음</Notice>}
@@ -179,31 +180,33 @@ export default function Page() {
           <section style={card}>
             <h2 style={h2}>미채점 답안 처리</h2>
             <span style={{ fontSize: 13, color: C.sub }}>미채점 답안 {left}건</span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {[['exclude', '공개에서 제외', '미채점 학생: 「평가 결과 없음」'],
-                ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생: 「채점 중」, 채점 완료 시 공개']].map(([k, t, d]) => (
-                <button key={k} type="button" aria-pressed={missing === k} onClick={() => setMissing(k)}
-                  style={{ minHeight: 72, display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', borderRadius: 12, border: missing === k ? `2px solid ${C.green}` : `1px solid ${C.input}`, background: missing === k ? C.greenL : '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink }}>
-                  <span style={{ fontSize: 14, fontWeight: 700 }}>{missing === k ? '● ' : '○ '}{t}</span>
-                  <span style={{ fontSize: 12, color: C.sub }}>{d}</span>
-                </button>
-              ))}
-            </div>
+            {(() => {
+              const OPT = [['exclude', '공개에서 제외', '미채점 학생에게는 「평가 결과 없음」이 보입니다.'], ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생에게는 「채점 중」이 보이고, 채점이 끝나면 공개됩니다.']];
+              return <>
+                <span role="group" aria-label="미채점 답안 처리" style={{ alignSelf: 'flex-start', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+                  {OPT.map(([k, t]) => <button key={k} type="button" aria-pressed={missing === k} onClick={() => setMissing(k)} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: missing === k ? '#FFFFFF' : 'transparent', boxShadow: missing === k ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: missing === k ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: missing === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{t}</button>)}
+                </span>
+                <span style={{ fontSize: 13, color: '#4E5968' }}>{OPT.find(([k]) => k === missing)[2]}</span>
+              </>;
+            })()}
           </section>
 
-          <section style={card}>
+          {/* 미채점 답안 처리 | 공개 전 확인 나란히 (마지막 칸 혼자면 가로 전체가 되는 규칙을 막는다) */}
+          <section style={{ ...card, gridColumn: 'auto' }}>
             <h2 style={h2}>공개 전 확인</h2>
-            {checks.map(([ok, text, links], i) => (
-              <div key={i} style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
+            <span style={{ fontSize: 13, color: C.sub }}>모두 ✓ 이면 바로 공개해도 됩니다. ! 는 공개는 되지만 한 번 확인할 것입니다.</span>
+            {checks.map(([ok, label, text, links], i) => (
+              <div key={i} style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, paddingTop: i ? 8 : 0, borderTop: i ? '1px solid #F2F4F6' : 'none' }}>
                 <span aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, boxSizing: 'border-box', background: ok ? C.green : '#FFFFFF', color: ok ? '#FFFFFF' : C.warn, border: `2px solid ${ok ? C.green : C.warn}` }}>{ok ? '✓' : '!'}</span>
-                <span style={{ flex: 1, color: ok ? C.ink : '#C24700' }}>{text}</span>
+                <b style={{ flex: 'none', width: 72, fontSize: 14, color: '#191F28' }}>{label}</b>
+                <span style={{ flex: 1, lineHeight: 1.45, color: ok ? '#4E5968' : '#C24700' }}>{text}</span>
                 {links.map(([l, to]) => <button key={l} style={btn(false, { height: 44 })} onClick={() => nav(to)}>{l}</button>)}
               </div>
             ))}
           </section>
 
           {st === 'released' && (
-            <section style={card}>
+            <section style={{ ...card, gridColumn: '1 / -1' }}>
               <h2 style={h2}>결과 공개 중</h2>
               <span style={{ fontSize: 14 }}>결과 공개 <b style={{ fontFamily: mono }}>{mdhm(task.releasedAt)}</b> · 공개 항목 {ITEMS.filter(([k]) => savedItems[k]).map(([, t]) => t).join(' · ') || '없음'} · 미채점 답안 {rel.missing === 'wait' ? '공개 보류' : '공개에서 제외'}</span>
             </section>

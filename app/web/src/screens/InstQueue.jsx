@@ -22,13 +22,17 @@ import { C, mono, Frame, Notice, Loading, S2 } from '../pages/ui.jsx';
 
 const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
 const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['모범답안 대기', S2.sub], failed: ['실패', S2.red] };
-const COLS = 'minmax(110px, 1fr) 122px 64px 70px 64px'; // 답안 · 단계별 산출물 · AI · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나)
-// 한 줄 사유: 한 단계 → 「n단계 산출물 k종 미작성」, 여럿 → 「3·4·6단계 산출물 미작성」
-function weakNote(progress = []) {
-  const w = progress.filter((p) => p.have < p.req);
-  if (!w.length) return '';
-  return w.length === 1 ? `${w[0].n}단계 산출물 ${w[0].req - w[0].have}종 미작성` : `${w.map((p) => p.n).join('·')}단계 산출물 미작성`;
-}
+// 답안 · 단계별 산출물 · AI 채점 · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나) — AI 채점 칸이 좁아 「모범답안 대기」 가 줄을 넘었다
+const COLS = 'minmax(110px, 1fr) 156px 104px 76px 72px';
+// 머리 칸을 누르면 그 칸으로 정렬 (사용자 2026-11-16 「AI 채점 열 정렬도 안 되고」) — 한 번 더 누르면 반대로
+const AI_ORDER = ['done', 'running', 'queued', 'wait_key', 'failed'];
+const ST_ORDER = ['미채점', '채점 중', '2차 필요', '완료'];
+const SORTS = {
+  code: (r) => String(r.code || ''),
+  ai: (r) => { const i = AI_ORDER.indexOf(r.ai); return i < 0 ? 99 : i; },
+  status: (r) => ST_ORDER.indexOf(r.status),
+  score: (r) => (r.score === null ? -1 : r.score)
+};
 
 const KEY_MIN = 8; // server/src/grading/model.js 와 같은 값
 // 모범답안 안내 — 없거나 덜 썼을 때만 한 줄 (조회만 · ?peek=1 — 조회가 빈 답안지를 만들어 AI 가 그것과 비교했다)
@@ -65,6 +69,7 @@ function Queue() {
   const [q, setQ] = useState(null);
   const [err, setErr] = useState('');
   const [f, setF] = useState('전체');
+  const [sort, setSort] = useState(null); // { k, dir } · null = 서버 순서 (상태 · 제출순)
   const [blindPref, setBlind] = useState(readBlind);
   // 블라인드 채점 (배포 설정) 인 과제는 이름을 늘 가린다 — 서버도 이름을 보내지 않는다. 아니면 이 화면의 「이름 보기」 대로
   const blind = q?.blind ? true : blindPref;
@@ -97,6 +102,13 @@ function Queue() {
   const rows = q.rows, c = q.counts;
   const match = (FILTERS.find(([n]) => n === f) || FILTERS[0])[1];
   const shown = rows.filter(match);
+  if (sort) { const key = SORTS[sort.k]; shown.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }); }
+  const sortBy = (k) => setSort((s) => (s?.k === k ? (s.dir === 1 ? { k, dir: -1 } : null) : { k, dir: k === 'score' ? -1 : 1 }));
+  const Th = ({ k, children, right }) => (
+    <button type="button" onClick={() => sortBy(k)} aria-sort={sort?.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
+      style={{ justifySelf: right ? 'end' : 'start', height: 44, padding: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, color: sort?.k === k ? S2.ink : S2.sub, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+      {children}{sort?.k === k ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}</button>
+  );
   const done = rows.filter((r) => r.status === '완료' && r.score !== null);
   const avg = done.length ? Math.round(done.reduce((x, r) => x + r.score, 0) / done.length) : null;
   let same = 0, cmp = 0;
@@ -191,12 +203,13 @@ function Queue() {
         {shown.length ? (
           <div role="table" aria-label="제출 답안 목록" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
             <div role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-              <span>답안</span><span>단계별 산출물</span><span>AI 채점</span><span>상태</span><span style={{ textAlign: 'right' }}>점수</span>
+              <Th k="code">답안</Th><span>단계별 산출물</span><Th k="ai">AI 채점</Th><Th k="status">상태</Th><Th k="score" right>점수</Th>
             </div>
             {shown.map((r, i) => {
               // 2차 채점: 차이가 크면 협의 필요 (빨강) · 2차를 마쳤으면 2차 점수 · 남았으면 표본 / 요청
               const sec2 = secondNote(r);
-              const note = (r.review ? sec2 : '') || weakNote(r.progress) || sec2 || (r.topPick ? '학습자료 후보' : '');
+              // 빠진 산출물은 옆 칸 점 (번호) 과 오른쪽 미리보기에만 — 줄마다 「n단계 산출물 미작성」 까지 세 군데였다 (사용자 2026-11-16)
+              const note = sec2 || (r.topPick ? '학습자료 후보' : '');
               const ai = AI[r.ai];
               return (
                 // 줄을 누르면 오른쪽 미리보기 → 그 아래 「이 답안 평가하기」 (줄마다 단추를 두지 않는다 — 사용자 「오른쪽에서 버튼 하나로」)
@@ -204,13 +217,14 @@ function Queue() {
                   style={{ width: '100%', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 60, padding: '8px 20px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: r.id === selId ? '#EEF5FF' : '#FFFFFF', boxShadow: r.id === selId ? `inset 3px 0 0 ${S2.blue}` : 'none', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: S2.ink }}>
                   <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <b style={{ fontSize: 15, fontWeight: 600, fontFamily: blind ? mono : 'inherit' }}>{nameOf(r)}</b>
-                    {note && <span title={r.weak.join('\n') || undefined} style={{ fontSize: 12, color: r.review ? S2.red : r.weak.length ? S2.orange : S2.blue, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</span>}
+                    {note && <span style={{ fontSize: 12, color: r.review ? S2.red : S2.blue, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</span>}
                   </span>
-                  <span style={{ display: 'flex', gap: 4 }}>
-                    {r.progress.map((p) => { const bad = p.have < p.req; return <span key={p.n} title={`${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}`} style={{ width: 14, height: 14, boxSizing: 'border-box', borderRadius: '50%', background: bad ? '#FFFFFF' : S2.blue, border: `2px solid ${bad ? S2.orange : S2.blue}` }} />; })}
+                  {/* 단계별 산출물: 점 안에 단계 번호 (태블릿은 손가락으로 title 을 못 본다) · 빠진 단계는 속 빈 주황 */}
+                  <span style={{ display: 'flex', gap: 3 }} aria-label={`빠진 단계 ${r.progress.filter((p) => p.have < p.req).map((p) => p.n).join(', ') || '없음'}`}>
+                    {r.progress.map((p) => { const bad = p.have < p.req; return <span key={p.n} title={`${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}`} style={{ width: 19, height: 19, boxSizing: 'border-box', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, background: bad ? '#FFFFFF' : S2.blue, color: bad ? S2.orange : '#FFFFFF', border: `2px solid ${bad ? S2.orange : S2.blue}` }}>{p.n}</span>; })}
                   </span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: ai ? ai[1] : '#B0B8C1' }}>{ai ? ai[0] : '—'}</span>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: ST_COLOR[r.status] || S2.sub }}>{r.status}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: ai ? ai[1] : '#B0B8C1' }}>{ai ? ai[0] : '—'}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: ST_COLOR[r.status] || S2.sub }}>{r.status}</span>
                   <span style={{ textAlign: 'right', fontSize: 17, fontWeight: 700 }} title={r.grade?.includes('(상한)') ? '치명적 오류 — 등급 상한 B- 적용' : undefined}>
                     {r.score === null ? <span style={{ color: '#B0B8C1', fontWeight: 400 }}>—</span> : <>{r.score}<span style={{ fontSize: 12, fontWeight: 600, marginLeft: 3, color: S2.sub }}>{(r.grade || '').replace('(상한)', '')}</span></>}
                   </span>

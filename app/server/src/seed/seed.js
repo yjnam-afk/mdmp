@@ -61,7 +61,24 @@ const COLORS = { enemy: '#B3261E', friendly: '#1F5FA8', intel: '#5B3A8C', fire: 
 function strokes(layer, type, k) {
   const j = (v) => Math.round(v + (rnd() - 0.5) * 30);
   const c = COLORS[layer], S = [];
-  if (layer === 'friendly') {
+  if (layer === 'enemy') {
+    // 적 방책 (최유력) — 학생이 그리는 3단계 도/서식 (없으면 모든 답안이 「3단계 산출물 미작성」 이었다)
+    if (type === 'def') {
+      S.push({ t: 'arrow', pts: [[j(420), 30], [j(420), 120], [420, 190]], c, w: 4, label: '적 주공 (접근로 A)' });
+      S.push({ t: 'arrow', pts: [[j(180), 30], [j(220), 140], [j(270), 220]], c, w: 3, label: '적 조공 (접근로 B)' });
+      S.push({ t: 'symbol', pts: [[j(420), 40]], c, w: 2, label: '적 기계화보병대대' });
+      S.push({ t: 'symbol', pts: [[j(200), 40]], c, w: 2, label: '적 기계화보병대대(-)' });
+      S.push({ t: 'symbol', pts: [[j(620), 50]], c, w: 2, label: '적 포병' });
+      S.push({ t: 'ellipse', pts: [[420, 170], [j(500), j(215)]], c, w: 2, dash: true, label: '적 목표' });
+    } else {
+      S.push({ t: 'line', pts: [[280, 215], [420, 140], [560, 215]], c, w: 3, dash: true, label: '적 방어선' });
+      S.push({ t: 'symbol', pts: [[j(360), j(230)]], c, w: 2, label: '적 1중대' });
+      S.push({ t: 'symbol', pts: [[j(480), j(230)]], c, w: 2, label: '적 2중대' });
+      S.push({ t: 'symbol', pts: [[j(620), j(250)]], c, w: 2, label: '적 예비' });
+      S.push({ t: 'arrow', pts: [[600, 262], [j(490), j(322)]], c, w: 3, dash: true, label: '예상 역습' });
+      S.push({ t: 'symbol', pts: [[j(420), 60]], c, w: 2, label: '적 포병' });
+    }
+  } else if (layer === 'friendly') {
     S.push({ t: 'line', pts: [[20, 565], [740, 565]], c: '#1A211D', w: 2.5, dash: true, label: type === 'def' ? 'FEBA' : '공격개시선' });
     S.push({ t: 'arrow', pts: [[j(380), 600], [j(400), 420], [420, 200]], c, w: 4, label: type === 'def' ? '역습축선' : '주공 축선' });
     S.push({ t: 'arrow', pts: [[j(180), 600], [j(220), 380], [j(330), 240]], c, w: 3, label: '조공 축선' });
@@ -184,15 +201,15 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   return out;
 }
 
-// 도/서식 (지도) · 전투편성: full = 6종 모두 · weak = 기동 · 정보 · 화력만 (3단계 「도/서식 7종」 미완)
-function addDrawings(sid, type, k, quality, at) {
+// 도/서식 (지도) · 전투편성: full = 적 방책 포함 7종 모두 · weak = 적 방책 · 기동 · 정보만 (3단계 「도/서식 8종」 미완)
+export function addDrawings(sid, type, k, quality, at, only = null) {
   if (quality === 'draft') return;
-  const layers = MAP_LAYERS.filter((L) => L !== 'enemy').slice(0, quality === 'full' ? 6 : 3);
+  const layers = (only || MAP_LAYERS.slice(0, quality === 'full' ? 7 : 3));
   layers.forEach((L, li) => {
     const g = toGeo(strokes(L, type, k), `${L}${k}`);
-    run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, created_at) VALUES (?, ?, ?, 1, '', '[]', 'geo', ?, ?, ?)", sid, L, L === 'intel' || L === 'c2' ? 'common' : '1', J(g.shapes), J(g.layers), at(li));
+    run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, created_at) VALUES (?, ?, ?, 1, '', '[]', 'geo', ?, ?, ?)", sid, L, L === 'intel' || L === 'c2' || L === 'enemy' ? 'common' : '1', J(g.shapes), J(g.layers), at(li));
   });
-  run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', sid, '1', J(orgUnits(type)), at(7));
+  if (!only) run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', sid, '1', J(orgUnits(type)), at(7));
 }
 
 // opts.only = [과제 id …]: 지우지 않고 그 샘플 과제만 더한다 (이미 있으면 건너뜀) — 쓰던 DB 에 새 샘플 하나 넣을 때 (node src/seed/seed.js --only=7)
