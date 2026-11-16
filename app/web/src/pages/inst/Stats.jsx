@@ -71,6 +71,29 @@ export default function Stats() {
             <Tile label="채점 마침" value={n} unit={`/ ${c.submitted}건`} foot={`대상 ${c.total}명 · 미제출 ${Math.max(0, c.total - c.submitted)}명`} />
           </div>
 
+          <section style={card} aria-label="AI 예상과 교관 점수">
+            <h3 style={h3}>AI 예상과 교관 점수 <span style={{ ...note, fontWeight: 500 }}>· AI 채점을 그대로 믿어도 되는지</span></h3>
+            {ai ? <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+                <Tile label="평균 점수 차이" value={ai.diff} unit="점" foot={`AI 판정이 있는 답안 ${ai.n}건`} />
+                <Tile label="종합 등급 같음" value={ai.sameGrade} unit={`/ ${ai.n}건`} foot={`${Math.round((ai.sameGrade / ai.n) * 100)}%`} />
+                <Tile label="영역 등급 같음" value={ai.areaAgree ?? '—'} unit={ai.areaAgree != null ? '%' : ''} foot="영역마다 견준 비율" />
+              </div>
+              {ai.gaps.length ? <>
+                <span style={note}>점수 차이가 큰 답안입니다. 누르면 그 답안의 답안 평가가 열립니다.</span>
+                <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
+                  {ai.gaps.map((g, i) => (
+                    <button key={g.id} type="button" onClick={() => nav(`/i/${task.id}/Instructor?sub=${g.id}`)} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
+                      <span style={{ fontFamily: mono, fontWeight: 700 }}>답안 {g.code}</span>
+                      <span>교관 <b>{g.total}</b> <span style={{ color: S2.sub }}>{g.grade}</span></span>
+                      <span>AI <b>{g.ai}</b> <span style={{ color: S2.sub }}>{g.aiGrade}</span></span>
+                      <b style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{g.d > 0 ? '+' : ''}{g.d}</b>
+                    </button>
+                  ))}
+                </div>
+              </> : <span style={note}>AI 예상과 교관 점수가 모두 같습니다</span>}
+            </> : <span style={note}>AI 판정이 있는 답안이 없습니다</span>}
+          </section>
           <div className="now-grid">
             <section style={card} aria-label="등급 분포">
               <h3 style={h3}>등급 분포</h3>
@@ -92,7 +115,7 @@ export default function Stats() {
             </section>
           </div>
 
-          <div className="now-grid">
+          <div>
             <section style={card} aria-label="치명적 오류">
               <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>· 하나라도 있으면 B- 상한</span></h3>
               {fatal.some((f) => f.n) ? (
@@ -100,29 +123,6 @@ export default function Stats() {
                   {[...fatal].sort((a, b) => b.n - a.n).map((f) => <BarRow key={f.name} label={f.name} value={f.n} max={fMax} text={`${f.n}명`} tip={`${f.name} ${f.n}명 · ${Math.round((f.n / n) * 100)}%`} />)}
                 </div>
               ) : <span style={note}>치명적 오류가 표시된 답안이 없습니다</span>}
-            </section>
-            <section style={card} aria-label="AI 예상과 교관 점수">
-              <h3 style={h3}>AI 예상과 교관 점수</h3>
-              {ai ? <>
-                <div style={{ display: 'flex', gap: '4px 20px', flexWrap: 'wrap', fontSize: 14, color: S2.sub }}>
-                  <span>평균 차이 <b style={{ fontSize: 17, color: S2.ink }}>{ai.diff}</b>점</span>
-                  <span>등급 같음 <b style={{ fontSize: 17, color: S2.ink }}>{ai.sameGrade}</b>/{ai.n}</span>
-                  {ai.areaAgree != null && <span>영역 등급 같음 <b style={{ fontSize: 17, color: S2.ink }}>{ai.areaAgree}</b>%</span>}
-                </div>
-                {ai.gaps.length ? <>
-                  <span style={note}>차이가 큰 답안 — 눌러서 답안 보기 (읽기 전용)</span>
-                  <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
-                    {ai.gaps.map((g, i) => (
-                      <button key={g.id} type="button" onClick={() => nav(`/v/${task.id}/${g.id}/Main`)} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
-                        <span style={{ fontFamily: mono, fontWeight: 700 }}>답안 {g.code}</span>
-                        <span>교관 <b>{g.total}</b> <span style={{ color: S2.sub }}>{g.grade}</span></span>
-                        <span>AI <b>{g.ai}</b> <span style={{ color: S2.sub }}>{g.aiGrade}</span></span>
-                        <b style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{g.d > 0 ? '+' : ''}{g.d}</b>
-                      </button>
-                    ))}
-                  </div>
-                </> : <span style={note}>AI 예상과 교관 점수가 모두 같습니다</span>}
-              </> : <span style={note}>AI 판정이 있는 답안이 없습니다</span>}
             </section>
           </div>
           {/* 1차 · 2차 채점 일치도 (2차까지 마친 답안 — 표본 · 교관 요청): 학생 점수는 1차 · 차이가 크면 협의 필요 (사용자 2026-11-15) */}
@@ -135,10 +135,10 @@ export default function Stats() {
                 <span>종합 등급 같음 <b style={{ fontSize: 17, color: S2.ink }}>{sec2.sameGrade}</b>/{sec2.n}</span>
                 <span>평균 총점 차이 <b style={{ fontSize: 17, color: S2.ink }}>{sec2.diff}</b>점</span>
               </div>
-              <span style={note}>학생 점수는 1차 채점입니다 — 눌러서 답안 보기 (읽기 전용)</span>
+              <span style={note}>학생 점수는 1차 채점입니다. 누르면 그 답안의 답안 평가가 열립니다.</span>
               <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
                 {sec2.rows.map((g, i) => (
-                  <button key={g.id} type="button" onClick={() => nav(`/v/${task.id}/${g.id}/Main`)} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px 88px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
+                  <button key={g.id} type="button" onClick={() => nav(`/i/${task.id}/Instructor?sub=${g.id}`)} style={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 64px 88px', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 14px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: '#FFFFFF', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink, textAlign: 'left' }} className="hdr-item">
                     <span style={{ fontFamily: mono, fontWeight: 700 }}>답안 {g.code}</span>
                     <span>1차 <b>{g.total}</b> <span style={{ color: S2.sub }}>{g.grade}</span></span>
                     <span>2차 <b>{g.total2}</b> <span style={{ color: S2.sub }}>{g.grade2}</span></span>

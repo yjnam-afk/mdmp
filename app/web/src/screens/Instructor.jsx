@@ -417,7 +417,7 @@ function instructorOf(Gen, def) {
                 </button>
                 <button type="button" aria-label="다음 답안" disabled={off} onClick={() => go(pos.next)} style={{ ...nb, opacity: off ? 0.4 : 1 }}>›</button>
               </div>,
-              <HomeLink key="home" to={appUrl(`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`)} up="답안 목록" />];
+              <HomeLink key="home" to={`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`} up="답안 목록" /> /* 앱 주소 (/i/…) 그대로 — appUrl 을 붙이면 /inst/inst/… 로 404 였다 */];
           }
           // 루브릭 머리 아래 한 줄: 2차 채점 안내 · 1차 · 2차 비교 (둘 다 마친 뒤) · 차이가 크면 협의 필요 (막지 않음 — 1차 채점관이 보고 고친다 · 학생 점수는 1차)
           case 'div#54': {
