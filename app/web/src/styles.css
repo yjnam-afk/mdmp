@@ -473,7 +473,7 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 @media (orientation: landscape) and (min-width: 1100px) { .st-grid { grid-template-columns: 1fr 1fr; } }
 /* 답안 목록: 목록 | 미리보기 (가로) · 세로는 미리보기가 목록 위 (screens/InstQueue.jsx) */
 .q-split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
-.q-split > .q-prev { order: 2; position: sticky; top: 0; }
+.q-split > .q-prev { order: 2; position: sticky; top: 80px; } /* 머리줄 (64px · 위에 붙음) 아래에 붙는다 — top 0 이면 목록을 내릴 때 머리줄 밑으로 밀려 들어갔다 (사용자 2026-11-16) */
 @media (max-width: 1100px) { .q-split { grid-template-columns: minmax(0, 1fr); } .q-split > .q-prev { order: -1; position: static; } }
 @media (max-width: 1100px) { .q-split .q-map { height: 200px !important; } }
 /* 사이드 여백 24px (사용자 2026-11-11 「요새 태블릿 앱의 사이드 마진값」 — Material 3 태블릿 · iPad 기준 24): 일반 화면의 상단 바 · 본문 · 하단 바.

@@ -77,7 +77,7 @@ export default function Page() {
   ];
   // 공개 전 확인: [됨?, 이름표, 무슨 뜻인지 한 문장, 이동 단추] (사용자 2026-11-16 「공개 전 확인 항목들 이해가 잘 안 가고」 — 상태만 늘어놓아 무엇을 확인하는지 몰랐다)
   const checks = [
-    [left === 0, '채점', left === 0 ? `제출 답안 ${s.submitted}건을 모두 채점했습니다.` : `${left}건이 아직 채점 전입니다. 채점 중 ${s.grading}건, 미채점 ${s.ungraded}건입니다. 아래 「미채점 답안 처리」대로 공개됩니다.`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
+    [left === 0, '채점', left === 0 ? `제출 답안 ${s.submitted}건을 모두 채점했습니다.` : `${left}건이 아직 채점 전입니다. 채점 중 ${s.grading}건, 미채점 ${s.ungraded}건입니다.`, left ? [['답안 평가', `/i/${id}/Instructor`], ['답안 목록', `/i/${id}/InstQueue`]] : []],
     // 2차 채점 (2026-11-15): 학생 점수는 늘 1차 — 교관이 요청한 2차 · 표본 2차가 남았거나 1차 · 2차 차이가 크면 (협의 필요) 알리기만 한다
     [s.second === 0, '2차 채점', s.second === 0 ? '요청한 2차 채점이 모두 끝났습니다.' : `요청한 2차 채점 ${s.second}건이 남았습니다. 학생에게는 1차 등급이 공개됩니다.`, s.second ? [['답안 목록', `/i/${id}/InstQueue`]] : []],
     ...(s.sampleLeft ? [[false, '2차 표본', `일치도를 보려고 고른 표본 ${s.sampleLeft}건의 2차 채점이 남았습니다. 공개 등급에는 영향이 없습니다.`, [['답안 목록', `/i/${id}/InstQueue`]]]] : []),
@@ -181,32 +181,32 @@ export default function Page() {
             {!ITEMS.some(([k]) => items[k]) && <Notice kind="warn">공개 항목 없음</Notice>}
           </section>
 
-          <section style={card}>
-            <h2 style={h2}>미채점 답안 처리</h2>
-            <span style={{ fontSize: 13, color: C.sub }}>미채점 답안 {left}건</span>
-            {(() => {
-              const OPT = [['exclude', '공개에서 제외', '미채점 학생에게는 「평가 결과 없음」이 보입니다.'], ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생에게는 「채점 중」이 보이고, 채점이 끝나면 공개됩니다.']];
-              return <>
-                <span role="group" aria-label="미채점 답안 처리" style={{ alignSelf: 'flex-start', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
-                  {OPT.map(([k, t]) => <button key={k} type="button" aria-pressed={missing === k} onClick={() => setMissing(k)} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: missing === k ? '#FFFFFF' : 'transparent', boxShadow: missing === k ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: missing === k ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: missing === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{t}</button>)}
-                </span>
-                <span style={{ fontSize: 13, color: '#4E5968' }}>{OPT.find(([k]) => k === missing)[2]}</span>
-              </>;
-            })()}
-          </section>
 
-          {/* 미채점 답안 처리 | 공개 전 확인 나란히 (마지막 칸 혼자면 가로 전체가 되는 규칙을 막는다) */}
-          <section style={{ ...card, gridColumn: 'auto' }}>
+          {/* 공개 전 확인 (가로 전체) — 미채점 답안 처리는 「채점」 줄 아래 (사용자 2026-11-16 「미채점 답안 처리 · 공개 전 확인이 겹치네」) */}
+          <section style={{ ...card, gridColumn: '1 / -1' }}>
             <h2 style={h2}>공개 전 확인</h2>
             <span style={{ fontSize: 13, color: C.sub }}>모두 ✓ 이면 바로 공개해도 됩니다. ! 는 공개는 되지만 한 번 확인할 것입니다.</span>
-            {checks.map(([ok, label, text, links], i) => (
-              <div key={i} style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, paddingTop: i ? 8 : 0, borderTop: i ? '1px solid #F2F4F6' : 'none' }}>
+            {checks.map(([ok, label, text, links], i) => (<div key={i} style={{ paddingTop: i ? 8 : 0, borderTop: i ? '1px solid #F2F4F6' : 'none' }}>
+              <div style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
                 <span aria-hidden style={{ width: 22, height: 22, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, boxSizing: 'border-box', background: ok ? C.green : '#FFFFFF', color: ok ? '#FFFFFF' : C.warn, border: `2px solid ${ok ? C.green : C.warn}` }}>{ok ? '✓' : '!'}</span>
                 <b style={{ flex: 'none', width: 72, fontSize: 14, color: '#191F28' }}>{label}</b>
                 <span style={{ flex: 1, lineHeight: 1.45, color: ok ? '#4E5968' : '#C24700' }}>{text}</span>
                 {links.map(([l, to]) => <button key={l} style={btn(false, { height: 44 })} onClick={() => nav(to)}>{l}</button>)}
               </div>
-            ))}
+              {label === '채점' && (() => {
+                // 미채점 답안 처리 (하나 고르기) — 채점이 끝나지 않은 답안을 어떻게 공개할지
+                const OPT = [['exclude', '공개에서 제외', '미채점 학생에게는 「평가 결과 없음」이 보입니다.'], ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생에게는 「채점 중」이 보이고, 채점이 끝나면 공개됩니다.']];
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '4px 0 6px 32px' }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968' }}>미채점 답안 처리</span>
+                    <span role="group" aria-label="미채점 답안 처리" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+                      {OPT.map(([k, t]) => <button key={k} type="button" aria-pressed={missing === k} onClick={() => setMissing(k)} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: missing === k ? '#FFFFFF' : 'transparent', boxShadow: missing === k ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: missing === k ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: missing === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{t}</button>)}
+                    </span>
+                    <span style={{ fontSize: 13, color: '#4E5968' }}>{OPT.find(([k]) => k === missing)[2]}</span>
+                  </div>
+                );
+              })()}
+            </div>))}
           </section>
 
           {st === 'released' && (

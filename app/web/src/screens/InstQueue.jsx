@@ -55,9 +55,13 @@ function KeyNotice({ taskId, waiting }) {
 
 // 2차 채점 안내: 차이가 크면 협의 필요 · 마쳤으면 2차 점수 · 남았으면 표본 / 요청 (req) — 답안 줄 · 고른 답안 머리가 같이 쓴다
 const secondNote = (r, req = '2차 채점 요청') => (r.review ? `1차 · 2차 차이 큼 (2차 ${r.score2}점) · 협의 필요` : r.second === 'done' ? `2차 채점 마침${r.score2 != null ? ` · 2차 ${r.score2}점` : ''}` : r.second === 'wait' ? (r.sample ? '2차 채점 표본 · 2차 남음' : req) : '');
+// 거르기: 원본 일곱 (전체 · 미채점 · 채점 중 · 2차 필요 · 완료 · 학습자료 후보 · 단계 부실) 은 0건이어도 늘 보인다 (사용자 2026-11-16 「다 들어가야 하나 봐」)
+const ALWAYS = new Set(['전체', '미채점', '채점 중', '2차 필요', '완료', '학습자료 후보', '단계 부실']);
 const FILTERS = [
   ['전체', () => true], ['미채점', (r) => r.status === '미채점'], ['채점 중', (r) => r.status === '채점 중'], ['2차 필요', (r) => r.status === '2차 필요'],
-  ['완료', (r) => r.status === '완료'], ['2차 남음', (r) => r.second === 'wait' && r.status !== '2차 필요'], ['협의 필요', (r) => r.review], ['단계 부실', (r) => r.weak.length > 0], ['AI 미완료', (r) => !!AI_NOTE[r.ai]]
+  ['완료', (r) => r.status === '완료'], ['학습자료 후보', (r) => !!r.topPick], ['단계 부실', (r) => r.weak.length > 0],
+  // 원본에 없는 것 셋은 해당 답안이 있을 때만 (ALWAYS 밖)
+  ['2차 남음', (r) => r.second === 'wait' && r.status !== '2차 필요'], ['협의 필요', (r) => r.review], ['AI 미완료', (r) => !!AI_NOTE[r.ai]]
 ];
 
 function Queue() {
@@ -135,7 +139,7 @@ function Queue() {
         {/* 거르기 단추가 많으면 그 안에서 줄을 바꾼다 — 오른쪽 제출 · 평균 · 이름 보기는 첫 줄에 그대로 */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {FILTERS.map(([n, ok]) => { const k = rows.filter(ok).length; if (n !== '전체' && !k && f !== n) return null;
+          {FILTERS.map(([n, ok]) => { const k = rows.filter(ok).length; if (!ALWAYS.has(n) && !k && f !== n) return null;
             return <button key={n} type="button" aria-pressed={f === n} style={S2.pill(f === n)} onClick={() => { setF(n); const top = rows.filter((FILTERS.find(([m]) => m === n) || FILTERS[0])[1]); if (top.length && !top.some((x) => x.id === selId)) pick(top[0]); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{k}</span></button>; })}
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, flex: 'none' }}>
@@ -186,12 +190,20 @@ function Queue() {
             {sd && (() => {
               // 빠진 산출물: 있을 때만 항목 이름 (몇 개 중 몇 개는 판단에 쓸모없다 — 사용자 2026-11-16 「산출물 33개가 중요한가?」 → 「ㅇㅇ」)
               const out = stepOutputs(sd.submission.steps || {}, sd.submission.overlays || [], sd.submission.orgs || []);
-              const miss = STEPS.flatMap((st) => (out[st.n] || []).filter((x) => !x.done).map((x) => `${st.n}단계 ${x.name}`));
+              // 한 항목씩 한 줄 · 앞에 목록의 단계 점과 같은 번호 원 (사용자 2026-11-16 「빠진 산출물 가독성 있게 정리」 — 쉼표로 이어 붙였었다)
+              const miss = STEPS.flatMap((st) => (out[st.n] || []).filter((x) => !x.done).map((x) => [st.n, x.name]));
               if (!miss.length) return null;
+              const shown = miss.slice(0, 8);
               return (
-                <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 14, borderTop: `1px solid ${C.line}`, paddingTop: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: S2.sub, flex: 'none' }}>빠진 산출물</span>
-                  <span style={{ color: S2.orange, fontWeight: 600, lineHeight: 1.45 }}>{miss.slice(0, 4).join(', ')}{miss.length > 4 ? ` 외 ${miss.length - 4}개` : ''}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.line}`, paddingTop: 12 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: S2.sub }}>빠진 산출물 <b style={{ color: S2.orange }}>{miss.length}</b>개</span>
+                  {shown.map(([n, name], i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, lineHeight: 1.4 }}>
+                      <span aria-label={`${n}단계`} style={{ width: 19, height: 19, flex: 'none', boxSizing: 'border-box', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: S2.orange, border: `2px solid ${S2.orange}` }}>{n}</span>
+                      <span style={{ color: S2.ink }}>{name}</span>
+                    </div>
+                  ))}
+                  {miss.length > shown.length && <span style={{ fontSize: 13, color: S2.sub }}>그 밖에 {miss.length - shown.length}개</span>}
                 </div>
               );
             })()}
