@@ -217,7 +217,8 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   // 3 · 4 는 손으로 정한 값이 없으면 지침 · 준비명령이 채워졌는지 (1단계 화면과 같은 규칙)
   const auto = [false, false, false, !!s_(r.guide), !!(s_(r.wnoMission) && s_(r.wnoOrder))];
   const act = (i) => (r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시 (체크)' : '';
-  out.push(it(0, 'rcv.brief', '참모·주요직위자 현상황 고지', s_(r.briefTo) || s_(r.briefNote) || s_(r.briefAt) ? `${s_(r.briefAt) ? s_(r.briefAt) + ' · ' : ''}대상 ${s_(r.briefTo) || '(미기재)'} — ${s_(r.briefNote) || '(미기재)'}` : act(0)));
+  // 현상황 고지 = 학생 화면처럼 체크 하나 (옛 시각 · 대상 · 요지 칸 글은 쓰지 않는다 — 사용자 2026-11-16 「체크박스 아녔어?」)
+  out.push(it(0, 'rcv.brief', '참모·주요직위자 현상황 고지', act(0)));
   out.push(it(0, 'rcv.assess', '현행작전평가', r.assess || act(1)));
   out.push(it(0, 'rcv.initial', '최초 상황평가', r.initial || act(2)));
   out.push(it(0, 'rcv.plan', '지휘관 최초계획 작성', act(3)));

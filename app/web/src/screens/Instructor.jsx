@@ -147,14 +147,14 @@ function instructorOf(Gen, def) {
     const okHeadOf = (n) => <div key="okhead" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: '#4E5968', padding: '8px 2px 0' }}><b style={{ color: '#191F28', fontSize: 15 }}>일치 {n}개</b><span>누르면 학생 답 · 모범답안</span><button type="button" onClick={() => self.setState({ openAll: !st.openAll, openLines: {} })} style={{ ...SEC, marginLeft: 'auto' }}>{st.openAll ? '모두 접기' : '모두 펼치기'}</button></div>;
     // 맨 위 한 줄 (확인할 항목 수 · 판정 수 · 산출물 · AI 요약 · 루브릭 수준) — 단계 탭 줄 아래 칸 전체 폭 (AI 평가 보기)
     const headRow = () => [
-            // 맨 위 한 줄 (사용자 2026-11-16 「확인할 항목 그 위가 화면 절반 쓰는 거 알지?」): AI 등급 · 가중치는 아래 등급 줄에 있으니 카드 없이 —
+            // 맨 위 한 줄 = 회색 바탕 요약 띠 (글자만 회색이면 답안 글처럼 보였다 — 사용자 2026-11-16 · 색은 늘리지 않음) (사용자 2026-11-16 「확인할 항목 그 위가 화면 절반 쓰는 거 알지?」): AI 등급 · 가중치는 아래 등급 줄에 있으니 카드 없이 —
             //   확인할 항목 수 · 판정 수 · 산출물 · AI 요약 (있을 때) · 루브릭 수준 (규칙 ③ 동작 단추)
             loaded ? (() => { const A = !second && aiArea(tab); const why = A && A.reason.includes(' — ') ? A.reason.split(' — ').slice(1).join(' — ') : '';
               return (
-                <div key="sum" className="g-head" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap', fontSize: 14, color: '#4E5968', padding: '2px 2px 4px' }}>
+                <div key="sum" className="g-head" role="status" aria-label="AI 평가 요약" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 14, color: '#6B7684', padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12 }}>
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
-                  {ai ? <span>일치 {vCount('일치')} · 부분 {vCount('부분')} · 누락 {vCount('누락')} · 상이 {vCount('상이')}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
-                  {outLine && <span>산출물 {String(outLine[1]).split(' · ')[0]}</span>}
+                  {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과가 없습니다. 더보기 메뉴에서 AI 비교를 누르세요.'}</span>}
+                  {outLine && <span style={{ paddingLeft: 14, borderLeft: '1px solid #D1D6DB' }}>산출물 <b style={{ color: '#191F28' }}>{String(outLine[1]).split(' · ')[0]}</b></span>}
                   {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, marginLeft: 'auto' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
                   {why && <span style={{ flexBasis: '100%', fontSize: 13 }}>{why}</span>}
                 </div>

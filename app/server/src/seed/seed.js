@@ -21,17 +21,18 @@
 // 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
 import { db, run, one, now, J, tx } from '../db.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
-import { RUBRIC_DEFAULT, MAP_LAYERS, GRADES, answerItems, verdictGrade } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, MAP_LAYERS } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { toGeo } from './seedGeo.js';
 import { seedLearnSample } from './seedLearn.js';
+import { varySteps, aiCompare, commentOf } from './answerVary.js';
 import { checkBundle, metaOf } from '../hq/bundle.js';
 const HQ_FILE = new URL('../../seed/hq-700-def.json', import.meta.url); // 700여단 방어 작전계획 (oplan-bundle/1)
 
 let seedN = 7;
 const rnd = () => { seedN = (seedN * 16807) % 2147483647; return (seedN - 1) / 2147483646; };
-const pick = (a) => a[Math.floor(rnd() * a.length)];
+
 const iso = (min) => new Date(Date.now() + min * 60000).toISOString();
 const DAY = 1440;
 
@@ -126,22 +127,25 @@ function applyDef(s, coas, full) {
   });
 }
 
+// 2단계 수정된 지휘관 계획지침 (모범답안 · 학생 답안 같은 글 — 비어 있으면 모든 답안이 「누락」 이었다)
+export const GUIDE2 = { atk: '도하는 B1 한 지점에 집중 · 예비대는 PL 1 통과 후 투입 준비 · 적 포병 대응을 화력 우선순위 1로', def: '경계지역은 PL 2까지 운용 · EA 1에 장애물과 화력 집중 · 역습은 적 주공이 장애물에 걸려 정지할 때' };
 // ── 답안 (steps) — shared/mdmp.js stepOutputs 의 필수 산출물 기준에 맞춘다
 function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   const def = type === 'def', full = quality === 'full', draft = quality === 'draft';
   const rcv = {
-    acts: [true, true, true, true, true], briefTo: '참모 · 중대장', briefNote: '상급부대 명령 수령 · 준비명령 하달 예정', briefAt: 'D-1 08:30',
+    acts: [true, true, true, true, true],
     guide: def ? '경계지역에서 적 전투력 약화 · EA 1 장애물과 화력 통합 · 역습 시점은 대대장이 결심' : '목표 1 조기 확보 · 하천 도하 시 연막과 화력 집중 · 예비대는 도하 후 투입 준비',
     tRecv: 'D-1 08:00', tH: def ? 'D일 18:00' : 'D일 06:00',
     wnoMission: def ? '주방어지역 방어 · 적 저지 · 격멸' : '공격 · 목표 1 확보', wnoOrder: '각 중대 정찰조 운용 · 탄약 기본휴대량 보충 · 장비 점검'
   };
   const msn = {
     problem: def ? '적 기계화부대를 EA 1에서 저지하면서 역습 시점을 확보해야 한다' : '하천 도하 간 적 포병 대응을 최소화하면서 목표 1을 조기에 확보해야 한다',
-    tasks: [{ kind: '명시', text: def ? 'D일 18:00까지 방어진지 편성' : 'D일 06:00 LD 통과', essential: true }, { kind: '명시', text: def ? 'EA 1에서 적 저지 · 격멸' : '목표 1 확보', essential: true }, { kind: '추정', text: def ? '전초선 철수 통제' : '하천 도하 지점 확보', essential: k % 3 !== 0 }],
+    tasks: [{ kind: '명시', text: def ? 'D일 18:00까지 방어진지 편성' : 'D일 06:00 LD 통과', essential: true }, { kind: '명시', text: def ? 'EA 1에서 적 저지 · 격멸' : '목표 1 확보', essential: true }, { kind: '추정', text: def ? '전초선 철수 통제' : '하천 도하 지점 확보', essential: false }],
     must: 'H시 · PL 1 통과 시각 준수 · FSCL 준수', mustNot: '목표 북쪽 2km 이상 진출 금지 · 민가 지역 포병 사격 금지', facts: '사실: 적 예비 1개 중대 북쪽 고지 / 가정: 교량은 파괴되어 사용 불가',
     who: '대대는', when: def ? 'D일 18:00까지' : 'D일 06:00', where: def ? 'FEBA 일대' : '목표 1', what: def ? '방어진지를 편성하여 적 공격을 저지 · 격멸' : 'LD를 통과하여 공격 · 확보', why: '사단 주공의 북쪽 측방을 보호',
     intent: full ? '목적: 사단 측방 보호 · 핵심과업: 하천 도하, 목표 1 확보 · 최종상태: 목표 1 확보, 역습 대비 완료' : '목적: 사단 측방 보호 · 핵심과업: 하천 도하, 목표 1 확보',
-    ccir: 'PIR: 적 예비대 이동 여부 · FFIR: 도하 장비 가용 여부 / EEFI: 도하 지점 · 시각'
+    ccir: 'PIR: 적 예비대 이동 여부 · FFIR: 도하 장비 가용 여부 / EEFI: 도하 지점 · 시각',
+    guide2: GUIDE2[def ? 'def' : 'atk']
   };
   if (draft) { const d = { rcv, msn: { ...msn, ccir: '', intent: '' } }; if (def) { applyDef(d, coas, false); d.msn.ccir = ''; d.msn.intent = ''; } return d; }
   const cells = { 1: ['포병 · 연막으로 적 예비 차단', '2중대 우측 도하 · 목표 1 확보', '집결지 · 보급로 방호'], 2: ['2중대 · 목표 1 확보', '1중대 · 적 전초 고착', '3중대 · 역습 대비'], 3: ['포병 · 적 포병 대응', '정면 돌파 · 목표 1', '예비 · 후방 경계'] };
@@ -151,7 +155,8 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
     coas, fw: Object.fromEntries(coas.map((c) => [c, c === '2' ? 1 : 0])),
     cells: Object.fromEntries(coas.map((c) => [c, cells[c]])), concept: Object.fromEntries(coas.map((c) => [c, concept[c]]))
   };
-  const syncOf = () => Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`${Math.floor(i / 3)}-e${i % 3}`, pick(['통제 · 보고', '감시 · 정찰', '기동 · 돌파', '집중 사격', '개척 · 방호', '탄약 보급'])]));
+  const SYNC = ['통제 · 보고', '감시 · 정찰', '기동 · 돌파', '집중 사격', '개척 · 방호', '탄약 보급'];
+  const syncOf = () => Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`${Math.floor(i / 3)}-e${i % 3}`, SYNC[(i * 5) % 6]])); // 모범답안과 같게 (다른 곳은 answerVary 가 바꾼다)
   const war = {
     stage: 1, coa: '1', method: def ? 1 : 0, enemyCoa: 0,
     rows: { 1: [{ time: def ? '적 접근 · 전초선 접촉' : 'H시 · 공격개시선 통과', own: '연막 차장 · 주공 기동', enemy: '적 전초 사격', counter: '박격포 제압 · 기동 계속', key: false }, { time: def ? 'EA 1 저지사격' : 'PL 1 · 하천 도하', own: '도하 · 개척 B1', enemy: '적 포병 대응', counter: '대포병 사격 · 개척 완료', key: true }, { time: def ? '역습 결심' : '목표 1 · 진지 돌입', own: '진지 돌입', enemy: '적 역습', counter: '예비대 투입 · 목표 확보', key: false }] },
@@ -160,9 +165,9 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
     revised: { 1: '예비대 투입 시점을 목표 1 돌입 30분 전으로 조정 · 개척 B2 추가' }
   };
   const dec = {
-    method: k % 2 ? 'score' : 'rank',
+    method: 'rank',
     pros: Object.fromEntries(coas.map((c) => [c, { 1: { pro: '도하 지점이 짧고 화력 지원 용이', con: '적 포병 관측에 노출' }, 2: { pro: '기습 효과', con: '기동로 길고 통제 복잡' }, 3: { pro: '통제 단순', con: '손실 큼' } }[c]])),
-    crit: [{ name: '지휘관 계획지침 — 작전 템포', w: 30 }, { name: '공격작전 원칙 — 집중 · 기습', w: 30 }, { name: '전투수행기능 — 화력 통합', w: 40 }].map((x, i) => ({ ...x, vals: Object.fromEntries(coas.map((c, j) => [c, k % 2 ? 9 - j * 2 - (i % 2) : j + 1])) })),
+    crit: [{ name: '지휘관 계획지침 — 작전 템포', w: 30 }, { name: '공격작전 원칙 — 집중 · 기습', w: 30 }, { name: '전투수행기능 — 화력 통합', w: 40 }].map((x, i) => ({ ...x, vals: Object.fromEntries(coas.map((c, j) => [c, j + 1])) })),
     recommend: '방책 1 — 비교표 1순위, 하천 도하 지점이 짧고 화력 통합이 유리', decision: '방책 1 승인 · 예비대 투입 시점 명확화', approved: '1',
     adjust: full ? '3중대 예비 투입 결심점: 목표 1 돌입 시' : ''
   };
@@ -188,20 +193,6 @@ function addDrawings(sid, type, k, quality, at) {
     run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, created_at) VALUES (?, ?, ?, 1, '', '[]', 'geo', ?, ?, ?)", sid, L, L === 'intel' || L === 'c2' ? 'common' : '1', J(g.shapes), J(g.layers), at(li));
   });
   run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', sid, '1', J(orgUnits(type)), at(7));
-}
-
-// AI 판정 (자동 AI 채점이 남기는 grades.ai 와 같은 모양): 항목마다 일치 · 부분 · 누락 · 상이 → 영역 등급은 판정 × 항목 가중치 (shared verdictGrade)
-function aiOf(type, steps, quality, rubric) {
-  const items = answerItems(steps, steps.coa?.coas || ['1'], type === 'def').map((x) => {
-    const verdict = !x.text ? '누락' : quality === 'full' ? (rnd() < 0.78 ? '일치' : '부분') : rnd() < 0.5 ? '부분' : rnd() < 0.7 ? '일치' : '상이';
-    return { tab: x.tab, key: x.key, item: x.label, verdict, note: verdict === '일치' ? '' : verdict === '누락' ? '학생 답안에 없음' : '핵심 요소 일부가 답안지와 다름' };
-  });
-  const areas = {};
-  rubric.areas.forEach((a, i) => {
-    const g = verdictGrade(items.filter((x) => x.tab === i), rubric);
-    if (g) areas[i] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: g.counts, reason: `일치 ${g.counts['일치']} · 부분 ${g.counts['부분']} · 누락 ${g.counts['누락']} · 상이 ${g.counts['상이']}` };
-  });
-  return { at: now(), model: 'seed', items, areas, fatal: quality === 'full' ? [] : [{ name: rubric.fatal[0], note: '지휘관 의도에 최종상태가 없어 실시와 연결되지 않음' }], skipped: [], errors: [], calls: 7, source: 'keysub' };
 }
 
 // opts.only = [과제 id …]: 지우지 않고 그 샘플 과제만 더한다 (이미 있으면 건너뜀) — 쓰던 DB 에 새 샘플 하나 넣을 때 (node src/seed/seed.js --only=7)
@@ -268,6 +259,7 @@ export function seedDemo(opts = {}) {
         const r = run("INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at, is_key) VALUES (?, 101, '답안지', 'draft', ?, '{}', '[]', ?, ?, 1)", tid, J(steps), iso(P0.open - 600), iso(P0.open - 60));
         addDrawings(r.lastInsertRowid, type, 0, 'full', (i) => iso(P0.open - 120 + i));
       }
+      const keySteps = stepsFor(type, 0, 'full', ['1']); // AI 비교 기준 (모범답안과 같은 글)
       let k = 0;
       for (const sid0 of P0.students) {
         k += 1;
@@ -277,6 +269,7 @@ export function seedDemo(opts = {}) {
         const submitted = p.quality !== 'draft' && !p.unsubmitted; // unsubmitted: 많이 썼지만 아직 안 냄
         const code = `${P0.code[0]}-${String(k).padStart(3, '0')}`;
         const steps = stepsFor(type, k, p.quality);
+        const marks = varySteps(steps, type, k, p.quality, rnd); // 모범답안에서 몇 군데 바꿈 (AI 판정은 그 차이대로)
         const times = { rcv: 8, msn: Math.round(mins * 0.25), coa: Math.round(mins * 0.22), war: Math.round(mins * 0.18), dec: 8, ord: Math.max(5, mins - 16 - Math.round(mins * 0.65)) };
         const r = run('INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at, submitted_at) VALUES (?, ?, ?, ?, ?, ?, \'[]\', ?, ?, ?)',
           tid, sid0, code, submitted ? 'submitted' : 'draft', J(steps), J(times), iso(start), iso(submitted ? end : -30), submitted ? iso(end) : null);
@@ -284,7 +277,7 @@ export function seedDemo(opts = {}) {
         addDrawings(sid, type, k, p.quality, (i) => iso(start + 20 + i * 5));
         if (!submitted) continue;
         // AI 채점: 완료 (grades.ai) · 실패 · 모범답안 대기 — 큐 (ai_jobs) 에 상태
-        const ai = (p.ai === 'done' || P0.status === 'released' || P0.status === 'closed') ? aiOf(type, steps, p.quality, rubric) : null;
+        const ai = (p.ai === 'done' || P0.status === 'released' || P0.status === 'closed') ? aiCompare(type, steps, keySteps, p.quality, rubric, marks, now()) : null;
         if (p.ai || ai) run('INSERT INTO ai_jobs (submission_id, state, tries, error, next_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', sid, ai ? 'done' : p.ai,
           p.ai === 'failed' ? 6 : 0, p.ai === 'failed' ? '사내 AI 서버에 연결할 수 없습니다 (ECONNREFUSED)' : null, p.ai === 'wait_key' ? iso(1) : null, iso(end), iso(end + 5));
         // 교관 채점: done 완료 · progress 채점 중 · second 2차 필요 (1차 완료 + 2차 요청) · none 미채점 (AI 만 있으면 grades 줄에 ai 만)
@@ -297,7 +290,7 @@ export function seedDemo(opts = {}) {
           const ann = k % 3 === 0 ? { geo: (() => { const g = toGeo([{ t: 'ellipse', pts: [[420, 170], [500, 220]], c: '#C62828', w: 3 }, { t: 'text', pts: [[520, 240]], c: '#1E4A78', w: 2, label: '예비대 투입 시점 근거?' }], 'ann'); g.shapes[1].pin = 1; return g; })() } : {};
           run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, ai) VALUES (?, ?, \'first\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             sid, k % 2 ? 101 : 102, J(scores), J({ 0: 1, 1: k % 3 ? 1 : 2, 2: 1 }), J(tags),
-            done ? (p.quality === 'full' ? '잘한 점: 방책 간 차이가 도하 지점으로 분명함. 보완할 점: 예비대 투입 시점의 근거를 워게임 결과로 제시할 것.' : '보완할 점: 지휘관 의도의 최종상태 누락 · 4단계 도표와 3단계 도/서식 일부 미제출.') : '',
+            done ? (ai ? commentOf(type, p.quality, ai) : p.quality === 'full' ? '잘한 점: 방책 간 차이가 도하 지점으로 분명함.' : '보완할 점: 지휘관 의도의 최종상태 누락.') : '',
             J(ann), done && k % 5 === 1 ? 1 : 0, second ? 1 : 0, done ? 1 : 0, iso(end + 60), ai ? J(ai) : null);
           if (second && P0.status === 'released') {
             const s2 = Object.fromEntries(Object.entries(scores).map(([a, g]) => [a, Math.min(7, Math.max(0, g + (rnd() < 0.7 ? 0 : 1)))]));
