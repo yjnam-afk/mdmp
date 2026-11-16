@@ -556,7 +556,7 @@ function instructorOf(Gen, def) {
       onDraft: (x) => self.setState({ tdraft: x })
     });
     self.textBoxRef = (el) => { self.textBox = el; };
-    return { d: null, err: null, g: null, kind: 'first', coa: '1', draft: null, tdraft: null, replay: false, save: '', savedAt: null, msg: '', msgWarn: false, textH: 300, mapWho: 'stu', statusLabel: '', tab: 1, aiBusy: false };
+    return { d: null, err: null, g: null, kind: 'first', coa: '1', draft: null, tdraft: null, replay: false, save: '', savedAt: null, msg: '', msgWarn: false, textH: 300, mapWho: 'stu', statusLabel: '', tab: 0 /* 답안을 열면 1단계부터 (첫 커밋의 시안 값 1 이 남아 임무분석부터 열렸다 — 사용자 2026-11-16) */, aiBusy: false };
   });
 
   class InstructorScreen extends Base {
