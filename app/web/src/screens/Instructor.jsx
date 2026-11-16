@@ -145,7 +145,7 @@ function instructorOf(Gen, def) {
     const coas = coasAll(sub);
     const coa = st.coa || '1';
     // 모범답안 비교의 지도: 학생 답안 (기본) 또는 모범답안이 그린 것 (승인 방책 하나)
-    const mapKey = st.mapWho === 'key' && !!st.key;
+    const mapKey = st.asisWho === 'key' && !!st.key; // 단계 탭 줄의 「학생 | 모범답안」 (두 보기 공통)
     const keyCoa = mapKey ? approvedCoaOf(st.key.steps || {}) || '1' : '1';
     const vis = st.vis;
     const tool = TOOLS[st.tool] || TOOLS[0];
@@ -273,6 +273,10 @@ function instructorOf(Gen, def) {
           case 'div#36': return { style: { display: 'none' } };
           case 'svg#28': return { style: { display: 'none' } };
           case 'button#22': return { disabled: !loaded };
+          // 펜 줄은 겹쳐 보기 줄 위로 (g-pen · styles.css) · 펜 단추는 작게 (방책 단추와 한 줄에) · 「주석 레이어 보임」 은 칩 줄의 「교관 주석」 으로
+          case 'div#20': return { className: 'g-pen' };
+          case 'span#21': return { style: { fontSize: '12px', fontWeight: '600', marginRight: '2px', whiteSpace: 'nowrap' } };
+          case 'button#24': return { hidden: true };
           case 'dc-import#27': {
             // the student's layers of the chosen 방책 (+ 상급부대 투명도 with 적 방책 on) under the 교관 주석 layer
             const data = mapKey ? layerData(st.key.overlays || [], keyCoa) : layerData(sub.overlays || [], coa);
@@ -391,7 +395,7 @@ function instructorOf(Gen, def) {
                   {[['items', 'AI 평가'], ['input', '학생 답안 보기']].map(([k, n]) => { const on = view === k;
                     return <button key={k} type="button" aria-pressed={on} title={k === 'input' ? '학생이 입력한 화면 그대로 · 읽기 전용 · 모범답안도 같은 화면으로' : '단계마다 AI 등급 · 근거 · 항목별 판정 · 모범답안 · 펜으로 교관 주석'} onClick={() => self.setState({ view: k })} style={{ height: 32, padding: '0 10px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{n}</button>; })}
                 </span>
-                {view === 'input' && <span role="group" aria-label="보는 답안" style={{ flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+                {<span role="group" aria-label="보는 답안" style={{ flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
                   {[['stu', '학생'], ['key', '모범답안']].map(([k, n]) => { const on = (asisKey ? 'key' : 'stu') === k; const off = k === 'key' && !st.key?.id;
                     return <button key={k} type="button" aria-pressed={on} disabled={off} title={off ? '모범답안이 없습니다' : undefined} onClick={() => self.setState({ asisWho: k })} style={{ height: 32, padding: '0 10px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: off ? 'default' : 'pointer', opacity: off ? 0.5 : 1 }}>{n}</button>; })}
                 </span>}
@@ -517,16 +521,17 @@ function instructorOf(Gen, def) {
             if (idx[0] !== LAY.length - 1) return null;
             return (
               <Fragment>
-                {/* 지도에 보이는 답안: 학생 (방책 고르기) · 모범답안 (승인 방책) — 비교 글은 오른쪽 칸에 늘 있다 (「서술 보기」 단추 없음) */}
-                <select aria-label="지도 답안" value={mapKey ? 'key' : 'stu'} onChange={(e) => self.setState({ mapWho: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>
-                  <option value="stu">학생 답안</option>
-                  <option value="key" disabled={!st.key}>모범답안{st.key ? ` (방책 ${keyCoa})` : ' 없음'}</option>
-                </select>
-                {!mapKey && <select aria-label="지도 방책" value={coa} onChange={(e) => self.setState({ coa: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>
-                  {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
-                </select>}
+                {/* 교관 주석 보임 · 숨김: 겹쳐 보기 칩 줄 끝 (예전 펜 줄의 「주석 레이어 보임」 단추 — 펜 줄을 방책 · 펜 한 줄로) */}
+                <button key="annchip" type="button" aria-pressed={!!st.ann} onClick={() => self.setState({ ann: !st.ann })} style={{ height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', border: `1.5px solid ${st.ann ? '#191F28' : '#D1D6DB'}`, background: st.ann ? '#191F28' : '#FFFFFF', color: st.ann ? '#FFFFFF' : '#191F28' }}>교관 주석</button>
               </Fragment>
             );
+          // 지도 위 첫 줄 = 방책 단추 (학생 화면의 방책 탭과 같은 모양 · 모범답안은 승인 방책 하나) … 교관 펜 (사용자 2026-11-16 「방책 편집기는 왜 따로 드롭다운으로 왔다갔다 하지」)
+          case 'span#21': return [
+            <span key="coaseg" role="group" aria-label="지도 방책" style={{ order: -1, flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+              {(mapKey ? [keyCoa] : coas).map((k) => { const on = mapKey || k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => !mapKey && self.setState({ coa: k })} style={{ height: 34, padding: '0 10px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: mapKey ? 'default' : 'pointer' }}>{mapKey ? `모범답안 방책 ${k}` : `방책 ${k}`}</button>; })}
+            </span>,
+            <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />
+          ];
           case 'div#41': {
             if (!loaded || idx[0] !== lines.length - 1) return null;
             const strokes = shownText; // 항목 칸 자리로 옮긴 획 (위 shownText)
@@ -580,7 +585,7 @@ function instructorOf(Gen, def) {
       onDraft: (x) => self.setState({ tdraft: x })
     });
     self.textBoxRef = (el) => { self.textBox = el; };
-    return { d: null, err: null, g: null, kind: 'first', coa: '1', draft: null, tdraft: null, replay: false, save: '', savedAt: null, msg: '', msgWarn: false, textH: 300, mapWho: 'stu', statusLabel: '', tab: 0 /* 답안을 열면 1단계부터 (첫 커밋의 시안 값 1 이 남아 임무분석부터 열렸다 — 사용자 2026-11-16) */, aiBusy: false };
+    return { d: null, err: null, g: null, kind: 'first', coa: '1', draft: null, tdraft: null, replay: false, save: '', savedAt: null, msg: '', msgWarn: false, textH: 300, statusLabel: '', tab: 0 /* 답안을 열면 1단계부터 (첫 커밋의 시안 값 1 이 남아 임무분석부터 열렸다 — 사용자 2026-11-16) */, aiBusy: false };
   });
 
   class InstructorScreen extends Base {

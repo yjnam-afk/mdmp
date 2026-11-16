@@ -517,6 +517,11 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; display: flex !important; flex-direction: column; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map > div:last-child { flex: 1 1 0; height: auto !important; min-height: 280px; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-text { grid-column: 2; grid-row: 2; height: auto !important; border-left: 1px solid #F2F4F6; }
+/* 채점 지도 칸 (g-map · 사용자 2026-11-16 「도식 편집기 쪽 ui/ux 좀 어떻게 해봐」): 편집기 자체 도구줄 · 왼쪽 도구 막대는 그리기용이라 숨김 (교관 펜은 위 줄, 확대 · 회전 · 맞춤은 지도 위에 그대로).
+   위 줄 = 방책 단추 · 교관 펜 (작게, 한 줄), 아래 줄 = 겹쳐 보기 칩 → 지도가 그만큼 크게 */
+.g-map .geo-root .ov-bar, .g-map .geo-root .rail { display: none !important; }
+.g-map > .g-pen { order: -1; flex-wrap: nowrap !important; }
+.g-map > .g-pen > button { height: 36px !important; padding: 0 9px !important; font-size: 12px !important; gap: 5px !important; flex: none; }
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub { display: none !important; }
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on { display: flex !important; position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 100%); z-index: 70; flex: none !important;
   border-radius: 16px 0 0 16px !important; padding: 14px 16px 20px !important; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.25); box-sizing: border-box; }
