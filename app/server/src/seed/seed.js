@@ -358,6 +358,16 @@ function studentKinds() {
   if (d5) run('UPDATE grades SET scores = ?, tags = ?, done = 1 WHERE submission_id = ? AND kind = ?', J({ 0: 6, 1: 5, 2: 6, 3: 6, 4: 5, 5: 6 }), '[]', d5.id, 'first');
   const a4 = sub(7);
   if (a4 && a4.status === 'submitted') { run('DELETE FROM grades WHERE submission_id = ?', a4.id); run("UPDATE submissions SET status = 'draft', submitted_at = NULL WHERE id = ?", a4.id); }
+  // 작성 중 D-01 (사용자 2026-11-16 「학생 샘플 데이터 넣어줘」): 시작 50분 전으로 되돌리고 (제한시간이 지나면 자동 제출되므로 — 시연 전에
+  //   `node src/seed/seed.js --student` 로 다시) · 방책 1 도/서식 넷 (적 방책 · 기동 · 정보 · 화력) + 전투편성 — 도/서식 보관함 · 3단계가 비지 않게
+  const d1 = sub(3);
+  if (d1) {
+    run("UPDATE submissions SET status = 'draft', submitted_at = NULL, started_at = ?, updated_at = ? WHERE id = ?", iso(-50), iso(-5), d1.id);
+    run('DELETE FROM ai_jobs WHERE submission_id = ?', d1.id);
+    if (!one('SELECT id FROM overlays WHERE submission_id = ?', d1.id)) addDrawings(d1.id, 'def', 30, 'full', (i) => iso(-40 + i * 3), ['enemy', 'friendly', 'intel', 'fire']);
+    if (!one('SELECT id FROM orgs WHERE submission_id = ?', d1.id)) run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', d1.id, '1', J(orgUnits('def')), iso(-20));
+  }
+  run('DELETE FROM library_hidden WHERE user_id = ?', S);
 }
 
 // 시연 학생 stu03 (위 머리말) — 이미 있는 것은 건너뛴다 (쓰던 DB 에 더할 때: node src/seed/seed.js --student)
