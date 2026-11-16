@@ -371,6 +371,8 @@ function instructorOf(Gen, def) {
           case 'div#61': return { style: { display: 'flex', flexDirection: 'column', gap: 2, padding: '5px 0', borderBottom: '1px solid #F2F4F6' } };
           case 'div#62': return { style: { display: 'flex', alignItems: 'center', gap: '8px' } };
           case 'span#63': return { role: 'button', tabIndex: 0, title: '이 단계 답안 보기', onClick: rubric[idx[0]]?.jump, style: { fontSize: '14px', fontWeight: '700', width: 128, flex: 'none', cursor: 'pointer' } };
+          // 영역 가중치 표: 폭을 고정해 줄마다 등급 칸이 같은 자리에 (10% · 30% 글자 폭이 달라 칸이 몇 px 씩 어긋났다)
+          case 'span#64': return { style: { width: 48, boxSizing: 'border-box', textAlign: 'center', padding: '2px 0', borderRadius: 6, fontSize: 13, fontWeight: 700, background: '#DFF5EA', color: '#027648', flex: 'none' } };
           case 'div#65': return { hidden: true };
           case 'div#66': return { style: { flex: '1 1 0', display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: '5px', minWidth: 0 } };
           case 'button#67': { const r = rubric[idx[0]]; const o = r?.opts?.[idx[1]]; const aiPick = r && r.aiIndex === idx[1] && effScores[idx[0]] !== idx[1];

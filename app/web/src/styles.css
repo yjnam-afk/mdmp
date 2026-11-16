@@ -530,6 +530,12 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub { display: none !important; }
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on { display: flex !important; position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 100%); z-index: 70; flex: none !important;
   border-radius: 16px 0 0 16px !important; padding: 14px 16px 20px !important; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.25); box-sizing: border-box; }
+/* 서랍이 화면보다 길면 서랍 안에서 스크롤 · 칸은 줄어들지 않는다 (사용자 2026-11-16 「전체 평가 팝업도 깨지네」 — 태블릿 높이 (700) 에서 코멘트 칸이 눌려 학습자료 후보 · 2차 채점 요청 단추와 겹쳤다) */
+.screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on { overflow-y: auto !important; overscroll-behavior: contain; }
+.screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > * { flex-shrink: 0 !important; }
+/* 종합 코멘트 칸은 남은 높이 (flex-basis 0) 가 아니라 제 높이 — 높이가 모자라면 글칸이 칸 밖으로 넘쳐 아래 단추와 겹쳤다 */
+.screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > label { flex: 0 0 auto !important; }
+.screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > label textarea { flex: 0 0 auto !important; min-height: 88px; }
 @media not ((orientation: landscape) and (min-width: 1100px)) {
   .screen.l2 main.g-grade { display: flex !important; flex-direction: column !important; }
   .screen.l2 main.g-grade > section:not([aria-label]) { flex: 0 0 58% !important; }
