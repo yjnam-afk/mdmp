@@ -76,6 +76,8 @@ export default function App() {
       {instRoutes(user, inst)}
       <Route path="/s/library" element={stud(<MyLibrary />)} />
       <Route path="/s/library/:id" element={stud(<LibraryEdit />)} />{/* 보관함 사본 편집 */}{/* 이름 메뉴 › 도/서식 보관함 */}
+      {/* 보관함은 하나 — 3단계 「보관함에서 불러오기」 도 이름 메뉴의 도/서식 보관함으로 (사용자 2026-11-16 「아직도 도서식 보관함과 방책 내 보관함과 내용이 달라」) · 닫으면 연 단계로 */}
+      <Route path="/s/:taskId/Library" element={<Navigate to="/s/library" replace />} />
       <Route path="/s/:taskId/Result" element={stud(<Result user={user} />)} />
       <Route path="/s/:taskId/Learn" element={stud(<Learn user={user} />)} />
       <Route path="/s/:taskId/QnA" element={stud(<StudentQnA user={user} />)} />

@@ -4,6 +4,8 @@
 //   이미 쌓인 화면으로 다시 가면 그 위를 걷어 낸다 — 「답안 평가 → 답안 목록」 단추로 올라간 뒤 닫기가 다시 답안 평가로 가서 영원히
 //   못 빠져나오던 일 (2026-11-16) 이 없다
 let stack = [], prev = null, skip = false;
+// 거쳐 가기만 하는 주소 (바로 다른 곳으로 넘김 — App.jsx) 는 쌓지 않는다: 답안별 보관함 → 이름 메뉴 보관함
+const PASS = /^\/s\/\d+\/Library(\?|$)/;
 const TABS = new Set(['Result', 'Learn', 'QnA', 'Preview', 'Library']); // 보관함은 단계 위에 연 화면 — 닫으면 연 단계로
 // 화면 묶음: 학생 답안 화면 (/s/:id/<단계 · 편집기>) 은 하나로 · 나머지는 주소 (쿼리 뺀) 그대로
 export function keyOf(path) {
@@ -19,7 +21,7 @@ export function onRoute(path, state) {
   const k = keyOf(path);
   const at = stack.map(keyOf).lastIndexOf(k);
   if (at >= 0) stack = stack.slice(0, at);
-  else if (prev && keyOf(prev) !== k && !state?.sibling) stack.push(prev);
+  else if (prev && keyOf(prev) !== k && !state?.sibling && !PASS.test(prev)) stack.push(prev);
   prev = path;
 }
 // 닫기: 지금 화면 아래의 화면 (없으면 fallback — 보통 첫 화면)
