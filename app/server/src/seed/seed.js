@@ -342,7 +342,22 @@ export function seedDemo(opts = {}) {
     if (!only || opts.student) seedStudent(addQ);
   });
   fixFatalAll(); // 치명적 오류 태그가 있는 예시 답안은 답안 · AI 판정도 그 오류에 맞게
+  if (!only || opts.student) studentKinds();
   console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 10 (결과 공개 3 · 진행 중 3 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
+}
+
+// 시연 학생 stu03 첫 화면에 카드 종류가 다 보이게 (사용자 2026-11-16 「학생 메인에 샘플 종류 별로 다 넣어봐」):
+//   작성 중 (D-01) · 작성 전 (A-02) · 제한시간 끝 (A-05 — 시작이 제한시간보다 오래 전) · 제출 완료 (D-02) · 공개 예정 (A-03)
+//   결과 합격 (D-04) · 결과 불합격 (D-05 — 영역 등급 D) · 미제출 (A-04 — 쓰다 만 답안, 마감) · 지난 결과 (A-01)
+function studentKinds() {
+  const S = 3;
+  const sub = (task) => one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', task, S);
+  const a5 = sub(9), t9 = one('SELECT minutes FROM tasks WHERE id = 9');
+  if (a5 && a5.status === 'draft' && t9) run('UPDATE submissions SET started_at = ? WHERE id = ?', iso(-(t9.minutes + 20)), a5.id);
+  const d5 = sub(10);
+  if (d5) run('UPDATE grades SET scores = ?, tags = ?, done = 1 WHERE submission_id = ? AND kind = ?', J({ 0: 6, 1: 5, 2: 6, 3: 6, 4: 5, 5: 6 }), '[]', d5.id, 'first');
+  const a4 = sub(7);
+  if (a4 && a4.status === 'submitted') { run('DELETE FROM grades WHERE submission_id = ?', a4.id); run("UPDATE submissions SET status = 'draft', submitted_at = NULL WHERE id = ?", a4.id); }
 }
 
 // 시연 학생 stu03 (위 머리말) — 이미 있는 것은 건너뛴다 (쓰던 DB 에 더할 때: node src/seed/seed.js --student)

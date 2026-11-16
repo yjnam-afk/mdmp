@@ -10,7 +10,7 @@ import { api, mdhm, hhmm, remaining } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
-import { C, font, mono, TYPE, Notice, S2, QCount, Loading } from '../ui.jsx';
+import { C, font, mono, TYPE, Notice, S2, QCount, Loading, ScoreLine } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
@@ -128,15 +128,16 @@ function NowCard({ t, v, nav }) {
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
     caption = [fig('공개', mdhm(t.openAt)), fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   } else if (st === '진행 중') {
-    hero = m ? [`${v.step.n}단계`, v.step.name, S2.blue] : [null, '작성 전', S2.sub];
-    caption = m ? [fig('남은 시간', <span style={{ fontFamily: mono }}>{remaining(m.startedAt, t.minutes)}</span>), fig('산출물', of(v.have, v.req))]
-      : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
-    if (m) bar = [Math.round((v.have / (v.req || 1)) * 100), `산출물 ${v.have} / ${v.req} · ${v.step.n}단계 ${v.step.name} 작성 중`];
+    // 쓰는 중 (사용자 2026-11-16 「남은 시간? 오케이 · 산출물 왜 필요하고 · 1단계 이어서 하는거 중요해서 저리 크게 넣었냐?」 → 「몇시간 남은거 왤케 크게」):
+    //   큰 글자 없음 — 「작성 중」 한 줄 + 아래 작게 남은 시간 · 마감. 단계는 단추 글자 (「이어서 작성 · 2단계」) 로만 · 산출물 수와 막대는 뺐다
+    const left = m ? remaining(m.startedAt, t.minutes) : null;
+    hero = m ? (left === '00:00:00' ? [null, '제한시간 끝', S2.red] : [null, '작성 중', S2.blue]) : [null, '작성 전', S2.sub];
+    caption = m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   } else if (st === '평가 대기') {
     hero = [null, '제출 완료 · 결과 공개 전', S2.blue];
     caption = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
   } else if (st === '평가 완료') {
-    hero = g ? [g.grade, `${g.total}점 · ${g.pass ? '합격' : '불합격'}`, g.pass ? S2.green : S2.red] : [null, '결과 공개', S2.green];
+    hero = g ? [<ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={24} />, '', S2.ink] : [null, '결과 공개', S2.green]; // 점수는 어디서나 「88 B+ 합격」 (평가 결과 · 교관 답안 목록과 같게)
     caption = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
   } else {
     hero = [null, m ? '제출 안 함 · 마감' : '작성 안 함 · 마감', S2.red];
@@ -198,7 +199,7 @@ function TaskList({ rows, nav }) {
               </button>
               <StateLabel s={v.state} size={14} align="left" />
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
-              <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{v.status === '평가 완료' && g ? <><b>{g.grade}</b> <span style={{ color: S2.sub }}>{g.total}점 · </span><span style={{ color: g.pass ? S2.green : S2.red, fontWeight: 600 }}>{g.pass ? '합격' : '불합격'}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               <span style={{ fontSize: 14, textAlign: 'right' }}>{qn.total ? <button type="button" onClick={() => nav(v.path('QnA'))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               <span />
             </div>
@@ -218,6 +219,7 @@ export default function StudentHome({ user, onLogout }) {
   const [error, setError] = useState('');
   const [online, setOnline] = useState(true);
   const [now, setNow] = useState(new Date());
+  const [moreNow, setMoreNow] = useState(false);
   const load = () => api.get('/tasks').then((r) => { setTasks(r); setError(''); setOnline(true); }).catch((e) => { setError(e.message); setOnline(false); setTasks((x) => x || []); });
   // 1초마다: 카드의 남은 시간
   useEffect(() => { load(); const i = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(i); }, []);
@@ -229,7 +231,8 @@ export default function StudentHome({ user, onLogout }) {
     ...rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9'))),
     ...rows.filter((x) => x.v.status === '평가 완료' && !x.t.mine?.resultSeenAt).sort((a, b) => String(b.t.releasedAt).localeCompare(String(a.t.releasedAt)))
   ];
-  const cards = todo;
+  // 카드는 넷까지 (두 줄) — 나머지는 「n개 더」 로 펼친다 (사용자 2026-11-16 「지금 할 일에는 총 몇개 과제까지 있을 수 있는겨?」)
+  const cards = moreNow ? todo : todo.slice(0, 4);
   return (
     // 상단 바는 스크롤 칸 안에 붙여 둔다 (sticky) — 교관 첫 화면과 같이 아래 카드와 좌우 끝이 같다
     <div style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', overflowY: 'auto', background: C.bg, color: C.ink, fontFamily: font }}>
@@ -244,6 +247,7 @@ export default function StudentHome({ user, onLogout }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
           {/* 맨 위 = 지금 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 (교관 첫 화면과 같다) */}
           <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{todo.length}</span></h2>
+          {todo.length > 4 && <button type="button" style={linkBtn} onClick={() => setMoreNow(!moreNow)}>{moreNow ? '넷만 보기' : `${todo.length - 4}개 더`}</button>}
         </div>
         {tasks === null && <Loading />}
         {error && <Notice kind="error">{error}</Notice>}
