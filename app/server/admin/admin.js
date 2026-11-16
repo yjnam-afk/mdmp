@@ -164,27 +164,74 @@ document.addEventListener('click', e => {
 
 /* ===== ADM-01 로그인 ===== */
 let DEMO = null; /* 시연 계정 칩 (서버 MDMP_DEMO_LOGIN — 실제 운용에서는 끔) */
+/* 로그인 칸은 태블릿 앱 로그인과 같게 (사용자 2026-11-16 「관리자 콘솔 로그인 화면도, 플레이스홀더와 비밀번호 보는 버튼 이런거 다」 · 「아이디 찾기 비밀번호 찾기도」):
+   플레이스홀더 · 비밀번호 보기 · Caps Lock 켜짐 · 아이디 찾기 | 비밀번호 찾기 (교관 계정 — 비밀번호 찾기 요청은 이 콘솔 교관 계정 관리가 받는다) */
+let LMODE = 'login', LKEEP = '';
 function pageLogin() {
-  return `<div class="wlogin"><div class="brand"><small style="color:var(--hdrsub)">보병학교 · 작전계획 수립 평가</small><h1>MDMP 훈련 · 평가 시스템<br>관리자 콘솔</h1>
-</div>
-  <div class="form"><div><h2 style="font-size:22px;margin:0 0 18px">관리자 로그인</h2>
-    <label class="f">아이디<input class="in" id="lid" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label class="f mt8">비밀번호<input class="in" id="lpw" type="password" autocomplete="current-password"></label>
+  const box = (h, body) => `<div class="wlogin"><div class="brand"><small style="color:var(--hdrsub)">보병학교 · 작전계획 수립 평가</small><h1>MDMP 훈련 · 평가 시스템<br>관리자 콘솔</h1></div><div class="form"><div><h2 style="font-size:22px;margin:0 0 18px">${h}</h2>${body}</div></div></div>`;
+  const back = `<button class="btn mt8" data-lmode="login" style="width:100%;height:40px">로그인으로</button>`;
+  const out = `<div id="lerr" class="tiny mt8" style="color:var(--bad);min-height:16px"></div><div id="lout"></div>`;
+  if (LMODE === 'id') return box('아이디 찾기', `<label class="f">성명<input class="in" id="fname" placeholder="성명" autocomplete="name" maxlength="30"></label>
+    ${out}<button class="btn pri mt8" id="fgo" style="width:100%;height:40px">아이디 찾기</button>${back}`);
+  if (LMODE === 'pw') return box('비밀번호 찾기', `<label class="f">아이디<input class="in" id="fid" placeholder="아이디" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(LKEEP)}"></label>
+    <label class="f mt8">성명<input class="in" id="fname" placeholder="성명" autocomplete="name" maxlength="30"></label>
+    ${out}<button class="btn pri mt8" id="fgo" style="width:100%;height:40px">초기화 요청</button>${back}`);
+  return box('관리자 로그인', `<label class="f">아이디<input class="in" id="lid" placeholder="아이디" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(LKEEP)}"></label>
+    <label class="f mt8">비밀번호${pwInput('lpw', 'current-password', 'placeholder="비밀번호"')}</label>
     <div id="lerr" class="tiny mt8" style="color:var(--bad);min-height:16px"></div>
     <button class="btn pri mt8" id="lgo" style="width:100%;height:40px">로그인</button>
-    <div id="ldemo"></div>
-    </div></div></div>`;
+    <div class="mt8" style="display:flex;justify-content:center;align-items:center;gap:6px"><button type="button" class="lfind" data-lmode="id">아이디 찾기</button><span style="color:#D1D6DB">|</span><button type="button" class="lfind" data-lmode="pw">비밀번호 찾기</button></div>
+    <div id="ldemo"></div>`);
 }
 function bindLogin() {
-  const lid = $('#lid'), lpw = $('#lpw'), err = m => { $('#lerr').textContent = m; };
-  snMask(lid); lid.focus();
+  const msg = (m, sub) => { const e = $('#lerr'); e.textContent = m; e.style.color = sub ? 'var(--sub)' : 'var(--bad)'; e.dataset.caps = sub && m ? '1' : ''; };
+  const err = (m) => msg(m, false);
+  $$('[data-lmode]').forEach(b => b.onclick = () => { const i = $('#lid') || $('#fid'); if (i) LKEEP = i.value.trim(); LMODE = b.dataset.lmode; app.innerHTML = pageLogin(); bindLogin(); });
+  if (LMODE !== 'login') {
+    const nm = $('#fname'), id = $('#fid');
+    if (id) { snMask(id); id.placeholder = '아이디'; }
+    (id && !id.value ? id : nm).focus();
+    let busy = false;
+    const go = async () => {
+      if (busy) return;
+      err(''); $('#lout').innerHTML = '';
+      const name = nm.value.trim();
+      if (id && !id.value.trim()) return err('아이디를 입력하세요');
+      if (!name) return err('성명을 입력하세요');
+      busy = true; $('#fgo').disabled = true;
+      const box = (h) => `<div class="mt8" style="padding:12px 14px;border:1px solid #E5E8EB;border-radius:10px;line-height:1.8">${h}</div>`;
+      try {
+        if (LMODE === 'id') {
+          const d = await api('POST', '/find/id', { name, role: 'instructor' });
+          $('#lout').innerHTML = box(d.ids.map(x => `<b>${esc(x)}</b>`).join('<br>')) + '<div class="tiny mt8 muted">가운데 글자는 가려서 보입니다</div>';
+        } else {
+          LKEEP = id.value.trim();
+          await api('POST', '/find/password', { id: LKEEP, name });
+          $('#lout').innerHTML = box('<b>초기화 요청을 보냈습니다</b><br>다른 관리자가 초기화하면 초기 비밀번호로 로그인합니다') + '<div class="tiny mt8 muted">아이디와 성명이 등록 정보와 다르면 요청이 전달되지 않습니다.</div>';
+        }
+      } catch (e) { err(e.message); }
+      finally { busy = false; const b = $('#fgo'); if (b) b.disabled = false; }
+    };
+    $('#fgo').onclick = go;
+    [id, nm].filter(Boolean).forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); }));
+    return;
+  }
+  const lid = $('#lid'), lpw = $('#lpw');
+  snMask(lid); lid.placeholder = '아이디'; (lid.value ? lpw : lid).focus(); // 칸 안 글자는 「아이디」 (snMask 의 「예: stu01」 은 학생 아이디 예시)
   if (LOGOUT_WHY) err(LOGOUT_WHY); // 미사용 자동 로그아웃의 까닭 — 다시 로그인할 때까지 보인다
+  // Caps Lock 켜짐: 비밀번호 칸에서만 · 오류 문구가 떠 있으면 오류가 먼저
+  const caps = e => { const m = $('#lerr'); if (m.textContent && !m.dataset.caps) return; msg(e.getModifierState && e.getModifierState('CapsLock') ? 'Caps Lock 켜짐' : '', true); };
+  lpw.addEventListener('keydown', caps); lpw.addEventListener('keyup', caps);
+  lpw.addEventListener('blur', () => { const m = $('#lerr'); if (m && m.dataset.caps) msg('', true); });
   let busy = false;
   const doLogin = async () => {
-    if (busy) return; busy = true; $('#lgo').disabled = true; $('#lgo').textContent = '로그인 중…'; err('');
+    if (busy) return;
+    if (!lid.value.trim()) return err('아이디를 입력하세요');
+    if (!lpw.value) return err('비밀번호를 입력하세요');
+    busy = true; $('#lgo').disabled = true; $('#lgo').textContent = '로그인 중…'; err('');
     try {
       const d = await api('POST', '/login', { serial: lid.value.trim(), password: lpw.value });
-      TOKEN = d.token; ss.set(TOKEN_KEY, d.token); ME = d.me; LOGOUT_WHY = ''; lastAct = lastPing = Date.now();
+      TOKEN = d.token; ss.set(TOKEN_KEY, d.token); ME = d.me; LOGOUT_WHY = ''; LKEEP = ''; lastAct = lastPing = Date.now();
       go('/a/students');
     } catch (e) { err(e.message); }
     finally { busy = false; const b = $('#lgo'); if (b) { b.disabled = false; b.textContent = '로그인'; } }

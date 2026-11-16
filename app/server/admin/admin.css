@@ -1775,3 +1775,7 @@ html[data-surface=web] .modal .f>span,html[data-surface=web] .modal label.f{font
 /* 비밀번호 찾기 요청 (주황) */
 .pill.warn{background:#FFF3E0;color:#C24700}
 .pill + .pill{margin-left:4px}
+
+/* 로그인 아래 아이디 찾기 | 비밀번호 찾기 (태블릿 로그인과 같은 글자 단추) */
+.lfind{height:44px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:14px;font-family:inherit;cursor:pointer}
+.lfind:hover{background:#F1F3F8;color:var(--ink)}
