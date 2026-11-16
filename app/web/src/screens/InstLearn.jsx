@@ -123,7 +123,7 @@ function learnOf(Gen, def) {
         return {
           code: c.code, score: <>{c.score}<span style={{ fontSize: 11, fontWeight: 600, marginLeft: 3, color: C.sub }}>{c.grade}</span></>,
           kind: k[0], kindBg: k[1], kindFg: k[2],
-          points: it.points.length ? it.points.join(' · ') : '학습 포인트 미지정',
+          points: it.points.join(' · '), // 없으면 비움 (원본 카드는 학습 포인트만 · 「미지정」 문구 없음 — 사용자 2026-11-16 「학습포인트 미지정은 뭔소리여」)
           reason: it.reason || (c.comment ? '채점 코멘트: ' + c.comment : '선정 사유를 입력하세요'),
           on: it.on, box: it.on ? '#3182F6' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : '1px solid #E5E8EB',
           toggle: () => self.setItem(c, { on: !it.on }),
