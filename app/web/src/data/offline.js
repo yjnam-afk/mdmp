@@ -4,6 +4,7 @@
 //  · 전송 대기열 (outbox): 답안 쓰기를 순서대로 담아 두었다가 data/answer.js 가 연결되면 보낸다
 // 웹 브라우저에서는 서버 주소 그대로 · 캐시 없음 (localStorage mdmp.offline=1 이면 시험용으로 켠다).
 import { ROLE } from '../role.js';
+import { getToken } from './api.js';
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 저장 불가 */ } };
@@ -97,9 +98,8 @@ const NO_CACHE = /^\/api\/(public|build|live)\b/;
 const isServerPath = (u) => u.startsWith('/api/') || u.startsWith('/tiles/') || (u.startsWith('/fonts/') && /\.pbf(\?|$)/.test(u));
 const HEAD_TIMEOUT = 8000; // 망에는 붙었는데 서버에 길이 없는 경우 (손님 Wi-Fi) — 응답 머리가 올 때까지만 기다린다
 // 로그인마다 따로 (토큰 앞부분): 예전에는 주소만이라 한 태블릿에서 계정을 바꾸면 연결이 끊긴 순간 앞 계정의 내 정보 · 과제 목록이 보였다
-//   (사용자 2026-11-13 「계정이 어드민과 태블릿이 따로 노는 것 같은데」). 토큰 이름은 data/api.js 와 같다
-const TOKEN_KEY = ROLE === 'instructor' ? 'mdmp.token.inst' : 'mdmp.token';
-const cacheKey = (u) => String(lsGet(TOKEN_KEY) || '').slice(0, 16) + '|' + u;
+//   (사용자 2026-11-13 「계정이 어드민과 태블릿이 따로 노는 것 같은데」)
+const cacheKey = (u) => getToken().slice(0, 16) + '|' + u;
 const WRITE_PATH = /^\/api\/submissions\/\d+\/(steps|overlays|orgs|coa\/|submit)/;
 const WRITE_TIMEOUT = 12000;
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
-import { C, font, mono, TYPE, Notice, Frame, S2, QCount, Loading } from '../ui.jsx';
+import { C, font, mono, TYPE, STATUS, Notice, Frame, S2, QCount, Loading } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft } from '../TaskParts.jsx';
 
@@ -56,7 +56,7 @@ const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 // 과제 단계 (사용자 2026-11-12 「출제 중 - 공개 전 - 마감 후 답안 채점 - 채점 완료 후 통계 순서로」): 첫 화면 단계 막대 · 카드 순서 · 카드의 작은 단계 표시
 // 상태 · 단추 (사용자 2026-11-15 「교관 화면 상태값 정리」 — 상태 | 리스트 버튼): 출제 중 = 이어서 출제 · 공개 중 = 응시 현황 · 평가 중 = 평가하기 · 평가 완료 = 결과 보기
 //   (공개 예정은 표에 없어 그대로 — 공개 설정). 마지막 단계 = 결과를 공개한 과제 — 「결과 공개」 는 단추 이름으로만 (사용자 2026-11-12 「결과공개 탭과 결과공개 버튼이 충돌」)
-export const STAGES = [['draft', '출제 중'], ['scheduled', '공개 예정'], ['open', '공개 중'], ['closed', '평가 중'], ['released', '평가 완료']];
+export const STAGES = Object.entries(STATUS).map(([k, [n]]) => [k, n]); // 단계 이름은 ui.jsx STATUS 한 곳 (과제 목록 태그와 같은 말)
 // 단계마다 단추 하나 [가는 화면, 이름] — 카드 주 단추와 목록 줄 단추가 같이 쓴다
 //   응시 현황 = 답안 목록 화면 (제출 · 미제출 · 채점 상태 — 먼저 낸 답안은 거기서 채점) · 평가 중인데 다 채점했으면 남은 일은 결과 공개 하나
 export const stageAction = (t) => {

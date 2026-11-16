@@ -5,7 +5,9 @@ import { HttpError } from '../http.js';
 import { unlock, endOtherSessions } from './policy.js';
 
 export function hashPw(pw) { const salt = crypto.randomBytes(12).toString('hex'); return salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex'); }
-function checkPw(pw, stored) { const [salt, h] = String(stored).split(':'); const x = crypto.scryptSync(String(pw), salt, 32).toString('hex'); return crypto.timingSafeEqual(Buffer.from(x), Buffer.from(h)); }
+// 저장 모양 「salt:hash(hex)」 · 계산한 열쇠와 저장한 hash 비교 (길이가 다르면 false) — 동기 · 비동기 확인이 같이 쓴다
+const pwMatch = (key, h) => { const a = Buffer.from(key.toString('hex')), b = Buffer.from(String(h ?? '')); return !!h && a.length === b.length && crypto.timingSafeEqual(a, b); };
+function checkPw(pw, stored) { const [salt, h] = String(stored).split(':'); return pwMatch(crypto.scryptSync(String(pw), salt, 32), h); }
 // 계정관리정책: 등록 · 초기화한 계정은 공통 초기 비밀번호 (MDMP_INIT_PW) + 초기 비밀번호 상태 → 태블릿 첫 로그인 때 새 비밀번호를 정한다
 export const INIT_PW = process.env.MDMP_INIT_PW || 'mdmp2026';
 export const PW_ERR = '영문 · 숫자 포함 8~16자, 공백 없이 입력하세요.';
@@ -29,11 +31,7 @@ export function checkPwAsync(pw, stored) {
   return new Promise((resolve) => {
     try {
       const [salt, h] = String(stored).split(':');
-      crypto.scrypt(String(pw), salt, 32, (err, key) => {
-        if (err || !h) return resolve(false);
-        const a = Buffer.from(key.toString('hex')), b = Buffer.from(h);
-        resolve(a.length === b.length && crypto.timingSafeEqual(a, b));
-      });
+      crypto.scrypt(String(pw), salt, 32, (err, key) => resolve(!err && pwMatch(key, h)));
     } catch { resolve(false); }
   });
 }

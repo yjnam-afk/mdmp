@@ -100,7 +100,6 @@ function wargameOf(Gen, def) {
     const syncLegacy = Object.values(syncStore).some((v) => typeof v === 'string');
     const syncOf = (k) => (syncLegacy ? (k === coas[0] ? syncStore : {}) : (syncStore[k] && typeof syncStore[k] === 'object' ? syncStore[k] : {}));
     const sync = syncOf(coa);
-    const PHASES = def ? ['적 접근', '전초 · 저지', '주전투 교전', '역습 · 재편성'] : ['접적 이동', '돌파', '목표 확보', '재편성'];
     // 결과물 표의 열 = 기록표의 시간 · 사건 (워게임을 사건 순서로 돌렸으니 결과물도 사건별로) — 사건이 하나도 없으면 국면 4개
     const evCols = padded().map((r, i) => ({ key: 'e' + i, label: filled(r.time) ? r.time.trim() : filled(r.own) ? r.own.trim() : '', i })).filter((e) => e.label);
     // 결과물 표의 열 = 기록표의 줄 (1 · 2 · 3 · 4 …) — 사건을 적으면 「1. 그 사건」 (국면 이름 기본값 없음 — 교관 2026-10-30 「기본값은 일단 1,2,3,4」)
@@ -110,7 +109,6 @@ function wargameOf(Gen, def) {
     //   이미 적은 칸이 있는 사건은 표시를 풀어도 계속 보인다 (적은 것이 사라지지 않게)
     const decN = ALL_COLS.filter((c) => c.dec).length;
     const colsFor = (vals) => (decN ? ALL_COLS.filter((c) => c.dec || Object.entries(vals || {}).some(([k, x]) => filled(x) && k.endsWith('-' + c.key))) : ALL_COLS);
-    const colsNote = evCols.length ? `열 = 2. 기록표의 사건 ${evCols.length}개` : '기록표에 사건을 적으면 열이 그 사건으로 바뀝니다 (지금은 국면 4개)';
 
     const putSync = (next) => save({ sync: { ...(syncLegacy ? { [coas[0]]: syncStore } : syncStore), [coa]: next } });
     const COLS = colsFor(sync);
@@ -123,9 +121,6 @@ function wargameOf(Gen, def) {
     const etcAll = w.etc && typeof w.etc === 'object' ? w.etc : {};
     const etcList = Array.isArray(etcAll[coa]) ? etcAll[coa] : [];
     const setEtc = (list) => { if (!readOnly) save({ etc: { ...etcAll, [coa]: list } }); };
-    // 서식 칸 폭 (ResizeObserver) ≥ 600px 이면 기록표를 시안의 매트릭스로, 좁으면 사건 한 장씩 세로
-    const panelPx = Number(self.state.panelPx) || 0;
-    const panelRef = (el) => { if (!el || self._ro) return; self._ro = new ResizeObserver((es) => { const px = Math.round(es[0].contentRect.width); if (px !== self.state.panelPx) self.setState({ panelPx: px }); }); self._ro.observe(el); };
     const mp = ctx.mapPane || null; // 지도 칸 (있으면 편집기 창 대신 칸이 그 층으로)
     // 그리기는 전체 화면 편집기에서만 (왼쪽 칸은 보기 — 교관 2026-10-30 「작은 화면으로는 못 그리게」): 칸도 그 층으로 맞춰 두고 연다
     const toLayer = (layer) => { if (mp) mp.setLayer(layer); nav('Overlay', { layer, coa, back: 'Wargame' }); };
@@ -149,7 +144,8 @@ function wargameOf(Gen, def) {
     const SYNC_FN = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
     // 통합전투력운용도표 · 통합지속지원도표: 사건마다 한 묶음, 기능마다 한 줄 「기능 | 입력칸」 (사용자 2026-11-13 「한 줄에 꾸겨 넣을 게 아니라 각 필드별 한 줄씩」).
     //   칸 모양 (테두리 · 글자) 은 예전 표와 같다 — 배치만 (「ui 스타일을 바꾸지 마」). 묶음 사이는 장점 · 단점 줄과 같은 옅은 선
-    const cellIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
+    // 결과물 표의 글칸 (도표 · 화력 표 · 기타 결과물이 같이 쓴다)
+    const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
     const byEvent = (key, cols, fns, valOf, put, ph = () => '') => (
       <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
         {decN > 0 && <span style={{ fontSize: 13, color: C.sub }}>기록표에서 표시한 결정적 사건 {decN}개로 작성합니다</span>}
@@ -159,7 +155,7 @@ function wargameOf(Gen, def) {
             {fns.map((fn, r) => (
               <div key={fn} style={{ display: 'grid', gridTemplateColumns: '104px minmax(0, 1fr)', gap: 8, alignItems: 'center' }}>
                 <b style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fn}</b>
-                <textarea rows={1} aria-label={`${fn} · ${c.label}`} value={valOf(`${r}-${c.key}`)} readOnly={readOnly} placeholder={ph(fn, ci)} onChange={(e) => put(`${r}-${c.key}`, e.target.value)} style={cellIn} />
+                <textarea rows={1} aria-label={`${fn} · ${c.label}`} value={valOf(`${r}-${c.key}`)} readOnly={readOnly} placeholder={ph(fn, ci)} onChange={(e) => put(`${r}-${c.key}`, e.target.value)} style={tIn} />
               </div>
             ))}
           </div>
@@ -173,11 +169,10 @@ function wargameOf(Gen, def) {
     const chipOf = (o, cnt, max) => (cnt >= max && max > 0 ? { ...o, st: '작성 완료', bg: C.greenL, bd: C.green, sc: '#2272EB' } : cnt > 0 ? { ...o, st: '작성 중', bg: '#F9FAFB', bd: '#FFBD51', sc: '#E45600' } : { ...o, st: '미작성', bg: '#FFFFFF', bd: '#D1D6DB', sc: '#4E5968' });
     const fireFilled = fireRows.filter((r) => ['means', 'prio', 'dp', 'cond'].some((k) => filled(r[k]))).length;
     const outs = OUT.map(([k, name]) => (k === 'sync' ? chipOf({ name }, syncCount, SYNC_FN.length * COLS.length) : k === 'fire' ? chipOf({ name }, fireCount ? fireFilled : 0, fireCount) : k === 'sust' ? chipOf({ name }, sustCount, SUST_FN.length * SUST_COLS.length) : { name, st: etcList.length ? `${etcList.length}장` : '없음', bg: etcList.length ? C.greenL : '#FFFFFF', bd: etcList.length ? C.green : '#D1D6DB', sc: etcList.length ? '#2272EB' : '#4E5968' }));
-    // minmax(0, 1fr): 칸이 글 길이만큼 늘어 카드 밖으로 밀리지 않게 · 삭제 칸은 작은 회색 ✕ (교관 2026-10-30 「삭제 버튼 이게 뭐냐」)
-    const evIn = (enemy) => ({ gridColumn: 'auto', width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
+    // 기록표 · 보완된 방책 · 기타 결과물 글칸 (적 대응은 옅은 빨간 테두리)
+    const evIn = (enemy) => ({ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
     // 기록표 칸: 원래 칸 모양 (evIn) 에 자리 (둘째 열 · r 번째 줄) 와 글 길이만큼 늘어나는 높이만
     const recIn = (enemy, r) => ({ ...evIn(enemy), gridColumn: 2, gridRow: r, minHeight: 40, lineHeight: 1.4, fieldSizing: 'content', overflow: 'hidden' });
-    const tIn = { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40, padding: '9px 8px', lineHeight: 1.4, resize: 'none', fieldSizing: 'content', overflow: 'hidden', border: '1px solid #D1D6DB', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', color: C.ink, background: readOnly ? '#F2F4F6' : '#FFFFFF' };
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
     // 작성 창의 본문 — 표적 찍기는 창 안이 아니라 칩 옆 (창 위에 편집기가 또 뜨지 않게)
     const fireBody = (
@@ -197,7 +192,7 @@ function wargameOf(Gen, def) {
         ); })()}
       </div>
     );
-    const sustBody = byEvent('sust', SUST_COLS, SUST_FN,(k) => sust[k] || '', (k, x) => setSust(k, x), (fn, ci) => (ci === 0 ? SUST_PH[fn] : ''));
+    const sustBody = byEvent('sust', SUST_COLS, SUST_FN,(k) => sust[k] || '', setSust, (fn, ci) => (ci === 0 ? SUST_PH[fn] : ''));
 
     const etcBody = (
       <div key="etc" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -208,7 +203,7 @@ function wargameOf(Gen, def) {
               <input aria-label={`기타 결과물 ${i + 1} 제목`} value={it.title || ''} readOnly={readOnly} placeholder="제목 (예: 결심지원매트릭스)" onChange={(e) => setEtc(etcList.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} style={{ ...tIn, flex: 1, fontWeight: 700 }} />
               {!readOnly && <button type="button" onClick={() => setEtc(etcList.filter((_, j) => j !== i))} aria-label={`기타 결과물 ${i + 1} 삭제`} style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>✕</button>}
             </div>
-            <textarea aria-label={`기타 결과물 ${i + 1} 내용`} rows={6} value={it.text || ''} readOnly={readOnly} placeholder="내용" onChange={(e) => setEtc(etcList.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} style={{ ...evIn(false), gridColumn: 'auto', minHeight: 120 }} />
+            <textarea aria-label={`기타 결과물 ${i + 1} 내용`} rows={6} value={it.text || ''} readOnly={readOnly} placeholder="내용" onChange={(e) => setEtc(etcList.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} style={{ ...evIn(false), minHeight: 120 }} />
           </div>
         ))}
         {!readOnly && <button type="button" onClick={() => setEtc([...etcList, { title: '', text: '' }])} style={{ height: 44, borderRadius: 10, border: '1px dashed #B0B8C1', background: 'transparent', fontSize: 14, color: C.sub, fontFamily: 'inherit', cursor: 'pointer' }}>+ 결과물 추가</button>}
@@ -272,7 +267,7 @@ function wargameOf(Gen, def) {
     const STAGE_SHORT = ['준비', '실시', '결과물', '보완'];
     if (mp?.hooks) mp.hooks.onPick = (k) => { if (String(k) !== coa) put({ coa: String(k) }); }; // 편집기 머리줄 탭이 워게임 방책도 바꾼다
     const stageBar = mp ? null : (
-      <div key="stages" ref={panelRef} className="war-bar" aria-label="워게임 방책 고르기" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16 }}>
+      <div key="stages" className="war-bar" aria-label="워게임 방책 고르기" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 10px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16 }}>
         {/* 방책 탭: 3단계 방책수립의 탭과 같은 모양 (gen/COA button#20) — 두 단계가 이어져 보이게 (교관 2026-10-30) */}
         <div role="group" aria-label="워게임 방책" style={{ display: 'flex', gap: 6, flex: 'none' }}>
           {coas.map((k) => { const on = k === coa; return <button key={k} type="button" aria-pressed={on} onClick={() => { put({ coa: k }); if (mp) mp.setCoa(k); }} style={{ height: 44, padding: '0 18px', borderRadius: 10, fontSize: 15, fontWeight: on ? 700 : 500, background: on ? '#E8F3FF' : '#FFFFFF', border: on ? '2px solid #3182F6' : '1px solid #D1D6DB', color: '#191F28', fontFamily: 'inherit', cursor: 'pointer' }}>{coaLabel(k)}</button>; })}

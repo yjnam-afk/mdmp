@@ -124,13 +124,12 @@ function prompt3(ctx, a, b, d) {
 
 // 5단계 평가요소 비교표: 교관이 쓴 이름 · 가중치 · 점수는 그대로, 빈 칸만 AI 값으로.
 //   가중치 = 이미 쓴 가중치를 뺀 나머지 (100 까지) 를 빈 줄에 AI 가중치 비율로 · 점수법 = 1~5 · 순위법 = 그 줄에서 아직 안 쓴 순위를 AI 순서대로
-const blank = (v) => v === undefined || v === null || String(v).trim() === '';
 const nameKey = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
 export function fillCrit(cur, ai, coas, rank) {
   const rows = Array.isArray(cur) && cur.some((x) => s_(x?.name)) ? cur.map((x) => ({ ...x, vals: { ...(x?.vals || {}) } })) : ai.map((x) => ({ name: x.name, w: '', vals: {} }));
   const pick = (r, i) => ai.find((x) => nameKey(x.name) === nameKey(r.name)) || ai[i] || {};
-  const fixed = rows.reduce((n, r) => n + (blank(r.w) ? 0 : Number(r.w) || 0), 0);
-  const open = rows.map((r, i) => (blank(r.w) ? i : -1)).filter((i) => i >= 0);
+  const fixed = rows.reduce((n, r) => n + (empty(r.w) ? 0 : Number(r.w) || 0), 0);
+  const open = rows.map((r, i) => (empty(r.w) ? i : -1)).filter((i) => i >= 0);
   if (open.length && fixed < 100) {
     const base = open.map((i) => pick(rows[i], i).w || 1), tot = base.reduce((x, y) => x + y, 0);
     let left = 100 - fixed;
@@ -141,8 +140,8 @@ export function fillCrit(cur, ai, coas, rank) {
     if (rank) {
       const used = new Set(coas.map((k) => Number(r.vals[k])).filter((v) => v > 0));
       const free = coas.map((_, n) => n + 1).filter((v) => !used.has(v));
-      coas.filter((k) => blank(r.vals[k])).sort((x, y) => (a[x] ?? 99) - (a[y] ?? 99)).forEach((k, n) => { if (free[n]) r.vals[k] = String(free[n]); });
-    } else coas.forEach((k) => { if (blank(r.vals[k])) r.vals[k] = String(Math.min(5, Math.max(1, Math.round(a[k] || 3)))); });
+      coas.filter((k) => empty(r.vals[k])).sort((x, y) => (a[x] ?? 99) - (a[y] ?? 99)).forEach((k, n) => { if (free[n]) r.vals[k] = String(free[n]); });
+    } else coas.forEach((k) => { if (empty(r.vals[k])) r.vals[k] = String(Math.min(5, Math.max(1, Math.round(a[k] || 3)))); });
   });
   return rows;
 }

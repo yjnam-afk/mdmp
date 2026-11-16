@@ -15,7 +15,7 @@ const aoZonesRun = (input) => new Promise((resolve) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdmp-aoz-'));
   const file = path.join(dir, 'in.json');
   fs.writeFileSync(file, JSON.stringify(input));
-  runPython('aozones/read.py', [file], { timeout: 60000, maxBuffer: 64 * 1024 * 1024, venv: true },
+  runPython('aozones/read.py', [file], { timeout: 60000, maxBuffer: 64 * 1024 * 1024 },
     (err, stdout, stderr) => {
       fs.rm(dir, { recursive: true, force: true }, () => {});
       try { resolve(JSON.parse(String(stdout).trim().split('\n').pop())); } catch {

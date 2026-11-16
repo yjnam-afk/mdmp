@@ -52,8 +52,8 @@ export function ErrorPage({ kind = 'notFound', detail = '', tech = '' }) {
     </div>
   );
 }
-// 화면에서 받은 오류 (api 의 ApiError · fetch 오류) 를 알맞은 오류 화면으로 · text 만 오면 서버가 준 까닭
-export const Problem = ({ text, error }) => <ErrorPage kind={error ? errorKind(error) : 'other'} detail={error?.message || text} />;
+// 화면에서 받은 오류 (api 의 ApiError · fetch 오류) 를 알맞은 오류 화면으로
+export const Problem = ({ error }) => <ErrorPage kind={errorKind(error)} detail={error?.message} />;
 
 // 화면을 그리다 난 오류 (코드 오류) — 흰 화면 대신 「화면 오류」. 주소가 바뀌면 (key) 다시 그린다
 export class ErrorBoundary extends Component {

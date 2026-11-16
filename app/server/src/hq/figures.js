@@ -23,7 +23,7 @@ const ECH_NAME = { 22: '군단', 21: '사단', 18: '여단', 17: '연대', 16: '
 const treeRows = (nodes, depth) => (nodes || []).flatMap((n) => [{ unit: `${BR_NAME[n.branch] || '부대'}${ECH_NAME[n.echelon] || ''}${n.text ? ` (${n.text})` : ''}`, echelon: ECH_NAME[n.echelon] || '', count: Math.max(1, Number(n.count) || 1), note: n.text || '', depth: Math.min(4, depth), source: 'chart' }, ...treeRows(n.children, depth + 1)]);
 function readOrgPicture(file, side) {
   return new Promise((resolve) => {
-    runPython('diagram/taskorg.py', [file, '--side', side], { timeout: 180000, maxBuffer: 32 * 1024 * 1024, venv: true },
+    runPython('diagram/taskorg.py', [file, '--side', side], { timeout: 180000, maxBuffer: 32 * 1024 * 1024 },
       (err, stdout, stderr) => { let j = null; try { j = JSON.parse(String(stdout || '').trim().split('\n').pop()); } catch { /* below */ } resolve(j || { error: (err && err.message) || String(stderr || '').slice(-300) || '판독 실패' }); });
   });
 }

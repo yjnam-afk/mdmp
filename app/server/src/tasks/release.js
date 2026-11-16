@@ -7,7 +7,7 @@ import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
-import { gradeOf, sampledOf, secondOf } from '../grading/model.js';
+import { gradeOf, sampledOf, secondOf, secondBlocks } from '../grading/model.js';
 import { taskRow, taskOf, changed, forStudent } from './model.js';
 
 export const release = express.Router();
@@ -22,10 +22,10 @@ function releaseState(t) {
   for (const s of subs) {
     const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
     if (!g || !g.done) { if (g) grading++; continue; }
-    if (g.second_req && !sampled.has(s.id) && !(g2 && g2.done)) { second++; continue; }
+    if (secondBlocks(g, g2, sampled.has(s.id))) { second++; continue; }
     done++;
-    if (sampled.has(s.id) && !(g2 && g2.done)) sampleLeft++;
-    if (secondOf(s, sampled, areas).cmp?.review) review++;
+    if (sampled.has(s.id) && !g2?.done) sampleLeft++;
+    if (g2?.done && secondOf(s, sampled, areas, g, g2).cmp?.review) review++;
   }
   const L = one('SELECT registered_at FROM learn WHERE task_id = ?', t.id);
   return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, sampleLeft, review, learnRegistered: L?.registered_at || null };

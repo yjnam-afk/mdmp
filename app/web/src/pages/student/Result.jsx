@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { coasAll } from '../../data/answer.js';
-import { GRADES, COMMON, PASS_INDEX, STEPS } from '../../../../shared/mdmp.js';
+import { GRADES, COMMON, PASS_INDEX } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
@@ -17,15 +17,11 @@ import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading } from '
 export const studentMenu = (id, status) => (status === 'released'
   ? [['평가 결과', `/s/${id}/Result`], ['학습자료', `/s/${id}/Learn`], ['교관에게 질문', `/s/${id}/QnA`]]
   : [['교관에게 질문', `/s/${id}/QnA`]]);
-// rubric area index → MDMP stage (질문 단계): 1 · 2 · 3 · 4 · 5~6 → 5 · 7
-const AREA_STAGE = [1, 2, 3, 4, 5, 7];
 const ITEM_NAMES = { grade: '최종 등급 · 점수 분포', areas: '영역별 등급', common: '공통 지표', comment: '교관 코멘트', ann: '교관 주석', learn: '학습자료' };
 const BINS = ['~59', '60~69', '70~79', '80~89', '90~'];
 const binOf = (total) => (total >= 90 ? 4 : total >= 80 ? 3 : total >= 70 ? 2 : total >= 60 ? 1 : 0);
 const gradeIdx = (g) => GRADES.findIndex((x) => x[0] === g);
 const gradeChip = (g) => { const gi = gradeIdx(g); return gi < 0 ? chip('#F2F4F6', '#333D4B') : gi <= PASS_INDEX ? chip('#DFF5EA', C.greenD) : chip(C.redBg, C.red); };
-// step screens (5·6 share 비교·승인)
-const STEP_LINKS = STEPS.filter((s, i) => STEPS.findIndex((x) => x.screen === s.screen) === i).map((s) => [s.n === 5 ? '5·6 비교·승인' : `${s.n} ${s.name.replace('·하달', '')}`, s.screen]);
 
 // memo pins numbered 1… across the answer (map first, then the text tabs per rubric area) — same order as 답안 평가
 function pinsOf(ann, areas) {

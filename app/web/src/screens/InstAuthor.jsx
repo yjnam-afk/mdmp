@@ -85,17 +85,13 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   };
   const go = (n) => self.setState({ step: Math.max(0, Math.min(LAST, n)) });
   const at = (i) => !adv && (step === LAST ? 2 : step) === i;
-  const R0 = RUBRIC_DEFAULT[t.type];
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  // 채점 기준 단계의 노란 점 = 루브릭을 기본값에서 바꿈
-  const evalChanged = !same(rub.areas.map((a) => a.w), R0.areas.map((a) => a.w)) || !same([...(rub.fatal || [])].sort(), [...R0.fatal].sort());
   // 배포 가능 = 서버 필수 항목 (과제 · 문제지) + 루브릭 (가중치 100% · 치명적 오류) + 모범답안 다 쓰기 (서버 publishMissing 과 같은 기준 — 사용자 2026-11-13
   //   「아직 작성 안 된 상태에서 배포가 되네???」). 명령서에서 못 읽은 것 · 명령서 변경은 막지 않는다
   const keyDone = keyReq > 0 && keyHave >= keyReq;
   // ① 문제 만들기의 미입력 (서버 점검 · 루브릭) — 단계 바 · 「2단계로 진행할까요?」 창
   const probMiss = (c.checks || []).filter((k) => !k.ok).length + (wSum === 100 ? 0 : 1) + ((rub.fatal || []).length ? 0 : 1);
   const probDone = !!c.checks && probMiss === 0;
-  const ready = editable && !!c.checks && c.checks.every((k) => k.ok) && wSum === 100 && (rub.fatal || []).length > 0 && keyDone;
+  const ready = editable && probDone && keyDone;
   const readyBg = ready ? '#DFF5EA' : '#FFE0B0', readyFg = ready ? '#027648' : '#C24700';
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
@@ -200,7 +196,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'a#145': { href: '#', onClick: async (e) => { e.preventDefault(); if (ready && openIso) await c.publish(openAt.trim() ? openIso : null); } },
     }),
     $after: (key, idx) => {
-      // 머리 줄 아래: 단계 1 과제 · 2 문제지 · 3 채점 기준 · 4 배포 (3 은 루브릭을 기본값에서 바꾸면 노란 점)
+      // 머리 줄 아래: 단계 1 과제 · 2 문제지 · 3 채점 기준 · 4 배포
       // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
       // 단계 바 하나: ① 문제 만들기 (과제 · 문제지 · 채점 기준) › ② 모범답안 › 배포 (instAuthor/AuthorStages — 모범답안 화면도 같은 바)
       if (key === 'header#2') return [

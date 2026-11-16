@@ -343,7 +343,7 @@ function orderOf(Gen, def) {
         '이전': '이전 · 방책승인',
         '[임무진술과 승인된 방책이 자동으로 표시됩니다]': linkedText,
         '단계별 산출물과 작성 이력이 함께 전송됩니다.': readOnly ? `제출 완료${submitted ? ` · ${submitted}` : ''} · 버전 고정 (읽기 전용)` : undefined,
-        '교관에게 제출': ctx.keyMode ? (['draft', 'scheduled'].includes(task.status) ? '모범답안 완료 · 배포 확인으로' : '모범답안 완료 · 돌아가기') : readOnly ? '제출 완료' : undefined
+        '교관에게 제출': ctx.keyMode ? (ctx.authorBar ? '모범답안 완료 · 배포 확인으로' : '모범답안 완료 · 돌아가기') : readOnly ? '제출 완료' : undefined
       }),
       $el: (key, idx) => {
         if (key === 'a:이전') return { href: 'Approve.dc.html' }; // 6단계 방책승인 화면
@@ -370,7 +370,7 @@ function orderOf(Gen, def) {
           case 'button:교관에게 제출': return ctx.keyMode
             // 모범답안: 연 곳 (출제 · 답안 평가) 으로
             // 출제 중 (배포 전) 이면 2단계 모범답안을 마치고 배포 확인으로 (사용자 2026-11-13 「다 끝나면 배포 화면에서 확인 후 최종 배포」)
-            ? { onClick: async () => { await store.flush(); if (['draft', 'scheduled'].includes(task.status)) { try { sessionStorage.removeItem('mdmp.keyCheck.' + task.id); } catch { /* 비공개 창 */ } window.location.assign(appUrl(`/i/${task.id}/Author?step=4`)); } else ctx.home(); } }
+            ? { onClick: async () => { await store.flush(); if (ctx.authorBar) { try { sessionStorage.removeItem('mdmp.keyCheck.' + task.id); } catch { /* 비공개 창 */ } window.location.assign(appUrl(`/i/${task.id}/Author?step=4`)); } else ctx.home(); } }
             : readOnly
             ? { disabled: true, style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#B0B8C1', color: '#FFFFFF', fontSize: '16px', fontWeight: '700' } }
             : { onClick: () => self.setState({ confirm: true, err: '' }) };

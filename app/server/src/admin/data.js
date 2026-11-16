@@ -4,6 +4,7 @@ import express from 'express';
 import { one, all, now, P } from '../db.js';
 import { needAdmin } from './guard.js';
 import { backupInfo, dayOf } from './backup.js';
+import { secondBlocks } from '../grading/model.js';
 
 export const adminData = express.Router();
 //   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (교관이 2차를 요청했으면 2차 확정까지 · 표본 2차는 기다리지 않음),
@@ -33,7 +34,7 @@ const submittedAnswers = () => all(`SELECT s.id, s.code, s.steps, s.task_id, t.c
 const gradeMaps = () => [new Map(all("SELECT * FROM grades WHERE kind = 'first'").map((g) => [g.submission_id, g])), new Map(all("SELECT * FROM grades WHERE kind = 'second'").map((g) => [g.submission_id, g]))];
 // 확정된 채점: 1차 완료 (교관이 2차를 요청했으면 2차도 완료 — 표본 2차는 기다리지 않는다) — 최종 = 1차 (grading/model.js 규칙). 확정 전이면 null
 const isSample = (s) => (P(s.config, {}).sampled || []).includes(s.id);
-const finalGrade = (a, b, sample = false) => (!a || !a.done || (a.second_req && !sample && !(b && b.done)) ? null : a);
+const finalGrade = (a, b, sample = false) => (!a || !a.done || secondBlocks(a, b, sample) ? null : a);
 // 2차 채점 등급 (마쳤을 때만) — 비교용
 const secondGrades = (b, areas) => (b && b.done ? areas.map((ar, i) => { const v = P(b.scores, {})[i]; return { area: ar.name, grade: Number.isInteger(v) ? GRADE_N[v] : null }; }) : null);
 function learnSet(F = learnFilter()) {

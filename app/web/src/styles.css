@@ -526,14 +526,12 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 /* 2단계 과업 카드의 글칸: 칸 폭에 맞춰 높이가 저절로 (문제지를 펼쳐 칸이 좁아지면 긴 과업이 잘렸다 — 사용자 2026-11-12 「필수과업 명시과업 왜 다 깨지냐」) */
 .ta-list textarea { field-sizing: content; min-height: 44px; }
 .ta-list textarea { height: auto !important; }
-/* 2단계 준수 · 금지 · 사실 및 가정: 원본처럼 세 칸 한 줄 (사용자 2026-11-12) — 아주 좁을 때 (520px 아래) 만 세로 */
-/* 한 장씩 위아래 (사용자 2026-11-13 「준수사항, 금지사항 등도 한 줄씩」) 는 문제지를 펼쳐 답안 칸이 좁을 때의 일 — 문제지를 닫아 칸이 넓으면 (≥ 900px) 원본처럼 세 칸 한 줄
+/* 2단계 준수 · 금지 · 사실 및 가정: 한 장씩 위아래 (사용자 2026-11-13 「준수사항, 금지사항 등도 한 줄씩」) 는 문제지를 펼쳐 답안 칸이 좁을 때의 일 — 문제지를 닫아 칸이 넓으면 (≥ 900px) 원본처럼 세 칸 한 줄
    (사용자 2026-11-15 「문제지 열었을 때를 감안해 모두 1열로 정리했더니 닫혔을 때가 문제」). 폭은 답안 칸 (container ans) 으로 잰다 · 답안 평가 칸 안 (bare) 은 화면 폭으로 */
 .screen main .msn-limits { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 @container ans (max-width: 899px) { .screen.split .split-main main .msn-limits { grid-template-columns: 1fr !important; } }
 @media (max-width: 899px) { .screen main .msn-limits { grid-template-columns: 1fr !important; } }
 .msn-limits > label > textarea { grid-column: 1 / -1; min-height: 96px; align-self: stretch; height: auto !important; }
-@container ans (max-width: 520px) { .screen.split .split-main main .msn-limits { grid-template-columns: 1fr !important; } }
 .msn-limits > label > textarea { field-sizing: content; }
 /* 2단계 임무진술 5W: 원본처럼 다섯 칸 한 줄 (사용자 2026-11-12 「임무진술 다시」) — 칸 위 이름 · 아래 글칸 */
 /* → 한 줄에 하나씩 (이름 | 글칸) — 사용자 2026-11-12 「누가 언제 어디서 무엇을 왜를 한 줄씩」 */

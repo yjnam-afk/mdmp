@@ -1,5 +1,5 @@
 // py/ 아래 Python 스크립트 실행 (문서 가져오기 · 작전지역 분석 · 전투편성 판독 · 별지 그림 판독이 같이 쓴다).
-//   실행 파일: MDMP_PYTHON (없으면 python) · venv: true 면 server/.venv 의 python 이 있을 때 그것을 먼저
+//   실행 파일: MDMP_PYTHON → server/.venv 의 python (있으면) → python
 //   스크립트는 -I (격리 모드) 로 · 출력은 UTF-8. 결과 읽기 (보통 표준 출력 마지막 줄의 JSON) 는 부르는 쪽이 한다
 import fs from 'node:fs';
 import path from 'node:path';

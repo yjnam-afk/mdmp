@@ -48,6 +48,8 @@ function KeyNotice({ taskId, waiting }) {
   );
 }
 
+// 2차 채점 안내: 차이가 크면 협의 필요 · 마쳤으면 2차 점수 · 남았으면 표본 / 요청 (req) — 답안 줄 · 고른 답안 머리가 같이 쓴다
+const secondNote = (r, req = '2차 채점 요청') => (r.review ? `1차 · 2차 차이 큼 (2차 ${r.score2}점) · 협의 필요` : r.second === 'done' ? `2차 채점 마침${r.score2 != null ? ` · 2차 ${r.score2}점` : ''}` : r.second === 'wait' ? (r.sample ? '2차 채점 표본 · 2차 남음' : req) : '');
 const FILTERS = [
   ['전체', () => true], ['미채점', (r) => r.status === '미채점'], ['채점 중', (r) => r.status === '채점 중'], ['2차 필요', (r) => r.status === '2차 필요'],
   ['완료', (r) => r.status === '완료'], ['2차 남음', (r) => r.second === 'wait' && r.status !== '2차 필요'], ['협의 필요', (r) => r.review], ['단계 부실', (r) => r.weak.length > 0]
@@ -163,7 +165,7 @@ function Queue() {
               );
             })()}
             {/* 붙는 말 (있을 때만): 치명적 오류 상한 · 2차 채점 요청 */}
-            {(sel.grade?.includes('(상한)') || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: sel.grade?.includes('(상한)') || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', sel.review ? `1차 · 2차 차이 큼 (2차 ${sel.score2}점) · 협의 필요` : sel.second === 'done' ? `2차 채점 마침${sel.score2 != null ? ` · 2차 ${sel.score2}점` : ''}` : sel.second === 'wait' && (sel.sample ? '2차 채점 표본 · 2차 남음' : '2차 채점 요청됨')].filter(Boolean).join(' · ')}</span>}
+            {(sel.grade?.includes('(상한)') || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: sel.grade?.includes('(상한)') || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', secondNote(sel, '2차 채점 요청됨')].filter(Boolean).join(' · ')}</span>}
             {sd && (() => {
               // 산출물 한 줄: 다 썼으면 「모두 작성 n/n」 · 아니면 「n/m · 빠진 단계: …」 (단계 이름만)
               const out = stepOutputs(sd.submission.steps || {}, sd.submission.overlays || [], sd.submission.orgs || []);
@@ -193,7 +195,7 @@ function Queue() {
             </div>
             {shown.map((r, i) => {
               // 2차 채점: 차이가 크면 협의 필요 (빨강) · 2차를 마쳤으면 2차 점수 · 남았으면 표본 / 요청
-              const sec2 = r.review ? `1차 · 2차 차이 큼 (2차 ${r.score2}점) · 협의 필요` : r.second === 'done' ? `2차 채점 마침${r.score2 != null ? ` · 2차 ${r.score2}점` : ''}` : r.second === 'wait' ? (r.sample ? '2차 채점 표본 · 2차 남음' : '2차 채점 요청') : '';
+              const sec2 = secondNote(r);
               const note = (r.review ? sec2 : '') || weakNote(r.progress) || sec2 || (r.topPick ? '학습자료 후보' : '');
               const ai = AI[r.ai];
               return (

@@ -98,26 +98,10 @@ function instructorOf(Gen, def) {
       const og = cmp && otherG.scores?.[i] != null && GRADES[otherG.scores[i]] ? otherG.scores[i] : null;
       const cmpTxt = og === null ? '' : ` · ${otherName} ${GRADES[og][0]}${og === sel ? '' : ' (다름)'}`;
       const has = sel !== undefined && sel !== null && !!GRADES[sel];
-      // 「[임시안] … 추후 제시」 문구 없음 — 영역마다 되풀이됐다 (모바일 검수 2026-10-30)
-      const descTxt = has ? `${GRADES[sel][0]} (${GRADES[sel][1]}점) · 환산 ${(a.w * GRADES[sel][1] / 100).toFixed(1)} / ${a.w}${cmpTxt}` : a.desc;
       const s_ = aiArea(i);
-      const on = s_ && sel === s_.gradeIndex;
-      const cc = s_ && (s_.gradeIndex <= 4 ? ['#DFF5EA', '#027648', '#3182F6'] : ['#FFEEEE', '#8A1420', '#BC1B2A']);
-      const desc = !s_ ? descTxt : (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} title={`AI 제안 ${s_.grade} — ${s_.reason}\n${descTxt}`}>
-          <span style={{ flex: 'none', color: C.sub }}>AI 제안</span>
-          <span style={{ flex: 'none', padding: '1px 7px', borderRadius: 4, fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 700, background: cc[0], color: cc[1], border: `1px solid ${cc[2]}` }}>{s_.grade}</span>
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: C.sub }}>{s_.reason}{has ? ` · 교관 ${GRADES[sel][0]} (환산 ${(a.w * GRADES[sel][1] / 100).toFixed(1)} / ${a.w})` : ''}</span>
-          {cmpTxt && <span style={{ flex: 'none', fontWeight: 700, color: og === sel ? C.sub : '#8A1420' }}>{cmpTxt.slice(3)}</span>}
-          <button onClick={() => (second ? self.setState({ msg: '2차 채점은 AI 제안을 따로 확인합니다' }) : change(self, { scores: { ...g.scores, [i]: s_.gradeIndex } }))} aria-label={`${a.name} AI 제안 ${s_.grade} 확인`} aria-pressed={!!on}
-            style={{ flex: 'none', height: 30, padding: '0 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: `1px solid ${on ? C.green : C.input}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink }}>
-            {on ? '확인됨' : '확인'}
-          </button>
-        </span>
-      );
       return {
         // desc = 서랍의 영역 줄 아래 작은 글 — 1차 · 2차 등급이 있을 때만 (AI 제안 글 · 「확인」 단추는 뺐다: 점선 칸이 AI 제안)
-        name: a.name, w: a.w, cmpTxt: cmpTxt.slice(3), cmpDiff: og !== null && og !== sel, desc: cmpTxt.slice(3), aiDesc: desc, descColor: has ? '#191F28' : '#6B7684', aiIndex: s_ ? s_.gradeIndex : null,
+        name: a.name, w: a.w, cmpTxt: cmpTxt.slice(3), cmpDiff: og !== null && og !== sel, desc: cmpTxt.slice(3), descColor: has ? '#191F28' : '#6B7684', aiIndex: s_ ? s_.gradeIndex : null,
         jump: () => self.setState({ tab: i, scr6: false, rubOpen: false }),
         opts: GRADES.map((G, gi) => ({
           v: G[0], aria: a.name + ' ' + G[0],
@@ -140,6 +124,9 @@ function instructorOf(Gen, def) {
     const cand = second ? !!first?.candidate : g.candidate;
     const sec = second ? !!first?.secondReq : g.secondReq;
     const note = (t) => self.setState({ msg: t });
+    // 학습자료 후보 · 2차 채점 요청 (서랍의 확인란 · 루브릭 칸이 같이 쓴다) — 2차 채점관은 바꾸지 못한다
+    const toggleCand = () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate }));
+    const toggleSec = () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq }));
 
     // map (3 방책수립)
     const coas = coasAll(sub);
@@ -223,7 +210,7 @@ function instructorOf(Gen, def) {
         code: sub.code || '—', time: sub.submittedAt ? hhmm(sub.submittedAt) : '—', min: totalMin || 0, status: status || '—', chipBg: cc[0], chipFg: cc[1]
       },
       prev: () => go(pos.prev), next: () => go(pos.next),
-      tabs: stepTabs.map((x) => { const on = x === curStep; const m = x.scr6 ? 0 : bar(x.area).m; return { name: x.name, min: record ? m : 0, pick: () => self.setState({ tab: x.area, scr6: x.scr6 }), bar: on ? '#3182F6' : 'transparent', fw: on ? '700' : '500', fg: on ? '#191F28' : '#4E5968' }; }),
+      tabs: stepTabs.map((x) => { const on = x === curStep; return { name: x.name, pick: () => self.setState({ tab: x.area, scr6: x.scr6 }), bar: on ? '#3182F6' : 'transparent', fw: on ? '700' : '500', fg: on ? '#191F28' : '#4E5968' }; }),
       // 왼쪽 칸: 「입력 화면」 (기본) 이면 항목 목록 · 도식 칸 대신 학생 화면 iframe (div#13 뒤)
       isLayer: st.view === 'items' && tab === 2 && !st.mapText, notLayer: st.view === 'items' && (tab !== 2 || st.mapText),
       // 학생 답안 + 그 아래 모범답안 (같은 이름의 항목 · 산출물 줄 빼고)
@@ -231,8 +218,7 @@ function instructorOf(Gen, def) {
         return { label, text: k ? <><span style={{ display: 'block' }}>{text}</span><span style={{ display: 'block', marginTop: 8, padding: '8px 12px', borderRadius: 8, background: '#F4F7FB', borderLeft: '3px solid #9DC2FF', color: '#4E5968', fontSize: 14, lineHeight: 1.55 }}><b style={{ display: 'block', fontSize: 12, color: '#194AA6', marginBottom: 2 }}>모범답안</b>{k}</span></> : text }; }),
       rubric, common, tags, total: res.total, done: res.done, grade: gradeTxt, gradeBg: gc[0], gradeFg: gc[1],
       cand, sec, candBox: cand ? '#3182F6' : '#FFFFFF', secBox: sec ? '#3182F6' : '#FFFFFF',
-      toggleCand: () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })),
-      toggleSec: () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq })),
+      toggleCand, toggleSec,
       $t: texts({
         '· 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)': '', '단계별 평가 루브릭': '전체 평가',
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 540 > label.length * 11 + 48 /* 칸 폭 ≈ 540 (가로 두 단의 왼쪽 칸) — 720 으로 잡아 「7 명령 · 10분」 이 잘렸다 */ ? `${label} · ${b.m}분` : label]; }))
@@ -241,7 +227,7 @@ function instructorOf(Gen, def) {
         // 화면 구성 (사용자 2026-11-15 「답안지가 너무 양이 많아서 좌우로 불가」 · 「저 상태로는 절대 답안지를 확인할 수 없어」): 답안 | 루브릭 두 칸을 버리고
         //   답안이 화면 폭 · 높이를 다 쓴다. 머리줄 = 답안 넘기기 (‹ 답안 ›) · 단계 탭 줄 = 7단계 (소요 분) + 보기 방식 · 재생 · AI · 크게 ·
         //   답안 아래 한 줄 (g-dock) = 지금 보는 단계의 등급 여덟 칸 · AI 제안 · 총점 · 「전체 평가」 → 루브릭 전체 (모든 영역 · 공통 지표 · 치명적 오류 · 코멘트) 는 오른쪽 서랍 (g-rub)
-        if (key === 'main#6') return { className: 'g-grade g-one' }; // 가로: 답안 | 루브릭 두 칸이 같은 높이로 화면을 채움 (styles.css — 두 단 흐름은 왼쪽 아래가 비었다)
+        if (key === 'main#6') return { className: 'g-grade g-one' }; // 답안 한 칸이 화면을 채움 (styles.css g-one)
         switch (key) {
           // 머리줄: 「답안 목록」 (돌아가기) · 닫기만 — 「답안 평가」 는 지금 화면, 「학습자료」 는 채점 뒤의 일 (사용자 2026-11-11 검수)
           // 제목 두 줄 (「교관 모드 · 과제 [A-02] …」 + 「답안 평가」) 대신 한 줄 FrameTitle (아래 $after div#3 — 답안 채점 · 통계와 같은 모양,
@@ -361,8 +347,7 @@ function instructorOf(Gen, def) {
           // 루브릭 머리 아래 한 줄: 2차 채점 안내 · 1차 · 2차 비교 (둘 다 마친 뒤) · 차이가 크면 협의 필요 (막지 않음 — 1차 채점관이 보고 고친다 · 학생 점수는 1차)
           case 'div#54': {
             if (!loaded) return null;
-            const box0 = (bg, fg, children) => <div key="cmp" role="note" style={{ fontSize: 13, lineHeight: 1.5, padding: '8px 12px', borderRadius: 10, background: bg, color: fg }}>{children}</div>;
-            const box = (bg, fg, children) => box0(bg, fg, children);
+            const box = (bg, fg, children) => <div key="cmp" role="note" style={{ fontSize: 13, lineHeight: 1.5, padding: '8px 12px', borderRadius: 10, background: bg, color: fg }}>{children}</div>;
             if (cmp) return box(cmp.review ? '#FFEEEE' : '#F2F4F6', cmp.review ? '#8A1420' : '#333D4B', <>
               <b>1차 {cmp.first.total}점 {cmp.first.grade}</b> · <b>2차 {cmp.second.total}점 {cmp.second.grade}</b> · 영역 등급 {cmp.same}/{cmp.compared} 같음 · 차이 {cmp.gap}점
               {cmp.review && <><br /><b>협의 필요</b> — {cmp.passDiff ? '합격 여부가 갈립니다' : `총점 차이가 ${SECOND_GAP}점 이상입니다`}. 학생 점수는 1차 채점이며, 1차 채점관이 확인 후 고칩니다.</>}
@@ -433,15 +418,11 @@ function instructorOf(Gen, def) {
             if (!loaded) return null;
             const ck = (on, label, f) => <button key={label} type="button" aria-pressed={on} onClick={f} style={{ height: 44, padding: '0 12px', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>
               <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box' }} />{label}</button>;
-            const checks = <div key="cks" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 0 2px' }}>
-              {ck(cand, '학습자료 후보', () => (second ? note('학습자료 후보는 1차 채점관이 지정합니다') : change(self, { candidate: !g.candidate })))}
-              {ck(sec, '2차 채점 요청', () => (second ? note('1차 채점관의 요청으로 2차 채점 중입니다') : change(self, { secondReq: !g.secondReq })))}</div>;
-            return checks;
+            return <div key="cks" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 0 2px' }}>{ck(cand, '학습자료 후보', toggleCand)}{ck(sec, '2차 채점 요청', toggleSec)}</div>;
           }
           // 루브릭 서랍: 바깥을 누르면 닫힘 · 머리 오른쪽 「닫기」
           case 'section:루브릭': return st.rubOpen ? <div key="rubscrim" onClick={() => self.setState({ rubOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 69, background: 'rgba(25,31,40,0.35)' }} /> : null;
           case 'span#60': return <button key="rubx" type="button" className="g-rub-x" aria-label="루브릭 닫기" onClick={() => self.setState({ rubOpen: false })} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>✕ 닫기</button>;
-          // 보기 방식은 단계 탭 아래 제 줄 (탭 줄에 넣었더니 「5~6 비교·승인」 이 세 줄로 접혔다)
           case 'div#13': return [
           // 입력 화면: 지금 단계의 학생 화면 (읽기 전용 · /v/…?embed=1) 을 칸 안에 — 단계 탭을 바꾸면 그 단계 화면
           (st.view || 'input') === 'input' ? (
