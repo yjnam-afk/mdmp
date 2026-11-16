@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { coasAll } from '../../data/answer.js';
-import { GRADES, COMMON, PASS_INDEX } from '../../../../shared/mdmp.js';
+import { GRADES, COMMON, PASS_INDEX, CUTS } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
@@ -18,8 +18,6 @@ export const studentMenu = (id, status) => (status === 'released'
   ? [['평가 결과', `/s/${id}/Result`], ['학습자료', `/s/${id}/Learn`], ['교관에게 질문', `/s/${id}/QnA`]]
   : [['교관에게 질문', `/s/${id}/QnA`]]);
 const ITEM_NAMES = { grade: '최종 등급 · 점수 분포', areas: '영역별 등급', common: '공통 지표', comment: '교관 코멘트', ann: '교관 주석', learn: '학습자료' };
-const BINS = ['~59', '60~69', '70~79', '80~89', '90~'];
-const binOf = (total) => (total >= 90 ? 4 : total >= 80 ? 3 : total >= 70 ? 2 : total >= 60 ? 1 : 0);
 const gradeIdx = (g) => GRADES.findIndex((x) => x[0] === g);
 const gradeChip = (g) => { const gi = gradeIdx(g); return gi < 0 ? chip('#F2F4F6', '#333D4B') : gi <= PASS_INDEX ? chip('#DFF5EA', C.greenD) : chip(C.redBg, C.red); };
 
@@ -89,36 +87,19 @@ export default function Page() {
       {!d.graded && <Notice kind="warn">{d.excluded ? '결과 공개에서 제외된 답안' : '채점 중'}</Notice>}
       {hidden.length > 0 && <Notice>비공개 항목: {hidden.map((k) => ITEM_NAMES[k]).join(' · ')}</Notice>}
 
-      {/* 요약 카드 (사용자 2026-11-15 「최종 등급 영역이 너무 크다」 · 「요약 화면 정리」 · 「점수분포가 그리 중요하더냐.. 아직도 영역이 크네」):
-          내 결과가 먼저 — 등급 칸 · 총점 · 합격 기준 / 반에서의 위치는 작게 (반 평균 한 줄 + 낮은 막대 다섯 칸) / 오른쪽 끝 = 답안 정보 · 「내 답안 다시 보기」 */}
+      {/* 맨 위 요약 한 줄 (사용자 2026-11-16 「내 점수 반평균 내 답안보기? 맨 위에 줄 다시」 · 「합격 점수도 저렇게 알려야 하나?」):
+          내 점수 크게 (교관 답안 목록과 같은 「88 B+ 합격」) · 불합격이면 모자란 점수 · 치명적 오류면 그 까닭 · 반 평균은 옆에 작게 · 답안 번호와 제출 시각은 오른쪽 끝 작게.
+          합격선 줄 · 반 분포 구간 · 「내 답안 다시 보기」 (아래 「내 답안 · 도/서식」 칸으로) 는 뺐다 */}
       {r && (
-        // 요약 세 칸 (사용자 2026-11-16 「총점, 최종 등급, 반 평균 요약이 너무 별로」 「교관 답안 목록의 점수 표시와 다르다고」):
-        //   점수는 교관 화면과 같은 모양 — 큰 숫자 옆에 작은 등급 (「88 B+」) · 반 평균 · 답안 정보와 「내 답안 다시 보기」
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
-          {(() => {
-            const tile = { ...card, padding: '16px 20px', gap: 6, justifyContent: 'space-between' };
-            const label = { fontSize: 13, color: C.sub };
-            const mine = d.stats && r.total != null ? binOf(r.total) : -1;
-            return <>
-              <div style={tile}>
-                <span style={label}>내 점수</span>
-                <ScoreLine total={r.total} grade={r.grade} pass={r.pass} />
-                <span style={{ fontSize: 13, color: r.capped ? C.red : C.sub }}>{r.capped ? '치명적 오류로 최고 B-' : '합격선 B-'}</span>
-              </div>
-              <div style={tile}>
-                <span style={label}>반 평균</span>
-                {d.stats ? <>
-                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><b style={{ fontSize: 34, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{d.stats.avg}</b><span style={{ fontSize: 15, color: C.sub }}>점</span></span>
-                  <span style={{ fontSize: 13, color: C.sub }}>{d.stats.n}명{mine >= 0 ? `, 내 구간 ${BINS[mine]}점 ${d.stats.bins[mine]}명` : ''}</span>
-                </> : <span style={{ fontSize: 15, color: C.sub }}>비공개</span>}
-              </div>
-              <div style={tile}>
-                <span style={label}>답안 {sub.code}</span>
-                <span style={{ fontSize: 13, color: C.sub, lineHeight: 1.6 }}>제출 {mdhm(sub.submittedAt)}<br />결과 공개 {mdhm(d.releasedAt)}</span>
-                <button type="button" style={{ ...smallBtn(false), alignSelf: 'flex-start' }} onClick={() => nav(`/s/${id}/Main`)}>내 답안 다시 보기</button>
-              </div>
-            </>;
-          })()}
+        <section style={{ ...card, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: '8px 28px', padding: '16px 24px' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <ScoreLine total={r.total} grade={r.grade} pass={r.pass} />
+            {r.capped ? <span style={{ fontSize: 13, color: C.red }}>치명적 오류로 최고 B-</span>
+              : !r.pass && r.total != null ? <span style={{ fontSize: 13, color: C.red }}>합격까지 {Math.max(1, Math.ceil(CUTS[PASS_INDEX][0] - r.total))}점</span> : null}
+          </span>
+          {d.stats && <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, paddingLeft: 28, borderLeft: `1px solid ${C.line}` }}><span style={{ fontSize: 13, color: C.sub }}>반 평균</span><b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{d.stats.avg}</b></span>}
+          <span style={{ flex: 1 }} />
+          <span style={{ fontSize: 13, color: C.sub, fontVariantNumeric: 'tabular-nums' }}>답안 {sub.code} | 제출 {mdhm(sub.submittedAt)}</span>
         </section>
       )}
 
@@ -189,6 +170,8 @@ export default function Page() {
           {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
           {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
           <BigButton onClick={() => setBig(true)} />
+          {/* 단계별 내 답안 (1~7단계 보기 전용) — 맨 위 요약 줄에서 옮겼다 */}
+          <button type="button" style={smallBtn(false)} onClick={() => nav(`/s/${id}/Main`)}>단계별 답안 보기</button>
         </div>
         {big && (
           // 크게 보기 (사용자 2026-11-16 「평가 결과에 내 답안 도식은 크게 보기 없어?」) — 같은 지도 · 같은 방책 · 교관 주석
