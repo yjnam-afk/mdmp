@@ -57,7 +57,7 @@ function instructorOf(Gen, def) {
     const st = self.state;
     // 보기: 「AI 평가」 (기본 — 단계마다 AI 등급 · 근거 · 항목별 판정 · 모범답안) · 「학생 답안 보기」 (학생이 입력한 화면 그대로 · 모범답안도 같은 화면으로)
     //   (사용자 2026-11-16 「답안은 AI 가 자동 평가하고 교관은 최종 확인 … 학생 답안을 그대로 보는 거는 따로 봐도 되잖아」)
-    const view = st.view || 'items';
+    let view = st.view || 'items'; // AI 결과가 없으면 학생 화면 그대로 (아래 ai 다음에 정함)
     // 학생 답안 보기 안의 「학생 | 모범답안」: 모범답안 (답안지) 도 학생 화면과 같은 모양으로 — 같은 자리를 오가며 견준다
     const asisKey = st.asisWho === 'key' && !!st.key?.id;
     const d = st.d;
@@ -93,6 +93,7 @@ function instructorOf(Gen, def) {
 
     // AI 비교 (grade.ai): verdict per answer line (tab + label) · suggested 등급 per rubric area (the row's second line, [확인] copies it)
     const ai = loaded && d.grade && d.grade.ai ? d.grade.ai : null;
+    if (!st.view && loaded && !ai) view = 'input'; // AI 채점 전 · 실패 — 학생이 쓴 것을 볼 곳은 원본뿐
     const aiArea = (i) => { const a = ai && ai.areas && ai.areas[i]; return a && GRADES[a.gradeIndex] ? a : null; };
     // grade — 기본값은 AI 등급 (사용자 2026-11-16 「디폴트 자체가 AI 자동 평가된 결과」): 교관이 고르지 않은 영역은 AI 등급으로 보이고 계산되며,
     //   「저장 · 다음」 때 그 등급이 교관 확인으로 저장된다. 열어 보기만 하면 저장하지 않는다 (미채점 그대로). 2차 채점은 AI 기본값 없음 (일치도 확인용)
@@ -440,12 +441,7 @@ function instructorOf(Gen, def) {
             const tb = { height: 36, padding: '0 10px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
             return (
               <div key="tools" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                {/* 보기 하나 고르기 (규칙 ① 회색 바탕 묶음): AI 평가 · 학생 답안 (입력한 화면 그대로) · 모범답안 (같은 화면 모양) — 예전 「AI 평가 | 학생 답안 보기」 + 「학생 | 모범답안」 두 묶음을 하나로 */}
-                <span role="group" aria-label="답안 보기" style={SEG}>
-                  {[['ai', 'AI 평가', { view: 'items', asisWho: 'stu' }], ['stu', '학생 답안', { view: 'input', asisWho: 'stu' }], ['key', '모범답안', { view: 'input', asisWho: 'key' }]].map(([k, n, to]) => {
-                    const on = (view === 'items' ? 'ai' : asisKey ? 'key' : 'stu') === k, off = k === 'key' && !st.key?.id;
-                    return <button key={k} type="button" aria-pressed={on} disabled={off} title={off ? '모범답안이 없습니다' : undefined} onClick={() => self.setState(to)} style={segBtn(on, off)}>{n}</button>; })}
-                </span>
+                {/* 보기 묶음 (AI 평가 | 학생 답안 | 모범답안) 은 뺐다 — AI 평가에 학생 글 · 모범답안 · 지도가 다 있어 겹쳤다. 원본 화면은 「⋯」 (사용자 2026-11-16 「봐야 할까?」 → 「ㅇㅇ」) */}
                 {/* 덜 쓰는 것은 「⋯」 안에 (사용자 2026-11-15 「답안평가 화면이 너무 복잡하다」): 작성 과정 재생 (단계별 소요 분) · AI 비교 · 크게 보기 */}
                 <span style={{ position: 'relative', flex: 'none' }}>
                   <button type="button" aria-label="더보기" aria-expanded={!!st.more} disabled={!loaded} onClick={() => self.setState({ more: !st.more })} style={{ ...tb, width: 40, padding: 0, fontSize: 18, fontWeight: 700 }}>⋯</button>
@@ -455,6 +451,8 @@ function instructorOf(Gen, def) {
                       {[
                         record && ['작성 과정 재생', totalMin ? `총 ${totalMin}분 · ` + stepTabs.filter((x) => !x.scr6).map((x) => `${x.name.split(' ')[0]}단계 ${bar(x.area).m}분`).join(' · ') : '', () => self.setState({ replay: true })],
                         [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? `${hhmm(ai.at)} 비교 · 일치 ${aiCount('일치')} · 부분 ${aiCount('부분')} · 누락 ${aiCount('누락')} · 상이 ${aiCount('상이')}` : aiJobText || '모범답안과 항목별로 비교해 등급 제안을 받습니다', st.aiBusy || d.aiJob?.state === 'running' ? null : runAi],
+                        ['학생 화면 그대로 보기', '이 단계에서 학생이 입력한 화면 (표 · 전투편성 · 명령서 모양 그대로)', () => self.setState({ view: 'input', asisWho: 'stu' })],
+                        st.key?.id && ['모범답안 화면 보기', '같은 단계의 모범답안을 학생 화면 모양으로', () => self.setState({ view: 'input', asisWho: 'key' })],
                         ['크게 보기', '이 단계의 학생 화면을 전체 화면으로 (읽기 전용)', () => window.location.assign(appUrl(`/v/${task.id}/${sub.id}/${curStep.screen}`))]
                       ].filter(Boolean).map(([n, hint, f]) => (
                         <button key={n} type="button" role="menuitem" disabled={!f} onClick={() => { self.setState({ more: false }); f && f(); }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', border: 'none', borderRadius: 8, background: 'transparent', fontFamily: 'inherit', cursor: f ? 'pointer' : 'default', textAlign: 'left', opacity: f ? 1 : 0.5 }} className="hdr-item">
@@ -503,6 +501,13 @@ function instructorOf(Gen, def) {
           case 'div#13': return [
           ...(view === 'items' ? headRow() : []),
           // 입력 화면: 지금 단계의 학생 화면 (읽기 전용 · /v/…?embed=1) 을 칸 안에 — 단계 탭을 바꾸면 그 단계 화면
+          view === 'input' && loaded ? (
+            <div key="asisbar" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12, fontSize: 14, color: '#4E5968' }}>
+              <b style={{ color: '#191F28' }}>{asisKey ? '모범답안 화면' : '학생 화면 그대로'}</b>
+              <span style={{ flex: 1 }}>{ai ? '읽기 전용입니다.' : 'AI 평가 결과가 없어 학생이 입력한 화면을 보여 줍니다.'}</span>
+              {ai && <button type="button" onClick={() => self.setState({ view: 'items', asisWho: 'stu' })} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#FFFFFF', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>AI 평가로 돌아가기</button>}
+            </div>
+          ) : null,
           view === 'input' ? (
             loaded ? <iframe key={`v${asisId}.${curStep.screen}`} title={asisKey ? '모범답안 — 학생 화면과 같은 모양' : '학생 답안 — 입력한 화면 그대로'} className="g-asis" src={appUrl(`/v/${task.id}/${asisId}/${curStep.screen}?embed=1`)} style={{ flex: '1 1 auto', width: '100%', minHeight: 0, border: 'none', display: 'block', background: '#F9FAFB' }} />
               : <div key="vload" style={{ padding: 24, color: C.sub, fontSize: 14 }}>{st.err ? '답안이 없습니다' : '불러오는 중…'}</div>
