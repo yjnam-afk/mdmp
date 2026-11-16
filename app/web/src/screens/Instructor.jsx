@@ -322,6 +322,10 @@ function instructorOf(Gen, def) {
       toggleCand, toggleSec,
       $t: texts({
         '· 영역별 A+~F · 단계 가중 합산 · 기준 문구는 임시안(추후 제시)': '', '단계별 평가 루브릭': '전체 평가',
+        // 전체 평가 서랍 안내 글 (사용자 2026-11-16 「공통 지표, 치명적 오류, 종합 코멘트 등 화면 정리」): 한 문장씩
+        '· 가중치 없음 · 누르면 양호 → 보완': '누를 때마다 양호, 보완, 표시 없음으로 바뀝니다. 점수에는 들어가지 않습니다.',
+        '· 선택 시 최고 B-': '하나라도 고르면 최고 등급이 B-입니다.',
+        '(펜 필기 가능 · 학습 자료에 인용될 수 있습니다)': '학생 평가 결과와 학습자료에 그대로 보입니다.',
         ...Object.fromEntries(BARS.map(([, label], i) => { const b = bar(i); return [label, b.m && tsum && (b.flex / tsum) * 540 > label.length * 11 + 48 /* 칸 폭 ≈ 540 (가로 두 단의 왼쪽 칸) — 720 으로 잡아 「7 명령 · 10분」 이 잘렸다 */ ? `${label} · ${b.m}분` : label]; }))
       }),
       $el: (key, idx) => {
@@ -426,6 +430,10 @@ function instructorOf(Gen, def) {
           // the desc line carries the AI 제안 + [확인] (an element, not text) when a suggestion exists
           case 'span#68': { const r = rubric[idx[0]]; return r && r.cmpTxt ? { style: { fontSize: '12px', lineHeight: '1.3', fontWeight: 600, textAlign: 'right', color: r.cmpDiff ? '#8A1420' : C.sub } } : { style: { display: 'none' } }; }
           case 'textarea:잘한 점 · 보완할 점': return field(g.comment, (x) => change(self, { comment: x }), !loaded);
+          // 전체 평가 서랍의 세 묶음 (공통 지표 · 치명적 오류 · 종합 코멘트): 제목 한 줄 · 안내 한 줄 · 그 아래 칩 / 글칸 (styles.css rub-sec)
+          case 'div#69': case 'div#73': return { className: 'rub-sec' };
+          case 'span#70': case 'span#74': return { className: 'rub-h' };
+          case 'span#71': case 'span#75': case 'span#78': return { className: 'rub-hint' };
           case 'span#84': return { style: { flex: '1', textAlign: 'right', fontSize: '12px', color: st.save === 'error' || st.msgWarn ? C.warn : C.sub }, role: 'status', children: firstNote + saveTxt };
           case 'button:답안 보기': return { style: { display: 'none' } }; // 영역 이름을 누르면 그 단계 답안
           case 'button:평가 저장 · 다음 답안': return {

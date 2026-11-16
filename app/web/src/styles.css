@@ -534,7 +534,13 @@ section.g-both.g-big > .g-map > div:last-child { flex: 1 1 0 !important; height:
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > * { flex-shrink: 0 !important; }
 /* 종합 코멘트 칸은 남은 높이 (flex-basis 0) 가 아니라 제 높이 — 높이가 모자라면 글칸이 칸 밖으로 넘쳐 아래 단추와 겹쳤다 */
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > label { flex: 0 0 auto !important; }
-.screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > label textarea { flex: 0 0 auto !important; min-height: 88px; }
+.screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on > label textarea { flex: 0 0 auto !important; min-height: 120px; }
+/* 전체 평가 서랍의 묶음 (공통 지표 · 치명적 오류 · 종합 코멘트): 위 줄로 나누고 제목 · 안내 · 칩 (사용자 2026-11-16 「화면 정리가 좀 필요하다」) */
+.g-rub.on .rub-sec { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px !important; padding-top: 14px; margin-top: 6px; border-top: 1px solid #F2F4F6; }
+.g-rub.on .rub-h { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; font-size: 15px !important; font-weight: 700 !important; color: #191F28; margin: 0 !important; }
+.g-rub.on .rub-hint { display: block; font-size: 12px !important; font-weight: 400 !important; color: #8B95A1 !important; }
+.g-rub.on > label { padding-top: 14px; margin-top: 6px; border-top: 1px solid #F2F4F6; font-size: 15px !important; font-weight: 700; color: #191F28 !important; gap: 4px !important; }
+.g-rub.on > label textarea { font-weight: 400; }
 @media not ((orientation: landscape) and (min-width: 1100px)) {
   .screen.l2 main.g-grade { display: flex !important; flex-direction: column !important; }
   .screen.l2 main.g-grade > section:not([aria-label]) { flex: 0 0 58% !important; }
