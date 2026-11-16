@@ -205,7 +205,8 @@ function overlayOf(Gen, def) {
     const hasOf = (k) => (embedded && k === 'enemy' && hasEnemyHq) || (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
     const status = given ? '교관 제공' : ctx.readOnly ? '제출한 답안'
       : s.saving ? '저장 중…' : s.pending ? '서버 저장 대기' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '자동 저장';
-    const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
+    // 이름 메뉴 › 도/서식 보관함에서 열었으면 (back=lib) 닫기 = 보관함으로
+    const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); if ((ctx.params || {}).back === 'lib') ctx.home(); else nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
     const title = <div className="ed-bar-ti">{isEnemy ? <><b>최유력 적 방책</b><span> · 모든 방책 공통{s.msg ? ` · ${s.msg}` : ''}</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
     // 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 여기 하나 · 오른쪽 서식도 따라 바뀐다) · 「+」 = 방책 추가 (3단계)
     const picker = embedded && !isEnemy ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.filter((k) => k !== ctx.mapPane?.pendingDel).map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} {...longPress(() => ctx.mapPane?.menu?.(k), () => (ctx.mapPane.select || ctx.mapPane.setCoa)(k))}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 · 최대 5개">+</button> : null}{ctx.mapPane?.menu ? <button type="button" className="ed-coa-more" onClick={() => ctx.mapPane.menu(s.coa)} aria-label={`${coaLabel(s.coa)} 메뉴`}>⋯</button> : null}</div> : null;

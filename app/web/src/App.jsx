@@ -26,6 +26,7 @@ import OfflineBar from './pages/OfflineBar.jsx';
 import { startLive, stopLive } from './data/live.js';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
+import MyLibrary from './pages/student/MyLibrary.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
 import Preview from './pages/student/Preview.jsx';
 import { Loading, ErrorPage, ErrorBoundary } from './app/shared.jsx';
@@ -72,6 +73,7 @@ export default function App() {
       <Route path="/" element={<Home key={user.id} user={user} onLogout={logout} />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
       {instRoutes(user, inst)}
+      <Route path="/s/library" element={stud(<MyLibrary />)} />{/* 이름 메뉴 › 도/서식 보관함 */}
       <Route path="/s/:taskId/Result" element={stud(<Result user={user} />)} />
       <Route path="/s/:taskId/Learn" element={stud(<Learn user={user} />)} />
       <Route path="/s/:taskId/QnA" element={stud(<StudentQnA user={user} />)} />

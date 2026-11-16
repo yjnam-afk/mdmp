@@ -158,7 +158,7 @@ answers.post('/submissions/:id/overlays', need(), (req, res) => {
 // 내 계정이 그린 도/서식 전부 — 편집기 「가져오기」 후보: 과제 · 방책 · 유형마다 최신 geo 버전 (도형이 있는 것만), 최근 것부터.
 //   그린 것은 따로 보관함에 넣지 않아도 모두 후보다 (교관 2026-10-29 「기존에 사용했던 거는 자동 저장하면 되는 거 아냐 · 미리 보고 적용」)
 answers.get('/me/overlays', need(), (req, res) => {
-  const rows = all(`SELECT o.*, s.task_id, t.code AS task_code, t.title AS task_title, t.type AS task_type FROM overlays o
+  const rows = all(`SELECT o.*, s.task_id, s.status AS sub_status, t.status AS task_status, t.code AS task_code, t.title AS task_title, t.type AS task_type FROM overlays o
     JOIN submissions s ON s.id = o.submission_id JOIN tasks t ON t.id = s.task_id
     WHERE s.student_id = ? AND o.format = 'geo' ORDER BY o.version DESC, o.id DESC`, req.user.id);
   const seen = new Set(), out = [];
@@ -168,7 +168,7 @@ answers.get('/me/overlays', need(), (req, res) => {
     seen.add(k);
     const r = overlayRow(o);
     if (!r.shapes.length) continue;
-    out.push({ ...r, submissionId: o.submission_id, taskId: o.task_id, taskCode: o.task_code, taskTitle: o.task_title, taskType: o.task_type });
+    out.push({ ...r, submissionId: o.submission_id, taskId: o.task_id, taskCode: o.task_code, taskTitle: o.task_title, taskType: o.task_type, writable: o.sub_status === 'draft' && o.task_status === 'open' }); // writable: 도/서식 보관함 (이름 메뉴) 의 편집 · 삭제
   }
   out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   res.json(out);

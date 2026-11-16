@@ -241,7 +241,7 @@ export default function StudentHome({ user, onLogout }) {
         {/* 동기화: 문제가 있을 때만 (동기화 대기 n건 · 연결 끊김) — 정상일 때 「동기화됨」 은 늘 같은 말 (2026-11-11) */}
         {!(online && !pend) && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 10px', fontSize: 13, fontWeight: 600, color: '#B25E00', whiteSpace: 'nowrap' }}><i style={{ width: 8, height: 8, borderRadius: '50%', background: '#F57800' }} />{pend ? `동기화 대기 ${pend}건` : '연결 끊김'}</span>}
         <Bell list={notices(tasks || [], now.getTime())} user={user} now={now} nav={nav} />
-        <Profile user={user} role="학생장교" onLogout={onLogout} />
+        <Profile user={user} role="학생장교" onLogout={onLogout} items={[{ label: '도/서식 보관함', icon: ICON.layers, onClick: () => nav('/s/library') }]} />{/* 이름 메뉴 › 도/서식 보관함 (교관 「루브릭 · 학생 명단」 처럼 따로 들어가는 화면) */}
       </header>
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
