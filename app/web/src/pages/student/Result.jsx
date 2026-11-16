@@ -108,19 +108,30 @@ export default function Page() {
         <section style={card}>
           <h2 style={h2}>평가 영역별 결과</h2>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 88px 56px', gap: 8, fontSize: 12, color: C.sub, padding: '0 0 6px', borderBottom: `1px solid ${C.line}` }}>
-              <span>영역</span><span style={{ textAlign: 'center' }}>점수 / 배점</span><span style={{ textAlign: 'center' }}>등급</span>{/* 가중치 칸은 뺐다 — 「8.4 / 10」 의 분모가 곧 가중치 (사용자 2026-11-15 「가중치 정보가 필요해?」) */}
+            {/* 읽기 쉽게 (사용자 2026-11-16 「평가 영역별 결과의 텍스트들 좀 다듬어주고, 가독성 있게」): 단계는 작은 이름표 · 영역 이름 굵게 ·
+                설명은 「·」 나열 대신 쉼표 (13px · 줄 간격) · 점수는 굵은 숫자 + 회색 배점 · 등급 칩 */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 96px 56px', gap: 12, fontSize: 12, color: C.sub, padding: '0 0 8px', borderBottom: `1px solid ${C.line}` }}>
+              <span>영역</span><span style={{ textAlign: 'right' }}>점수 / 배점</span><span style={{ textAlign: 'center' }}>등급</span>
             </div>
-            {d.areas.map((a, i) => (
-              <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 88px 56px', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</span>
-                  <span style={{ fontSize: 12, color: C.sub }}>{a.desc}</span>
+            {d.areas.map((a, i) => {
+              const m = String(a.name).match(/^([\d~]+)\s+(.*)$/);
+              const step = m ? m[1] : '', name = m ? m[2] : a.name;
+              const desc = String(a.desc || '').split(/\s*·\s*/).filter(Boolean).join(', ');
+              const got = a.points != null ? Math.round(a.w * a.points / 10) / 10 : null;
+              return (
+                <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 96px 56px', gap: 12, alignItems: 'center', padding: '12px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {step && <span style={{ flex: 'none', padding: '1px 8px', borderRadius: 6, background: '#F2F4F6', color: '#4E5968', fontSize: 12, fontWeight: 600 }}>{step}단계</span>}
+                      <span style={{ fontSize: 15, fontWeight: 700 }}>{name}</span>
+                    </span>
+                    {desc && <span style={{ fontSize: 13, color: '#6B7684', lineHeight: 1.5, wordBreak: 'keep-all' }}>{desc}</span>}
+                  </div>
+                  <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{got != null ? <><b style={{ fontSize: 17 }}>{got}</b><span style={{ fontSize: 13, color: C.sub }}> / {a.w}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+                  <span style={{ display: 'flex', justifyContent: 'center' }}><span style={{ ...gradeChip(a.grade), fontFamily: mono, fontSize: 13 }}>{a.grade || '—'}</span></span>
                 </div>
-                <span style={{ textAlign: 'center', fontFamily: mono, fontSize: 13 }}>{a.points != null ? `${(Math.round(a.w * a.points / 10) / 10)} / ${a.w}` : '—'}</span>
-                <span style={{ display: 'flex', justifyContent: 'center' }}><span style={{ ...gradeChip(a.grade), fontFamily: mono, fontSize: 13 }}>{a.grade || '—'}</span></span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

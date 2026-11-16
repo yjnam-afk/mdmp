@@ -93,7 +93,7 @@ export default function Page() {
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
-            {st === 'released' ? `결과 공개 ${mdhm(task.releasedAt)}${changed ? ' · 저장 안 됨' : ''}` : st === 'closed' ? `마감 ${mdhm(task.closeAt)} · 공개 전 확인 ${checks.filter((c) => !c[0]).length}건` : st === 'open' ? '' : '학생 비공개'}
+            {st === 'released' ? `결과 공개 ${mdhm(task.releasedAt)}${changed ? ' · 저장 안 됨' : ''}` : st === 'closed' ? (() => { const n = checks.filter((c) => !c[0]).length; return `작성 마감 ${mdhm(task.closeAt)}${n ? `, 확인할 항목 ${n}건` : ''}`; })() /* 0건이면 말하지 않는다 (사용자 2026-11-16 「마감, 공개 전 확인 0건 이건 뭐야」) */ : st === 'open' ? '' : '학생 비공개'}
           </span>
           {st === 'released' && <ConfirmButton style={btn(false)} disabled={busy} danger={false} ask="결과 공개를 취소할까요? 학생 화면에서 결과가 내려갑니다." onConfirm={unrelease}>공개 취소</ConfirmButton>}
           {st === 'released' && <button style={{ ...btn(true), opacity: changed && !busy ? 1 : 0.5 }} disabled={!changed || busy} onClick={release}>공개 설정 저장</button>}
