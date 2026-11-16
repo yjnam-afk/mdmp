@@ -512,15 +512,21 @@ button[aria-pressed="true"] > span[style*="box-sizing: border-box"][style*="bord
 .screen.l2 main.g-grade.g-one > section:not([aria-label]) { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; }
 /* 모범답안 비교의 방책수립 · 방책분석 · 방책비교 (g-both): 왼쪽 지도 편집기 | 오른쪽 비교 글 — 학생 답안 화면과 같은 배치. 두 칸이 남은 높이를 채우고 칸마다 스크롤
    (사용자 2026-11-16 「방책수립, 방책분석, 방책비교 여기 세 개는 모범답안에서는 왜 편집기가 안 나오냐고」) */
-.screen.l2 main.g-grade.g-one > section.g-both { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; grid-template-rows: auto minmax(0, 1fr); overflow: hidden !important; }
+.screen.l2 main.g-grade.g-one > section.g-both { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; overflow: hidden !important; }
+.screen.l2 main.g-grade.g-one > section.g-both > .g-head:not(.lv-row) { grid-row: 2; }
+.screen.l2 main.g-grade.g-one > section.g-both > .g-head.lv-row { grid-row: 3; }
+.screen.l2 main.g-grade.g-one > section.g-both > .g-dock { grid-row: 5; }
 .screen.l2 main.g-grade.g-one > section.g-both > * { grid-column: 1 / -1; }
-.screen.l2 main.g-grade.g-one > section.g-both > .g-map { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; display: flex !important; flex-direction: column; }
+.screen.l2 main.g-grade.g-one > section.g-both > .g-map { grid-column: 1; grid-row: 4; min-height: 0; overflow-y: auto; display: flex !important; flex-direction: column; }
 .screen.l2 main.g-grade.g-one > section.g-both > .g-map > div:last-child { flex: 1 1 0; height: auto !important; min-height: 280px; }
-.screen.l2 main.g-grade.g-one > section.g-both > .g-text { grid-column: 2; grid-row: 2; height: auto !important; border-left: 1px solid #F2F4F6; }
+.screen.l2 main.g-grade.g-one > section.g-both > .g-text { grid-column: 2; grid-row: 4; height: auto !important; border-left: 1px solid #F2F4F6; }
 /* 채점 지도 칸 (g-map · 사용자 2026-11-16 「도식 편집기 쪽 ui/ux 좀 어떻게 해봐」): 편집기 자체 도구줄 · 왼쪽 도구 막대는 그리기용이라 숨김 (교관 펜은 위 줄, 확대 · 회전 · 맞춤은 지도 위에 그대로).
    위 줄 = 방책 단추 · 교관 펜 (작게, 한 줄), 아래 줄 = 겹쳐 보기 칩 → 지도가 그만큼 크게 */
 .g-map .geo-root .ov-bar, .g-map .geo-root .rail { display: none !important; }
-.g-map > .g-pen { order: -1; flex-wrap: nowrap !important; }
+.g-map > .g-pen { order: -1; }
+/* 맨 위 한 줄 요약 (g-head): 단계 탭 줄 바로 아래 칸 전체 폭 — 방책 단계에서도 지도 | 글 위에 걸친다 */
+.screen.l2 main.g-grade.g-one > section > .g-head:not(.lv-row) { padding: 10px 16px 4px !important; }
+.screen.l2 main.g-grade.g-one > section > .g-head.lv-row { padding: 0 16px 6px !important; }
 .g-map > .g-pen > button { height: 36px !important; padding: 0 9px !important; font-size: 12px !important; gap: 5px !important; flex: none; }
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub { display: none !important; }
 .screen.l2 main.g-grade.g-one > section[aria-label="루브릭"].g-rub.on { display: flex !important; position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 100%); z-index: 70; flex: none !important;
