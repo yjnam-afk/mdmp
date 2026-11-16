@@ -155,6 +155,9 @@ CREATE TABLE IF NOT EXISTS account_requests (
 // answer_seen_at = 학생이 답변을 본 시각 (그 뒤 교관은 답변을 못 고침). 목록을 받는 것 (오프라인 미리받기) 은 열람이 아니다 — 화면이 POST /questions/:id/seen
 addCol('questions', 'seen_at', 'TEXT');
 addCol('questions', 'answer_seen_at', 'TEXT');
+// 학생 도/서식 보관함 (이름 메뉴) 에서 뺀 도/서식 — 답안은 그대로, 보관함 목록에서만 안 보인다 (사용자 2026-11-16 「삭제 왜 안돼?」)
+//   그 버전 하나만 (그 도/서식을 다시 고치면 새 버전이 보관함에 다시 보인다)
+db.exec(`CREATE TABLE IF NOT EXISTS library_hidden (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, overlay_id INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, overlay_id))`);
 
 export const now = () => new Date().toISOString();
 export const J = (v) => JSON.stringify(v ?? null);

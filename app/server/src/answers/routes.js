@@ -162,16 +162,25 @@ answers.get('/me/overlays', need(), (req, res) => {
     JOIN submissions s ON s.id = o.submission_id JOIN tasks t ON t.id = s.task_id
     WHERE s.student_id = ? AND o.format = 'geo' ORDER BY o.version DESC, o.id DESC`, req.user.id);
   const seen = new Set(), out = [];
+  const hidden = new Set(all('SELECT overlay_id FROM library_hidden WHERE user_id = ?', req.user.id).map((x) => x.overlay_id)); // 보관함에서 뺀 것 (편집기 서랍에도 안 보임)
   for (const o of rows) {
     const k = `${o.submission_id}:${o.layer}:${o.coa}`;
     if (seen.has(k)) continue;
     seen.add(k);
+    if (hidden.has(o.id)) continue;
     const r = overlayRow(o);
     if (!r.shapes.length) continue;
     out.push({ ...r, submissionId: o.submission_id, taskId: o.task_id, taskCode: o.task_code, taskTitle: o.task_title, taskType: o.task_type, writable: o.sub_status === 'draft' && o.task_status === 'open' }); // writable: 도/서식 보관함 (이름 메뉴) 의 편집 · 삭제
   }
   out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   res.json(out);
+});
+// 보관함에서 빼기 (답안은 그대로) — 내 도/서식만
+answers.post('/me/overlays/:id/hide', need(), (req, res) => {
+  const o = one('SELECT o.id FROM overlays o JOIN submissions s ON s.id = o.submission_id WHERE o.id = ? AND s.student_id = ?', req.params.id, req.user.id);
+  if (!o) throw new HttpError(404, '도/서식이 없습니다');
+  run('INSERT OR IGNORE INTO library_hidden (user_id, overlay_id, at) VALUES (?, ?, ?)', req.user.id, o.id, now());
+  res.json({ ok: true });
 });
 // 전투편성: list, save a new version — auto (자동 저장) rewrites the current auto version in place; a fixing save (auto:false) closes it
 answers.get('/submissions/:id/orgs', need(), (req, res) => { const s = ownSub(req); res.json(orgsOf(s.id)); });

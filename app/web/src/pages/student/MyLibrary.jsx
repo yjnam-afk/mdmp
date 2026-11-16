@@ -53,8 +53,9 @@ export default function MyLibrary() {
     setBusy(false);
   };
   const remove = async (o) => {
-    if (!window.confirm(`[${o.taskCode}] ${coaLabel(o.coa)} ${TAB_NAME[o.layer]}\n모든 버전을 지웁니다. 되돌릴 수 없습니다.`)) return;
-    try { await api.post(`/submissions/${o.submissionId}/sheet/delete`, { layer: o.layer, coa: o.coa }); notify('도/서식 삭제'); await load(); } catch (e) { setErr(e.message); }
+    // 보관함에서만 뺀다 — 답안 (제출한 것 · 쓰는 중인 것) 의 도/서식은 그대로 (사용자 2026-11-16 「삭제 왜 안돼?」 — 제출한 답안 것은 회색이었다)
+    if (!window.confirm(`[${o.taskCode}] ${coaLabel(o.coa)} ${TAB_NAME[o.layer]}\n보관함에서 지웁니다. 답안의 도/서식은 그대로 남습니다.`)) return;
+    try { await api.post(`/me/overlays/${o.id}/hide`); notify('보관함에서 삭제'); await load(); } catch (e) { setErr(e.message); }
   };
 
   const all = list || [];
@@ -91,7 +92,7 @@ export default function MyLibrary() {
                   <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>
                     <button type="button" style={gray()} onClick={() => nav(`/s/${o.taskId}/Overlay?layer=${o.layer}&coa=${o.coa}&back=lib`)}>{o.writable ? '편집' : '보기'}</button>
                     <button type="button" style={gray()} onClick={() => openDup(o)}>복제</button>
-                    <button type="button" style={{ ...gray(o.writable), color: o.writable ? '#8A1420' : '#B0B8C1' }} disabled={!o.writable} title={o.writable ? undefined : '제출 · 마감한 답안은 지울 수 없습니다'} onClick={() => remove(o)}>삭제</button>
+                    <button type="button" style={{ ...gray(), color: '#8A1420' }} onClick={() => remove(o)}>삭제</button>
                   </div>
                 </article>
               );
