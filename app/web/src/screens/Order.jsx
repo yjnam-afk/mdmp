@@ -18,6 +18,7 @@ import { ANNEXES, SIT, STEPS, latestOverlays, missionSentence, situationText } f
 import { splitSituation, FW, filled, intentParts, hqPara, latestOrg } from './order/text.js';
 import { OrderPreviewBody } from './order/Preview.jsx';
 import { appUrl } from '../role.js';
+import { notify } from '../pages/LiveNotice.jsx';
 // 답안 평가 (Instructor) 의 「작전명령 보기」 가 여기서 가져간다
 export { OrderPreviewBody };
 
@@ -282,6 +283,7 @@ function orderOf(Gen, def) {
         save({ annex: annexOn.slice() }); // the attached set as submitted
         await store.submit();
         self.setState({ busy: false, confirm: false, done: true });
+        notify('답안 제출');
       } catch (e) { self.setState({ busy: false, err: e.message || '제출하지 못했습니다' }); }
     };
     // 제출 창 (사용자 2026-11-16 「교관에게 제출 팝업은 정리가 좀 필요할 듯」): 결과 한 줄 → 단계마다 「이름 | 남은 n개 | 가기」 (이름은 눌러서 펼침) →

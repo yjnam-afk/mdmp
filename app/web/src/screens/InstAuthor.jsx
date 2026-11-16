@@ -23,6 +23,7 @@ import { PubChecks } from './instAuthor/PubChecks.jsx';
 import { AuthorStages, NextStageAsk } from './instAuthor/AuthorStages.jsx';
 import { Loading } from '../app/shared.jsx';
 import { FrameTitle, HDR } from './common.jsx';
+import { notify } from '../pages/LiveNotice.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
 // 산출물 단계 뺌 (교관 2026-10-30 「산출물 단계는 불필요」) — 요구 산출물 · 도/서식은 기본값 (모두)
@@ -319,7 +320,7 @@ export default function InstAuthorPage({ user }) {
     saveRubric: async (rubric) => { try { await api.put(`/tasks/${task.id}/rubric`, rubric); setTask((t) => ({ ...t, rubric })); setSavedAt(new Date().toISOString()); } catch (e) { setMsg(e.message); } },
     publish: async (openAt) => {
       await flush();
-      try { await api.post(`/tasks/${task.id}/publish`, openAt ? { openAt } : {}); nav('/'); } catch (e) { setMsg(e.message); loadChecks(task.id); }
+      try { await api.post(`/tasks/${task.id}/publish`, openAt ? { openAt } : {}); notify(openAt ? '과제 배포, 공개 예정' : '과제 배포'); nav('/'); } catch (e) { setMsg(e.message); loadChecks(task.id); }
     }
   };
   return <ScreenCtx.Provider value={ctx}><div className="screen"><Wired /></div></ScreenCtx.Provider>;

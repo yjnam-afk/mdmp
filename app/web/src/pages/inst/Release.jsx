@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { C, mono, card, btn, h2, STATUS, Frame, Notice, ConfirmButton, Loading, S2 } from '../ui.jsx';
+import { notify } from '../LiveNotice.jsx';
 
 const ITEMS = [
   ['grade', '등급 · 총점', '총점 · 최종 등급 · 치명적 오류 · 학급 점수 분포'],
@@ -63,7 +64,7 @@ export default function Page() {
 
   const act = async (fn, ok) => {
     setBusy(true); setMsg(null);
-    try { const d = await fn(); if (d && d.task && d.state) take(d); else await load(); setMsg(['ok', ok]); }
+    try { const d = await fn(); if (d && d.task && d.state) take(d); else await load(); notify(ok); } // 화면 안 「작성 마감」 같은 글 대신 알림 하나 // 작성 마감 · 결과 공개 · 공개 취소 · 공개 항목 저장 = 화면 아래 알림
     catch (e) { setMsg(['error', e.message]); } finally { setBusy(false); }
   };
   const close = () => act(() => api.post(`/tasks/${id}/close`), '작성 마감');

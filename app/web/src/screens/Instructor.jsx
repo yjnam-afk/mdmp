@@ -42,6 +42,7 @@ const MAP_TABS = new Set([2, 3, 4]);
 import { Replay } from './instructor/Replay.jsx';
 import AnswerPicker from '../pages/inst/AnswerPicker.jsx';
 import { backupKey, writeJSON, load, DRAFT_MSG, change, save } from './instructor/grade.js';
+import { notify } from '../pages/LiveNotice.jsx';
 
 const TOOLS = [['펜', '#D22030', 'pen'], ['형광', '#FFCD80', 'hl'], ['메모 핀', '#194AA6', 'pin'], ['지우개', '#8B95A1', 'erase']];
 const CHIP = { '완료': ['#DFF5EA', '#027648'], '채점 중': ['#FFE0B0', '#C24700'], '미채점': ['#F2F4F6', '#333D4B'], '2차 필요': ['#FFEEEE', '#8A1420'], '작성 중': ['#F2F4F6', '#333D4B'] };
@@ -298,6 +299,7 @@ function instructorOf(Gen, def) {
       self.setState((x) => ({ g: { ...x.g, scores: effScores, done: true }, msgWarn: false }));
       const r = await save(self, { scores: effScores, done: true });
       if (!r) return;
+      notify(`답안 ${sub.code} 채점 완료`);
       if (pos.next != null && pos.next !== sub.id) go(pos.next);
       else self.setState({ msg: '평가 저장됨, 다음 답안 없음' });
     };
