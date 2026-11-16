@@ -212,11 +212,20 @@ function overlayOf(Gen, def) {
     // 칸 (보기만): 층 줄 = 투명도 켜기 · 끄기 칩 — 누르면 켜지고 다시 누르면 꺼진다 (여러 개 · 그린 것이 없는 층은 흐리게) · 상급부대 투명도 칩
     const toggleVis = (k) => self.setState({ vis: { ...s.vis, [k]: !(s.vis[k] !== false) } });
     const hasAo = aoIds.length > 0 && hqOverlays(bundle, aoIds).length > 0;
+    // 겹쳐 보기 (단추 규칙 ② — 사용자 2026-11-16 「태블릿인데 너무 복작복작」): 검은 층 칩 여덟 개 (네 칸씩 두 줄) → 「겹쳐 보기 n/m ▾」 단추 하나 + 펼치는 확인란 목록
+    //   그린 것이 없는 층은 흐리게 (누를 수 없음) · 상급부대 작전지역 투명도도 같은 목록에
+    const visItems = [...sheets.map((k) => { const has = hasOf(k); return { k, name: TAB_NAME[k], has, on: has && s.vis[k] !== false }; }), ...(hasAo ? [{ k: 'hq', name: '작전지역', has: true, on: s.vis.hq !== false }] : [])];
     const visChips = (
-      <div className="ed-bar-tabs ed-vis-chips" role="group" aria-label="투명도 겹쳐 보기">
-        {sheets.map((k) => { const has = hasOf(k); const on = has && s.vis[k] !== false; return <button key={k} type="button" aria-pressed={on} disabled={!has} className={on ? 'is-on' : undefined} onClick={() => toggleVis(k)}>{TAB_NAME[k]}</button>; })}
-        {hasAo ? <button type="button" aria-pressed={s.vis.hq !== false} className={s.vis.hq !== false ? 'is-on' : undefined} onClick={() => toggleVis('hq')}>작전지역</button> : null}
-      </div>
+      <span key="vis" className="ed-vis-pick" style={{ position: 'relative', flex: 'none' }}>
+        <button type="button" className="ed-bar-x ed-vis-btn" aria-haspopup="menu" aria-expanded={!!s.visOpen} onClick={() => self.setState({ visOpen: !s.visOpen })}>겹쳐 보기 {visItems.filter((x) => x.on).length} / {visItems.filter((x) => x.has).length} ▾</button>
+        {s.visOpen && <>
+          <div aria-hidden="true" onClick={() => self.setState({ visOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+          <div role="menu" aria-label="투명도 겹쳐 보기" style={{ position: 'absolute', top: 42, left: 0, zIndex: 41, width: 200, padding: 6, background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+            {visItems.map((x) => <button key={x.k} type="button" role="menuitemcheckbox" aria-checked={x.on} disabled={!x.has} onClick={() => toggleVis(x.k)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', height: 44, padding: '0 12px', border: 'none', borderRadius: 8, background: 'transparent', fontSize: 14, fontFamily: 'inherit', color: '#191F28', cursor: x.has ? 'pointer' : 'default', opacity: x.has ? 1 : 0.4, textAlign: 'left' }}>
+              <span aria-hidden="true" style={{ flex: 'none', width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: x.on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 13, lineHeight: '16px', textAlign: 'center' }}>{x.on ? '✓' : ''}</span>{x.name}{x.has ? '' : ' · 없음'}</button>)}
+          </div>
+        </>}
+      </span>
     );
     const layerTabs = embedded ? visChips : (
       <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
@@ -232,8 +241,7 @@ function overlayOf(Gen, def) {
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
     const bar = embedded ? (
       <div key="bar" className="ed-bar ed-bar-embed">
-        <div className="ed-bar-row">{picker || title}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
-        {layerTabs}
+        <div className="ed-bar-row">{picker || title}{layerTabs}<span className="ed-bar-sp" />{libBtn}{orgBtn}{bigBtn}</div>
       </div>
     ) : (
       <div key="bar" className="ed-bar">

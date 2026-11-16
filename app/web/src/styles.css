@@ -158,6 +158,9 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .map-col .ov-embed .ed-bar-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-ti { flex: 0 1 auto; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-x { height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; }
+/* 지도 칸 머리줄 단추 (크게 · 그리기 · 겹쳐 보기 ▾) = 단추 규칙 ③ 회색 바탕 · 테두리 없음 (사용자 2026-11-16 「통일성」) · 방책 탭과 한 줄 */
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-x { height: 36px; border: none; background: #F2F4F6; color: #333D4B; font-weight: 600; white-space: nowrap; }
+.screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-row { flex-wrap: wrap; row-gap: 6px; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs[aria-label="도/서식 층"] { display: flex; width: 100%; box-sizing: border-box; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs[aria-label="도/서식 층"] button { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 4px; height: 34px; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-bar-tabs[aria-label="방책"] button { height: 30px; padding: 0 8px; font-size: 12px; }
@@ -393,10 +396,6 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .map-col .ov-embed .ed-bar-embed .ed-coa-tabs .ed-coa-del { flex: none; }
 
 /* 왼쪽 칸 투명도 칩 (누르면 켜지고 다시 누르면 꺼진다) */
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; box-sizing: border-box; gap: 4px; } /* 네 칸씩 두 줄 같은 너비. 한 줄에 우겨 넣으면 「지속지원지휘통제작전지역」 처럼 글이 겹치고, 남는 대로 접으면 둘째 줄 이름표만 길어졌다 (2026-11-13) */
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button { min-width: 0; justify-content: center; height: 34px; padding: 0 10px; white-space: nowrap; border-radius: 10px; border: 1px solid #D1D6DB; background: #FFFFFF; color: #333D4B; font-size: 13px; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button.is-on { background: #191F28; border-color: #191F28; color: #FFFFFF; font-weight: 700; }
-.screen.split .map-col .ov-embed .ed-bar-embed .ed-vis-chips button:disabled { opacity: 0.35; cursor: default; }
 /* 모바일 작업 시트 · 되돌리기 띠 */
 .m-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
 .m-sheet { width: min(100%, 440px); box-sizing: border-box; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 -8px 24px rgba(0,0,0,.2); }

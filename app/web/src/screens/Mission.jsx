@@ -196,7 +196,7 @@ function missionOf(Gen, def) {
     // ── 과업 목록 (태블릿 — 교관 2026-10-29 「끌어와 지정이 이 공간에 적절한지 모르겠다 · 태블릿이다」): 끌기 없음, 명시 · 추정 한 목록,
     //    카드 왼쪽 「명시/추정」 토글 · 오른쪽 「★ 필수」 토글 · 아래 전술임무과업 (무엇을) · 목적 (왜). 필수과업은 맨 위 한 줄 요약
     const tbtn = (on, label, onClick, extra = {}) => (
-      <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={ro} aria-pressed={on} style={{ height: 36, padding: '0 10px', borderRadius: 10, border: `1.5px solid ${on ? C.green : C.input}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 12, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: ro ? 'default' : 'pointer', flex: 'none', whiteSpace: 'nowrap', ...extra }}>{label}</button>
+      <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={ro} aria-pressed={on} style={{ height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#4E5968', fontSize: 12, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: ro ? 'default' : 'pointer', flex: 'none', whiteSpace: 'nowrap', ...extra }}>{label}</button>
     );
     // 카드 정리 (사용자 2026-11-12 「임무분석 화면 어지럽다」): 한 줄 (명시/추정 · 문장 · ★ · ×) — 전술임무과업 · 목적 칸은 고른 카드만 펼치고,
     //   다른 카드는 채운 값만 작은 글로. 주황 배경 대신 왼쪽 색 띠
@@ -204,12 +204,12 @@ function missionOf(Gen, def) {
       <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: '#FFFFFF', border: `1.5px solid ${sel === i ? '#3182F6' : C.line}`, borderLeft: `4px solid ${t.kind === '명시' ? '#FFB74D' : '#B0B8C1'}` }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
           <button type="button" title={t.kind === '명시' ? '추정과업으로 옮기기' : '명시과업으로 옮기기'} disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
-            style={{ height: 36, padding: '0 8px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: t.kind === '명시' ? '#C24700' : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
+            style={{ height: 36, padding: '0 8px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: t.kind === '명시' ? '#C24700' : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
           <textarea aria-label={`${t.kind}과업`} placeholder="과업 문장 — 무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 60)))} autoFocus={st.focus === i} onFocus={() => select(i)}
             {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
             style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF', fontSize: 14, lineHeight: 1.4, color: C.ink, resize: 'none', fontFamily: 'inherit' }} />
           {tbtn(!!t.essential, t.essential ? '★ 필수' : '☆ 필수', () => updateTask(i, { essential: !t.essential }))}
-          {!ro && <button type="button" aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 36, height: 36, borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 17, color: C.sub, padding: 0, cursor: 'pointer' }}>×</button>}
+          {!ro && <button type="button" aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 36, height: 36, borderRadius: 10, border: 'none', background: 'transparent', fontSize: 20, color: '#8B95A1', padding: 0, cursor: 'pointer' }}>×</button>}
         </div>
       </div>
     );

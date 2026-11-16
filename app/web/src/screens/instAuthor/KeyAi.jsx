@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 
-const btnS = (on) => ({ height: 44, padding: '0 14px', borderRadius: 10, border: on ? 'none' : '1px solid #D1D6DB', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' });
+// 단추 규칙 ③ 동작 = 회색 바탕 (파란 단추는 화면 아래 「다음」 하나 — 사용자 2026-11-16 「통일성」)
+const btnS = () => ({ height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' });
 
 export function KeyAi({ taskId, empty }) {
   // 비어 있는지는 화면을 열 때 한 번만 본다 — 교관이 칸을 지워 다시 쓰는 중에 AI 가 저절로 다시 채우지 않게
