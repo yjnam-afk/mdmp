@@ -35,7 +35,9 @@ import { appUrl } from '../role.js';
 import { computeGrade, GRADES, COMMON, RUBRIC_DEFAULT, LEVELS, STEPS as MDMP_STEPS, secondCompare, SECOND_GAP } from '../../../shared/mdmp.js';
 import { OrderPreviewBody } from './Order.jsx';
 import { LAY, BARS, STEP_LABEL, NA, renumber, annCount, stepLines } from './instructor/answer.js';
-import { coasAll } from '../data/answer.js';
+import { coasAll, approvedCoaOf } from '../data/answer.js';
+// 모범답안 비교에서 지도 편집기를 같이 보이는 단계 (영역 번호): 방책수립 · 방책분석 · 방책비교 (· 승인)
+const MAP_TABS = new Set([2, 3, 4]);
 import { Replay } from './instructor/Replay.jsx';
 import AnswerPicker from '../pages/inst/AnswerPicker.jsx';
 import { backupKey, writeJSON, load, DRAFT_MSG, change, save } from './instructor/grade.js';
@@ -131,6 +133,9 @@ function instructorOf(Gen, def) {
     // map (3 방책수립)
     const coas = coasAll(sub);
     const coa = st.coa || '1';
+    // 모범답안 비교의 지도: 학생 답안 (기본) 또는 모범답안이 그린 것 (승인 방책 하나)
+    const mapKey = st.mapWho === 'key' && !!st.key;
+    const keyCoa = mapKey ? approvedCoaOf(st.key.steps || {}) || '1' : '1';
     const vis = st.vis;
     const tool = TOOLS[st.tool] || TOOLS[0];
     const drawOn = loaded && st.ann;
@@ -212,7 +217,8 @@ function instructorOf(Gen, def) {
       prev: () => go(pos.prev), next: () => go(pos.next),
       tabs: stepTabs.map((x) => { const on = x === curStep; return { name: x.name, pick: () => self.setState({ tab: x.area, scr6: x.scr6 }), bar: on ? '#3182F6' : 'transparent', fw: on ? '700' : '500', fg: on ? '#191F28' : '#4E5968' }; }),
       // 왼쪽 칸: 「입력 화면」 (기본) 이면 항목 목록 · 도식 칸 대신 학생 화면 iframe (div#13 뒤)
-      isLayer: st.view === 'items' && tab === 2 && !st.mapText, notLayer: st.view === 'items' && (tab !== 2 || st.mapText),
+      // 모범답안 비교: 방책수립 · 방책분석 · 방책비교 (승인) 는 왼쪽 지도 편집기 + 오른쪽 비교 글 (사용자 2026-11-16 「여기 세 개는 왜 편집기가 안 나오냐고」) · 다른 단계는 글만
+      isLayer: st.view === 'items' && MAP_TABS.has(tab), notLayer: st.view === 'items',
       // 학생 답안 + 그 아래 모범답안 (같은 이름의 항목 · 산출물 줄 빼고)
       lines: lines.map(([label, text]) => { const k = label && label !== '산출물' ? keyLines.get(label) : null;
         return { label, text: k ? <><span style={{ display: 'block' }}>{text}</span><span style={{ display: 'block', marginTop: 8, padding: '8px 12px', borderRadius: 8, background: '#F4F7FB', borderLeft: '3px solid #9DC2FF', color: '#4E5968', fontSize: 14, lineHeight: 1.55 }}><b style={{ display: 'block', fontSize: 12, color: '#194AA6', marginBottom: 2 }}>모범답안</b>{k}</span></> : text }; }),
@@ -257,11 +263,11 @@ function instructorOf(Gen, def) {
           case 'button#22': return { disabled: !loaded };
           case 'dc-import#27': {
             // the student's layers of the chosen 방책 (+ 상급부대 투명도 with 적 방책 on) under the 교관 주석 layer
-            const data = layerData(sub.overlays || [], coa);
+            const data = mapKey ? layerData(st.key.overlays || [], keyCoa) : layerData(sub.overlays || [], coa);
             const bundle = task.hq && vis.enemy !== false ? hqBundle(task, () => self.forceUpdate()) : null;
             const reference = [
               ...(bundle ? hqOverlays(bundle).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: 0.6 })) : []),
-              ...LAY.filter(([k]) => k !== 'enemy' && vis[k] !== false && data[k]?.shapes?.length).map(([k, name]) => ({ key: `${k}:${data[k].coa}:v${data[k].version}`, label: `${name} (${data[k].coa === 'common' ? '공통' : '방책 ' + data[k].coa})`, color: LAYER_COLOR[k], shapes: data[k].shapes, layers: data[k].layers, opacity: 0.9 }))
+              ...LAY.filter(([k]) => k !== 'enemy' && vis[k] !== false && data[k]?.shapes?.length).map(([k, name]) => ({ key: `${mapKey ? 'key:' : ''}${k}:${data[k].coa}:v${data[k].version}`, label: `${mapKey ? '모범답안 · ' : ''}${name} (${data[k].coa === 'common' ? '공통' : '방책 ' + data[k].coa})`, color: LAYER_COLOR[k], shapes: data[k].shapes, layers: data[k].layers, opacity: 0.9 }))
             ];
             return {
               geoEdit: {
@@ -274,10 +280,13 @@ function instructorOf(Gen, def) {
             };
           }
           // the map box: the geo editor (its own zoom · rotate · fit tools) — taller than the prototype's 196px sketch
+          // 모범답안 비교의 방책수립 · 방책분석 · 방책비교: 답안 칸 = 왼쪽 지도 (g-map) | 오른쪽 비교 글 (g-text) — styles.css g-both
+          case 'section#12': return st.view === 'items' && MAP_TABS.has(tab) ? { className: 'g-both' } : undefined;
+          case 'div#16': return { className: 'g-map' };
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
-          case 'div#39': return { ref: self.textBoxRef, style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
+          case 'div#39': return { ref: self.textBoxRef, className: 'g-text', style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
           // 항목 한 칸 (사용자 2026-11-11 「왼쪽에는 각각 뭘 입력했는지 좀 보기 좋게」 — 이름 118 · 답 · AI 180 세 칸이라 답이 200px 에 네 줄로 접혔다):
           //   윗줄 = 항목 이름 (왼쪽) · AI 판정 (오른쪽) / 아래 = 학생 답 전체 폭 · 그 밑에 모범답안 전체 폭
           case 'div#41': return { 'data-line': idx[0], style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', columnGap: 12, rowGap: 6, padding: '12px 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF' } };
@@ -441,7 +450,6 @@ function instructorOf(Gen, def) {
                 {LEVELS.map(([k, g]) => <div key={k} style={{ fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', padding: '6px 8px', borderRadius: 10, border: '1px solid #E5E8EB', background: { A: '#E8F3FF', B: '#F9FAFB', C: '#FFF3E0', D: '#F2F4F6' }[k], color: areas[tab].levels?.[k] ? C.ink : '#B0B8C1' }}><b>{k}</b> <span style={{ color: C.sub }}>{g}</span>{'\n'}{areas[tab].levels?.[k] || '—'}</div>)}
               </div>
             ) : null,
-            tab === 2 && st.mapText ? <button key="maptext" onClick={() => self.setState({ mapText: false })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, flex: 'none' }}>지도 보기 (도/서식 · 교관 펜)</button> : null,
             tab === 5 && loaded ? <button key="ordview" type="button" onClick={() => self.setState({ ordView: true })} style={{ height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: C.green, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', alignSelf: 'flex-start', marginTop: 6 }}>작전명령 보기</button> : null
           ];
           case 'button:작성 과정 재생':
@@ -485,10 +493,14 @@ function instructorOf(Gen, def) {
             if (idx[0] !== LAY.length - 1) return null;
             return (
               <Fragment>
-                <select aria-label="지도 방책" value={coa} onChange={(e) => self.setState({ coa: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>
-                  {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
+                {/* 지도에 보이는 답안: 학생 (방책 고르기) · 모범답안 (승인 방책) — 비교 글은 오른쪽 칸에 늘 있다 (「서술 보기」 단추 없음) */}
+                <select aria-label="지도 답안" value={mapKey ? 'key' : 'stu'} onChange={(e) => self.setState({ mapWho: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>
+                  <option value="stu">학생 답안</option>
+                  <option value="key" disabled={!st.key}>모범답안{st.key ? ` (방책 ${keyCoa})` : ' 없음'}</option>
                 </select>
-                <button onClick={() => self.setState({ mapText: true })} style={{ height: '40px', padding: '0 9px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>서술 보기</button>
+                {!mapKey && <select aria-label="지도 방책" value={coa} onChange={(e) => self.setState({ coa: e.target.value })} style={{ height: '40px', padding: '0 6px', borderRadius: '999px', fontSize: '13px', fontWeight: 600, border: '1.5px solid #D1D6DB', background: '#FFFFFF', color: C.ink }}>
+                  {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
+                </select>}
               </Fragment>
             );
           case 'div#41': {
@@ -544,7 +556,7 @@ function instructorOf(Gen, def) {
       onDraft: (x) => self.setState({ tdraft: x })
     });
     self.textBoxRef = (el) => { self.textBox = el; };
-    return { d: null, err: null, g: null, kind: 'first', coa: '1', draft: null, tdraft: null, replay: false, save: '', savedAt: null, msg: '', msgWarn: false, textH: 300, mapText: false, statusLabel: '', tab: 1, aiBusy: false };
+    return { d: null, err: null, g: null, kind: 'first', coa: '1', draft: null, tdraft: null, replay: false, save: '', savedAt: null, msg: '', msgWarn: false, textH: 300, mapWho: 'stu', statusLabel: '', tab: 1, aiBusy: false };
   });
 
   class InstructorScreen extends Base {
