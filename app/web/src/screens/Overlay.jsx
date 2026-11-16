@@ -145,7 +145,7 @@ function overlayOf(Gen, def) {
       //   교관이 준 상급부대 적 상황 투명도도 「적 방책」 칩으로 켜고 끈다 (처음엔 켬). 전에는 적 방책 탭을 열었을 때만 보였고, 학생이 적 방책을 안 그렸으면 칩이 꺼진 채 눌리지도 않았다
       ...(embedded && !isEnemy && hasEnemyHq && s.vis.enemy !== false ? hqOverlays(bundle, enemyIds).map((o) => ({ ...o, label: `상급부대 적 상황 · ${o.label}`, opacity: 0.6 })) : []),
       ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && s.vis[k] && refAll[k]?.shapes?.length)
-        .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${coaLabel(refAll[k].coa)} ${TAB_NAME[k]}`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: 0.45 })))
+        .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${coaLabel(refAll[k].coa)} ${TAB_NAME[k]}`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: ctx.readOnly ? 1 : 0.45 }))) // 읽는 답안은 층을 흐리게 하지 않는다 — 평가 결과 · 답안 평가 미리보기와 같게 (사용자 2026-11-16 「미리보기랑 편집 에디터 내 화면이랑 다 다른거」)
     ];
     const chip = given ? ['교관 제공', '#F2F4F6', '#333D4B']
       : s.saving || s.pending ? ['자동 저장 중', '#FFE0B0', '#C24700']

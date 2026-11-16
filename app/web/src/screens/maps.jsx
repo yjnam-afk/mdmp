@@ -14,13 +14,16 @@ import { register } from './registry.jsx';
 import GenAtkMap from './gen/AtkMap.jsx';
 import GenDefMap from './gen/DefMap.jsx';
 import { ScreenCtx } from '../data/ctx.js';
-import { hqBundle } from '../data/hq.js';
+import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
 import { GeoEditorMap, GeoMap, hqOverlays } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 import { MAP_LAYERS } from '../../../shared/mdmp.js';
 
 const GeoEditHost = lazy(() => import('../map/GeoEditHost.jsx'));
-const DEFAULT_ON = { enemy: true, friendly: true, fire: true, obstacle: true, intel: false, sustain: false, c2: false };
+// 미리보기도 편집기와 같은 내용 (사용자 2026-11-16 「미리보기랑 편집 에디터 내 화면이랑 다 다른거 알아? 학생도 교관도」):
+//   층은 모두 켬 (편집기 「겹쳐 보기」 처음 값 — 정보 · 지속지원 · 지휘통제가 미리보기에서만 꺼져 있었다) ·
+//   상급부대 투명도는 작전지역 · 관심지역 경계와 적 상황만 (편집기 지도 칸과 같게 — 미리보기는 투명도를 전부 깔아 훨씬 복잡했다)
+const DEFAULT_ON = { enemy: true, friendly: true, fire: true, obstacle: true, intel: true, sustain: true, c2: true };
 const PROP = { enemy: 'showEnemy', friendly: 'showFriendly', fire: 'showFire', obstacle: 'showObstacle', intel: 'showIntel', sustain: 'showSustain', c2: 'showC2' };
 const isOn = (v, d) => (v === undefined ? d : v === true || v === 'true');
 // camera when nothing is drawn yet: 인제 일대 (the demo plans' area)
@@ -38,7 +41,7 @@ function mapWith(Gen) {
     const act = rest.active ?? 'all';
     const bundle = withHq && task.hq ? hqBundle(task, () => tick((n) => n + 1)) : null;
     const overlays = [
-      ...(bundle ? hqOverlays(bundle).map((o) => ({ ...o, label: `상급부대 · ${o.label}`, opacity: 0.85 })) : []),
+      ...(bundle ? (() => { const en = enemySheets(bundle, task), ao = aoSheets(bundle, en); return hqOverlays(bundle, [...ao, ...en]).map((o) => ({ ...o, label: en.includes(o.key.slice(3)) ? `상급부대 적 상황 · ${o.label}` : '작전지역 · 관심지역', opacity: en.includes(o.key.slice(3)) ? 0.6 : 0.8 })); })() : []),
       ...MAP_LAYERS.filter((k) => isOn(rest[PROP[k]], DEFAULT_ON[k]) && data && data[k] && data[k].shapes?.length)
         .map((k) => ({ key: `${k}:${data[k].coa}:v${data[k].version}`, label: `${TAB_NAME[k]}${data[k].coa === 'common' ? ' · 공통' : data[k].coa ? ` · 방책 ${data[k].coa}` : ''}`, color: LAYER_COLOR[k], shapes: data[k].shapes, layers: data[k].layers, opacity: act === 'all' || act === k ? 1 : 0.3 })),
       ...(extra || []).filter((o) => o && o.shapes?.length)
