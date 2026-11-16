@@ -22,7 +22,7 @@ import { register } from './registry.jsx';
 import GenInstructor from './gen/Instructor.jsx';
 import GenDefInstructor from './gen/DefInstructor.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
+import { C, HomeLink, FrameTitle, HDR } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { hqBundle } from '../data/hq.js';
 import { hqOverlays } from '../map/geo.jsx';
@@ -179,7 +179,8 @@ function instructorOf(Gen, def) {
     const keyCoa = mapKey ? approvedCoaOf(st.key.steps || {}) || '1' : '1';
     const vis = st.vis;
     const tool = TOOLS[st.tool] || TOOLS[0];
-    const drawOn = loaded && st.ann;
+    // 지도 그리기는 「크게 보기」 (화면 전체) 에서만 — 작은 지도는 보기만 (사용자 2026-11-16 「작은 상태에서는 뷰 기능만, 크게는 완전 크게 덮고 거기서 마킹」 · 학생 편집기와 같은 규칙)
+    const drawOn = loaded && st.ann && !!st.mapBig;
 
     // step-time bars
     const times = sub.stepTimes || {};
@@ -292,7 +293,7 @@ function instructorOf(Gen, def) {
           //   사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」) · 단추는 S2.soft
           case 'header#2': return { style: HDR };
           case 'div#3': return { hidden: true };
-          case 'a:답안 목록': return { style: HDR_BTN };
+          case 'a:답안 목록': return { hidden: true }; // 「✕ 닫기」 와 같은 곳 (답안 목록) 으로 갔다 — 닫기 하나만 (사용자 2026-11-16)
           case 'a:답안 평가': return { hidden: true };
           case 'a:학습자료': return { hidden: true };
           case 'span#40': return { hidden: true }; // 「학생 답안 · 읽기 전용 — 펜으로…」 — 보기 방식 줄이 같은 말을 한다
@@ -328,11 +329,11 @@ function instructorOf(Gen, def) {
             ];
             return {
               geoEdit: {
-                key: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`, docKey: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`,
+                key: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}.${st.mapBig ? 'big' : 'view'}`, docKey: `ann.${sub.id || 0}.${self.state.kind}.${st.ann ? 1 : 0}`,
                 value: st.ann ? ann.geo || { shapes: [], layers: [] } : null, reference, readOnly: !drawOn, workLayerName: '교관 주석', valueLabel: '교관 주석',
                 memoryKey: `mdmp.task.${task.id}`, tool: drawOn ? tool[2] : null, item: null, color: tool[1], width: 3, dash: false, pressure: true, snap: false, palm: true,
                 onChange: (json, dirty) => { if (dirty && drawOn) self.setAnn({ geo: { shapes: json.shapes, layers: json.layers } }); },
-                onRelease: () => {}, handleRef: self.annHandle
+                onRelease: () => {}, handleRef: self.annHandle, fitAll: true
               }
             };
           }
@@ -416,7 +417,7 @@ function instructorOf(Gen, def) {
                 </button>
                 <button type="button" aria-label="다음 답안" disabled={off} onClick={() => go(pos.next)} style={{ ...nb, opacity: off ? 0.4 : 1 }}>›</button>
               </div>,
-              <HomeLink key="home" />];
+              <HomeLink key="home" to={appUrl(`/i/${task.id}/InstQueue${sub.id ? `?sub=${sub.id}` : ''}`)} up="답안 목록" />];
           }
           // 루브릭 머리 아래 한 줄: 2차 채점 안내 · 1차 · 2차 비교 (둘 다 마친 뒤) · 차이가 크면 협의 필요 (막지 않음 — 1차 채점관이 보고 고친다 · 학생 점수는 1차)
           case 'div#54': {
@@ -575,12 +576,13 @@ function instructorOf(Gen, def) {
                   </div>
                 </>}
               </span>,
-              // 크게 (사용자 2026-11-16 「방책 에디터는 크게 못 봐?」 「크게 열었을 때 마킹을 하든가 해야지」): 지도가 오른쪽 글 칸까지 덮고, 교관 펜은 그대로 쓴다
-              <button key="big" type="button" aria-pressed={!!st.mapBig} onClick={() => self.setState({ mapBig: !st.mapBig })} style={{ ...SEC, order: -1 }}>{st.mapBig ? '작게' : '크게'}</button>,
+              // 크게 보기 = 화면 전체를 덮는 창 · 교관 펜은 여기서만 (styles.css g-big) — 닫기는 오른쪽 끝
+              !st.mapBig && <button key="big" type="button" onClick={() => self.setState({ mapBig: true })} style={{ ...SEC, order: -1 }}>크게 보기</button>,
               <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />,
-              <span key="pens" role="group" aria-label="교관 펜" style={SEG}>
+              st.mapBig && <span key="pens" role="group" aria-label="교관 펜" style={SEG}>
                 {TOOLS.map(([name, dot], i) => { const on = (st.tool || 0) === i; return <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => self.setState({ tool: i })} style={{ ...segBtn(on), width: 40, padding: 0, justifyContent: 'center' }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: '50%', background: dot }} /></button>; })}
-              </span>
+              </span>,
+              st.mapBig && <button key="bigx" type="button" onClick={() => self.setState({ mapBig: false })} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' }}>✕ 닫기</button>
             ];
           }
           case 'div#41': {

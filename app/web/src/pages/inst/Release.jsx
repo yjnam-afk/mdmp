@@ -122,9 +122,8 @@ export default function Page() {
               </div>
             ))}
           </div>
+          {/* 학습 자료집 등록 줄은 뺐다 — 아래 「공개 전 확인 › 학습자료」 와 같은 말이었다 (사용자 2026-11-16 「학습 자료는 왜 중복이지」) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-            <span style={{ color: C.sub }}>학습 자료집</span>
-            <span>{s.learnRegistered ? `등록 ${mdhm(s.learnRegistered)}` : '미등록'}</span>
             <span style={{ flex: 1 }} />
             {/* 같은 화면 이름 하나: 공개 전 = 답안 채점 · 공개 뒤 = 답안 확인 (읽기 전용) */}
             <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue${st === 'released' ? '?view=1' : ''}`)}>{st === 'released' ? '답안 확인' : '답안 목록'}</button>

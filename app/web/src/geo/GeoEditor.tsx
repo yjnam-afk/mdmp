@@ -66,6 +66,8 @@ export type GeoCamera = { center: [number, number]; zoom: number; bearing: numbe
 export interface GeoEditorProps {
   value?: GeoValue | null
   area?: GeoArea | null
+  /** 지도가 뜨면 area 범위로 다시 맞춘다 (저장된 그림이 있어도) — 답안 평가 교관 주석: 주석 두세 개에 맞춰 크게 확대되어 열렸다 */
+  fitArea?: boolean
   readOnly?: boolean
   toolFilter?: ToolId[]
   reference?: GeoReference[]
@@ -146,9 +148,16 @@ function observersOf(st: { shapes: OverlayShape[]; selectedIds: string[] }): [nu
 export default function GeoEditor({
   value, area, readOnly, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
   onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, noAutoPane, className, style, pen, onPen, onToolChange, onHistory, mapTools, analysis, workLayerName,
-  images, onMap,
+  images, onMap, fitArea,
 }: GeoEditorProps) {
   const [map, setMap] = useState<maplibregl.Map | null>(null)
+  useEffect(() => {
+    if (!map || !fitArea) return
+    const c = cameraOf(area)
+    if (!c?.bounds) return
+    const t = setTimeout(() => { try { map.fitBounds(c.bounds as any, { bearing: c.bearing ?? 0, padding: 20, duration: 0 }) } catch { /* 지도가 이미 내려감 */ } }, 400)
+    return () => clearTimeout(t)
+  }, [map, fitArea]) // eslint-disable-line react-hooks/exhaustive-deps
   const onMapRef = useRef(onMap)
   onMapRef.current = onMap
   useEffect(() => { onMapRef.current?.(map) }, [map])

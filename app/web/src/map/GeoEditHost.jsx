@@ -13,7 +13,7 @@ const CANVAS = { line: 'line', arrow: 'arrow', ellipse: 'circle', poly: 'polygon
 const PEN_MODES = new Set(['pen', 'hl', 'rect', 'text', 'pin', 'erase']);
 const DASHABLE = new Set(['pen', 'line', 'arrow']);
 
-export default function GeoEditHost({ tool, item, unit, onPlaced, color, width, dash, pressure, snap, palm, readOnly, onRelease, handleRef, ...editor }) {
+export default function GeoEditHost({ tool, item, unit, onPlaced, color, width, dash, pressure, snap, palm, readOnly, onRelease, handleRef, fitAll, ...editor }) {
   const inner = useRef(null);
   const armed = useRef(null);
   const canvasOf = () => {
@@ -51,6 +51,7 @@ export default function GeoEditHost({ tool, item, unit, onPlaced, color, width, 
     onRelease?.();
   };
   // nothing of its own drawn yet: open on what is shown underneath (상급부대 투명도, other layers)
-  const area = editor.area || (editor.value?.shapes?.length ? null : boundsArea((editor.reference || []).map((r) => r.shapes)));
-  return <GeoEditor {...editor} area={area} readOnly={readOnly} handleRef={inner} hideSave pen={pen} onToolChange={onToolChange} mapTools height="100%" />;
+  //   fitAll (답안 평가 교관 주석): 주석이 있어도 아래 학생 답안까지 모두 보이게 연다 — 주석 쪽으로 크게 확대되어 열렸다
+  const area = editor.area || (editor.value?.shapes?.length && !fitAll ? null : boundsArea([...(editor.reference || []).map((r) => r.shapes), ...(fitAll && editor.value?.shapes?.length ? [editor.value.shapes] : [])]));
+  return <GeoEditor {...editor} area={area} fitArea={!!fitAll} readOnly={readOnly} handleRef={inner} hideSave pen={pen} onToolChange={onToolChange} mapTools height="100%" />;
 }
