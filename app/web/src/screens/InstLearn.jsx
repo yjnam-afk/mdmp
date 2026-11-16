@@ -9,11 +9,12 @@ import { register } from './registry.jsx';
 import GenInstLearn from './gen/InstLearn.jsx';
 import GenDefInstLearn from './gen/DefInstLearn.jsx';
 import { wire, field } from '../dc/wire.js';
-import { C, pressed, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
+import { C, HomeLink, FrameTitle, HDR, HDR_BTN } from './common.jsx';
 import { layerData } from './maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../data/answer.js';
 import { api, mdhm } from '../data/api.js';
 import { RUBRIC_DEFAULT, GRADES, PASS_INDEX } from '../../../shared/mdmp.js';
+import StudentLearn from '../pages/student/Learn.jsx';
 
 // prototype lists (공격 / 방어)
 const POINTS = {
@@ -43,7 +44,6 @@ export function kindOf(c) {
 const CARD = { flexShrink: 0, borderRadius: '16px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' };
 const LIST = { flex: 'none', display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '270px', overflowY: 'auto' };
 const ONE_LINE = { fontSize: '13px', lineHeight: '1.4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-const CHIP = { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', border: '1px solid #D1D6DB', background: '#FFFFFF' };
 const hash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const nav = (ctx, screen, q) => (e) => { if (e) e.preventDefault(); ctx.nav(screen, q); };
 
@@ -64,7 +64,13 @@ function learnOf(Gen, def) {
       'a:답안 평가': { onClick: nav(ctx, 'Instructor', s.cur ? { sub: s.cur } : undefined), style: HDR_BTN },
       'a:학습자료': { onClick: nav(ctx, 'InstLearn'), 'aria-current': 'page', style: { ...HDR_BTN, background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } }
     };
-    const head = (k) => (k === 'div#3' ? [<FrameTitle key="title" title="학습자료" task={task} />, <HomeLink key="home" />] : undefined);
+    // 보기 둘 (사용자 2026-11-16 「여기 ui/ux 정리는 많이도 필요하다」 · 「나란히 비교의 방책 지도는 크게도 못 보고」): 답안 고르기 (후보 · 해설) | 나란히 비교 (두 지도 크게)
+    const view = s.view === 'cmp' ? 'cmp' : 'pick';
+    const SEG = { flex: 'none', display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' };
+    const segBtn = (on) => ({ height: 38, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' });
+    const SEC = { height: 44, padding: '0 16px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
+    const viewSeg = <span key="view" role="group" aria-label="학습자료 보기" style={SEG}>{[['pick', '답안 고르기'], ['cmp', '나란히 비교']].map(([k, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => self.setState({ view: k })} style={segBtn(view === k)}>{n}</button>)}</span>;
+    const head = (k) => (k === 'div#3' ? [<FrameTitle key="title" title="학습자료" task={task} />, viewSeg, <HomeLink key="home" />] : undefined);
     const L = s.L;
     if (!L) {
       return {
@@ -138,14 +144,15 @@ function learnOf(Gen, def) {
       scopes: SCOPES.map((n, i) => ({ name: n, pick: () => self.patch({ scope: i }), bg: scope === i ? '#191F28' : '#FFFFFF', fg: scope === i ? '#FFFFFF' : '#191F28', fw: scope === i ? '700' : '500' })),
       $t: (k) => {
         // 아래 두 줄 안내 없음 — 등록 상태만 한 줄 (모바일 검수 2026-10-30)
-        if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') return s.msg || (L.registeredAt ? `자료집 등록 ${mdhm(L.registeredAt)} · ${(d.book || []).length}건${dirty ? ' · 바뀐 내용 있음' : ''}` : '');
+        if (k === '학생 식별정보는 자료집 저장 시 제거됩니다. 제출 시점 버전과 교관 주석이 함께 보존됩니다.') return s.msg || (L.registeredAt ? `학생 학습자료 ${(d.book || []).length}건 · 등록 ${mdhm(L.registeredAt)} · ${SCOPES[d.bookScope ?? scope]}${dirty ? ' · 등록 뒤 바뀐 내용이 있습니다' : ''}` : `고른 답안 ${included.length}건 · 아직 학생 학습자료로 등록하지 않았습니다`);
         if (k === '(자산 · 작전지역이 바뀌면 방책이 어떻게 달라지는지 — 다양한 방책 사례 확보용)' || k === '(펜 필기 가능 · 학습 목표와 판단 근거 중심)') return '';
         if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>· 답안 {cur.code}</b></> : '전술임무과업 태그';
-        if (k === '학습 자료집에 추가' && s.regBusy) return '추가 중…';
+        // 단추 = 학생 학습자료로 등록 (사용자 2026-11-16 「학습자료 화면인데 학습 자료집에 추가하는 버튼은 뭐지」 — 학생 쪽 「학습자료」 화면에 보일 묶음을 정한다)
+        if (k === '학습 자료집에 추가') return s.regBusy ? '등록 중…' : L.registeredAt ? '학생 학습자료 갱신' : '학생 학습자료로 등록';
         return undefined;
       },
       $el: (k, idx) => {
-        if (k === 'main#6') return { className: 'g-learn' }; // 가로: 후보 · 비교 | 태그 · 해설 두 칸이 화면을 채움 (styles.css)
+        if (k === 'main#6') return { className: 'g-learn g-learn-' + view }; // 가로: 후보 | 태그 · 해설 두 칸 · 나란히 비교는 따로 된 보기 (styles.css g-learn-pick · g-learn-cmp)
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {
@@ -161,21 +168,28 @@ function learnOf(Gen, def) {
             return { onClick: tap, title: '눌러서 학습 포인트 · 선정 사유 편집', 'aria-current': on || undefined, style: { ...CARD, background: on ? '#E8F3FF' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : on ? '1.5px solid #64A8FF' : '1px solid #E5E8EB' } }; }
           case 'span#22': return { style: { ...ONE_LINE, color: item(c).reason ? C.ink : C.sub }, title: item(c).reason || c.comment || '' };
           case 'span#21': return { style: { fontSize: '11px', color: item(c).points.length ? '#4E5968' : C.warn } };
-          case 'button:A': return { 'aria-pressed': !!(A && A.id === c.id), 'aria-label': `답안 ${c.code}를 A로 비교` };
-          case 'button:B': return { 'aria-pressed': !!(B && B.id === c.id), 'aria-label': `답안 ${c.code}를 B로 비교` };
+          case 'button:A': case 'button:B': { const ab = k === 'button:A', on = ab ? !!(A && A.id === c.id) : !!(B && B.id === c.id), col = ab ? '#1957C2' : '#E45600';
+            return { 'aria-pressed': on, 'aria-label': `답안 ${c.code}를 ${ab ? 'A' : 'B'}로 비교`, style: { flex: 'none', width: '52px', height: '44px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: on ? col : '#F2F4F6', color: on ? '#FFFFFF' : col, cursor: 'pointer' } }; }
           case 'dc-import#30': return { ...mapOf(A, detA), lite: true };
           case 'dc-import#34': return { ...mapOf(B, detB, { showFire: true }), lite: true }; // 두 답안을 같은 레이어로 비교
-          case 'div#29': return detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : undefined;
-          case 'div#33': return detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : undefined;
+          // 나란히 비교 보기: 두 지도가 화면 반씩 크게 (예전 목록 아래 150px — 사용자 2026-11-16 「크게도 못 보고」)
+          case 'div#29': return { ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: view === 'cmp' ? 'max(260px, calc(100dvh / var(--z, 1) - 420px))' : '150px', position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
+          case 'div#33': return { ...(detB ? { title: `B · ${B.code} · 방책 ${approvedCoa(detB.submission.steps)}` } : {}), style: { height: view === 'cmp' ? 'max(260px, calc(100dvh / var(--z, 1) - 420px))' : '150px', position: 'relative', border: '2px solid #E45600', borderRadius: '10px', overflow: 'hidden' } };
           case 'span#39': { const g = A && A.scores[idx[0]]; return { title: A && GRADES[g] ? `A 등급 ${GRADES[g][0]}` : '' }; }
           case 'span#42': { const g = B && B.scores[idx[0]]; return { title: B && GRADES[g] ? `B 등급 ${GRADES[g][0]}` : '' }; }
           case 'button#45': {
             const n = TM[idx[0]], on = !!ci && ci.tmt.includes(n);
-            return { onClick: () => { if (!cur) return; self.setItem(cur, { tmt: on ? ci.tmt.filter((x) => x !== n) : [...ci.tmt, n] }); }, 'aria-pressed': on, disabled: !cur, style: { ...CHIP, ...pressed(on), opacity: cur ? 1 : 0.75 } };
+            return { onClick: () => { if (!cur) return; self.setItem(cur, { tmt: on ? ci.tmt.filter((x) => x !== n) : [...ci.tmt, n] }); }, 'aria-pressed': on, disabled: !cur, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: cur ? 'pointer' : 'default', opacity: cur ? 1 : 0.6 } };
           }
           case 'input:예: 예비대 1개 중대 감소 · 목표 위치 변경 시 대안 방책': return field(ci?.vars, (x) => cur && self.setItem(cur, { vars: x }), !cur);
           case 'textarea:이 답안이 좋은/부족한 이유를 루브릭 항목에 연결하여 서술': return field(ci?.note, (x) => cur && self.setItem(cur, { note: x }), !cur);
-          case 'button:학습 자료집에 추가': return { onClick: () => self.registerBook(), disabled: s.regBusy, style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: s.regBusy ? 0.6 : 1 } };
+          case 'div#50': case 'div#54': return { style: { display: 'none' }, 'aria-hidden': true }; // 자료집 설정 → 아래 줄 「자료집 설정 ▾」
+          // 단추 규칙 (2026-11-16): 분류 탭 = 하나 고르기 묶음 (아래 $after button#8) · 학습 포인트 = 회색 칩 (고른 것만 진한 바탕) · 답안 번호는 한 줄
+          case 'button#8': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
+          case 'button#13': { const n = ['전체', ...P][idx[0]], on = s.pt === n; return { 'aria-pressed': on, style: { height: '40px', padding: '0 12px', borderRadius: '999px', fontSize: '13px', fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: 'pointer' } }; }
+          case 'span#18': return { style: { fontSize: '14px', fontWeight: '700', whiteSpace: 'nowrap' } };
+          case 'span#20': return { style: { padding: '1px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '600', background: KIND[kindOf(c)][1], color: KIND[kindOf(c)][2], whiteSpace: 'nowrap', flex: 'none' } };
+          case 'button:학습 자료집에 추가': return { onClick: () => self.registerBook(), disabled: s.regBusy, style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: s.regBusy ? 0.6 : 1, whiteSpace: 'nowrap' } };
           default: return undefined;
         }
       },
@@ -189,7 +203,7 @@ function learnOf(Gen, def) {
             <div style={{ flexShrink: 0, margin: '-2px 0 2px 54px', padding: '8px 12px', background: '#F9FAFB', border: `1px solid ${C.line}`, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>학습 포인트</span>
-                {P.map((n) => { const on = it.points.includes(n); return <button key={n} aria-pressed={on} onClick={() => self.setItem(c, { points: on ? it.points.filter((x) => x !== n) : [...it.points, n] })} style={{ ...CHIP, height: 40, ...pressed(on) }}>{n}</button>; })}
+                {P.map((n) => { const on = it.points.includes(n); return <button key={n} aria-pressed={on} onClick={() => self.setItem(c, { points: on ? it.points.filter((x) => x !== n) : [...it.points, n] })} style={{ height: 40, padding: '0 12px', borderRadius: 999, fontSize: 13, fontFamily: 'inherit', border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#333D4B', fontWeight: on ? 700 : 500, cursor: 'pointer' }}>{n}</button>; })}
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.sub }}>
                 선정 사유
@@ -199,6 +213,31 @@ function learnOf(Gen, def) {
             </div>
           );
         }
+        if (k === 'button#8' && idx && idx[0] === 2) {
+          const t = Number.isInteger(s.tab) ? s.tab : 2;
+          return <span key="kinds" role="group" aria-label="후보 분류" style={SEG}>{['우수 사례', '전형적 오류', '전체 후보'].map((n, i) => <button key={n} type="button" aria-pressed={t === i} onClick={() => self.setState({ tab: i })} style={segBtn(t === i)}>{n}</button>)}</span>;
+        }
+        if (k === 'span#57') return [
+          <span key="set" style={{ position: 'relative', flex: 'none' }}>
+            <button type="button" aria-haspopup="dialog" aria-expanded={!!s.setOpen} onClick={() => self.setState({ setOpen: !s.setOpen })} style={SEC}>자료집 설정 ▾</button>
+            {s.setOpen && <>
+              <div aria-hidden="true" onClick={() => self.setState({ setOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+              <div role="dialog" aria-label="자료집 설정" style={{ position: 'absolute', bottom: 52, right: 0, zIndex: 41, width: 300, padding: 12, background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {OPTS.map((n, i) => <button key={n} type="button" role="menuitemcheckbox" aria-checked={!!opt[i]} onClick={() => { const o = opt.slice(); o[i] = !o[i]; self.patch({ opt: o }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, height: 44, padding: '0 8px', border: 'none', borderRadius: 8, background: 'transparent', fontSize: 14, fontFamily: 'inherit', color: '#191F28', cursor: 'pointer', textAlign: 'left' }}>
+                  <span aria-hidden="true" style={{ flex: 'none', width: 20, height: 20, borderRadius: 5, border: '2px solid #3182F6', background: opt[i] ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 13, lineHeight: '16px', textAlign: 'center' }}>{opt[i] ? '✓' : ''}</span>{n}</button>)}
+                <span style={{ fontSize: 13, color: '#4E5968', padding: '6px 8px 0' }}>공개 범위</span>
+                <span role="group" aria-label="공개 범위" style={{ ...SEG, alignSelf: 'flex-start', marginLeft: 8 }}>{SCOPES.map((n, i) => <button key={n} type="button" aria-pressed={scope === i} onClick={() => self.patch({ scope: i })} style={segBtn(scope === i)}>{n}</button>)}</span>
+              </div>
+            </>}
+          </span>,
+          <button key="pv" type="button" disabled={!L.registeredAt} title={L.registeredAt ? '등록한 학생 학습자료를 학생 화면 그대로 봅니다' : '학생 학습자료로 등록하면 볼 수 있습니다'} onClick={() => self.setState({ preview: true })} style={{ ...SEC, opacity: L.registeredAt ? 1 : 0.5 }}>학생 화면으로 보기</button>,
+          s.preview && L.registeredAt ? (
+            <div key="pvw" role="dialog" aria-label="학생 화면 미리보기" style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#F2F4F6' }}>
+              <StudentLearn preview={{ task, onClose: () => self.setState({ preview: false }), d: { task, registeredAt: L.registeredAt, scope: d.bookScope ?? scope, rubric: L.task.rubric || RUBRIC_DEFAULT[task.type],
+                book: (d.book || []).map((x) => ({ ...x, mine: false, student: d.bookOpt?.[0] === false && x.student ? { name: typeof x.student === 'string' ? x.student : String(x.student.name || '') } : undefined })) } }} />
+            </div>
+          ) : null
+        ];
         if (k === 'section:후보 답안' && !shown.length) {
           return <div style={{ flex: 'none', padding: '14px', textAlign: 'center', fontSize: 13, color: C.sub, background: '#FFFFFF', border: `1px dashed ${C.input}`, borderRadius: 16 }}>{cands.length ? '이 조건에 맞는 후보 답안이 없습니다' : '채점 완료된 답안이 없습니다 — 답안 평가에서 채점을 마치면 후보로 올라옵니다'}</div>;
         }

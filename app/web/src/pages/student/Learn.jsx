@@ -82,8 +82,10 @@ function Bar({ v, color }) {
   );
 }
 
-export default function Page() {
-  const { taskId: id } = useParams();
+// preview = { d, task, onClose }: 교관이 학생 화면을 미리 본다 (서버에서 읽지 않고 받은 자료로 · 내 답안 없음)
+export default function Page({ preview } = {}) {
+  const params = useParams();
+  const id = preview ? preview.task.id : params.taskId;
   const nav = useNavigate();
   const [d, setD] = useState(null);
   const [err, setErr] = useState(null);
@@ -93,6 +95,7 @@ export default function Page() {
   const [pick, setPick] = useState({ A: null, B: null });
   useEffect(() => {
     setD(null); setErr(null);
+    if (preview) { setD(preview.d); setTask(preview.task); setRes(null); return; }
     api.get(`/tasks/${id}/learn/public`).then((r) => { setD(r); setTask(r.task); }).catch((e) => { setErr(e); api.get(`/tasks/${id}`).then(setTask).catch(() => {}); });
     api.get(`/tasks/${id}/result`).then(setRes).catch(() => setRes(null));
   }, [id]);
@@ -109,7 +112,7 @@ export default function Page() {
 
   const t = task;
   // 상단 바 한 줄: 학습자료 | 타입 · [번호] 과제명 (사용자 2026-11-12 「탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」)
-  const head = { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status), current: '학습자료' };
+  const head = preview ? { title: '학생 화면 미리보기', task: t || undefined, onClose: preview.onClose } : { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status), current: '학습자료' };
   if (err) {
     const why = err.status === 403 ? '학습자료 공개 전'
       : err.status === 404 ? (t ? '공개된 학습 자료집 없음' : '과제 없음') : err.message;
@@ -133,8 +136,8 @@ export default function Page() {
   const footer = (
     <>
       
-      <span style={{ flex: 1 }} />
-      <button style={btn(false)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>
+      <span style={{ flex: 1, fontSize: 13, color: '#4E5968' }}>{preview ? '학생에게 이렇게 보입니다. 교관에게 질문과 내 평가 결과는 학생 화면에만 있습니다.' : ''}</span>
+      {!preview && <button style={btn(false)} onClick={() => nav(`/s/${id}/QnA?stage=0`)}>교관에게 질문</button>}
       {res && <button style={btn(true)} onClick={() => nav(`/s/${id}/Result`)}>내 평가 결과</button>}
     </>
   );

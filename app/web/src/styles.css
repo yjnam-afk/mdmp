@@ -639,3 +639,9 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
   caret-color: transparent; cursor: default; outline: none !important; box-shadow: none !important; }
 .screen.bare :is(input, textarea)[readonly]::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; }
 .screen.bare select:disabled { appearance: none; -webkit-appearance: none; background-image: none !important; }
+
+/* 학습자료 보기 둘 (사용자 2026-11-16 「여기 ui/ux 정리는 많이도 필요하다」): 답안 고르기 = 후보 목록이 왼쪽 높이를 다 쓰고 나란히 비교는 숨김 · 나란히 비교 = 비교 칸만 화면 가득 */
+.screen.l2 main.g-learn.g-learn-pick > section[aria-label="비교"] { display: none !important; }
+.screen.l2 main.g-learn.g-learn-pick > section[aria-label="후보 답안"] { grid-row: 3 / span 2; max-height: none !important; min-height: 0; }
+.screen.l2 main.g-learn.g-learn-cmp > :not(section[aria-label="비교"]) { display: none !important; }
+.screen.l2 main.g-learn.g-learn-cmp > section[aria-label="비교"] { grid-column: 1 / -1; grid-row: 1 / -1; }
