@@ -19,28 +19,35 @@ function ScenariosPanel() {
   const [list, setList] = useState(null);
   const [f, setF] = useState('전체');
   const [err, setErr] = useState('');
+  const [more, setMore] = useState({}); // 쓴 과제를 다 펼친 시나리오
   useEffect(() => { api.get('/scenarios').then(setList).catch((e) => { setErr(e.message); setList([]); }); }, []);
   const shown = (list || []).filter((s) => f === '전체' || TYPE[s.type][0] === f);
   return (
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        {['전체', '공격', '방어'].map((x) => <button key={x} type="button" aria-pressed={f === x} onClick={() => setF(x)} style={smallBtn(f === x)}>{x}</button>)}
+        {/* 하나 고르기 = 회색 묶음 (단추 규칙 ①) — 사용자 2026-11-16 「시나리오 보관함은 왜 저리 엉망이래」 */}
+        <span role="group" aria-label="과제 종류" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6' }}>
+          {['전체', '공격', '방어'].map((x) => <button key={x} type="button" aria-pressed={f === x} onClick={() => setF(x)} style={{ height: 38, padding: '0 16px', border: 'none', borderRadius: 8, background: f === x ? '#FFFFFF' : 'transparent', boxShadow: f === x ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: f === x ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: f === x ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{x}</button>)}
+        </span>
+        <span style={{ fontSize: 13, color: C.sub }}>{shown.length}개</span>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {list === null ? <Loading /> : !shown.length ? <span style={{ color: C.sub }}>없음</span> : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 10, alignItems: 'start' }}>
           {shown.map((s) => (
             <article key={s.from} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={chip(TYPE[s.type][1], TYPE[s.type][2])}>{TYPE[s.type][0]}</span>
                 <b style={{ flex: 1, minWidth: 0, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.hqOrderNo || s.name}</b>
               </div>
-              <span style={{ fontSize: 13 }}>{s.scenario || '—'}</span>
+              {s.scenario && <span style={{ fontSize: 13 }}>{s.scenario}</span>}
               <span style={{ fontSize: 12, color: C.sub }}>{[s.unit, s.area].filter(Boolean).join(' · ')}</span>
               {s.sheets.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{s.sheets.map((n) => <span key={n} style={{ ...chip('#F2F4F6', C.sub), fontWeight: 500 }}>{n}</span>)}</div>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 2 }}>
-                <span style={{ fontSize: 12, color: C.sub }}>쓴 과제</span>
-                {s.usedBy.map((u) => <button key={u.id} type="button" onClick={() => nav(`/i/${u.id}/Author`)} style={{ ...smallBtn(false), height: 40, fontFamily: mono }}>{u.code} <span style={{ fontFamily: font, fontSize: 11, color: C.sub }}>{(STATUS[u.status] || [''])[0]}</span></button>)}
+                <span style={{ fontSize: 12, color: C.sub }}>쓴 과제 {s.usedBy.length}개</span>
+                {/* 최근 넷만 · 나머지는 「n개 더」 (과제 120여 개가 칩으로 늘어섰다) */}
+                {(more[s.from] ? s.usedBy : [...s.usedBy].sort((a, b) => b.id - a.id).slice(0, 4)).map((u) => <button key={u.id} type="button" onClick={() => nav(`/i/${u.id}/Author`)} style={{ ...smallBtn(false), height: 40, fontFamily: mono }}>{u.code} <span style={{ fontFamily: font, fontSize: 11, color: C.sub }}>{(STATUS[u.status] || [''])[0]}</span></button>)}
+                {s.usedBy.length > 4 && <button type="button" onClick={() => setMore({ ...more, [s.from]: !more[s.from] })} style={{ height: 40, padding: '0 12px', border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{more[s.from] ? '접기' : `${s.usedBy.length - 4}개 더`}</button>}
               </div>
             </article>
           ))}
