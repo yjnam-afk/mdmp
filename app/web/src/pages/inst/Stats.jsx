@@ -71,6 +71,28 @@ export default function Stats() {
             <Tile label="채점 마침" value={n} unit={`/ ${c.submitted}건`} foot={`대상 ${c.total}명 · 미제출 ${Math.max(0, c.total - c.submitted)}명`} />
           </div>
 
+          <div className="now-grid">
+            <section style={card} aria-label="등급 분포">
+              <h3 style={h3}>등급 분포</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {grades.map((g, i) => <div key={g.name}>
+                  <BarRow label={g.name} sub={`${g.lo}점~`} value={g.n} max={gMax} text={`${g.n}명`} tip={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} />
+                  {/* 합격선 — B- 아래 */}
+                  {i === passIdx && <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}><span style={{ flex: 1, borderTop: '1px dashed #D1D6DB' }} /><span style={{ fontSize: 12, color: S2.sub }}>합격선</span><span style={{ flex: 1, borderTop: '1px dashed #D1D6DB' }} /></div>}
+                </div>)}
+              </div>
+            </section>
+            <section style={card} aria-label="영역별 평균">
+              <h3 style={h3}>영역별 평균 <span style={{ ...note, fontWeight: 500 }}>· 100점 기준 · 배점</span></h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {areas.map((a) => <BarRow key={a.name} label={a.name} sub={`${a.w}`} value={a.avg || 0} max={100} text={a.avg != null ? a.avg.toFixed(1) : '—'} strong={a === weakest}
+                  tip={`${a.name} · 배점 ${a.w} · 교관 평균 ${a.avg ?? '—'}${a.ai != null ? ` · AI 평균 ${a.ai}` : ''} · 80점 미만 ${a.low}명`} />)}
+              </div>
+              {weakest && <span style={note}>가장 약한 영역 <b style={{ color: S2.ink }}>{weakest.name}</b> (평균 {weakest.avg}점 · 80점 미만 {weakest.low}명) — 학습자료 · 다음 과제의 강조점</span>}
+            </section>
+          </div>
+
+          {/* AI 예상과 교관 점수: 크게 · 등급 분포 · 영역별 평균 다음 (사용자 2026-11-16 「왜 이리 올라가 있냐」) */}
           <section style={card} aria-label="AI 예상과 교관 점수">
             <h3 style={h3}>AI 예상과 교관 점수 <span style={{ ...note, fontWeight: 500 }}>· AI 채점을 그대로 믿어도 되는지</span></h3>
             {ai ? <>
@@ -94,27 +116,6 @@ export default function Stats() {
               </> : <span style={note}>AI 예상과 교관 점수가 모두 같습니다</span>}
             </> : <span style={note}>AI 판정이 있는 답안이 없습니다</span>}
           </section>
-          <div className="now-grid">
-            <section style={card} aria-label="등급 분포">
-              <h3 style={h3}>등급 분포</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {grades.map((g, i) => <div key={g.name}>
-                  <BarRow label={g.name} sub={`${g.lo}점~`} value={g.n} max={gMax} text={`${g.n}명`} tip={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} />
-                  {/* 합격선 — B- 아래 */}
-                  {i === passIdx && <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}><span style={{ flex: 1, borderTop: '1px dashed #D1D6DB' }} /><span style={{ fontSize: 12, color: S2.sub }}>합격선</span><span style={{ flex: 1, borderTop: '1px dashed #D1D6DB' }} /></div>}
-                </div>)}
-              </div>
-            </section>
-            <section style={card} aria-label="영역별 평균">
-              <h3 style={h3}>영역별 평균 <span style={{ ...note, fontWeight: 500 }}>· 100점 기준 · 배점</span></h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {areas.map((a) => <BarRow key={a.name} label={a.name} sub={`${a.w}`} value={a.avg || 0} max={100} text={a.avg != null ? a.avg.toFixed(1) : '—'} strong={a === weakest}
-                  tip={`${a.name} · 배점 ${a.w} · 교관 평균 ${a.avg ?? '—'}${a.ai != null ? ` · AI 평균 ${a.ai}` : ''} · 80점 미만 ${a.low}명`} />)}
-              </div>
-              {weakest && <span style={note}>가장 약한 영역 <b style={{ color: S2.ink }}>{weakest.name}</b> (평균 {weakest.avg}점 · 80점 미만 {weakest.low}명) — 학습자료 · 다음 과제의 강조점</span>}
-            </section>
-          </div>
-
           <div>
             <section style={card} aria-label="치명적 오류">
               <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>· 하나라도 있으면 B- 상한</span></h3>

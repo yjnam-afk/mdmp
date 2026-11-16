@@ -1,7 +1,7 @@
 // Shared look of the screens added around the prototypes (첫 화면 · 과제 출제 · 결과 공개 · 질문 답변 · 평가 결과 ·
 // 학습자료 · 교관에게 질문). Same palette, type, radii and button sizes as the prototypes; 800px tablet frame.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 export const C = { ink: '#191F28', sub: '#4E5968', line: '#E5E8EB', input: '#D1D6DB', green: '#3182F6', greenL: '#E8F3FF', greenD: '#027648', dark: '#191F28', dark2: '#333D4B', gold: '#FFBD51', warn: '#E45600', warnBg: '#FFE0B0', red: '#8A1420', redBg: '#FFEEEE', bg: '#F7F8FA', blue: '#1957C2' };
 export const font = "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif";
@@ -91,6 +91,9 @@ export function BigView({ title, task, tools, onClose, children, z = 300 }) {
 // fill: 가로에서 두 단 흐름 (columns) 대신 두 칸 격자 — 카드가 화면 높이를 채운다 (교관 결과 공개 · 질문 답변 — 아래가 비었다)
 export function Frame({ title, sub, task, menu, current, right, children, footer, fill = false, onClose }) {
   const nav = useNavigate();
+  // 닫기 = 들어온 화면으로 (앱 안에서 왔으면 뒤로, 처음 연 화면이면 첫 화면) — 화면끼리 서로 여는 단추로 맴돌았다 (사용자 2026-11-16 「작성 마감에서 답안 목록을 누르면 계속 화면이 뺑뺑 돌아」)
+  const loc = useLocation();
+  const back = () => (loc.key !== 'default' ? nav(-1) : nav('/'));
   return (
     <div className="l2f" style={{ width: '100%', height: 'calc(100dvh / var(--z, 1))', margin: '0 auto', display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: font }}>
       <header style={{ borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, boxSizing: 'border-box', flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -102,7 +105,7 @@ export function Frame({ title, sub, task, menu, current, right, children, footer
           <button key={l} type="button" aria-current={current === l ? 'page' : undefined} onClick={() => nav(to)} style={S2.soft({ height: 44, flex: 'none', ...(current === l ? { background: '#E8F3FF', color: '#1B64DA', fontWeight: 700 } : null) })}>{l}</button>
         ))}
         {right}
-        <button onClick={onClose || (() => nav('/'))} aria-label={onClose ? '닫기' : '닫기 · 첫 화면'} style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
+        <button onClick={onClose || back} aria-label="닫기" style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: font, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flex: 'none' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button>
       </header>
       <main className={fill ? 'l2g' : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 24px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
       {footer && <footer style={{ height: 72, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>{footer}</footer>}

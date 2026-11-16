@@ -109,7 +109,30 @@ export default function Page() {
         <Notice kind="warn">{st === 'draft' ? '출제 중 (초안)' : `공개 예정 ${mdhm(task.openAt)}`}</Notice>
       )}
 
-      {st !== 'draft' && st !== 'scheduled' && (
+      {st === 'open' && (() => {
+        // 작성 마감 화면 (사용자 2026-11-16 「현황은 잘 눈에 안 들어오고 아직 안 낸 학생 13명 11/33 이 뭔지도 모르겠고」): 마감을 정하는 데 필요한 셋만 크게
+        const P0 = data.pending || [];
+        const left = task.closeAt ? Date.parse(task.closeAt) - Date.now() : null;
+        const leftTxt = left == null ? '없음' : left <= 0 ? '곧 마감' : left < 3600000 ? `${Math.ceil(left / 60000)}분` : left < 86400000 ? `${Math.floor(left / 3600000)}시간` : `${Math.ceil(left / 86400000)}일`;
+        const big = (label, value, unit, foot, col) => (
+          <div style={{ border: `1px solid ${C.line}`, borderRadius: 14, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: 14, color: C.sub }}>{label}</span>
+            <span><b style={{ fontSize: 34, lineHeight: 1.1, color: col || C.ink, fontVariantNumeric: 'tabular-nums' }}>{value}</b> <span style={{ fontSize: 16, color: C.sub }}>{unit}</span></span>
+            <span style={{ fontSize: 13, color: C.sub }}>{foot}</span>
+          </div>
+        );
+        return (
+          <section style={{ ...card, gridColumn: '1 / -1' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+              {big('제출', s.submitted, `/ ${s.total}명`, `제출률 ${s.total ? Math.round((s.submitted / s.total) * 100) : 0}%`)}
+              {big('아직 안 냄', P0.length, '명', `작성 중 ${P0.filter((p) => p.state === 'draft').length}명, 시작 안 함 ${P0.filter((p) => p.state === 'none').length}명`, P0.length ? C.red : C.greenD)}
+              {big('자동 마감까지', leftTxt, '', task.closeAt ? `${mdhm(task.closeAt)}에 자동으로 마감합니다` : '자동 마감이 없습니다')}
+            </div>
+          </section>
+        );
+      })()}
+
+      {st !== 'draft' && st !== 'scheduled' && st !== 'open' && (
         <section style={card}>
           <h2 style={h2}>현황</h2>
           {/* 3칸 두 줄 — 반쪽 폭에 6칸 한 줄이라 「채점 완료」 가 줄바꿈되었다 (사용자 2026-11-12 「현황은 줄이 깨진다」) */}
@@ -125,7 +148,7 @@ export default function Page() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
             <span style={{ flex: 1 }} />
             {/* 같은 화면 이름 하나: 공개 전 = 답안 채점 · 공개 뒤 = 답안 확인 (읽기 전용) */}
-            <button style={btn(false)} onClick={() => nav(`/i/${id}/InstQueue${st === 'released' ? '?view=1' : ''}`)}>{st === 'released' ? '답안 확인' : '답안 목록'}</button>
+            {/* 「답안 목록」 단추는 뺐다 — 답안 목록의 「결과 공개」 와 서로 열며 맴돌았다 · 닫기가 들어온 화면으로 간다 */}
           </div>
         </section>
       )}
@@ -139,28 +162,30 @@ export default function Page() {
         const left = task.closeAt ? Date.parse(task.closeAt) - Date.now() : null;
         const leftTxt = left == null ? '' : left <= 0 ? '곧 자동 마감' : left < 3600000 ? `${Math.ceil(left / 60000)}분 남음` : left < 86400000 ? `${Math.floor(left / 3600000)}시간 남음` : `${Math.ceil(left / 86400000)}일 남음`;
         return (
-          <section style={card}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <section style={{ ...card, gridColumn: '1 / -1' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <h2 style={{ ...h2, flex: 1 }}>아직 안 낸 학생 <span style={{ color: P0.length ? C.red : C.sub }}>{P0.length}명</span></h2>
-              <span style={{ fontSize: 13, color: C.sub }}>{task.closeAt ? <>자동 마감 <b style={{ color: C.ink }}>{mdhm(task.closeAt)}</b> · {leftTxt}</> : '자동 마감 없음'}</span>
             </div>
             {!P0.length && <span style={{ fontSize: 14, color: C.greenD, fontWeight: 600 }}>대상 학생이 모두 제출했습니다</span>}
             {drafts.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: C.sub, padding: '4px 0' }}>작성 중 {drafts.length}명</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: C.ink, padding: '4px 0 8px' }}>작성 중 {drafts.length}명</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 140px 96px 96px', gap: 12, alignItems: 'center', minHeight: 32, fontSize: 12, fontWeight: 600, color: C.sub }}>
+                <span>학생</span><span>필수 산출물</span><span style={{ textAlign: 'right' }}>쓴 개수</span><span style={{ textAlign: 'right' }}>마지막 저장</span>
+              </div>
               {drafts.map((p) => (
-                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 140px 56px 96px', gap: 12, alignItems: 'center', minHeight: 40, borderTop: `1px solid ${C.line}`, fontSize: 14 }}>
+                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 140px 96px 96px', gap: 12, alignItems: 'center', minHeight: 44, borderTop: `1px solid ${C.line}`, fontSize: 14 }}>
                   <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{p.name}</b> <span style={{ fontFamily: mono, fontSize: 12, color: C.sub }}>{p.serial}</span></span>
                   <span style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><span style={{ display: 'block', width: `${p.req ? Math.round((p.have / p.req) * 100) : 0}%`, height: '100%', background: S2.blue }} /></span>
-                  <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.have}<span style={{ color: C.sub }}>/{p.req}</span></span>
+                  <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}><b>{p.have}</b><span style={{ color: C.sub }}> / {p.req}개</span></span>
                   <span style={{ textAlign: 'right', fontSize: 12, color: C.sub }}>저장 {mdhm(p.updatedAt).slice(6)}</span>
                 </div>
               ))}
             </div>}
             {none.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: C.sub }}>시작 안 함 {none.length}명</span>
-              <span style={{ fontSize: 14, lineHeight: 1.6 }}>{none.map((p) => p.name).join(' · ')}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: C.ink, padding: '8px 0 4px' }}>시작 안 함 {none.length}명</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{none.map((p) => <span key={p.id} style={{ padding: '6px 12px', borderRadius: 999, background: '#F2F4F6', fontSize: 14 }}>{p.name}</span>)}</div>
             </div>}
-            <Notice kind="warn">마감하면 학생은 더 쓸 수 없습니다 — 작성 중인 답안은 제출되지 않은 채로 남습니다 (미제출)</Notice>
+            <Notice kind="warn">마감하면 학생은 더 쓸 수 없습니다. 작성 중인 답안은 미제출로 남습니다.</Notice>
           </section>
         );
       })()}
