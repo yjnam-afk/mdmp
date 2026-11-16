@@ -295,10 +295,9 @@ function TextAsk({ map, kind, at, n, color, value, onChange, onOk, onCancel }: {
 /** The original map buttons (확대 · 축소 · ↺15° · ↻15° · N · 맞춤) and the ×zoom · bearing · 1:scale readout. */
 // simple (MDMP 학생 편집기): 확대 · 회전 단추 없이 「맞춤」 만 — 태블릿은 두 손가락으로 확대 · 회전한다 (교관 2026-10-29 「여기 영역은 필요한 영역이야?」)
 export function MapTools({ map, fit, top = 96, right = 32, simple = false }: { map: maplibregl.Map; fit: () => void; top?: number; right?: number; simple?: boolean }) {
-  const z0 = useRef(map.getZoom())
   const [, tick] = useState(0)
   useEffect(() => { const f = () => tick((n) => n + 1); map.on('move', f); return () => { map.off('move', f) } }, [map])
-  const z = map.getZoom(), b = ((Math.round(map.getBearing()) % 360) + 360) % 360
+  const z = map.getZoom()
   const lat = map.getCenter().lat
   const mpp = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z
   const raw = mpp / 0.000264
@@ -309,12 +308,10 @@ export function MapTools({ map, fit, top = 96, right = 32, simple = false }: { m
       <div className="maptools" style={{ top, right }}>
         {!simple && <button type="button" onClick={() => ease({ zoom: z + 0.5 })} aria-label="확대">+</button>}
         {!simple && <button type="button" onClick={() => ease({ zoom: z - 0.5 })} aria-label="축소">−</button>}
-        {!simple && <button type="button" className="ed-rot" onClick={() => ease({ bearing: map.getBearing() - 15 })} aria-label="왼쪽으로 15도 회전">↺15°</button>}
-        {!simple && <button type="button" className="ed-rot" onClick={() => ease({ bearing: map.getBearing() + 15 })} aria-label="오른쪽으로 15도 회전">↻15°</button>}
-        {!simple && <button type="button" onClick={() => ease({ bearing: 0 })} aria-label="북쪽을 위로 정렬">N</button>}
+        {/* 회전 (↺15° · ↻15° · N) 단추는 뺐다 (사용자 2026-11-16 「15도 회전 이런 거 왜 필요하고」) — 돌아간 지도는 나침반을 누르면 북쪽이 위로 */}
         <button type="button" onClick={fit} aria-label="화면에 맞춤" style={{ fontSize: 12 }}>맞춤</button>
       </div>
-      <span className="ed-readout" style={{ left: 30, bottom: 30 }}>×{(2 ** (z - z0.current)).toFixed(1)} · {b}° · 1:{nice.toLocaleString('en-US')}</span>
+      <span className="ed-readout" style={{ left: 30, bottom: 30 }}>1:{nice.toLocaleString('en-US')}</span>{/* 축척만 (배율 · 방위각 글은 뺐다) */}
     </>,
     map.getContainer(),
   )

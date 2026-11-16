@@ -364,6 +364,7 @@ function instructorOf(Gen, def) {
           case 'div#25': return { style: { height: '420px', position: 'relative', border: '1px solid #E5E8EB', borderRadius: '10px', overflow: 'hidden', background: '#E5E8EB' } };
           case 'div#26': return { style: { position: 'absolute', inset: 0 } };
           case 'div#37': return { style: { display: 'none' } };
+          case 'span#38': return { style: { display: 'none' } }; // 시안의 「×1.00 · 0°」 (배율 · 방위각) — 지도 편집기의 축척 표시만 남긴다 (사용자 2026-11-16 「쓸데없는 옵션」)
           // 글 위 펜: 획 층 (svg) 은 누름을 받지 않는다 (예전에는 목록을 덮어 항목을 눌러도 안 열렸다 — 사용자 2026-11-16 「방책분석은 각각 항목 왜 누르면 안 열려?」).
           //   스타일러스 (pen) 는 어디서든 그리고, 마우스는 누르는 칸 (항목 줄 · 단추) 밖에서 그린다. 손가락은 누르기 · 넘기기
           case 'div#39': return { ref: self.textBoxRef, className: 'g-text',
@@ -570,12 +571,7 @@ function instructorOf(Gen, def) {
           case 'section:답안 이동': return st.pick ? <AnswerPicker key="picker" taskId={task.id} curId={sub.id} blind={blind} onPick={(id) => { self.setState({ pick: false }); go(id); }} onClose={() => self.setState({ pick: false })} onList={() => ctx.nav('InstQueue')} /> : null;
           case 'span#11':
             return <span style={{ fontSize: '12px', color: '#4E5968' }}>{!loaded ? '— / —' : pos.index < 0 ? `— / ${pos.total} · 제출 전 (버전 미고정)` : `${pos.index + 1} / ${pos.total} · 제출 버전 고정 ${hhmm(sub.submittedAt)}`}</span>;
-          case 'div#36':
-            return (
-              <div style={{ position: 'absolute', left: '8px', bottom: '8px', zIndex: 3, padding: '4px 10px', borderRadius: '999px', background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: '12px', pointerEvents: 'none' }}>
-                주석 {annCount(ann)}개 · 교관 레이어 별도 저장{st.savedAt ? ' ' + hhmm(st.savedAt) : ''} · {st.ann ? tool[0] : '숨김'}
-              </div>
-            );
+          case 'div#36': return null; // 「주석 n개 · 교관 레이어 별도 저장 · 펜」 줄은 뺐다 (사용자 2026-11-16 「주석 0개 … 교관 레이어 별도 저장..?」)
           case 'span#21': {
             // 지도 위 한 줄: 방책 (규칙 ①) · 겹쳐 보기 ▾ (규칙 ② 층 · 교관 주석 확인란 — 두 줄로 나눠 짧게, 사용자 2026-11-16 「드롭다운이 너무 길다」) … 펜 (규칙 ① 색 점 넷 — 누르고 있으면 이름)
             const layOn = (k) => vis[k] !== false;

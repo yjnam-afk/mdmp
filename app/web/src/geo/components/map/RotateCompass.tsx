@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type maplibregl from 'maplibre-gl'
 import { CLR } from '@geo/lib/theme'
-import { bearingFromPointer, loadBearing, normalizeBearing, saveBearing, snapBearing } from '@geo/lib/map/mapBearing'
+import { bearingFromPointer, loadBearing, saveBearing, snapBearing } from '@geo/lib/map/mapBearing'
 
-// 지도 회전 조종기 — 링 드래그(15° 스냅, Shift=자유) · 클릭=정북·평면 복귀 · 숫자 입력(Enter).
+// 지도 회전 조종기 — 링 드래그(15° 스냅, Shift=자유) · 클릭=정북·평면 복귀 (숫자 입력 칸은 뺐다 2026-11-16).
 // 각도는 map 'rotate' 를 여기서 직접 구독한다 — 부모가 bearing 상태를 들면 회전 중 매 프레임
 // 페이지 전체가 리렌더된다(플레이어). 돌려 둔 각도는 작전별로 기억한다(lib/map/mapBearing).
 // 모양은 플레이어 MapStage 의 CompassRose(56px 원형, 빨간 N 바늘)를 옮겨 온 것.
@@ -20,7 +20,6 @@ const CLICK_SLOP_PX = 3   // 이 거리 안에서 떼면 드래그가 아니라 
 
 export default function RotateCompass({ map, situationId, style }: Props) {
   const [bearing, setBearing] = useState(0)
-  const [draft, setDraft] = useState<string | null>(null)   // 숫자 입력 중인 글자(null=표시 모드)
   const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
   const suppressClickRef = useRef(false)
   const restoredRef = useRef<{ map: maplibregl.Map; id: string } | null>(null)
@@ -87,15 +86,6 @@ export default function RotateCompass({ map, situationId, style }: Props) {
     saveBearing(situationId, 0)
   }
 
-  const applyDraft = () => {
-    const v = Number(draft)
-    if (map && draft !== null && draft.trim() !== '' && Number.isFinite(v)) {
-      const target = normalizeBearing(Math.round(v))
-      map.easeTo({ bearing: target, duration: 300 })
-      saveBearing(situationId, target)
-    }
-    setDraft(null)
-  }
 
   const labelStyle: CSSProperties = { position: 'absolute', fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, lineHeight: 1, color: 'rgba(184,196,214,0.85)' }
   return (
@@ -138,22 +128,7 @@ export default function RotateCompass({ map, situationId, style }: Props) {
         <span style={{ ...labelStyle, right: 4, top: '50%', transform: 'translateY(-50%)' }}>E</span>
         <span style={{ ...labelStyle, left: 4, top: '50%', transform: 'translateY(-50%)' }}>W</span>
       </button>
-      <label className="map-chip" title="지도 방위각(°) — 입력 후 Enter" style={{ padding: '2px 6px', cursor: 'text' }}>
-        <input
-          aria-label="지도 방위각(도)"
-          inputMode="numeric"
-          value={draft ?? String(Math.round(bearing))}
-          onFocus={(e) => { setDraft(String(Math.round(bearing))); e.currentTarget.select() }}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') { applyDraft(); e.currentTarget.blur() }
-            else if (e.key === 'Escape') { setDraft(null); e.currentTarget.blur() }
-          }}
-          onBlur={() => setDraft(null)}
-          style={{ width: 32, padding: 0, border: 'none', outline: 'none', background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'right' }}
-        />
-        °
-      </label>
+      {/* 방위각 숫자 입력 칸은 뺐다 (사용자 2026-11-16 「쓸데없는 옵션 기능들은 좀 빼 줄래? 15도 회전 이런 거 왜 필요하고」) — 나침반: 누르면 북쪽 위 · 끌면 회전 */}
     </div>
   )
 }
