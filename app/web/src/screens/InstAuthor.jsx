@@ -6,6 +6,7 @@
 //   4 배포: 배포 설정 (공개 시각 · 옵션 넷 · 2차 채점 표본 → config, shared PUB_*) · 출제 점검 (instAuthor/PubChecks — 서버 점검 · 명령서 읽기 결과 · 모범답안 · 루브릭)
 //   모범답안은 출제 단계가 아니다 — 머리줄 「모범답안 작성」 이 학생과 같은 전체 화면 (/k/:id/…) 을 연다
 //   배포 → POST /tasks/:id/publish · 공개된 과제는 내용 읽기 전용 (서버 규칙)
+import { ask } from '../pages/Dialog.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import GenInstAuthor from './gen/InstAuthor.jsx';
@@ -91,6 +92,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const keyDone = keyReq > 0 && keyHave >= keyReq;
   // ① 문제 만들기의 미입력 (서버 점검 · 루브릭) — 단계 바 · 「2단계로 진행할까요?」 창
   const probMiss = (c.checks || []).filter((k) => !k.ok).length + (wSum === 100 ? 0 : 1) + ((rub.fatal || []).length ? 0 : 1);
+  const probMissNames = [...(c.checks || []).filter((k) => !k.ok).map((k) => k.name || k.label || '입력 항목'), ...(wSum === 100 ? [] : ['루브릭 가중치 합 100%']), ...((rub.fatal || []).length ? [] : ['치명적 오류 기준'])];
   const probDone = !!c.checks && probMiss === 0;
   const ready = editable && probDone && keyDone;
   const readyBg = ready ? '#DFF5EA' : '#FFE0B0', readyFg = ready ? '#027648' : '#C24700';
@@ -169,7 +171,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'main#13': { className: 'ia-scroll' }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다)
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
       'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
-      'input#20': { ...field(t.title, (x) => c.edit({ title: x }), !editable), 'aria-label': '과제명' },
+      'input#20': { ...field(t.title, (x) => c.edit({ title: x.slice(0, 40) }), !editable), 'aria-label': '과제명', maxLength: 40, title: '40자까지' }, // 첫 화면 카드에 두 줄로 들어가는 길이
       // 훈련 시나리오명 칸 없음 — 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) · 적어 둔 값은 DB 에 남는다
       'label#41': { hidden: true },
       // 공개 시각: 글칸 (MM-DD HH:MM) 대신 날짜 · 시각 고르기 (사용자 2026-11-12 「공개 시각 입력 방식은 텍스트필드 말고」) — 저장 형식은 그대로, 비우면 즉시 공개
@@ -188,7 +190,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'div#114': { className: 'ia-pub', style: { flex: '1 0 auto', display: 'flex', gap: '10px', alignItems: 'stretch' } },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
-      'a:템플릿 불러오기': { href: '#', onClick: (e) => { e.preventDefault(); if (!window.confirm('루브릭을 기본값으로 되돌릴까요?')) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
+      'a:템플릿 불러오기': { href: '#', onClick: async (e) => { e.preventDefault(); if (!(await ask('루브릭을 기본값으로 되돌릴까요?', { ok: '되돌리기' }))) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
       'button:+ 추가': { onClick: () => { const n = window.prompt('치명적 오류 이름'); if (n && n.trim()) { self.setState({ extraTags: [...(s.extraTags || []), n.trim()] }); putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), [...(rub.fatal || []), n.trim()]); } } },
       // the prototype's section numbers (1~6) do not match the 5 steps
       'span#15': { hidden: true }, 'span#66': { hidden: true }, 'span#89': { hidden: true }, 'span#97': { hidden: true }, 'span#116': { hidden: true },
@@ -204,7 +206,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       if (key === 'header#2') return [
         <AuthorStages key="steps" at={step === LAST ? 'pub' : 'prob'} taskId={t.id} probStep={step} onProb={go} onKey={() => openKey()} onPub={() => go(LAST)}
           probDone={probDone} keyHave={keyHave} keyReq={keyReq} />,
-        s.askNext ? <NextStageAsk key="ask" missing={probMiss} onNo={() => self.setState({ askNext: false })} onYes={() => { self.setState({ askNext: false }); openKey(); }} /> : null
+        s.askNext ? <NextStageAsk key="ask" missing={probMiss} names={probMissNames} onNo={() => self.setState({ askNext: false })} onYes={() => { self.setState({ askNext: false }); openKey(); }} /> : null
       ];
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
       if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;

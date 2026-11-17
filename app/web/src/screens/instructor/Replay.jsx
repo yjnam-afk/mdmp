@@ -51,7 +51,7 @@ export function Replay({ sub, def, coa0, onClose }) {
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].map((k, n) => (
-            <span key={k} style={{ flex: 1, textAlign: 'center', padding: '4px 0', borderRadius: 8, fontSize: 11, fontWeight: 600, background: ev.step === k ? C.green : '#F2F4F6', color: ev.step === k ? '#FFFFFF' : C.sub }}>{BARS[n][1]}</span>
+            <span key={k} style={{ flex: 1, textAlign: 'center', padding: '4px 0', borderRadius: 8, fontSize: 12, fontWeight: 600, background: ev.step === k ? C.green : '#F2F4F6', color: ev.step === k ? '#FFFFFF' : C.sub }}>{BARS[n][1]}</span>
           ))}
         </div>
         <div style={{ padding: '8px 12px', borderRadius: 10, background: C.greenL, border: `1px solid ${C.green}`, fontSize: 14, fontWeight: 600 }}>

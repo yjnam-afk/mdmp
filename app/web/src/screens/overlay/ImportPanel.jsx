@@ -1,3 +1,4 @@
+import { ask } from '../../pages/Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { C } from '../common.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../../map/layers.js';
@@ -60,7 +61,7 @@ export function ImportPanel({ self }) {
     self.setState({ value, count: value.shapes.length, nonce: s.nonce + 1, pv: null, msg: `${importLabel(o)} ${replace ? '바꿔 넣음' : '겹쳐 넣음'}` });
     clearTimeout(ed.timer); ed.timer = setTimeout(() => saveNow(self, false), AUTOSAVE_MS);
   };
-  const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 11, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
+  const btn = { height: 30, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 12, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none', cursor: 'pointer' };
   return (
     <div className="ov-oob ov-dark" role="region" aria-label="가져오기" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, fontFamily: 'inherit', color: C.ink }}>{/* overflow hidden 이면 아래 넣기 줄이 붙지 않는다 */}
       <div style={{ padding: '10px 12px', borderBottom: `1px solid ${C.line}`, fontSize: 14, fontWeight: 700 }}>{TAB_NAME[kind]} <span style={{ fontWeight: 500, color: C.sub }}>{(list || []).filter((o) => o.layer === kind).length}</span></div>
@@ -88,7 +89,7 @@ export function ImportPanel({ self }) {
           <span style={{ fontSize: 12, color: C.sub }}>지도에 미리 보는 중 <b style={{ color: C.ink }}>{importLabel(s.pv)}</b></span>
           <div style={{ display: 'flex', gap: 6 }}>
             <button type="button" onClick={() => apply(s.pv, false)} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#3182F6', color: '#FFFFFF', border: 'none' }}>{empty ? '넣기' : '겹쳐 넣기'}</button>
-            {!empty && <button type="button" onClick={() => { if (window.confirm(`그려 둔 도형 ${cur().shapes.length}개를 지우고 「${importLabel(s.pv)}」로 바꿀까요?`)) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>바꾸기</button>}
+            {!empty && <button type="button" onClick={async () => { if (await ask(`「${importLabel(s.pv)}」로 바꿀까요?\n그려 둔 도형 ${cur().shapes.length}개가 지워집니다.`, { ok: '바꾸기', danger: true })) apply(s.pv, true); }} style={{ ...btn, flex: 1, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>바꾸기</button>}
             <button type="button" onClick={() => self.setState({ pv: null })} style={{ ...btn, height: 44, fontSize: 14, background: '#F2F4F6', border: 'none' }}>취소</button>
           </div>
         </div>

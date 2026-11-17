@@ -43,9 +43,9 @@ export function liveBook(t, sent = false) {
   const items = d.items || {}, opt = Array.isArray(d.opt) && d.opt.length === 3 ? d.opt : [true, true, true];
   // 학생에게 나가는 사례 = 체크했고 (채점 때 「학습자료 후보」 면 처음부터 체크) 교관 해설을 쓴 것 — 해설 없는 사례는 나가지 않는다
   //   (사용자 2026-11-16 「학습 자료는 교관 해설이 추가되어야 학생에게 공개되는거네?」 → 해설 없이도 나가는 것은 「헷갈릴 것 같은데」)
-  const noteOf = (c) => String(items[c.id]?.note || '').trim(); // 해설을 쓴 답안만 나간다
+  const noteOf = (c) => String(items[c.id]?.note || '').trim(); // 교관 해설 (없어도 체크한 답안은 나간다 — 2026-11-17)
   const cands = d.none ? [] : candidatesOf(t);
-  const book = cands.filter((c) => (items[c.id]?.on ?? c.candidate) && noteOf(c)).map((c) => {
+  const book = cands.filter((c) => (items[c.id]?.on ?? c.candidate)).map((c) => {
     const it = items[c.id] || {}, coa = mainCoaOf(c.steps) || '1';
     const x = { id: c.id, code: c.code, score: c.score, grade: c.grade, kind: KIND_LABEL[learnKind(c.score, c.tags)], points: Array.isArray(it.points) ? it.points : c.autoPoints, reason: it.reason || '', tmt: Array.isArray(it.tmt) ? it.tmt : [], vars: it.vars || '', note: noteOf(c), scores: c.scores, tags: c.tags, coa, map: layerData(c.overlays, coa), submittedAt: c.submittedAt };
     if (opt[1]) x.comment = c.comment;
@@ -60,6 +60,14 @@ export function liveBook(t, sent = false) {
   const pairList = Array.isArray(d.pairs) && d.pairs.length ? d.pairs : [[d.a, d.b]];
   const compares = pairList.map((p) => (Array.isArray(p) ? p.map((id) => cands.find((c) => c.id === id)) : [])).filter((p) => p.length === 2 && p[0] && p[1] && p[0].id !== p[1].id).map((p) => p.map(cmpObj));
   return { book, compares, scope: Number.isInteger(d.scope) ? d.scope : 1, opt };
+}
+// 학생 학습자료의 「내 답안과 나란히」 (사용자 2026-11-17 「그래. 학생 쪽으로 옮겨」): 이 학생의 채점된 답안 — 방책 지도 · 단계별 등급.
+//   공개 항목에서 끈 것은 빼고 준다 (등급 · 총점 / 영역별 등급). 채점되지 않았으면 null
+export function myAnswerOf(t, studentId, items = {}) {
+  const c = candidatesOf(t).find((x) => x.studentId === studentId);
+  if (!c) return null;
+  const coa = mainCoaOf(c.steps) || '1';
+  return { id: c.id, code: c.code, ...(items.grade === false ? {} : { score: c.score, grade: c.grade }), ...(items.areas === false ? {} : { scores: c.scores }), coa, map: layerData(c.overlays, coa) };
 }
 // 학생이 지금 이 과제의 학습자료를 볼 수 있는가 (GET /tasks/:id/learn/public 이 200 을 주는 조건 그대로): 결과 공개 · 공개 항목 「학습자료」 켬 ·
 //   공개 범위 교관용 아님 · 나가는 사례 하나 이상. 학생 화면의 「학습자료」 단추 (과제 목록 · 평가 결과) 가 이것을 본다 — 없으면 단추도 없다

@@ -1,3 +1,5 @@
+// @ts-ignore — MDMP 공용 묻는 창 (pages/Dialog.jsx)
+import { tell } from '../../../pages/Dialog.jsx'
 import { Fragment, useEffect, useRef, useCallback, useState, useMemo, type ReactNode, type CSSProperties } from 'react'
 import maplibregl from 'maplibre-gl'
 import { useStore } from 'zustand'
@@ -237,6 +239,7 @@ export interface OverlayEditorCanvasProps {
   viewOnly?: boolean
   /** MDMP: the host shows its own drawing hint (펜 도구 toolbar) — no idle 「왼쪽 도구…」 line over the map */
   hostHint?: boolean
+  noRefPanel?: boolean
 }
 export interface OverlayEditorControl {
   save(): Promise<void>
@@ -429,7 +432,7 @@ export default function OverlayEditorCanvas({
   toolFilter, defaultUnitSide, expectMissing, hideImport, seedShapes, seedLayers, seedWhenEmpty, normalizeLoaded,
   headerExtra, rightPanel, orbatPanel, importPanel, simple = false, noAutoPane = false, onMapReady, onMapRemove, oplanPlaces, displaceShapes, hideShapeIds, showCompass = true, compassOffset,
   disableScrollZoom, onSaved,
-  persistence, camera, referenceOverlays, hideSave, onChange, controlRef, viewOnly, hostHint,
+  persistence, camera, referenceOverlays, hideSave, onChange, controlRef, viewOnly, hostHint, noRefPanel,
 }: OverlayEditorCanvasProps) {
   const qc = useQueryClient()
   // MDMP port: a map with nothing to draw — view only, or a select-only toolFilter (the 채점 화면 marks up with the host's
@@ -521,7 +524,11 @@ export default function OverlayEditorCanvas({
   useEffect(() => { hideRef.current = hideShapeIds; mapRef.current?.triggerRepaint() }, [hideShapeIds])
   // 숨긴 레이어의 도형은 클릭·호버 대상에서 제외(운용자 지시 2026-09-01) — 체크 꺼진
   // 레이어가 화면엔 없는데 클릭은 잡히는 혼선 방지. 마퀴 선택(finishMarquee)과 같은 규칙.
-  const hitTestableShapes = () => {
+  // MDMP: 보기 전용 지도에서는 도형이 눌리지 않는다 (선택 테두리 · 호버 없음 — 지도 옮기기 · 확대만) — 사용자 2026-11-17 「지도 읽기 모드에서 레이어 선택 안되게」
+  const viewOnlyRef = useRef(viewOnly)
+  viewOnlyRef.current = viewOnly
+  const hitTestableShapes = (forView = false) => {
+    if (viewOnlyRef.current && !forView) return []
     const vis = new Set(stateRef.current.layers.filter(l => l.visible).map(l => l.id))
     const disp = displaceRef.current
     const hide = hideRef.current
@@ -1112,7 +1119,7 @@ export default function OverlayEditorCanvas({
         // 이 화면에서 아직 저장 안 된 그리기는 유실됨을 정직하게 알린다.
         // 그 사이 도면이 지워졌어도(행 없음) 409 다 — 다시 불러오면 404 라 시드로 시작한다. 그래서 판을 비운다:
         // 남겨 두면 시드가 '빈 판일 때만' 규칙에 걸려 안 깔리고, 화면의 옛 도형이 다음 저장으로 되살아난다.
-        alert('다른 화면이 이 도면을 먼저 저장했거나 지웠습니다.\n최신 저장본을 다시 불러옵니다 — 방금 그린 내용은 다시 그려주세요.')
+        void tell('다른 화면이 이 도면을 먼저 저장했습니다\n최신 저장본을 다시 불러옵니다. 방금 그린 내용은 다시 그려주세요.')
         shapesLoaded.current = false
         saveBaseRef.current = null   // 다시 불러온 판이 새 기준이 된다
         pendingSaveRef.current = null
@@ -3525,7 +3532,7 @@ export default function OverlayEditorCanvas({
 
         {/* 세부 속성 칸 — 목업 `.pane.at-right`. 지도를 리플로우하는 flex 열로 세운다. */}
         {/* MDMP: 보기 전용 (viewOnly) 에서는 세부 속성 칸을 열지 않는다 — 고칠 수 없는 지도에서 도형을 누를 때마다 속성 창이 지도를 덮었다 (사용자 2026-11-16) */}
-        {selectedShape && showRightPane && !viewOnly && (
+        {selectedShape && showRightPane && !viewOnly && !(noRefPanel && isRefShape(selectedShape)) && (
           <ShapeEditPanel
             key={selectedShape.id}
             shape={selectedShape}

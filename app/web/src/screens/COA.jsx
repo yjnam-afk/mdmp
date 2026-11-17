@@ -5,6 +5,7 @@
 //   4. 방책 도/서식 8칸 → 선택한 방책의 최신 저장본(sub.overlays · sub.orgs, 'common'은 모든 방책에 해당) · 썸네일은 그 층의 실제 도식
 //      칸을 누르면 도/서식 편집기(Overlay ?layer&coa) / 전투편성 편집기(TaskOrg ?coa) · 보관함에서 불러오기 → Library
 //   겹쳐 보기: 켠 층의 선택한 방책 도식을 큰 지도에 겹쳐 표시
+import { ask } from '../pages/Dialog.jsx';
 import { register, AtkMap, DefMap } from './registry.jsx';
 import GenCOA from './gen/COA.jsx';
 import GenDefCOA from './gen/DefCOA.jsx';
@@ -70,7 +71,7 @@ function coaOf(Gen, def) {
       const msg = `방책 ${n} 삭제할까요?
 입력${kept ? `과 저장된 도/서식 ${kept}건` : ''}이 모두 지워집니다.` + (later.length ? `
 뒤 방책 번호가 당겨집니다.` : '');
-      if (!silent && !window.confirm(msg)) return;
+      if (!silent && !(await ask(msg, { ok: '삭제', danger: true }))) return;
       try { await store.deleteCoa(n); pickCoa(String(Math.min(Number(n), coas.length - 1))); } catch (e) { self.setState({ note: e.message || '삭제하지 못했습니다' }); }
     };
     const canDel = coas.length > 2;

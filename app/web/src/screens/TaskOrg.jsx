@@ -134,7 +134,7 @@ function orgOf(Gen, def) {
           case 'div#30': return (
             <div key="head" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <style>{'@media (orientation: landscape) and (min-width: 1100px) { .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { grid-template-columns: minmax(0, 1fr) minmax(420px, 48%) !important; } }'}</style>
-              <span style={{ fontSize: 15, fontWeight: 700, marginRight: 4 }}>편제 트리 <span style={{ fontSize: 11, fontWeight: 400, color: C.sub }}>부대 {units.length}{(() => { const t = units.map(persTotal).filter((x) => x != null); return t.length ? ` · 인원 ${t.reduce((a, x) => a + x, 0)}` : ''; })()}</span></span>
+              <span style={{ fontSize: 15, fontWeight: 700, marginRight: 4 }}>편제 트리 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>부대 {units.length}{(() => { const t = units.map(persTotal).filter((x) => x != null); return t.length ? ` · 인원 ${t.reduce((a, x) => a + x, 0)}` : ''; })()}</span></span>
               {!readOnly && <button type="button" onClick={E.undo} disabled={!canUndo} style={{ ...BTN, color: '#191F28', opacity: canUndo ? 1 : 0.45 }}>되돌리기</button>}
               {!readOnly && <button type="button" onClick={E.redo} disabled={!canRedo} style={{ ...BTN, color: '#191F28', opacity: canRedo ? 1 : 0.45 }}>다시</button>}
               <span role="status" style={{ flex: '1 1 240px', fontSize: 12, color: s.msg ? '#C24700' : '#4E5968', lineHeight: 1.4 }}>{s.msg || hint}</span>

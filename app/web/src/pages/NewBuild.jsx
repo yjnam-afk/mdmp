@@ -20,8 +20,8 @@ export default function NewBuild() {
   if (!stale) return null;
   return (
     <div role="status" style={{ position: 'fixed', left: '50%', top: 8, transform: 'translateX(-50%)', zIndex: 100, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px 8px 16px', borderRadius: 12, background: '#191F28', color: '#E5E8EB', fontFamily: font, fontSize: 14, boxShadow: '0 6px 20px rgba(0,0,0,.3)' }}>
-      새 버전 있음
-      <button type="button" onClick={() => window.location.reload()} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: C.gold || '#FFBD51', color: '#191F28', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>새로고침</button>
+      새 화면이 준비됐어요
+      <button type="button" onClick={() => window.location.reload()} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: C.gold || '#FFBD51', color: '#191F28', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>새로 열기</button>
     </div>
   );
 }

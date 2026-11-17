@@ -5,6 +5,7 @@
 //   RubricEditor — 따로 여는 편집 창 (전체 화면): 같은 표를 칸마다 고치고 · 치명적 오류 · AI 비교 항목 가중치 → 「저장」 / 「취소」 로 닫기
 //   RubricsPanel — 교관 메인 › 설정 › 루브릭 (/i/settings/rubrics): 공격 · 방어 템플릿 목록 · 보기 · 고치기 · 복사 · 이름 · 삭제
 // 과제 출제 › 채점 기준 은 과제 루브릭을 표로 보여 주고 「다른 루브릭 고르기」 (템플릿 → 과제에 복사) · 「이 과제만 고치기」 (편집 창).
+import { ask } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIC_DEFAULT, LEVELS, COMMON, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
@@ -259,7 +260,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
         </div>
       </div>
       <footer style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>
-        <button type="button" onClick={() => { if (window.confirm('기본 루브릭 내용으로 채울까요?')) setD({ ...JSON.parse(JSON.stringify(base)), from: d.from }); }} style={btn(false)}>기본값으로</button>
+        <button type="button" onClick={async () => { if (await ask('기본 루브릭 내용으로 채울까요?', { ok: '채우기' })) setD({ ...JSON.parse(JSON.stringify(base)), from: d.from }); }} style={btn(false)}>기본값으로</button>
         {err ? <span role="alert" style={{ flex: 1, fontSize: 13, color: C.red }}>{err}</span> : <span style={{ flex: 1 }} />}
         <button type="button" onClick={onClose} disabled={busy} style={btn(false)}>취소</button>
         <button type="button" onClick={save} disabled={busy} style={btn(true, { opacity: busy ? 0.6 : 1 })}>{busy ? '저장 중…' : '저장'}</button>
@@ -282,7 +283,7 @@ export function RubricsPanel() {
   const mine = (list || []).filter((r) => r.type === type);
   const cur = mine.find((r) => r.id === sel) || mine[0];
   const del = async () => {
-    if (!cur || !window.confirm(`「${cur.name}」 루브릭을 지울까요?`)) return;
+    if (!cur || !(await ask(`「${cur.name}」 루브릭을 지울까요?`, { ok: '삭제', danger: true }))) return;
     try { await api.delete(`/rubrics/${cur.id}`); setSel(null); setMsg('삭제됨'); load(); } catch (e) { setErr(e.message); }
   };
   return (

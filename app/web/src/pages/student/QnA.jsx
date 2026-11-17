@@ -2,6 +2,7 @@
 // (my questions, newest first) with 답변 대기 / 답변 완료 and the instructor's answer.
 // 열람 (사용자 2026-11-11 「상대가 열람하면 고치기는 불가」): 교관이 열기 전 질문만 고치기 · 지우기 (PATCH · DELETE /questions/:id) ·
 // 화면에 보인 답변은 읽은 것 (POST /questions/:id/seen — 그 뒤 교관은 답변을 못 고침). 목록 미리받기 (오프라인) 는 열람이 아니다
+import { ask } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
@@ -30,7 +31,7 @@ export default function Page() {
     catch (e) { setMsg(['error', e.message]); if (e.status === 409) { setEdit(null); api.get(`/tasks/${id}/questions`).then(setList).catch(() => {}); } }
   };
   const remove = async (q) => {
-    if (!window.confirm('이 질문을 지울까요?')) return;
+    if (!(await ask('이 질문을 지울까요?', { ok: '삭제', danger: true }))) return;
     try { await api.delete(`/questions/${q.id}`); setList((l) => l.filter((x) => x.id !== q.id)); setMsg(['ok', '질문 지움']); }
     catch (e) { setMsg(['error', e.message]); if (e.status === 409) api.get(`/tasks/${id}/questions`).then(setList).catch(() => {}); }
   };

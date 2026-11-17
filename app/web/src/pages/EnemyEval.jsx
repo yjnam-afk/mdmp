@@ -162,15 +162,15 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
             {d > 0 && <Elbow cont={!last} />}
             {kids
               ? <button type="button" aria-label={c ? '펼치기' : '접기'} aria-expanded={!c} onClick={(e) => { e.stopPropagation(); flip(keyOf(u, i)); }}
-                  style={{ width: 28, height: 36, flex: 'none', border: 'none', background: 'transparent', color: C.sub, fontSize: 11, cursor: 'pointer' }}>{c ? '▶' : '▼'}</button>
+                  style={{ width: 28, height: 36, flex: 'none', border: 'none', background: 'transparent', color: C.sub, fontSize: 12, cursor: 'pointer' }}>{c ? '▶' : '▼'}</button>
               : <span style={{ width: 28, flex: 'none' }} />}
             <span style={{ marginRight: 6, display: 'flex' }}><Sym sidc={sidcOf(u)} dashed /></span>
             <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, flex: 1, minWidth: 0, flexWrap: 'wrap', padding: '6px 0' }}>
               <span style={{ fontSize: 14, fontWeight: d < 2 ? 700 : 500, color: C.ink }}>{u.unit}</span>
               {u.count > 1 && <span style={{ fontSize: 12, color: C.sub }}>×{u.count}</span>}
-              {u.source === 'doctrine' && <span title="ATP 7-100.2 교리 표준편제" style={{ alignSelf: 'center', fontSize: 11, padding: '1px 6px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontWeight: 700 }}>교리</span>}
+              {u.source === 'doctrine' && <span title="ATP 7-100.2 교리 표준편제" style={{ alignSelf: 'center', fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontWeight: 700 }}>교리</span>}
               {(u.note || u.weapons) && <span style={{ fontSize: 12, color: C.sub }}>{u.note || u.weapons}</span>}
-              {listedOf(u) > 0 && <span title="적 부대 목록 수" style={{ alignSelf: 'center', fontSize: 11, padding: '1px 6px', borderRadius: 8, background: '#E8F3FF', color: '#027648', fontWeight: 700 }}>목록 {listedOf(u)}</span>}
+              {listedOf(u) > 0 && <span title="적 부대 목록 수" style={{ alignSelf: 'center', fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#E8F3FF', color: '#027648', fontWeight: 700 }}>목록 {listedOf(u)}</span>}
             </span>
             {editable && <button type="button" aria-label={`${u.unit} 지우기`} onClick={(e) => { e.stopPropagation(); removeAt(i); }} style={xBtn}>✕</button>}
           </div>

@@ -1,6 +1,7 @@
 // 교관 첫 화면 (과제 현황) · 전체 과제 (/i/tasks) — 학생 첫 화면은 pages/student/Home.jsx (같은 틀), 고르는 것은 pages/Home.jsx
 //   과제 단계 순서 (STAGES): 출제 중 › 공개 예정 › 공개 중 › 평가 중 › 평가 완료 — 단계 막대 · 카드 순서 · 카드의 작은 단계 표시 · 단계마다 주 단추
 //     (이어서 출제 · 공개 설정 · 응시 현황 · 평가하기 → 결과 공개 · 결과 보기 (pages/inst/Stats.jsx) — 카드 주 단추 · 목록 줄 단추가 같다 (stageAction)); 「+ 새 과제 출제」; 학생에게 열리기 전이면 「삭제」
+import { ask as askDlg } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
@@ -242,11 +243,10 @@ function CardMenu({ title, ask, onDelete, style, items = [] }) {
       {open > 0 && (
         <div className="m-scrim" onClick={() => setOpen(0)}>
           <div className="m-sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-            <div className="m-sheet-ti" style={{ whiteSpace: 'pre-line' }}>{open === 2 ? ask : title}</div>
-            {open === 1 && items.map(([n, f]) => <button key={n} type="button" className="m-sheet-it" onClick={() => { setOpen(0); f(); }}>{n}</button>)}
-            {onDelete && (open === 1
-              ? <button type="button" className="m-sheet-it m-danger" onClick={() => setOpen(2)}>삭제</button>
-              : <button type="button" className="m-sheet-it m-danger" onClick={() => { setOpen(0); onDelete(); }}>삭제</button>)}
+            <div className="m-sheet-ti" style={{ whiteSpace: 'pre-line' }}>{title}</div>
+            {items.map(([n, f]) => <button key={n} type="button" className="m-sheet-it" onClick={() => { setOpen(0); f(); }}>{n}</button>)}
+            {/* 삭제 확인 = 공용 묻는 창 (pages/Dialog.jsx) — 시트 안에서 글만 바뀌던 것 대신 */}
+            {onDelete && <button type="button" className="m-sheet-it m-danger" onClick={async () => { setOpen(0); if (await askDlg(ask, { ok: '삭제', danger: true })) onDelete(); }}>삭제</button>}
             <button type="button" className="m-sheet-it" onClick={() => setOpen(0)}>취소</button>
           </div>
         </div>

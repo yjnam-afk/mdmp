@@ -9,6 +9,7 @@
 // A 방어 task renders the Def* prototype of the same screen. Prototype links (href="COA.dc.html", "DefCOA.dc.html" …) are
 // sent to the same screen of the current task; query strings are kept (e.g. Overlay.dc.html?layer=fire&coa=1).
 // 앱 나눔 (src/role.js): 학생 앱에는 교관 주소 · 화면이 없다 (/i · /k · /v — app/instructor.jsx 의 instRoutes). 교관 앱 · 브라우저 화면은 모두
+import { ask, DialogHost } from './pages/Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { onRoute } from './data/backstack.js';
@@ -52,7 +53,7 @@ export default function App() {
   const refresh = () => { dropAnswers(); setFresh((n) => n + 1); };
   if (user === undefined) return <Loading />;
   const logout = async () => {
-    if (offlineOn() && totalPending() && !window.confirm(`서버로 보내지 못한 답안 ${totalPending()}건이 이 단말에 있습니다. 지금 로그아웃하면 다음 로그인 때까지 전송되지 않습니다. 로그아웃할까요?`)) return;
+    if (offlineOn() && totalPending() && !(await ask(`로그아웃할까요?\n서버로 보내지 못한 답안 ${totalPending()}건이 이 단말에 있습니다. 지금 로그아웃하면 다음 로그인 때까지 전송되지 않습니다.`, { ok: '로그아웃' }))) return;
     if (offlineOn()) clearCache();
     try { await api.post('/logout'); } catch { /* ignore */ } setToken(''); dropAnswers(); setUser(null); nav('/login'); };
   if (!user) return <Routes><Route path="*" element={<Login onLogin={(u) => { setUser(u); nav('/'); }} />} /></Routes>;
@@ -67,6 +68,7 @@ export default function App() {
     <>
     <LiveNotice user={user} onRefresh={refresh} />
     <NewBuild />
+    <DialogHost />
     <OfflineBar />
     {/* 화면을 그리다 난 오류는 「화면 오류」 · 주소가 바뀌면 다시 그린다 */}
     <ErrorBoundary key={loc.pathname}>

@@ -165,6 +165,7 @@ async function twinOf(file, others) {
 }
 export async function readFigures(bundle, dir, units, { shapes: withShapes = true, others = [] } = {}) {
   if (!LLM) throw new Error('사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
+  try { const r = await fetch(LLM + '/v1/models', { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(); } catch { throw new Error('사내 AI 서버에 연결할 수 없습니다. 사내망에 연결된 뒤 다시 시도하세요.'); }
   const g = orderGeo(bundle, bundle.geoText || []);
   const gaz = new Map(g.points.filter((p) => p.name && norm(p.name).length >= 2).map((p) => [norm(p.name), p.ll]));
   const lat0 = g.points.length ? g.points.reduce((a, p) => a + p.ll[1], 0) / g.points.length : 37.6;

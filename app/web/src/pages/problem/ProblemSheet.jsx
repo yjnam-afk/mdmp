@@ -67,8 +67,8 @@ function ImportReport({ report, onClose }) {
   const rows = todoRows(report);
   const groups = REPORT_GROUPS.map(([tab, name]) => { const l = rows.filter((r) => (r.tab ?? null) === tab); return [name, tab === null ? mergeSame(l) : l]; }).filter(([, l]) => l.length);
   return (
-    <div role="dialog" aria-label="작전명령서 입력 완료" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', maxHeight: 'min(70vh, 560px)', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 12px 32px rgba(0,0,0,.22)', overflow: 'hidden' }}>
+    <div role="dialog" aria-label="작전명령서 입력 완료" style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', maxHeight: 'min(70vh, 560px)', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 14, boxShadow: '0 12px 32px rgba(0,0,0,0.3)', overflow: 'hidden' }}>
         <div style={{ padding: '18px 20px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
           <b style={{ fontSize: 17 }}>작전명령서 입력 완료</b>
           <span style={{ fontSize: 14, color: '#4E5968' }}>아래 항목은 직접 입력해주세요. <b style={{ color: '#D22030' }}>{rows.length}건</b></span>

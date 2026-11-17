@@ -1,5 +1,6 @@
 // Shared look of the screens added around the prototypes (첫 화면 · 과제 출제 · 결과 공개 · 질문 답변 · 평가 결과 ·
 // 학습자료 · 교관에게 질문). Same palette, type, radii and button sizes as the prototypes; 800px tablet frame.
+import { Dialog, dlgBtn } from './Dialog.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { closeTarget } from '../data/backstack.js';
@@ -161,17 +162,25 @@ export function ConfirmButton({ children, ask, onConfirm, style, disabled, dange
     <>
       <button type="button" disabled={disabled} style={style} onClick={() => setOpen(true)}>{children}</button>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label={typeof children === 'string' ? children : '확인'} onClick={() => setOpen(false)}
-          style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: font }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(420px, 100%)', boxSizing: 'border-box', background: '#FFFFFF', borderRadius: 14, padding: '20px 20px 16px', display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
-            <span style={{ fontSize: 16, fontWeight: 600, color: C.ink, lineHeight: 1.5, whiteSpace: 'pre-line' }}>{ask}</span>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="button" onClick={() => setOpen(false)} style={{ height: 48, padding: '0 18px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 15, fontFamily: font, cursor: 'pointer' }}>취소</button>
-              <button type="button" onClick={() => { setOpen(false); onConfirm(); }} style={{ height: 48, padding: '0 20px', borderRadius: 10, border: 'none', background: danger ? C.red : C.green, color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: font, cursor: 'pointer' }}>{children}</button>
-            </div>
-          </div>
-        </div>
+        <Dialog title={ask} onClose={() => setOpen(false)} actions={<>
+          <button type="button" style={dlgBtn('ghost')} onClick={() => setOpen(false)}>취소</button>
+          <button type="button" autoFocus style={dlgBtn(danger ? 'danger' : 'primary')} onClick={() => { setOpen(false); onConfirm(); }}>{children}</button>
+        </>} />
       )}
     </>
+  );
+}
+
+// 평가 영역 이름표 — 「1 계획·명령수령10」 처럼 번호 · 이름 · 배점이 글자로만 붙어 나오던 곳을 한 모양으로
+//   (사용자 2026-11-17 「이런데에 디자인 들어가야 하고」): [1단계] 계획·명령수령 [배점 10] — 학생 평가 결과의 단계 이름표와 같은 회색 칩
+export function AreaLabel({ name, w, strong }) {
+  const m = String(name || '').match(/^(\d+)\s+(.*)$/);
+  const chipS = { flex: 'none', padding: '1px 8px', borderRadius: 6, background: '#F2F4F6', color: '#4E5968', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      {m && <span style={chipS}>{m[1]}단계</span>}
+      <span style={{ fontSize: 14, fontWeight: strong ? 700 : 600, color: '#191F28', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m ? m[2] : name}</span>
+      {w != null && <span style={{ flex: 'none', fontSize: 12, color: '#6B7684', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>배점 {w}</span>}
+    </span>
   );
 }

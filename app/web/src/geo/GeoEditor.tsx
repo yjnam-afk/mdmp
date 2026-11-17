@@ -69,6 +69,8 @@ export interface GeoEditorProps {
   /** 지도가 뜨면 area 범위로 다시 맞춘다 (저장된 그림이 있어도) — 답안 평가 교관 주석: 주석 두세 개에 맞춰 크게 확대되어 열렸다 */
   fitArea?: boolean
   readOnly?: boolean
+  /** 참고 도형 (reference) 을 눌러도 세부 속성 칸을 열지 않는다 — 교관 채점 화면 */
+  noRefPanel?: boolean
   toolFilter?: ToolId[]
   reference?: GeoReference[]
   /** readOnly: layer name of `value` (default value.name, else '도면'). */
@@ -146,7 +148,7 @@ function observersOf(st: { shapes: OverlayShape[]; selectedIds: string[] }): [nu
 }
 
 export default function GeoEditor({
-  value, area, readOnly, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
+  value, area, readOnly, noRefPanel, toolFilter, reference, valueLabel, onSave, height = 560, docKey = 'geo', memoryKey = 'mdmp',
   onChange, hideSave, chromeless, handleRef, defaultUnitSide, headerExtra, orbatPanel, importPanel, simple, noAutoPane, className, style, pen, onPen, onToolChange, onHistory, mapTools, analysis, workLayerName,
   images, onMap, fitArea,
 }: GeoEditorProps) {
@@ -413,6 +415,7 @@ export default function GeoEditor({
           persistence={persistence}
           viewOnly={viewOnly}
           hostHint={!!pen}
+          noRefPanel={noRefPanel}
           toolFilter={readOnly ? ['select'] : toolFilter}
           hideSave={hideSave || readOnly}
           chromeless={chromeless}

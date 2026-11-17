@@ -1,3 +1,4 @@
+import { Dialog, dlgBtn } from '../pages/Dialog.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { closeTarget } from '../data/backstack.js';
@@ -81,7 +82,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false, learnView
     // authorBar: 출제 2단계 (모범답안 · 배포 전) — 1~7단계를 출제 단계 바 안에 (screens/Rail 은 제 단계 바를 숨긴다)
     authorBar: keyMode && ['draft', 'scheduled'].includes(A.task.status),
     role: 'student', keyMode, split: split && !bare, bare, user, task: A.task, sub: A.sub, store: A.store, save: A.save, params: query, screen,
-    readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode,
+    readOnly: viewMode ? true : keyMode ? A.task.status === 'released' : A.sub.status === 'submitted' || A.task.status !== 'open', viewMode, learnView,
     nav: (to, q) => { const p = new URLSearchParams(q || {}); if (viewMode && query.embed === '1') p.set('embed', '1'); const qs = p.toString(); nav(viewMode ? `/${learnView ? 'l' : 'v'}/${taskId}/${subId}/${to}${qs ? '?' + qs : ''}` : `/${keyMode ? 'k' : 's'}/${taskId}/${to}${qs ? '?' + qs : ''}`); },
     snack: (text, undo) => setSnack({ text, undo, id: Date.now() }),
     home: () => { if (keyMode) { try { sessionStorage.removeItem('mdmp.keyCheck.' + taskId); } catch { /* 비공개 창 */ } } nav(closeTarget(null, learnView ? `/s/${taskId}/Learn` : viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/')); }, homeHref: learnView ? `/s/${taskId}/Learn` : viewMode ? `/i/${taskId}/Instructor?sub=${subId}` : keyMode ? back : '/',
@@ -131,13 +132,10 @@ export function StudentPage({ user, keyMode = false, viewMode = false, learnView
     <>
       {keyMode && <MissMarks on={checkOn && missNames.length > 0} names={missNames} />}
       {coaSheet && (
-        <div className="m-scrim" onClick={() => setCoaSheet(null)}>
-          <div className="m-sheet" role="dialog" aria-label={'방책 ' + coaSheet} onClick={(e) => e.stopPropagation()}>
-            <div className="m-sheet-ti">방책 {coaSheet}</div>
-            <button type="button" className="m-sheet-it m-danger" onClick={() => startDel(coaSheet)}>삭제</button>
-            <button type="button" className="m-sheet-it" onClick={() => setCoaSheet(null)}>취소</button>
-          </div>
-        </div>
+        <Dialog title={`방책 ${coaSheet} 삭제할까요?`} onClose={() => setCoaSheet(null)} actions={<>
+          <button type="button" style={dlgBtn('ghost')} onClick={() => setCoaSheet(null)}>취소</button>
+          <button type="button" style={dlgBtn('danger')} onClick={() => startDel(coaSheet)}>삭제</button>
+        </>}>삭제 직후에는 「되돌리기」 로 살릴 수 있습니다.</Dialog>
       )}
       {pendingDel && <div className="m-snack" role="status"><span>방책 {pendingDel} 삭제됨</span><button type="button" onClick={undoDel}>되돌리기</button></div>}
       {!pendingDel && toast && <div className="m-snack" role="status"><span>{toast}</span></div>}

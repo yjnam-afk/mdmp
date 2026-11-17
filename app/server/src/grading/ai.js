@@ -11,7 +11,7 @@ import { need } from '../accounts/session.js';
 import { taskOf } from '../tasks/model.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
-import { compareAnswer, compareEnabled } from './compare.js';
+import { compareAnswer, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
 import { gradeOf, gradeRow, KEY_MIN, keyHave } from './model.js';
 
 export const ai = express.Router();
@@ -40,6 +40,7 @@ async function runCompare(s, graderId) {
   const keyDrawn = !!key && (overlaysOf(key.id).some((o) => (o.shapes || []).length) || orgsOf(key.id).length > 0);
   if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
   if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
+  if (!(await llmUp(true))) throw new HttpError(503, LLM_DOWN);
   const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
   const steps = P(s.steps, {});
   const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
@@ -69,6 +70,9 @@ const setAiJob = (sid, state, f = {}) => run('UPDATE ai_jobs SET state = ?, trie
 let aiRunning = false;
 async function aiTick() {
   if (aiRunning || !compareEnabled) return;
+  // AI 서버에 닿지 않는 동안에는 대기열을 건드리지 않는다 (재시도 횟수를 쓰지 않는다) · 다시 닿으면 연결 문제로 실패했던 답안을 대기열로 되돌린다
+  if (!(await llmUp())) return;
+  run("UPDATE ai_jobs SET state = 'queued', tries = 0, error = NULL, next_at = NULL, updated_at = ? WHERE state = 'failed' AND (error LIKE '%fetch failed%' OR error LIKE '%연결할 수 없습니다%')", now());
   const j = one("SELECT * FROM ai_jobs WHERE state IN ('queued', 'wait_key') AND (next_at IS NULL OR next_at <= ?) ORDER BY created_at, submission_id LIMIT 1", now());
   if (!j) return;
   const s = one('SELECT * FROM submissions WHERE id = ?', j.submission_id);

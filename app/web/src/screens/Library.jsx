@@ -5,6 +5,7 @@
 //   overlaid, read only) · type filter chips (prototype) · thumbnail tap → large read-only view
 //   편집 → 도/서식 편집기 (?layer=&coa=) / 전투편성 편집기 (?coa=) / 합성 → 방책수립 · 복제 → choose a 연결 방책, saved there as a
 //   new version (합성: every layer of that 방책) · + 새 도/서식 → choose type + 연결 방책, then the editor opens
+import { ask } from '../pages/Dialog.jsx';
 import { register, AtkMap, DefMap } from './registry.jsx';
 import GenLibrary from './gen/Library.jsx';
 import GenDefLibrary from './gen/DefLibrary.jsx';
@@ -99,8 +100,8 @@ async function duplicate(self, c, to) {
 
 async function removeSheet(self, c) {
   const what = c.kind === 'org' ? `${coaLabel(c.coa)} 전투편성` : c.name;
-  if (!window.confirm(`${what}
-모든 버전을 지웁니다. 되돌릴 수 없습니다.`)) return;
+  if (!(await ask(`${what}
+모든 버전을 지웁니다. 되돌릴 수 없습니다.`, { ok: '삭제', danger: true }))) return;
   self.setState({ busy: c.key, note: null });
   try { await self.context.store.deleteSheet({ layer: c.kind === 'org' ? 'org' : c.kind, coa: c.coa }); self.setState({ busy: null, dup: null, note: null }); }
   catch (e) { self.setState({ busy: null, note: { key: c.key, text: `지우지 못했습니다. ${e.message}` } }); }
@@ -172,7 +173,7 @@ function libraryOf(Gen, def) {
       <div key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 10, background: c.missing ? '#F9FAFB' : '#FFFFFF', border: `1px solid ${c.missing ? '#E5E8EB' : C.line}` }}>
         <div role="button" aria-label={`${c.name} 크게 보기`} onClick={() => !c.missing && self.setState({ view: c.key })} style={{ flex: 'none', width: 96, height: 64, borderRadius: 8, overflow: 'hidden', border: '1px solid #F2F4F6', position: 'relative', background: '#F2F4F6', cursor: c.missing ? 'default' : 'pointer' }}>
           {c.kind === 'org'
-            ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: C.sub }}>{c.missing ? '' : `부대 ${(c.o?.units || []).length}`}</div>
+            ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: C.sub }}>{c.missing ? '' : `부대 ${(c.o?.units || []).length}`}</div>
             : !c.missing && <MapC data={mapData(c)} still hq={!!c.given} {...showProps(c)} />}
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -2,6 +2,8 @@
 // 안에 묶일 수 있어야 정배"). 계층은 상자 중첩이 아니라 들여쓰기 + 왼쪽 안내선으로
 // 보인다 — 목록 자체는 목업 auron.html 의 카드 문법(썸네일 · 이름 · 눈)을 그대로 쓴다.
 // 계획 레이어의 눈은 묶음째 껐다 켜고(layer.visible), 도형의 눈은 하나만 감춘다(shape.hidden).
+// @ts-ignore — MDMP 공용 묻는 창 (pages/Dialog.jsx)
+import { ask } from '../../../pages/Dialog.jsx'
 import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { OverlayShape, PlanLayer } from '@geo/lib/overlay/types'
 import { DEFAULT_LAYER_ID, layerColor } from '@geo/lib/overlay/layers'
@@ -305,7 +307,7 @@ export default function LayerPanel({
           <div className="ov-ctx-sep" />
           <button
             type="button" disabled={ctx.id === DEFAULT_LAYER_ID || isRefId(ctx.id) || layers.filter(x => !isRefLayer(x)).length <= 1}
-            onClick={() => {
+            onClick={async () => {
               const l = layers.find(x => x.id === ctx.id)
               setCtx(null)
               if (!l) return
@@ -313,7 +315,7 @@ export default function LayerPanel({
               // 방책 화면은 자동 저장이라 지우는 즉시 서버에 굳는다 — 한 번 묻는다.
               // MDMP port: the working layer may carry another name (e.g. 「교관 주석」)
               const home = layers.find(x => x.id === DEFAULT_LAYER_ID)?.name
-              if (!window.confirm(`'${l.name}' 레이어를 지웁니다. 안에 있는 도형 ${n}개는 ${home && home !== '기본' ? `'${home}' 레이어` : '기본 레이어'}로 옮겨집니다.`)) return
+              if (!(await ask(`'${l.name}' 레이어를 지울까요?\n안에 있는 도형 ${n}개는 ${home && home !== '기본' ? `'${home}' 레이어` : '기본 레이어'}로 옮겨집니다.`, { ok: '삭제', danger: true }))) return
               onRemoveLayer(l.id)
             }}
           >레이어 삭제</button>

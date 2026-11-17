@@ -16,7 +16,7 @@ import { subRow } from '../answers/model.js';
 
 export const author = express.Router();
 
-const TEXT = { title: 80, scenario: 120, unit: 60, hqOrderNo: 60, area: 80, hqOrder: 20000, enemyInfo: 20000, currentEval: 20000 };
+const TEXT = { title: 40, scenario: 120, unit: 60, hqOrderNo: 60, area: 80, hqOrder: 20000, enemyInfo: 20000, currentEval: 20000 };
 const COLS = { title: 'title', scenario: 'scenario', unit: 'unit', hqOrderNo: 'hq_order_no', area: 'area', hqOrder: 'hq_order', enemyInfo: 'enemy_info', currentEval: 'current_eval' };
 function taskFields(b, t) {
   const out = {};

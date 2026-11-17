@@ -30,8 +30,8 @@ const BTN = { height: 40, padding: '0 12px', borderRadius: 10, border: `1px soli
 
 function Sheet({ title, children, actions, full }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: full ? 12 : 24, boxSizing: 'border-box', fontFamily: sansKR, color: C.ink }}>
-      <div style={{ width: full ? '100%' : 600, maxWidth: '100%', height: full ? '100%' : 'auto', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 16, overflow: 'hidden', boxShadow: '0 12px 40px rgba(0,0,0,0.25)' }}>
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: full ? 12 : 24, boxSizing: 'border-box', fontFamily: sansKR, color: C.ink }}>
+      <div style={{ width: full ? '100%' : 600, maxWidth: '100%', height: full ? '100%' : 'auto', maxHeight: '100%', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: 14, overflow: 'hidden', boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
         <div style={{ padding: '14px 18px', borderBottom: `1px solid ${C.line}`, fontSize: 17, fontWeight: 700 }}>{title}</div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px' }}>{children}</div>
         <div style={{ padding: '12px 18px', borderTop: `1px solid ${C.line}`, display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' }}>{actions}</div>

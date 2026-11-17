@@ -36,7 +36,7 @@ export function BriefView({ brief, skip = [], onDoc }) {
             const ours = u.unit === brief.oursUnit;
             return (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: ours ? 6 : 0, borderRadius: 10, border: ours ? '1.5px solid #3182F6' : 'none', background: ours ? '#E8F3FF' : 'transparent' }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 11, background: '#3182F6', color: '#FFFFFF' }}>우리 부대</span>}</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 12, background: '#3182F6', color: '#FFFFFF' }}>우리 부대</span>}</span>
                 <Pre text={u.text} max={ours ? 220 : 120} />
               </div>
             );

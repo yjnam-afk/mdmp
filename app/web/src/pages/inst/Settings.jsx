@@ -3,6 +3,7 @@
 //   students  — 학생장교 명단 보기 · 찾기 · 비밀번호 초기화 (GET /students · PUT resetPassword) — 비밀번호 찾기 요청은 관리자 콘솔
 //               계정 추가 · 이름 고치기는 관리자 웹 (/admin) 으로만 (사용자 2026-11-12 「어드민도 생겼는데」 → 「명단은 필요」 → 보기 + 초기화)
 //               초기화하면 공통 초기 비밀번호 (서버 INIT_PW) — 학생이 다음 로그인 때 새 비밀번호를 정한다
+import { ask } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
@@ -52,7 +53,7 @@ function StudentsPanel() {
             <div key={u.id} role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 48, padding: '0 14px', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14 }}>
               <span style={{ fontFamily: mono }}>{u.serial}</span>
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name}</span>
-              <button type="button" onClick={() => { if (window.confirm(`${u.serial} ${u.name}\n비밀번호를 초기화할까요?`)) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호 초기화, 초기 비밀번호 ${r.initPw}`); }} style={{ ...smallBtn(false), justifySelf: 'end', height: 40 }}>비밀번호 초기화</button>
+              <button type="button" onClick={async () => { if (await ask(`${u.serial} ${u.name}\n비밀번호를 초기화할까요?`, { ok: '초기화' })) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호 초기화, 초기 비밀번호 ${r.initPw}`); }} style={{ ...smallBtn(false), justifySelf: 'end', height: 40 }}>비밀번호 초기화</button>
             </div>
           ))}
           {!shown.length && <div style={{ padding: 16, color: C.sub, fontSize: 14 }}>{key ? '찾는 학생 없음' : '학생 없음'}</div>}

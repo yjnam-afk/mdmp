@@ -6,6 +6,7 @@
 //     보관함 사본 — 보관함에서 복제한 것 (GET /me/library) · 답안과 따로
 //       편집 → 사본 편집기 (/s/library/:id) · 복제 → 사본 하나 더 · 삭제 → 사본 지움
 //   방책을 그릴 때는 편집기 「보관함」 서랍 (screens/overlay/ImportPanel) 에서 둘 다 골라 넣는다
+import { ask } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, when } from '../../data/api.js';
@@ -45,12 +46,12 @@ export default function MyLibrary() {
   };
   const remove = async (o) => {
     if (o.copy) {
-      if (!window.confirm(`「${titleOf(o)}」\n보관함 사본을 지웁니다. 되돌릴 수 없습니다.`)) return;
+      if (!(await ask(`「${titleOf(o)}」\n보관함 사본을 지웁니다. 되돌릴 수 없습니다.`, { ok: '삭제', danger: true }))) return;
       try { await api.delete(`/me/library/${o.id}`); notify('사본 삭제'); await load(); } catch (e) { setErr(e.message); }
       return;
     }
     // 답안 도/서식은 보관함에서만 뺀다 — 답안 (제출한 것 · 쓰는 중인 것) 의 도/서식은 그대로 (사용자 2026-11-16 「삭제 왜 안돼?」)
-    if (!window.confirm(`[${o.taskCode}] ${coaLabel(o.coa)} ${TAB_NAME[o.layer]}\n보관함에서 지웁니다. 답안의 도/서식은 그대로 남습니다.`)) return;
+    if (!(await ask(`[${o.taskCode}] ${coaLabel(o.coa)} ${TAB_NAME[o.layer]}\n보관함에서 지웁니다. 답안의 도/서식은 그대로 남습니다.`, { ok: '삭제', danger: true }))) return;
     try { await api.post(`/me/overlays/${o.id}/hide`); notify('보관함에서 삭제'); await load(); } catch (e) { setErr(e.message); }
   };
   // + 새 도/서식 (사용자 2026-11-16 「도서식 보관함에서 새 도서식 추가 가능하게 해줘」): 종류를 고르면 빈 보관함 사본을 만들고 그 편집기로
@@ -104,7 +105,7 @@ export default function MyLibrary() {
                   <div style={{ borderRadius: 10, overflow: 'hidden', background: '#F2F4F6', aspectRatio: '3 / 2' }}><Thumb shapes={o.shapes} layers={o.layers} color={LAYER_COLOR[o.layer] || '#191F28'} w="100%" h="100%" /></div>
                   <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleOf(o)}</b>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ padding: '1px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: bg, color: fg }}>{TAB_NAME[o.layer]}</span>
+                    <span style={{ padding: '1px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: bg, color: fg }}>{TAB_NAME[o.layer]}</span>
                     <span style={{ fontSize: 12, color: o.copy || o.writable ? '#1957C2' : C.sub }}>{o.copy ? '보관함 사본' : o.writable ? '작성 중' : '제출함'}</span>
                   </span>
                   <span style={{ fontSize: 12, color: C.sub, lineHeight: 1.45, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.copy ? (o.src || '사본') : `[${o.taskCode}] ${coaLabel(o.coa)}`} | 객체 {(o.shapes || []).length} | {when(o.updatedAt || o.createdAt)}</span>

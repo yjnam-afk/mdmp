@@ -2,6 +2,7 @@
 //   ① 문제 만들기 (과제 · 문제지 · 채점 기준)  ›  ② 모범답안 (1~7단계 · 작성 n/m)  ›  배포 (확인 후 최종 배포)
 //   출제 화면 (InstAuthor) 과 모범답안 화면 (/k/… — app/StudentPage keyMode) 이 같은 바를 머리줄 아래에 둔다. 모범답안에서는 이 바 아래에
 //   1~7단계 바가 이어진다. 지금 있는 묶음만 진하게 · 세부 단계는 지금 단계만 노란 번호 (학생 단계 바와 같은 모양)
+import { Dialog, dlgBtn } from '../../pages/Dialog.jsx';
 import { appUrl } from '../../role.js';
 
 export const PROB_STEPS = ['과제', '문제지', '채점 기준'];
@@ -71,18 +72,19 @@ export function AuthorStages({ at, taskId, probStep = 0, onProb, onKey, onPub, p
 }
 
 // 「① 문제 만들기」 를 마치고 「다음」 — 2단계로 갈지 묻는다 (사용자 「완료되면 2단계로 진행할까요? 하고 예 하면 모범답안 작성인 2단계로 이동」)
-export function NextStageAsk({ missing = 0, onYes, onNo }) {
-  const b = { height: 48, padding: '0 18px', borderRadius: 10, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
+export function NextStageAsk({ missing = 0, names = [], onYes, onNo }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label="2단계로 진행" onClick={onNo} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(25,31,40,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(440px, 100%)', boxSizing: 'border-box', background: '#FFFFFF', color: '#191F28', borderRadius: 14, padding: '22px 22px 16px', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}>
-        <span style={{ fontSize: 18, fontWeight: 700 }}>2단계로 진행할까요?</span>
-        {missing > 0 && <span style={{ fontSize: 15, lineHeight: 1.6, color: '#E45600' }}>미입력 {missing}개는 배포 전에 채워야 합니다.</span>}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
-          <button type="button" onClick={onNo} style={{ ...b, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28' }}>아니요</button>
-          <button type="button" autoFocus onClick={onYes} style={{ ...b, border: 'none', background: '#3182F6', color: '#FFFFFF', fontWeight: 700 }}>예</button>
-        </div>
-      </div>
-    </div>
+    <Dialog title="2단계 모범답안 작성으로 진행할까요?" label="2단계로 진행" onClose={onNo} actions={<>
+      <button type="button" onClick={onNo} style={dlgBtn('ghost')}>아니요</button>
+      <button type="button" autoFocus onClick={onYes} style={dlgBtn('primary')}>예</button>
+    </>}>
+      {missing > 0 ? <>
+        <span style={{ color: '#E45600' }}>미입력 {missing}개는 배포 전에 채워야 합니다.</span>
+        {/* 미입력 항목 = 태그 (한 줄씩 쌓으면 창이 길어졌다 — 사용자 2026-11-17 「태그 형태로 넣으면 작아지겠지」) */}
+        {names.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {names.map((n) => <span key={n} style={{ padding: '4px 10px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{n}</span>)}
+        </div>}
+      </> : null}
+    </Dialog>
   );
 }

@@ -11,7 +11,7 @@ import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
 import { COA_FW, STEPS, filled, decRank, ORG_DEFAULT } from '../../../shared/mdmp.js';
-import { chat, parseJSON, compareEnabled } from './compare.js';
+import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
 
@@ -147,6 +147,7 @@ export function fillCrit(cur, ai, coas, rank) {
 }
 
 async function runFill(taskId) {
+  if (!(await llmUp(true))) throw new Error(LLM_DOWN);
   const t = taskOf(taskId);
   let s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
   if (!s) {

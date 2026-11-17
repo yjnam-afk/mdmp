@@ -5,6 +5,7 @@
 //     전술임무과업 · 과업 목적 = 선택한 과업 카드의 값 (msn.tasks[i].tmt · purpose)
 //   준수 · 금지 · 사실 및 가정 / 문제규정 · 5W → 임무진술 문장(missionSentence) / 지휘관 의도 · 수정된 계획지침 · CCIR/EEFI
 //   필수 산출물 n / 6 = sub.progress (shared/mdmp.js stepOutputs)
+import { ask } from '../pages/Dialog.jsx';
 import { register } from './registry.jsx';
 import GenMission from './gen/Mission.jsx';
 import GenDefMission from './gen/DefMission.jsx';
@@ -51,7 +52,7 @@ const S_STYLE = {
   // 준수 · 금지 · 사실 및 가정 카드: 제목을 다른 카드 제목 (h2 16px 굵게) 과 같게 (사용자 2026-11-12 「폰트 크기 정리」)
   lab3: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'grid', gridTemplateColumns: 'auto 1fr', gridTemplateRows: 'auto 1fr', alignItems: 'baseline', columnGap: '6px', rowGap: '8px', padding: '10px 14px 12px', fontSize: '16px', fontWeight: '700' }
 };
-const smallBtn = { height: 32, padding: '0 6px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 11, color: C.ink, flex: 'none' };
+const smallBtn = { height: 32, padding: '0 6px', borderRadius: 8, border: `1px solid ${C.input}`, background: '#FFFFFF', fontSize: 12, color: C.ink, flex: 'none' };
 // 전술임무과업 (교리 목록 — 전술적 임무과업 28개를 대상별 세 묶음으로; 공격 · 방어 · 지연 같은 작전 형태는 과업이 아니라 뺀다, 교관 2026-10-29 「저렇게 많았어?」)
 //   카드 안에서 고른다 (msn.tasks[i].tmtName) · 옛 답안의 tmt (예시 칩 번호) 도 읽는다
 const TMT_LIST = {
@@ -87,10 +88,10 @@ function missionOf(Gen, def) {
       save({ tasks: [...tasks, t] });
       self.setState({ sel: tasks.length, focus: src ? null : tasks.length, note: null });
     };
-    const delTask = (i) => {
+    const delTask = async (i) => {
       if (ro) return;
       const t = tasks[i];
-      if (t.text && t.text.trim() && !window.confirm(`과업 「${t.text.trim()}」 삭제할까요?`)) return;
+      if (t.text && t.text.trim() && !(await ask(`과업 「${t.text.trim()}」 삭제할까요?`, { ok: '삭제', danger: true }))) return;
       save({ tasks: tasks.filter((_, j) => j !== i) });
       self.setState({ sel: sel === null ? null : sel > i ? sel - 1 : sel === i ? null : sel, focus: null });
     };
@@ -182,7 +183,7 @@ function missionOf(Gen, def) {
         {ess.map(([t, i]) => (
           <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, maxWidth: '100%', padding: '4px 10px', borderRadius: 8, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap:1, color: C.ink }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>{t.text || '내용 없음'}</span>
-            <span style={{ fontSize: 11, color: C.sub }}>{t.kind}과업 · {tmtOf(t) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
+            <span style={{ fontSize: 12, color: C.sub }}>{t.kind}과업 · {tmtOf(t) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
           </button>
         ))}
       </div>

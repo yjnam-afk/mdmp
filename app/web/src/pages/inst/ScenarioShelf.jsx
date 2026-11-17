@@ -45,7 +45,7 @@ export default function ScenarioShelf({ task, onTask, onClose }) {
               {s.scenario && <span style={{ fontSize: 13 }}>{s.scenario}</span>}
               <span style={{ fontSize: 12, color: C.sub }}>{[s.unit, s.area].filter(Boolean).join(' · ')}</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                {s.sheets.map((n) => <span key={n} style={{ ...smallBtn(false), height: 'auto', padding: '2px 8px', fontSize: 11 }}>{n}</span>)}
+                {s.sheets.map((n) => <span key={n} style={{ ...smallBtn(false), height: 'auto', padding: '2px 8px', fontSize: 12 }}>{n}</span>)}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                 <span style={{ flex: 1, fontSize: 12, color: C.sub }}>쓴 과제 {s.usedBy.length}개{s.usedBy.length ? ` · 최근 ${[...s.usedBy].sort((x, y) => y.id - x.id)[0].code}` : ''}</span>

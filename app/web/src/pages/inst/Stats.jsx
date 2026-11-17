@@ -6,17 +6,17 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
-import { C, font, mono, Frame, Notice, Loading, S2 } from '../ui.jsx';
+import { C, font, mono, Frame, Notice, Loading, S2, AreaLabel } from '../ui.jsx';
 
 const card = { ...S2.card, gap: 12 };
 const h3 = { margin: 0, fontSize: 17, fontWeight: 700 };
 const note = { fontSize: 13, color: S2.sub };
 // 가로 막대 한 줄: 이름 · 막대 (0 ~ max) · 값
-function BarRow({ label, sub, value, max, text, tip, strong }) {
+function BarRow({ label, sub, value, max, text, tip, strong, area, wide }) {
   const pct = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
-    <div title={tip} style={{ display: 'grid', gridTemplateColumns: '112px minmax(0, 1fr) 64px', alignItems: 'center', gap: 12, minHeight: 32 }}>
-      <span style={{ fontSize: 14, fontWeight: strong ? 700 : 600, color: S2.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}{sub && <span style={{ fontSize: 12, fontWeight: 500, color: S2.sub, marginLeft: 4 }}>{sub}</span>}</span>
+    <div title={tip} style={{ display: 'grid', gridTemplateColumns: `${area ? 230 : wide ? 200 : 112}px minmax(0, 1fr) 64px`, alignItems: 'center', gap: 12, minHeight: 32 }}>
+      {area ? <AreaLabel name={label} w={sub} strong={strong} /> : <span style={{ fontSize: 14, fontWeight: strong ? 700 : 600, color: S2.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}{sub && <span style={{ fontSize: 12, fontWeight: 500, color: S2.sub, marginLeft: 4 }}>{sub}</span>}</span>}
       <span style={{ height: 12, background: '#F2F4F6', borderRadius: 4, overflow: 'hidden' }}>
         <span style={{ display: 'block', width: `${pct}%`, height: '100%', background: value ? S2.blue : 'transparent', borderRadius: 4 }} />
       </span>
@@ -67,17 +67,17 @@ export default function Stats() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
             <Tile label="평균 점수" value={s.avg} unit="점" foot={`중앙값 ${s.median}점`} />
             <Tile label="최고 · 최저" value={<>{s.max}<span style={{ color: '#B0B8C1', fontWeight: 500 }}> / </span>{s.min}</>} unit="점" foot={`차이 ${s.max - s.min}점`} />
-            <Tile label="B- 이상 합격" value={s.pass} unit={`/ ${n}명`} foot={`합격률 ${Math.round((s.pass / n) * 100)}%${s.capped ? ` · 치명적 오류 상한 ${s.capped}명` : ''}`} />
+            <Tile label="B- 이상 합격" value={s.pass} unit={`/ ${n}명`} foot={`합격률 ${Math.round((s.pass / n) * 100)}%${s.capped ? ` · 치명적 오류로 B-까지 ${s.capped}명` : ''}`} />
             <Tile label="채점 마침" value={n} unit={`/ ${c.submitted}건`} foot={`대상 ${c.total}명 · 미제출 ${Math.max(0, c.total - c.submitted)}명`} />
           </div>
 
           {/* 치명적 오류: 숫자 칸 바로 아래 (사용자 2026-11-16 「치명적 오류는 위로 올라가야지」) */}
           <div>
             <section style={card} aria-label="치명적 오류">
-              <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>있으면 B- 상한</span></h3>
+              <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>하나라도 해당하면 최종 등급은 B-까지</span></h3>
               {fatal.some((f) => f.n) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {[...fatal].sort((a, b) => b.n - a.n).map((f) => <BarRow key={f.name} label={f.name} value={f.n} max={fMax} text={`${f.n}명`} tip={`${f.name} ${f.n}명 · ${Math.round((f.n / n) * 100)}%`} />)}
+                  {[...fatal].sort((a, b) => b.n - a.n).map((f) => <BarRow key={f.name} wide label={f.name} value={f.n} max={fMax} text={`${f.n}명`} tip={`${f.name} ${f.n}명 · ${Math.round((f.n / n) * 100)}%`} />)}
                 </div>
               ) : <span style={note}>치명적 오류 없음</span>}
             </section>
@@ -88,23 +88,23 @@ export default function Stats() {
               <div role="img" aria-label={grades.map((g) => `${g.name} ${g.n}명`).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 200, padding: '8px 4px 0', borderBottom: '1px solid #D1D6DB' }}>
                 {grades.map((g, i) => (
                   <div key={g.name} title={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, borderLeft: i === passIdx + 1 ? '1px dashed #B0B8C1' : 'none', position: 'relative' }}>
-                    {i === passIdx + 1 && <span style={{ position: 'absolute', top: 0, left: 4, fontSize: 11, color: S2.sub, whiteSpace: 'nowrap' }}>합격선</span>}
+                    {i === passIdx + 1 && <span style={{ position: 'absolute', top: 0, left: 4, fontSize: 12, color: S2.sub, whiteSpace: 'nowrap' }}>합격선</span>}
                     <span style={{ fontSize: 13, fontWeight: 700, color: g.n ? S2.ink : '#B0B8C1', fontVariantNumeric: 'tabular-nums' }}>{g.n}</span>
                     <span style={{ width: '70%', maxWidth: 44, height: `${Math.round((g.n / gMax) * 140)}px`, minHeight: g.n ? 4 : 0, background: i <= passIdx ? S2.blue : '#B0B8C1', borderRadius: '4px 4px 0 0' }} />
                   </div>
                 ))}
               </div>
               <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
-                {grades.map((g) => <span key={g.name} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 13, fontWeight: 600, color: S2.ink }}>{g.name}<br /><span style={{ fontSize: 11, fontWeight: 400, color: S2.sub }}>{g.lo}~</span></span>)}
+                {grades.map((g) => <span key={g.name} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 13, fontWeight: 600, color: S2.ink }}>{g.name}<br /><span style={{ fontSize: 12, fontWeight: 400, color: S2.sub }}>{g.lo}~</span></span>)}
               </div>
             </section>
             <section style={card} aria-label="영역별 평균">
-              <h3 style={h3}>영역별 평균 <span style={{ ...note, fontWeight: 500 }}>· 100점 기준 · 배점</span></h3>
+              <h3 style={h3}>영역별 평균 <span style={{ ...note, fontWeight: 500 }}>100점 기준</span></h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {areas.map((a) => <BarRow key={a.name} label={a.name} sub={`${a.w}`} value={a.avg || 0} max={100} text={a.avg != null ? a.avg.toFixed(1) : '—'} strong={a === weakest}
+                {areas.map((a) => <BarRow key={a.name} area label={a.name} sub={`${a.w}`} value={a.avg || 0} max={100} text={a.avg != null ? a.avg.toFixed(1) : '—'} strong={a === weakest}
                   tip={`${a.name} · 배점 ${a.w} · 교관 평균 ${a.avg ?? '—'}${a.ai != null ? ` · AI 평균 ${a.ai}` : ''} · 80점 미만 ${a.low}명`} />)}
               </div>
-              {weakest && <span style={note}>가장 약한 영역 <b style={{ color: S2.ink }}>{weakest.name}</b> 평균 {weakest.avg}점, 80점 미만 {weakest.low}명</span>}
+              {weakest && <span style={note}>가장 약한 영역 <b style={{ color: S2.ink }}>{weakest.name.replace(/^(\d+)\s+/, '$1단계 ')}</b> 평균 {weakest.avg}점, 80점 미만 {weakest.low}명</span>}
             </section>
           </div>
 

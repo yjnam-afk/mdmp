@@ -383,7 +383,7 @@ function instructorOf(Gen, def) {
                 value: st.ann ? ann.geo || { shapes: [], layers: [] } : null, reference, readOnly: !drawOn, workLayerName: '교관 주석', valueLabel: '교관 주석',
                 memoryKey: `mdmp.task.${task.id}`, tool: drawOn ? tool[2] : null, item: null, color: tool[1], width: 3, dash: false, pressure: true, snap: false, palm: true,
                 onChange: (json, dirty) => { if (dirty && drawOn) self.setAnn({ geo: { shapes: json.shapes, layers: json.layers } }); },
-                onRelease: () => {}, handleRef: self.annHandle, fitAll: true
+                onRelease: () => {}, handleRef: self.annHandle, fitAll: true, noRefPanel: true
               }
             };
           }
@@ -398,7 +398,8 @@ function instructorOf(Gen, def) {
           // 글 위 펜: 획 층 (svg) 은 누름을 받지 않는다 (예전에는 목록을 덮어 항목을 눌러도 안 열렸다 — 사용자 2026-11-16 「방책분석은 각각 항목 왜 누르면 안 열려?」).
           //   스타일러스 (pen) 는 어디서든 그리고, 마우스는 누르는 칸 (항목 줄 · 단추) 밖에서 그린다. 손가락은 누르기 · 넘기기
           case 'div#39': return { ref: self.textBoxRef, className: 'g-text',
-            onPointerDownCapture: (e) => { if (!st.ann || e.pointerType === 'touch') return; if (e.pointerType === 'mouse' && e.target.closest('button, [role=button], a, select, input, textarea')) return; self.textPen.down(e); },
+            onPointerDownCapture: (e) => { if (!st.ann || !st.textPenOn || e.pointerType === 'touch') return; // 글 위 펜 주석은 ⋯ 메뉴에서 켰을 때만 (늘 켜져 있어 글을 끌어 고르려다 선이 그어졌다 — 사용자 2026-11-17 「왜 막 선이 그어지지?」)
+              if (e.pointerType === 'mouse' && e.target.closest('button, [role=button], a, select, input, textarea')) return; self.textPen.down(e); },
             onPointerMove: (e) => self.textPen.move(e), onPointerUp: (e) => self.textPen.up(e), onPointerCancel: (e) => self.textPen.up(e),
             style: { padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 auto', minHeight: 0, boxSizing: 'border-box', overflowY: 'auto', /* 칸 높이 가득 (300px 고정이라 다섯 줄만 보였다) */ position: 'relative' } };
           // 항목 한 칸 (사용자 2026-11-11 「왼쪽에는 각각 뭘 입력했는지 좀 보기 좋게」 — 이름 118 · 답 · AI 180 세 칸이라 답이 200px 에 네 줄로 접혔다):
@@ -470,7 +471,7 @@ function instructorOf(Gen, def) {
                   {loaded && !blind && sub.student?.name && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: '#4E5968' }}>{sub.code}</span>}
                   {loaded && <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: cc[0], color: cc[1] }}>{status || '—'}</span>}
                   {loaded && <span style={{ fontSize: 12, color: '#4E5968' }}>{pos.index < 0 ? '제출 전' : `${pos.index + 1} / ${pos.total}`}</span>}
-                  <span aria-hidden="true" style={{ fontSize: 11, color: '#6B7684' }}>▾</span>
+                  <span aria-hidden="true" style={{ fontSize: 12, color: '#6B7684' }}>▾</span>
                 </button>
                 <button type="button" aria-label="다음 답안" disabled={off} onClick={() => go(pos.next)} style={{ ...nb, opacity: off ? 0.4 : 1 }}>›</button>
               </div>,
@@ -509,9 +510,10 @@ function instructorOf(Gen, def) {
                       {[
                         ['학생 화면 그대로 보기', '', () => self.setState({ view: 'input', asisWho: 'stu' })],
                         st.key?.id && ['모범답안 화면 보기', '', () => self.setState({ view: 'input', asisWho: 'key' })],
+                        [st.textPenOn ? '글 위 펜 주석 끄기' : '글 위 펜 주석 켜기', st.textPenOn ? '지금 켜짐 · 답안 글 위를 끌면 선이 그려집니다' : '답안 글 위에 펜으로 표시', () => self.setState({ textPenOn: !st.textPenOn })],
                         '-',
                         record && ['작성 과정 재생', totalMin ? `총 ${totalMin}분` : '', () => self.setState({ replay: true })],
-                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? `${hhmm(ai.at)} 비교` : aiJobText, st.aiBusy || d.aiJob?.state === 'running' ? null : runAi]
+                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? (ai.model === 'seed' ? '표본 데이터 (실제 AI 결과 아님)' : `${hhmm(ai.at)} 비교`) : aiJobText, st.aiBusy || d.aiJob?.state === 'running' ? null : runAi]
                       ].filter(Boolean).map((x, i) => x === '-' ? <div key={'sep' + i} style={{ height: 1, background: '#F2F4F6', margin: '4px 6px' }} /> : (
                         <button key={x[0]} type="button" role="menuitem" disabled={!x[2]} onClick={() => { self.setState({ more: false }); x[2] && x[2](); }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 52, padding: '8px 12px', border: 'none', borderRadius: 8, background: 'transparent', fontFamily: 'inherit', cursor: x[2] ? 'pointer' : 'default', textAlign: 'left', opacity: x[2] ? 1 : 0.5 }} className="hdr-item">
                           <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{x[0]}</span>{x[1] && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{x[1]}</span>}
@@ -587,9 +589,9 @@ function instructorOf(Gen, def) {
             // 「AI 비교」 next to 작성 과정 재생 (the row is shown with the map and with the text) + the stored result's counts
             return (
               <Fragment>
-                {!st.aiBusy && !ai && aiJobText && <span role="status" style={{ fontSize: 11, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={d.aiJob?.error || ''}>{aiJobText}</span>}
+                {!st.aiBusy && !ai && aiJobText && <span role="status" style={{ fontSize: 12, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={d.aiJob?.error || ''}>{aiJobText}</span>}
                 {ai && !st.aiBusy && (
-                  <span role="status" style={{ fontSize: 11, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={`AI 비교 ${hhmm(ai.at)} · ${ai.model || ''}`}>
+                  <span role="status" style={{ fontSize: 12, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={`AI 비교 ${hhmm(ai.at)} · ${ai.model || ''}`}>
                     AI {hhmm(ai.at)} · {['일치', '부분', '누락', '상이'].map((v) => <span key={v} style={{ color: VERDICT[v][1], fontWeight: 600 }}>{v} {aiCount(v)} </span>)}
                   </span>
                 )}
@@ -641,7 +643,7 @@ function instructorOf(Gen, def) {
               st.mapBig && <b key="bigt" style={{ order: -2, fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap', marginRight: 8 }}>답안 {sub.code} · 방책 지도</b>,
               <span key="coasp" aria-hidden="true" style={{ order: -1, flex: 1 }} />,
               st.mapBig && <span key="pens" role="group" aria-label="교관 펜" style={SEG}>
-                {TOOLS.map(([name, dot], i) => { const on = (st.tool || 0) === i; return <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => self.setState({ tool: i })} style={{ ...segBtn(on), width: 40, padding: 0, justifyContent: 'center' }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: '50%', background: dot }} /></button>; })}
+                {TOOLS.map(([name, dot], i) => { const on = (st.tool || 0) === i; return <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => self.setState({ tool: i })} style={{ ...segBtn(on), padding: '0 10px', gap: 6, justifyContent: 'center' }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: '50%', background: dot, flex: 'none' }} />{name}</button>; })}
               </span>,
               st.mapBig && <BigClose key="bigx" onClick={() => self.setState({ mapBig: false })} />
             ];

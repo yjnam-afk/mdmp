@@ -9,6 +9,7 @@
 //   · 자동 저장: every change goes to onSave a moment later (the drawing when its window closes or saves)
 //   · 가져오기 (oplan-bundle JSON) · 내려받기 (JSON) · 밝게 / 어둡게 · 닫기
 // Lazy-load it (TipTap + the map editor).
+import { ask } from '../pages/Dialog.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton, BigClose } from '../pages/ui.jsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -161,7 +162,7 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
     if (!f) return;
     try {
       const b = parseOplanBundle(await f.text(), normalizeManual);
-      if (!window.confirm('지금 문서를 불러온 파일로 바꿉니다. 계속할까요?')) return;
+      if (!(await ask('불러온 파일로 바꿀까요?\n지금 문서가 불러온 파일 내용으로 바뀝니다.', { ok: '바꾸기' }))) return;
       setOpenAnnex(null);
       setManual(b.manual_opord);
       setDrawing(b.drawing || null);

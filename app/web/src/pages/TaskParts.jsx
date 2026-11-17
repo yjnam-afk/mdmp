@@ -25,9 +25,10 @@ export function StateLabel({ s, size = 15, align = 'right' }) {
 export function TitleRow({ t, right }) {
   const [tl, tbg, tfg] = TYPE[t.type] || TYPE.atk;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={S2.tag(tbg, tfg)}>{tl}</span>
-      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>[{t.code}] {t.title}</h2>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+      <span style={{ ...S2.tag(tbg, tfg), flex: 'none' }}>{tl}</span>
+      {/* 과제명은 두 줄까지 (한 줄에서 잘렸다 — 사용자 2026-11-17 「짤리는거 해결을 하고픈데 · 2줄로 할까?」) · 카드 높이가 같게 늘 두 줄 자리 · 과제명은 40자까지 (출제 화면) */}
+      <h2 title={`[${t.code}] ${t.title}`} style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.35, flex: 1, minWidth: 0, minHeight: '2.7em', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>[{t.code}] {t.title}</h2>
       {right}
     </div>
   );

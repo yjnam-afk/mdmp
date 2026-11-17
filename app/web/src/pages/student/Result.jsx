@@ -177,13 +177,16 @@ export default function Page() {
 
       {/* 내 답안 지도 + 교관 주석 */}
       <section style={card}>
-        {/* 단추는 모두 오른쪽 정렬 — 줄이 바뀌어도 같은 쪽에 붙는다 (사용자 2026-11-16 「왜 정렬 방향이 달라?」: 넘친 「단계별 답안 보기」 만 왼쪽으로 갔다) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          <h2 style={{ ...h2, flex: '1 0 auto', whiteSpace: 'nowrap' }}>내 답안 · 도/서식</h2>
-          {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
-          {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
-          {/* 단계별 내 답안 (1~7단계 보기 전용) — 맨 위 요약 줄에서 옮겼다 */}
+        {/* 두 줄로 나눠 고정 (사용자 2026-11-17 「정렬이 안된다」 — 한 줄에 다 넣으면 좁은 칸에서 「단계별 답안 보기」 만 다음 줄로 떨어졌다):
+            윗줄 = 제목 | 단계별 답안 보기 · 아랫줄 = 방책 고르기 (왼쪽) | 교관 주석 (오른쪽) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h2 style={{ ...h2, flex: 1, minWidth: 0, whiteSpace: 'nowrap' }}>내 답안 · 도/서식</h2>
           <button type="button" style={smallBtn(false)} onClick={() => nav(`/s/${id}/Main`)}>단계별 답안 보기</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
+          <span style={{ flex: 1 }} />
+          {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
         </div>
         {big && (
           // 크게 보기 (사용자 2026-11-16 「평가 결과에 내 답안 도식은 크게 보기 없어?」) — 같은 지도 · 같은 방책 · 교관 주석
@@ -201,7 +204,7 @@ export default function Page() {
           <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />
           <MapBigButton onClick={() => setBig(true)} />
         </div>
-        {d.annotations && (ann.pins.length ? (
+        {d.annotations && showAnn && (ann.pins.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {ann.pins.map((p) => (
               <div key={p.n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 14 }}>

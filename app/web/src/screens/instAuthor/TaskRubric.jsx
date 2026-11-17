@@ -1,3 +1,4 @@
+import { ask } from '../../pages/Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { api } from '../../data/api.js';
 import { RubricMatrix, RubricEditor } from '../../pages/inst/Rubric.jsx';
@@ -11,7 +12,7 @@ export function TaskRubric({ t, rub, save }) {
   useEffect(() => { api.get('/rubrics').then(setTpls).catch(() => setTpls([])); }, []);
   const mine = (tpls || []).filter((x) => x.type === t.type);
   const src = rub.from ? `${rub.from.name}${rub.from.edited ? ' · 이 과제에서 고침' : ''}` : '기본 루브릭';
-  const choose = async (x) => { if (!window.confirm(`「${x.name}」 루브릭으로 바꿀까요? 이 과제에서 고친 내용은 사라집니다.`)) return; await save({ ...x.rubric, from: { id: x.id, name: x.name } }); setPick(false); };
+  const choose = async (x) => { if (!(await ask(`「${x.name}」 루브릭으로 바꿀까요?\n이 과제에서 고친 내용은 사라집니다.`, { ok: '바꾸기' }))) return; await save({ ...x.rubric, from: { id: x.id, name: x.name } }); setPick(false); };
   const sb = { height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
   return (
     <section aria-label="평가 루브릭" style={{ background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12, breakInside: 'avoid' }}>

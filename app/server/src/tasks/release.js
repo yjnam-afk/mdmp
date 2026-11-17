@@ -9,7 +9,7 @@ import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf, sampledOf, secondOf, secondBlocks } from '../grading/model.js';
 import { taskRow, taskOf, changed, forStudent } from './model.js';
-import { liveBook, studentHasLearn } from '../grading/learn.js';
+import { liveBook, studentHasLearn, myAnswerOf } from '../grading/learn.js';
 
 export const release = express.Router();
 const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
@@ -104,10 +104,10 @@ release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   const items = P(t.release, {}).items || {};
   if (t.status !== 'released' || items.learn === false) throw new HttpError(403, '학습자료가 아직 공개되지 않았습니다');
   // 지금 체크한 답안 그대로 (등록 단계 없음) · 공개 범위 교관용이면 학생에게 없음
-  const { book, compares, scope } = liveBook(t, true); // 교관이 보낸 것
+  const { book, scope } = liveBook(t, true); // 교관이 보낸 것
   if (!book.length || scope < 1) throw new HttpError(404, '공개된 학습자료가 없습니다');
   const mine = one('SELECT id FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id)?.id;
-  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), compares: compares.map((p) => p.map((x) => ({ ...x, mine: x.id === mine }))), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
+  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
 });
 // 학습자료의 답안 하나를 학생 화면 그대로 (읽기 전용 · 이름 가림) — 사용자 2026-11-16 「학습 자료에서는 실제 답안지를 봐야하는거 아녀?」
 //   공개된 학습자료에 든 답안만 (위와 같은 확인)
@@ -116,10 +116,12 @@ release.get('/tasks/:id/learn/answer/:sub', need('student'), (req, res) => {
   if (!forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   const items = P(t.release, {}).items || {};
   if (t.status !== 'released' || items.learn === false) throw new HttpError(403, '학습자료가 아직 공개되지 않았습니다');
-  const { book, compares, scope } = liveBook(t, true); // 교관이 보낸 것
+  const { book, scope } = liveBook(t, true); // 교관이 보낸 것
   const sid = Number(req.params.sub);
-  if (scope < 1 || !book.length || ![...book, ...compares.flat()].some((x) => x.id === sid)) throw new HttpError(404, '학습자료에 없는 답안입니다'); // 나란히 비교의 두 답안도 열 수 있다
+  if (scope < 1 || !book.length || !book.some((x) => x.id === sid)) throw new HttpError(404, '학습자료에 없는 답안입니다');
   const s = one('SELECT * FROM submissions WHERE id = ? AND task_id = ?', sid, t.id);
   if (!s) throw new HttpError(404, '답안이 없습니다');
-  res.json({ task: taskRow(t), submission: subRow(s, { full: true, blind: s.student_id !== req.user.id }) });
+  // 왜 학습자료인지 (우수 사례 · 전형적 오류) 와 교관 해설을 답안 화면 위에 보여 준다 (사용자 2026-11-17 「우수 사례이든 전형적 오류이든 설명을 해야 할거 아녀」)
+  const bk = book.find((x) => x.id === sid);
+  res.json({ task: taskRow(t), submission: { ...subRow(s, { full: true, blind: s.student_id !== req.user.id }), learn: { kind: bk.kind, note: bk.note, points: bk.points || [], mine: s.student_id === req.user.id } } });
 });

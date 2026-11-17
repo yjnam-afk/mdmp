@@ -13,6 +13,17 @@ import { drawingItems } from './drawText.js';
 const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
 const MODEL = process.env.MDMP_LLM_MODEL || 'gemma-4-26b';
 export const compareEnabled = !!LLM;
+// 사내 AI 서버에 닿는지 먼저 본다 (4초 · 30초 동안 기억) — 닿지 않으면 요청마다 긴 시간을 기다린 뒤 「fetch failed」 라는 뜻 모를 말로 끝났다
+//   (전체 검수 2026-11-17: 사내망 밖에서 자동 AI 채점 20건이 그렇게 실패로 남았다). force = 기억한 값을 쓰지 않고 다시 묻는다
+export const LLM_DOWN = '사내 AI 서버에 연결할 수 없습니다. 사내망에 연결된 뒤 다시 시도하세요.';
+let upAt = 0, upOk = false;
+export async function llmUp(force = false) {
+  if (!LLM) return false;
+  if (!force && Date.now() - upAt < 30000) return upOk;
+  try { const r = await fetch(LLM + '/v1/models', { signal: AbortSignal.timeout(4000) }); upOk = r.ok; } catch { upOk = false; }
+  upAt = Date.now();
+  return upOk;
+}
 
 export const VERDICTS = ['일치', '부분', '누락', '상이'];
 const TAB_NAME = ['1단계 계획·명령수령', '2단계 임무분석', '3단계 방책수립', '4단계 방책분석', '5단계 방책비교', '6단계 방책승인', '7단계 명령완성'];
@@ -74,6 +85,7 @@ function fatalPrompt(ctx, fatal, stuItems, keyItems) {
 // → { items:[{tab, key, item, verdict, note}], areas:{i:{grade, gradeIndex, pct, counts, reason}}, fatal:[{name, note}], skipped:[tab…], calls }
 export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCoas, keyText, draw = null, keyDraw = null, problem = '' }) {
   if (!LLM) throw new Error('사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
+  if (!(await llmUp())) throw new Error(LLM_DOWN);
   const def = task.type === 'def';
   // 도/서식 (그린 부호 · 통제수단 · 전투편성) 도 3단계 항목으로 — draw = { overlays, orgs } (학생) · keyDraw (답안지)
   const stu = [...answerItems(steps, coas, def), ...(draw ? drawingItems(steps, draw.overlays, draw.orgs) : [])];
