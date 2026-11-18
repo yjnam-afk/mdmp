@@ -139,8 +139,8 @@ function NowCard({ t, v, nav }) {
   );
 }
 
-// 목록 줄의 「새 결과」 · 「새 답변」 — 받아 볼 것 (카드 대신). 열어 보면 꺼진다 (결과 result_seen_at · 답변 answer_seen_at). 색은 테두리만
-const NewTag = ({ children }) => <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 999, border: `1px solid ${S2.blue}`, color: S2.blue, background: '#FFFFFF', fontSize: 12, fontWeight: 600 }}>{children}</span>;
+// 목록 줄의 새 결과 · 새 답변 = 값 앞 주황 점 (사용자 2026-11-18 「새 결과는.. 태그 말고 딴 방법」 → 「점 하나」). 열어 보면 꺼진다 (결과 result_seen_at · 답변 answer_seen_at)
+const NewDot = ({ label }) => <i role="img" aria-label={label} title={label} style={{ position: 'absolute', left: -12, top: '50%', marginTop: -4, width: 8, height: 8, borderRadius: '50%', background: '#F57800' }} />; // 알림 목록의 「읽지 않음」 점과 같은 모양 · 칸 앞 틈에 (값은 칸 머리와 맞춘 자리 그대로)
 
 // 과제 목록 — 교관 「과제 목록」 과 같은 모양 (사용자 2026-11-12 「아직 학생, 교관 메인 스타일이 일치하지 않는데」):
 //   단계 태그 (전체 · 작성 · 제출 · 결과 · 미제출 — 첫 화면 맨 위에 있던 것, 사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야」) 로 거름 ·
@@ -184,9 +184,8 @@ function TaskList({ rows, nav }) {
               </button>
               <StateLabel s={v.state} size={14} align="left" list />
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
-              {/* 「새 결과」 · 「새 답변」 은 값 아래 줄 (옆에 두면 좁은 칸 (결과 130 · 질문 120) 을 넘어 옆 칸과 겹쳤다 — 사용자 2026-11-18) */}
-              <span style={{ fontSize: 14, whiteSpace: 'nowrap', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '8px 0' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewTag>새 결과</NewTag>}</span>
-              <span style={{ fontSize: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewTag>새 답변</NewTag>}</span>
+              <span style={{ fontSize: 14, whiteSpace: 'nowrap', position: 'relative', display: 'flex', alignItems: 'center' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewDot label="새 결과" />}</span>
+              <span style={{ fontSize: 14, position: 'relative', display: 'flex', alignItems: 'center' }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewDot label="새 답변" />}</span>
               <span />
             </div>
           );
