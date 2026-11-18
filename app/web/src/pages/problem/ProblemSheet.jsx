@@ -240,7 +240,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           // 과제 요약 (학생): 유형 · 시나리오명 / 작전 부대 · 상급부대 계획 · 명령 · 작전 지역 · 제한시간 — 작전명령서 위
           <div className="pb-scn pb-sum" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: '#F2F4F6', color: task.type === 'def' ? '#194AA6' : '#A51926' }}>{task.type === 'def' ? '방어' : '공격'}</span>
+              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: task.type === 'def' ? '#C9E2FF' : '#FFD4D6', color: task.type === 'def' ? '#194AA6' : '#A51926' }}>{task.type === 'def' ? '방어' : '공격'}</span>
               {/* 과제명 (시나리오명은 과제명과 하나로 — 사용자 2026-11-12) */}
               <b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>[{task.code}] {task.title}</b>
             </div>

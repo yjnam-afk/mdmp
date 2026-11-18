@@ -41,4 +41,12 @@ export const field = (value, onChange, ro) => ({
 // $el from a plain map of key → props (functions get the loop index array)
 export const els = (map) => (key, idx) => { const x = map[key]; return typeof x === 'function' ? x(idx || []) : x; };
 // $t from a plain map of text key → replacement (functions get the loop index array)
-export const texts = (map) => (key, idx) => { const x = map[key]; return typeof x === 'function' ? x(idx || []) : x; };
+// 시안의 영어 원어 병기 (「작전의 틀 Operational Framework」 「임무진술 (Mission Statement)」 …) 는 모든 단계 화면에서 뺀다 —
+//   화면이 따로 바꾼 문구가 있으면 그것이 먼저 (사용자 2026-11-18 「작전의 틀, 작전개념에 왜 영어가 있냐」). FEBA · FSCL · CCIR · EEFI 같은 군 약어는 그대로
+const NO_EN = {
+  '(Assess relative combat power · 방책 공통)': '방책 공통', '(COA sketch · 모든 전투수행기능)': '모든 전투수행기능',
+  'Operational Framework': '', 'COA Development': '', 'COA Analysis': '', 'COA Comparison &amp; Approval': '', 'Orders Production, Dissemination': '', 'Receipt of Mission': '',
+  'Initial CCIRs and EEFIs': '', "Initial Commander's Intent": '', "Revised Commander's Planning Guidance": '',
+  '문제규정 (Problem Statement)': '문제규정', '임무진술 (Mission Statement)': '임무진술', '주요 활용자료 (Key Inputs)': '주요 활용자료', '주요과업 (Key Tasks)': '주요과업', '총계 (Total)': '총계'
+};
+export const texts = (map) => (key, idx) => { const x = key in map ? map[key] : NO_EN[key]; return typeof x === 'function' ? x(idx || []) : x; };

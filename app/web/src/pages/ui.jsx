@@ -16,8 +16,8 @@ export const input = { height: 46, boxSizing: 'border-box', padding: '0 12px', b
 export const textarea = { boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, fontSize: 14, color: C.ink, fontFamily: font, resize: 'vertical', width: '100%' };
 export const label = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub };
 export const h2 = { margin: 0, fontSize: 16, fontWeight: 700 };
-// 공격 · 방어 이름표: 회색 바탕 · 원래 글자색만 (파스텔 바탕이 모든 머리줄에 빨강 · 파랑을 넣었다 — 화면 검수 2026-11-18 「셋다」)
-export const TYPE = { atk: ['공격', '#F2F4F6', '#A51926'], def: ['방어', '#F2F4F6', '#194AA6'] };
+// 공격 · 방어 이름표: 연한 바탕색 — 과제 종류를 한눈에 가른다 (2026-11-18 회색으로 바꿨다가 「최소한 여기는 색을」 로 되살림)
+export const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
 export const STATUS = {
   // 상태 색 = 단계마다 하나 · 학생과 같은 단계는 같은 색 (사용자 2026-11-18 「같은 색깔인 것들이 있네?」): 출제 회색 · 공개 예정 보라 · 공개 중 파랑 · 평가 중 주황 · 평가 완료 초록 (학생 미제출 빨강)
   draft: ['출제 중', '#F2F4F6', '#333D4B'], scheduled: ['공개 예정', '#EFEBFF', '#5B3FC4'], open: ['공개 중', '#E8F3FF', '#1957C2'],
@@ -34,8 +34,8 @@ export const S2 = {
   primary: (extra) => ({ height: 48, padding: '0 22px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
   // 단추 세 단계 (사용자 2026-11-11 「버튼만 풀로 찬 퍼런 컬러라서 버튼만 눈에 들어오네」): primary 꽉 찬 파랑 = 저장 · 제출처럼 확정하는 동작만 ·
   //   tint 연한 파랑 = 다음 할 일로 가는 이동 (카드 「다음 미채점 답안 평가」 · 「출제 계속」 · 「평가 열기」) · soft 회색 = 나머지
-  // tint 도 회색 (단추 규칙 ③ — 파란 단추는 화면에 주 동작 하나만 · 연파랑 채움이 카드마다 있어 파랑이 여럿이었다, 화면 검수 2026-11-18)
-  tint: (extra) => ({ height: 48, padding: '0 20px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#191F28', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
+  // tint = 연파랑: 「다음에 할 일」 로 가는 카드 주 단추 (2026-11-18 회색으로 바꿨다가 되살림 — 꽉 찬 파랑 primary 와는 다르다)
+  tint: (extra) => ({ height: 48, padding: '0 20px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#E8F3FF', color: '#1B64DA', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
   // 하나 고르기 (단추 규칙 ①): 회색 묶음 segBox 안에 seg 단추 — 고른 칸만 흰색 (학생 학습자료 「전체 · 우수 사례 · 전형적 오류」 모양)
   segBox: (extra) => ({ display: 'inline-flex', flexWrap: 'wrap', padding: 3, gap: 2, borderRadius: 10, background: '#F2F4F6', ...extra }),
   seg: (on, extra) => ({ height: 36, padding: '0 14px', boxSizing: 'border-box', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6, ...extra }),

@@ -37,7 +37,7 @@ export const TAG = {
 export const TAG_BASE = { display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, lineHeight: 1.35 };
 export const Tag = ({ kind, children }) => <span style={{ ...TAG_BASE, background: '#F2F4F6', color: '#333D4B', border: '1px solid #F2F4F6', ...(TAG[kind] || {}) }}>{children}</span>;
 // 등급 표 (네모 글자) — 줄 맨 앞 · 머리 줄 범례가 같은 모양
-const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#333D4B', background: '#F2F4F6', border: '1px solid #D1D6DB', boxSizing: 'border-box', position: 'relative', top: 1 }}> {/* 색 채운 네모 넷이 줄마다 → 회색 네모 · 글자 (화면 검수 2026-11-18) */}{k}</span>;
+const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#FFFFFF', background: LV_DOT[k], position: 'relative', top: 1 }}> {/* 등급 수준 색 (2026-11-18 회색으로 바꿨다가 되살림 — 수준을 색으로 바로 읽는다) */}{k}</span>;
 
 // 머리 줄 등급 범례 (보기 · 고치기 같은 것) · AI 비교 가중치 이름 (0 제외 ~ 3 핵심)
 const GradeLegend = () => LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>);

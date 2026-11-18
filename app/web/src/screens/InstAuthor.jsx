@@ -109,7 +109,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     code: t.code, title: t.title, setTitle: () => {},
     steps: STEPS.map((name, i) => {
       const a = at(i), d = i < step;
-      return { n: i + 1, name, sub: '', on: a, pick: () => go(i), fw: a ? '700' : '500', bg: a ? '#F2F4F6' : '#FFFFFF', fg: '#191F28', bd: a ? '#191F28' : '#D1D6DB', subFg: '#4E5968', dotBg: a ? '#191F28' : d ? '#B0B8C1' : 'transparent', dotFg: a || d ? '#FFFFFF' : '#191F28', dotBd: a ? '#191F28' : d ? '#B0B8C1' : '#D1D6DB' }; // 검은 채움 · 주황 · 파랑 원 → 회색 바탕 · 진한 원 (화면 검수 2026-11-18)
+      return { n: i + 1, name, sub: '', on: a, pick: () => go(i), fw: a ? '700' : '500', bg: a ? '#F2F4F6' : '#FFFFFF', fg: '#191F28', bd: a ? '#191F28' : '#D1D6DB', subFg: '#4E5968', dotBg: a ? '#3182F6' : d ? '#B0B8C1' : 'transparent', dotFg: a || d ? '#FFFFFF' : '#191F28', dotBd: a ? '#3182F6' : d ? '#B0B8C1' : '#D1D6DB' }; // 지금 단계 = 파란 원 // 검은 채움 · 주황 · 파랑 원 → 회색 바탕 · 진한 원 (화면 검수 2026-11-18)
     }),
     // prototype step 0 = 과제 · 문제지 sections · step 1 = 요구 산출물 (안 씀) · step 2 = 루브릭 · 배포
     is0: adv === 'eval' || (!adv && step < 2), is1: false, is2: adv === 'eval' || at(2),

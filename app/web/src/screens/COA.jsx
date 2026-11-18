@@ -204,7 +204,6 @@ function coaOf(Gen, def) {
           <section key="concept" className="coa-of coa-of-last" style={{ background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: 16, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 18px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>작전개념 <span style={{ fontSize: 12, fontWeight: 400, color: C.sub }}>방책 {k}</span></h2>
-              <span style={{ fontSize: 12, color: C.sub }}>Concept of Operations</span>
             </div>
             <textarea aria-label={`방책 ${k} 작전개념`} rows={4} placeholder={def ? '어디서 · 어떤 부대로 · 어떻게 적을 저지 · 격멸하는가' : '언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가'}
               {...field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro)}
