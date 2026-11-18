@@ -67,17 +67,7 @@ export function Pager({ page, pages, onPage }) {
   return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}>{out}</div>;
 }
 
-// 카드 제목 줄 오른쪽 = 상태 글자 + 그 아래 단계 선 (오른쪽 끝에 맞춤) — 단계 선을 상태 글자 왼쪽에 두면 글자 길이에 따라 카드마다 움직이고 (사용자 2026-11-18 「왔다리 갔다리」),
-//   상태 칸을 고정 폭으로 하면 제목 자리가 좁아졌다 (「제목 영역이 좁아졌잖아」)
-export const CardState = ({ s, i, names }) => <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flex: 'none' }}><StateLabel s={s} /><StageDots i={i} names={names} /></span>;
-// 작은 단계 표시 (교관 · 학생 같은 모양): 지난 단계 = 연한 파랑 · 지금 단계 = 파랑 · 남은 단계 = 회색
-export function StageDots({ i, names }) {
-  return (
-    <span title={names.map((n, j) => (j === i ? `[${n}]` : n)).join(' › ')} aria-label={`단계 ${i + 1}/${names.length} ${names[i] || ''}`} style={{ display: 'inline-flex', gap: 3, flex: 'none' }}>
-      {names.map((n, j) => <i key={n} style={{ width: 10, height: 4, borderRadius: 2, background: j < i ? '#90C2FF' : j === i ? S2.blue : '#E5E8EB' }} />)}
-    </span>
-  );
-}
+// 카드 제목 줄의 단계 선 (StageDots) 은 뺐다 (사용자 2026-11-18 「단계선 빼버려」) — 오른쪽은 상태 글자만
 
 // 남은 날 (달력 기준): 오늘 = 0 · 내일 = 1 — 시간으로 올림하면 오늘 저녁 마감이 「D-1」 로 보였다 (2026-11-12)
 export const daysLeft = (iso) => { const d = new Date(iso), n = new Date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000); };

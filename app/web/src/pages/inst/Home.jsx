@@ -8,7 +8,7 @@ import { api, mdhm } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { C, font, mono, TYPE, STATUS, Notice, Frame, S2, QCount, Loading } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, daysLeft, CardState } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, daysLeft } from '../TaskParts.jsx';
 
 // 상단 바 (공용 부품 pages/TopBar.jsx · 사용자 2026-11-12 「정렬이 별로」 → 「설정 · 로그아웃은 내 이름 누르면 드롭다운으로」):
 //   왼쪽 로고 · 화면 제목 / 오른쪽 「질문 답변」 (답변 대기 숫자) · 내 이름 단추 (첫 글자 · 이름 · 교관 ▾) → 메뉴: 이름 · 아이디 / 루브릭 · 학생 명단
@@ -124,7 +124,7 @@ function NowCard({ t, nav, onDeleted }) {
     : st === 'open' ? { items: [['지금 마감하기', () => go('Release')]] } : null;
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<CardState s={taskState(t)} i={i} names={STAGES.map(([, n]) => n)} />} />
+      <TitleRow t={t} right={<StateText t={t} />} />
       <HeroRow hero={hero} caption={caption} action={<button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}

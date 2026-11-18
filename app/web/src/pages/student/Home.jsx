@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount, Loading, ScoreLine } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, daysLeft, CardState } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, daysLeft } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -113,11 +113,10 @@ function Bell({ list, user, now, nav }) {
 }
 
 // 학생 단계는 셋 (사용자 2026-11-12 「학생이 평가 대기 · 평가 완료 스텝을 다 알아야 해? 출제됐고, 풀었고, 결과 나왔네 — 이게 끝」):
-//   작성 (공개 예정 · 진행 중) › 제출 (결과 공개 전) › 결과 — 단계 막대 · 카드의 작은 단계 표시 (교관 첫 화면과 같은 틀). 미제출은 막대 끝 따로
+//   작성 (공개 예정 · 진행 중) › 제출 (결과 공개 전) › 결과 — 과제 목록 태그 (미제출은 따로)
 const STU_STAGES = [['작성', ['공개 예정', '진행 중']], ['제출', ['평가 대기']], ['결과', ['평가 완료']]];
 const STU_NAMES = STU_STAGES.map(([n]) => n);
 const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
-const stageOf = (v) => Math.max(0, STU_STAGES.findIndex(([, sts]) => sts.includes(v.status))); // 미제출 = 작성에서 멈춤
 
 // 과제 카드 = 지금 쓸 과제 (진행 중) 만 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 상태 한 줄 + 주 단추 → 아래 도구 줄
 //   작성 전 (제한시간 · 작전 부대) · 작성 중 (남은 시간 · 마감) · 제한시간 끝 — 단추 「작성 시작」 / 「이어서 작성 · n단계」
@@ -129,7 +128,7 @@ function NowCard({ t, v, nav }) {
   const caption = m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<CardState s={v.state} i={stageOf(v)} names={STU_NAMES} />} />
+      <TitleRow t={t} right={<StateLabel s={v.state} />} />
       <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={S2.tint({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
