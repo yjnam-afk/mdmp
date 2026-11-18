@@ -40,7 +40,6 @@ function StudentsPanel() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ ...inp, width: 220 }} />
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, color: C.sub }}>학생 추가와 이름 수정은 관리자 웹</span>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {msg && !err && <Notice>{msg}</Notice>}

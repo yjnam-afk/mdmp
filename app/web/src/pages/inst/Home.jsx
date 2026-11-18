@@ -90,7 +90,7 @@ function NowCard({ t, nav, onDeleted }) {
     //   동작이라 카드에는 「출제 계속」 하나만 (「배포는 이미 누르고 과제 출제가 끝나는데 과제 현황에 왜 배포」) — 큰 글자는 지금 어디까지 왔는지
     const miss = t.missing || [];
     const keyMiss = miss.includes('모범답안'), probMiss = miss.filter((x) => x !== '모범답안');
-    hero = probMiss.length ? [null, `문제 만들기 · 미입력 ${probMiss.length}개`, S2.orange] : keyMiss ? [null, '모범답안 작성 중', S2.orange] : [null, '배포 확인만 남음', S2.green];
+    hero = probMiss.length ? [null, `문제 만들기 · 미입력 ${probMiss.length}개`, S2.sub] : keyMiss ? [null, '모범답안 작성 중', S2.sub] : [null, '배포 확인만 남음', S2.green];
     caption = [limit, target, fig('학생', '비공개')];
     strong = !miss.length;
   } else if (st === 'scheduled') {
@@ -100,7 +100,7 @@ function NowCard({ t, nav, onDeleted }) {
   } else if (st === 'open') {
     // 먼저 낸 답안은 마감 전에도 채점할 수 있다 — 미채점은 작은 글자로만 (채점은 다음 단계의 일)
     hero = [sub, `/ ${total}명 제출`, S2.blue];
-    caption = [fig('미제출', `${Math.max(0, total - sub)}명`), ung ? fig('미채점', ung, S2.orange) : null, sec ? fig('2차 필요', sec, S2.red) : null].filter(Boolean);
+    caption = [fig('미제출', `${Math.max(0, total - sub)}명`), ung ? fig('미채점', ung, S2.orange) : null, sec ? fig('2차 필요', sec, S2.orange) : null].filter(Boolean); // 빨강은 미제출만 (상태 색 — 검수 2026-11-18)
     bar = [total ? Math.round((sub / total) * 100) : 0, `제출 ${sub} / 대상 ${total}`];
   } else if (st === 'closed') {
     hero = ung ? [ung, '미채점', S2.orange] : sec ? [sec, '2차 채점 필요', S2.red] : c.grading ? [c.grading, '채점 중', S2.orange] : [null, sub ? '모두 채점함' : '제출 없음', sub ? S2.green : S2.sub];

@@ -221,7 +221,7 @@ export default function Page() {
               </div>
               {label === '채점' && (() => {
                 // 미채점 답안 처리 (하나 고르기) — 채점이 끝나지 않은 답안을 어떻게 공개할지
-                const OPT = [['exclude', '공개에서 제외', '미채점 학생에게 「평가 결과 없음」 표시'], ['wait', '채점 끝날 때까지 공개 보류', '미채점 학생에게 「채점 중」 표시, 채점 끝나면 공개']];
+                const OPT = [['exclude', '공개에서 제외', ''], ['wait', '채점 끝날 때까지 공개 보류', '']]; // 풀이 문장 뺌 (화면 문구 규칙 — 검수 2026-11-18)
                 return (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '4px 0 6px 32px' }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#4E5968' }}>미채점 답안 처리</span>

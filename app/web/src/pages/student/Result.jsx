@@ -86,7 +86,7 @@ export default function Page() {
   return (
     <Frame {...head}>{/* 꼬리줄 없음 — 「교관에게 질문」 「학습자료」 는 머리줄 탭에 있다 (같은 단추가 위아래 두 번) */}
       {/* 미채점 답안 처리 (교관 결과 공개 화면): 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 중 (채점이 끝나면 보인다) */}
-      {!d.graded && <Notice kind="warn">{d.excluded ? '결과 공개에서 제외된 답안' : '채점 중'}</Notice>}
+      {!d.graded && <Notice kind="info">{d.excluded ? '결과 공개에서 제외된 답안' : '채점 중'}</Notice>}
       {hidden.length > 0 && <Notice>비공개 항목: {hidden.map((k) => ITEM_NAMES[k]).join(' · ')}</Notice>}
 
       {/* 맨 위 요약 한 줄 (사용자 2026-11-16 「내 점수 반평균 내 답안보기? 맨 위에 줄 다시」 · 「합격 점수도 저렇게 알려야 하나?」):

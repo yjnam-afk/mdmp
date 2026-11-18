@@ -327,7 +327,7 @@ function learnOf(Gen, def) {
           const num = (n) => <b style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: '#191F28', color: '#FFFFFF', fontSize: 12, marginRight: 5 }}>{n}</b>;
           return (
             <span key="flow" style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'flex-end', fontSize: 13, color: '#4E5968', whiteSpace: 'nowrap' }}>
-              <span>{num(1)}「공개에 담기」</span><span>{num(2)}해설 쓰기 (선택)</span><span>{num(3)}아래 「학생에게 공개」</span>
+              {null /* 사용법 안내 ❶❷❸ 뺌 — 화면 문구 규칙 (검수 2026-11-18) */}
             </span>
           );
         }

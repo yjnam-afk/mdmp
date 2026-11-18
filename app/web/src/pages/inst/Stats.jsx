@@ -72,7 +72,7 @@ export default function Stats() {
           {/* 치명적 오류: 숫자 칸 바로 아래 (사용자 2026-11-16 「치명적 오류는 위로 올라가야지」) */}
           <div>
             <section style={card} aria-label="치명적 오류">
-              <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>하나라도 해당하면 최종 등급은 B-까지</span></h3>
+              <h3 style={h3}>치명적 오류 <span style={{ ...note, fontWeight: 500 }}>최종 등급 B- 상한</span></h3>
               {fatal.some((f) => f.n) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {[...fatal].sort((a, b) => b.n - a.n).map((f) => <BarRow key={f.name} wide label={f.name} value={f.n} max={fMax} text={`${f.n}명`} tip={`${f.name} ${f.n}명 · ${Math.round((f.n / n) * 100)}%`} />)}

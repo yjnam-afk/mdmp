@@ -24,7 +24,7 @@ const HEADING = [
   ['issuing_unit', '발령 부대', '예: 제1보병여단'], ['order_number', '명령 번호', '예: 작전계획 제1호'],
   ['location', '발령 위치', '예: 한국, 강원, 평창군 (DG5065)'], ['dtg', '발령 일시', '예: 2026.12.1.(화) 10:00'],
   ['operation_name', '작전명', '예: 격멸1호'], ['classification', '비밀 등급', '예: 비밀'],
-  ['map_ref', '참조 지도 (도엽 · 축척)', '예: MGRS 1:100,000 축척 지도 52S DG 32404 68498 …']
+  ['map_ref', '참조 지도', '예: MGRS 1:100,000 축척 지도 52S DG 32404 68498 …']
 ];
 const withHeader = (b, h) => {
   const clean = Object.fromEntries(Object.entries(h || {}).filter(([, v]) => typeof v === 'string' && v.trim()));
@@ -34,7 +34,9 @@ const withHeader = (b, h) => {
 // extra (the host's controls: 저장 상태 · 우리 부대 · 크게 보기) sits at the end of that line
 function Heading({ value, onChange, readOnly, light, folded: fold0 = false, extra }) {
   const fg = light ? '#1A211D' : '#f1f5f9', sub = light ? '#59625C' : '#9a9aa0', line = light ? '#C2C9BF' : '#3d3f45', bg = light ? '#FFFFFF' : '#171a21';
-  const [folded, setFolded] = useState(false); // 처음엔 펼침 — 접힌 한 줄로는 표제가 안 보였다 (교관 2026-10-30)
+  // 처음엔 펼침 — 접힌 한 줄로는 표제가 안 보였다 (교관 2026-10-30). 다만 이미 거의 다 쓴 표제 (넷 중 셋 이상) 는 접어서 연다 —
+  //   펼친 표제가 7단계 화면 대부분을 차지해 명령 본문이 한 줄 남짓만 보였다 (화면 검수 2026-11-18)
+  const [folded, setFolded] = useState(() => fold0 && ['issuing_unit', 'order_number', 'dtg', 'operation_name'].filter((k) => String(value?.[k] || '').trim()).length >= 3);
   if (folded) {
     const sum = [[value.issuing_unit, value.order_number].filter(Boolean).join(' '), value.map_ref].filter(Boolean).join(' · ');
     return (

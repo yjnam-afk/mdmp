@@ -489,7 +489,7 @@ function instructorOf(Gen, def) {
             const box = (bg, fg, children) => <div key="cmp" role="note" style={{ fontSize: 13, lineHeight: 1.5, padding: '8px 12px', borderRadius: 10, background: bg, color: fg }}>{children}</div>;
             if (cmp) return box(cmp.review ? '#FFEEEE' : '#F2F4F6', cmp.review ? '#8A1420' : '#333D4B', <>
               <b>1차 {cmp.first.total}점 {cmp.first.grade}</b> · <b>2차 {cmp.second.total}점 {cmp.second.grade}</b> · 영역 등급 {cmp.same}/{cmp.compared} 같음 · 차이 {cmp.gap}점
-              {cmp.review && <><br /><b>협의 필요</b> {cmp.passDiff ? '합격 여부 다름' : `총점 차이 ${SECOND_GAP}점 이상`}, 학생 점수는 1차 기준</>}
+              {cmp.review && <><br /><b>협의 필요</b> {cmp.passDiff ? '최종 등급이 B- 경계에서 갈림' : `총점 차이 ${SECOND_GAP}점 이상`}, 학생 점수는 1차 기준</>}
             </>);
             if (second) return box('#E8F3FF', '#194AA6', <><b>2차 채점</b> 1차 등급은 저장 후 표시</>);
             if (g.secondReq || sub.sample) return box('#F2F4F6', '#333D4B', <>{sub.sample ? '2차 채점 표본' : '2차 채점 요청'}, 2차 채점 대기</>);
@@ -551,7 +551,7 @@ function instructorOf(Gen, def) {
                     return <>
                       {/* 학생 평가 결과와 같은 점수 한 줄 (ScoreLine) */}
                       <span title={`채점 ${res.done}/${areas.length}`} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
-                        {guess && <span style={{ fontSize: 12, color: '#8B95A1' }}>AI 제안대로면</span>}
+                        {guess && <span style={{ fontSize: 12, color: '#8B95A1' }}>AI 예상</span>}
                         {res.done ? <ScoreLine total={res.total} grade={res.grade + (res.capped ? '(상한)' : '')} pass={pass} size={24} dim={guess} /> : <span style={{ fontSize: 15, color: C.sub }}>미채점</span>}
                         {res.done > 0 && res.done < areas.length && <span style={{ fontSize: 12, color: C.sub }}>채점 {res.done}/{areas.length}</span>}
                       </span>

@@ -228,7 +228,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   // 3 · 4 는 손으로 정한 값이 없으면 지침 · 준비명령이 채워졌는지 (1단계 화면과 같은 규칙)
   const auto = [false, false, false, !!s_(r.guide), !!(s_(r.wnoMission) && s_(r.wnoOrder))];
   // 3 · 4 (지휘관 최초계획 · 준비명령) 는 글이 있으면 실시 — 진행률 (지침 · 준비명령 글) 과 같게. 체크를 꺼도 진행률은 완료인데 채점 줄만 빈칸이었다 (QA 2026-11-18)
-  const act = (i) => (i >= 3 ? auto[i] || !!r.acts?.[i] : r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시 (체크)' : '';
+  const act = (i) => (i >= 3 ? auto[i] || !!r.acts?.[i] : r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시' : '';
   // 현상황 고지 = 학생 화면처럼 체크 하나 (옛 시각 · 대상 · 요지 칸 글은 쓰지 않는다 — 사용자 2026-11-16 「체크박스 아녔어?」)
   out.push(it(0, 'rcv.brief', '참모·주요직위자 현상황 고지', act(0)));
   out.push(it(0, 'rcv.assess', '현행작전평가', r.assess || act(1)));
@@ -537,7 +537,7 @@ export function verdictGrade(items, rubric) {
 
 // ── 루브릭 매트릭스 (교관 2026-11-01 「루브릭은 매트릭스처럼」): 줄 = 평가 영역 (가중치 · 설명), 칸 = 등급 수준 — 영역마다 수준 설명
 //    areas[i].levels = { A, B, C, D } (교관이 씀) · 채점 화면은 그 영역 줄을 답안 위에 · AI 비교는 판정 근거로 받는다
-export const LEVELS = [['A', 'A+ · A', '우수'], ['B', 'B+ · B · B-', '보통 (합격)'], ['C', 'C', '미흡'], ['D', 'D · F', '불합격']];
+export const LEVELS = [['A', 'A+ · A', '우수'], ['B', 'B+ · B · B-', '보통'], ['C', 'C', '미흡'], ['D', 'D · F', '미달']]; // 합격 · 불합격 말 없음 (사용자 2026-11-18 「그냥 점수지」)
 export const levelsText = (a) => LEVELS.filter(([k]) => String(a?.levels?.[k] || '').trim()).map(([k, g]) => `${k} (${g}): ${String(a.levels[k]).trim()}`).join('\n');
 // 루브릭 본문 검사 · 정리 (과제 루브릭 · 루브릭 관리 템플릿 같은 규칙) → { rubric } 또는 { error }
 export function cleanRubric(b = {}) {
