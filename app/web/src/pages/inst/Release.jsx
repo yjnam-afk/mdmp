@@ -78,7 +78,7 @@ export default function Page() {
   ];
   // 공개 전 확인: [됨?, 이름표, 무슨 뜻인지 한 문장, 이동 단추] (사용자 2026-11-16 「공개 전 확인 항목들 이해가 잘 안 가고」 — 상태만 늘어놓아 무엇을 확인하는지 몰랐다)
   const checks = [
-    [left === 0, '채점', left === 0 ? `${s.submitted}건 모두 채점` : `채점 중 ${s.grading}건, 미채점 ${s.ungraded}건`, left ? [['답안 평가', `/i/${id}/Instructor`]] : []],
+    [left === 0, '채점', left === 0 ? `${s.submitted}건 모두 채점` : [s.grading && `채점 중 ${s.grading}건`, s.ungraded && `미채점 ${s.ungraded}건`].filter(Boolean).join(', '), left ? [['답안 평가', `/i/${id}/Instructor`]] : []],
     // 2차 채점 (2026-11-15): 학생 점수는 늘 1차 — 교관이 요청한 2차 · 표본 2차가 남았거나 1차 · 2차 차이가 크면 (협의 필요) 알리기만 한다
     [s.second === 0, '2차 채점', s.second === 0 ? '2차 채점 모두 끝남' : `2차 채점 ${s.second}건 남음, 공개는 1차 등급`, s.second ? [] : []],
     ...(s.sampleLeft ? [[false, '2차 표본', `표본 ${s.sampleLeft}건 2차 채점 남음, 공개 등급과 무관`, []]] : []),

@@ -7,7 +7,7 @@ import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
-import { gradeOf, sampledOf, secondOf, secondBlocks } from '../grading/model.js';
+import { gradeOf, sampledOf, secondOf, statusOf } from '../grading/model.js';
 import { taskRow, taskOf, changed, forStudent } from './model.js';
 import { liveBook, studentHasLearn, myAnswerOf } from '../grading/learn.js';
 
@@ -19,17 +19,19 @@ function releaseState(t) {
   const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   // 2차 채점: 교관이 직접 요청한 것만 「2차 필요」 로 센다 — 표본 2차는 남은 수 (sampleLeft) · 차이가 큰 답안 (review) 을 안내만 (grading/model.js 규칙)
   const sampled = sampledOf(t.id), areas = P(t.rubric, RUBRIC_DEFAULT[t.type]).areas;
-  let done = 0, grading = 0, second = 0, sampleLeft = 0, review = 0;
+  // 상태는 답안 목록 · 홈 카드와 같은 statusOf 로 센다 — 따로 셌더니 AI 결과만 있는 답안 (교관이 손대지 않음) 이 여기서만 「채점 중」 이었다
+  //   (D-02: 답안 목록 미채점 4 · 결과 공개 채점 중 4 — 사용자 2026-11-18 「채점 중. 여기... 지금 맞는거야?」)
+  const n = { '완료': 0, '채점 중': 0, '2차 필요': 0, '미채점': 0 };
+  let sampleLeft = 0, review = 0;
   for (const s of subs) {
-    const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second');
-    if (!g || !g.done) { if (g) grading++; continue; }
-    if (secondBlocks(g, g2, sampled.has(s.id))) { second++; continue; }
-    done++;
+    const g = gradeOf(s.id), g2 = gradeOf(s.id, 'second'), st = statusOf(s, sampled, g, g2);
+    n[st]++;
+    if (st !== '완료') continue;
     if (sampled.has(s.id) && !g2?.done) sampleLeft++;
     if (g2?.done && secondOf(s, sampled, areas, g, g2).cmp?.review) review++;
   }
   // 학습자료 = 지금 체크한 답안 수 (등록 단계 없음)
-  return { total, submitted: subs.length, notSubmitted: total - subs.length, done, grading, second, ungraded: subs.length - done - grading - second, sampleLeft, review, learnCount: liveBook(t).book.length };
+  return { total, submitted: subs.length, notSubmitted: total - subs.length, done: n['완료'], grading: n['채점 중'], second: n['2차 필요'], ungraded: n['미채점'], sampleLeft, review, learnCount: liveBook(t).book.length };
 }
 // 아직 안 낸 학생 (진행 중 — 작성 마감 화면, 사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
 //   대상 학생 (지정이 없으면 사용 중인 학생 전원) 중 제출 안 한 사람 — 작성 중 (산출물 n/m · 마지막 저장) · 시작 안 함

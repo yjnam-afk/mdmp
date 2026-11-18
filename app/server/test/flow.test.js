@@ -146,6 +146,18 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   await call('DELETE', `/tasks/${t2.id}`, I);
 });
 
+test('채점 상태 수: 결과 공개 화면 = 답안 목록 · 홈 카드 (AI 결과만 있는 답안은 미채점)', async () => {
+  const I = await demo('inst01');
+  const tasks = (await call('GET', '/tasks', I)).body.filter((t) => !['draft', 'scheduled'].includes(t.status));
+  assert.ok(tasks.length > 3);
+  for (const t of tasks) {
+    const q = (await call('GET', `/tasks/${t.id}/queue`, I)).body, r = (await call('GET', `/tasks/${t.id}/release`, I)).body.state;
+    const by = (st) => q.rows.filter((x) => x.status === st).length;
+    assert.deepEqual([r.done, r.grading, r.second, r.ungraded], [by('완료'), by('채점 중'), by('2차 필요'), by('미채점')], `${t.code} 결과 공개 vs 답안 목록`);
+    assert.deepEqual([r.done, r.grading, r.second, r.ungraded], [t.counts.done, t.counts.grading, t.counts.second, t.counts.ungraded], `${t.code} 결과 공개 vs 홈 카드`);
+  }
+});
+
 test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 끝나면 보임', async () => {
   const I = await demo('inst01'), U = await demo('stu25'); // D-02 (마감) — stu25 답안은 미채점
   await call('POST', '/tasks/4/release', I, { missing: 'exclude' });
