@@ -160,6 +160,8 @@ function instructorOf(Gen, def) {
                 <div key="sum" className="g-head" role="status" aria-label="AI 평가 요약" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 14, color: '#6B7684', padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12 }}>
                   <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
                   {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과 없음'}</span>}
+                  {/* 이 단계에 AI 등급이 없는 까닭 (전에는 자동 채점에서 건너뛰거나 실패한 단계가 이유 없이 비었다 — AI 점검 2026-11-18) */}
+                  {ai && !second && !A && (() => { const no = `${tab + 1}단계`; const err = (ai.errors || []).find((e) => String(e).startsWith(no)); return <span style={{ color: '#C24700' }}>AI 등급 없음 · {(ai.skipped || []).includes(tab) ? '모범답안에 이 단계 내용 없음' : err ? String(err).split(': ').slice(1).join(': ') : '판정을 다 받지 못함'}</span>; })()}
                   {/* 치명적 오류 (사용자 2026-11-16 「답안 평가할 때 치명적 오류 표기는 되냐?」 — 서랍 안에만 있었다): 고른 것 · 없으면 AI 제안 수 — 누르면 전체 평가 서랍 */}
                   {ai && (g.tags.length > 0 || aiFatal.size > 0) && <button type="button" aria-expanded={!!st.fatalOpen} onClick={() => self.setState({ fatalOpen: !st.fatalOpen })} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>치명적 오류 {g.tags.length ? g.tags.join(', ') : `AI 제안 ${aiFatal.size}건`}</button>}
                   {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
@@ -255,7 +257,11 @@ function instructorOf(Gen, def) {
     const folded = (l) => !!l && isOk(l) && !st.openAll && !(st.openLines || {})[l[0]];
     const toggleLine = (label) => self.setState({ openLines: { ...(st.openLines || {}), [label]: !(st.openLines || {})[label] } });
     const vCount = (v) => body.filter(([l]) => aiOf(l)?.verdict === v).length;
-    const keyLines = new Map(loaded && st.key ? stepLines(tab, st.key, def, part).filter(([, t]) => t && t !== NA) : []);
+    // 모범답안이 방책 하나면 학생의 승인 방책 번호로 (AI 비교 compare.js relabel 과 같은 규칙 — 판정은 「작전개념 (방책 2)」 에, 모범답안은 「(방책 1)」 에 따로 붙었다)
+    const keyCoas = loaded && st.key ? coasAll(st.key) : [];
+    const stuAppr = loaded ? String(approvedCoaOf(sub.steps || {}) || '') : '';
+    const relabel = keyCoas.length === 1 && stuAppr && keyCoas[0] !== stuAppr ? (l) => l.replace(`(방책 ${keyCoas[0]})`, `(방책 ${stuAppr})`) : (l) => l;
+    const keyLines = new Map(loaded && st.key ? stepLines(tab, st.key, def, part).filter(([, t]) => t && t !== NA).map(([l, t]) => [relabel(l), t]) : []);
 
     // 글 위 펜 주석 (ann.text[영역]) — 획마다 그린 항목 (it = 항목 이름) 과 그때의 항목 폭 (bw) 을 같이 저장하고, 좌표는 그 항목 칸의 왼쪽 위에서 잰다
     //   (사용자 2026-11-15: 목록 상자 전체의 화면 좌표로 저장해 칸 폭 · 목록 구성이 바뀌면 획만 제자리에 남았다). 그릴 때는 지금 항목 칸 자리로 옮기고

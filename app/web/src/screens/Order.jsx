@@ -175,7 +175,10 @@ function orderOf(Gen, def) {
     const orderSources = {
       sitEnemy: o.sitEnemy || sitSrc.sitEnemy, sitOwn: o.sitOwn || sitSrc.sitOwn, sitAttach: o.sitAttach || sitSrc.sitAttach,
       mission: filled(o.mission) ? o.mission : ms, purpose: filled(o.intent) ? o.intent : derived.intent, keytasks: filled(o.keytasks) ? o.keytasks : derived.keytasks, endstate: filled(o.endstate) ? o.endstate : derived.endstate,
-      concept: conceptLines, units: unitsSrc, coord: filled(o.coord) ? o.coord : [mustText, ccirText, timeText].filter(filled).join('\n'),
+      // 4단계 보완된 방책 · 6단계 조정 · 보완 도 협조지시 초안에 (채점에는 들어가는데 7단계 초안에는 없었다 — QA 2026-11-18)
+      concept: conceptLines, units: unitsSrc, coord: filled(o.coord) ? o.coord : [mustText, ccirText, timeText,
+        filled(war.revised?.[appr || coas[0]]) ? `보완된 방책 (4단계): ${String(war.revised[appr || coas[0]]).trim()}` : '',
+        filled(dec.adjust) ? `조정 · 보완 (6단계): ${String(dec.adjust).trim()}` : ''].filter(filled).join('\n'),
       sustain: filled(o.sustain) ? o.sustain : sustOf, c2: o.c2 || '', drawing: drawSrc,
       header: { issuing_unit: String(brief.oursUnit || '').trim(), map_ref: String(task.area || '').trim() } // 표제 (명령 번호 · 일시 · 작전명은 학생이)
     };

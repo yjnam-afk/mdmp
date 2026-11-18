@@ -68,11 +68,13 @@ export function fieldsOfDoc(b) {
   const find = (id) => all.find((n) => n.id === id || n.slot === id);
   // 골격 기본 글자 (워터마크) 는 빈 것으로 — opord/OpordManualEditor DEFAULT_NODE_TEXT 와 같은 값
   const WM = { 'sit-enemy': '적군', 'sit-mlcoa': '적 가능성 높은 방책', 'sit-friendly': '아군', 'sit-bde-intent': '상급부대 의도', 'sit-friendly-info': '아군 정보', 'sit-attach': '배속 및 파견', 'sit-assume': '가정', 'exec-intent': '지휘관 의도', 'exec-purpose': '작전 목적', 'exec-endstate': '최종상태', 'exec-concept': '작전개념', 'exec-tasks': '예하부대 과업', 'exec-coord': '협조지시', 'sig-cmd': '지휘', 'sig-net': '통신', 'exec-keytasks': '핵심과업' };
-  const text = (n) => { if (!n) return ''; const out = []; const go = (x) => { for (const c of x.children || []) { const t = String(c.body || c.title || '').trim(); if (t && t !== WM[c.id]) out.push(t); go(c); } }; go(n); return out.join('\n'); };
+  // 그 줄 자체의 본문 + 아래 줄 (전에는 아래 줄만 모아, 학생이 「작전개념」 · 「협조지시」 줄 자체에 쓴 글이 채점 · 진행률 · 미리보기에서 빠졌다 — QA 2026-11-18)
+  const text = (n) => { if (!n) return ''; const out = []; const me = String(n.body || '').trim(); if (me && me !== WM[n.id]) out.push(me); const go = (x) => { for (const c of x.children || []) { const t = String(c.body || c.title || '').trim(); if (t && t !== WM[c.id]) out.push(t); go(c); } }; go(n); return out.join('\n'); };
   const own = (n) => String(n?.body || '').trim();
   const tasks = find('exec-tasks');
   return {
-    sitEnemy: text(find('sit-enemy')), sitOwn: text(find('sit-friendly')), sitAttach: text(find('sit-attach')),
+    sitEnemy: text(find('sit-enemy')), sitOwn: text(find('sit-friendly')), sitAttach: text(find('sit-attach')), sitAssume: text(find('sit-assume')), // 가정: 문서에만 남고 어디에도 안 갔다
+
     mission: own(find('mission')) || text(find('mission')),
     intent: text(find('exec-purpose')), keytasks: text(find('exec-keytasks')), endstate: text(find('exec-endstate')),
     concept: [text(find('exec-concept')), '', ''],

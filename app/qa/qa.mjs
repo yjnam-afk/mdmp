@@ -7,14 +7,15 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { roundtrip } from './roundtrip.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const S = process.env.QA_S || 'http://127.0.0.1:8787', I = process.env.QA_I || 'http://127.0.0.1:8788';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}`));
-const ONLY = (arg('only=')?.slice(7) || 'errors,portrait,empty').split(',');
+const ONLY = (arg('only=')?.slice(7) || 'errors,portrait,empty,roundtrip').split(',');
 const CHROME = process.env.QA_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const report = { at: new Date().toISOString(), test: null, errors: [], portrait: [], empty: [], blocked: [] };
+const report = { at: new Date().toISOString(), test: null, errors: [], portrait: [], empty: [], roundtrip: [], blocked: [] };
 const say = (s) => console.log(s);
 
 // ── 1) 서버 시험
@@ -160,13 +161,23 @@ async function role(label, base, tkey, tok, pages) {
 }
 
 await Promise.all([role('학생', S, 'mdmp.token', TS, sPages), role('교관', I, 'mdmp.token.inst', TI, iPages)]);
+// 저장 왕복 (점검 학생 stu28 — 쓰고 지운다)
+if (ONLY.includes('roundtrip')) {
+  say('▶ 저장 왕복');
+  const r = await roundtrip();
+  report.roundtrip = r.filter((x) => !x.ok);
+  const ok = r.filter((x) => x.ok), skip = ok.filter((x) => x.skip);
+  say(`  확인한 칸 ${ok.reduce((a, x) => a + x.of, 0)} · 걸린 것 ${report.roundtrip.length}${skip.length ? ' · 자동으로 못 본 것: ' + skip.map((x) => `${x.where} (${x.note})`).join(', ') : ''}`);
+}
 report.blocked = [...new Set(report.blocked)];
 const outFile = path.join(here, 'report.json');
 fs.writeFileSync(outFile, JSON.stringify(report, null, 1));
 say('\n── 결과');
 for (const e of report.errors) say(`[화면 오류] ${e.role} ${e.page}: ${e.why.join(' · ')}`);
 for (const e of report.portrait) say(`[세로 넘침] ${e.role} ${e.page}: ${[e.page ? '가로 스크롤' : '', ...e.wide, ...e.spill].filter(Boolean).join(' · ')}`);
+for (const e of report.roundtrip) say(`[저장 왕복] ${e.where}: ${e.why}`);
 for (const e of report.empty) say(`[빈 화면 단추] ${e.role} ${e.from} 「${e.button}」 → ${e.to}: ${e.why}`);
-const bad = (report.test?.fail || 0) + report.errors.length + report.portrait.length + report.empty.length;
+const bad = (report.test?.fail || 0) + report.errors.length + report.portrait.length + report.empty.length + report.roundtrip.length;
+say('※ 이 점검이 보지 않는 것: 저장된 값이 채점 · AI · 명령서에 쓰이는지 · 교범에 맞는지 · 화면이 보기 좋은지 · AI 실제 판정 (QA-checklist.md 「자동 점검이 못 보는 것」)');
 say(bad ? `\n걸린 것 ${bad}건 — ${outFile}` : '\n걸린 것 없음');
 process.exit(bad ? 1 : 0);

@@ -1,5 +1,5 @@
 // 답안 평가 (Instructor) 가 보는 학생 답안: 단계별 답 줄 · 방책 · 단계별 소요시간 칸 · 교관 주석 메모 핀 번호 · 작성 과정 (재생) 기록
-import { answerItems, mainCoaOf } from '../../../../shared/mdmp.js';
+import { answerItems, mainCoaOf, latestOverlays, LAYERS } from '../../../../shared/mdmp.js';
 import { coasAll } from '../../data/answer.js';
 
 export const LAY = [['enemy', '적 방책'], ['friendly', '기동'], ['intel', '정보'], ['fire', '화력'], ['obstacle', '방호'], ['sustain', '지속지원'], ['c2', '지휘통제']];
@@ -14,6 +14,8 @@ const FIELD = {
   cp: '상대적 전투력', coas: '방책 목록', fw: '작전의 틀', cells: '작전의 틀',
   stage: '워게임 설정', coa: '워게임 설정', method: '방법 선택', enemyCoa: '워게임 설정', rows: '행동–대응–역대응', sync: '통합전투력운용도표', revised: '보완된 방책',
   pros: '장·단점', crit: '평가요소·가중치', recommend: '건의 방책', decision: '지휘관 결심', adjust: '조정·보완',
+  tmtName: '전술임무과업', tmtPurpose: '과업 목적', fire: '통합화력운용도표', sust: '통합지속지원도표', etc: '기타 결과물', approved: '방책승인', doc: '작전명령서',
+  sitEnemy: '1. 상황 · 적군', sitOwn: '1. 상황 · 아군', sitAttach: '1. 상황 · 배속 및 파견', // 이름표가 없어 수정 기록에 영어 key 가 그대로 나왔다 (QA 2026-11-18)
   situation: '1. 상황', mission: '2. 임무', keytasks: '주요과업', endstate: '최종상태', subTasks: '예하부대 과업', coord: '협조지시', sustain: '지속지원', c2: '지휘 및 통신', annex: '부록'
 };
 const FIELD_BY_STEP = { msn: { intent: '최초 지휘관 의도' }, coa: { concept: '작전개념' }, ord: { intent: '지휘관 의도', concept: '작전개념', fw: '작전의 틀' } };
@@ -44,7 +46,26 @@ export function stepLines(tab, sub, def, part = null) {
   const list = (PROD_STEPS[tab] || []).flatMap((n) => out[n] || []);
   const miss = list.filter((x) => !x.done).map((x) => x.name);
   const prod = ['산출물', `${list.length - miss.length} / ${list.length} 작성` + (miss.length ? ` · 미작성: ${miss.join(' · ')}` : ' · 모두 작성')];
-  return [prod, ...answerItems(sub.steps || {}, coasAll(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA])];
+  return [prod, ...answerItems(sub.steps || {}, coasAll(sub), def).filter((x) => x.tab === tab).map((x) => [x.label, x.text || NA]), ...(tab === 2 ? drawLines(sub) : [])];
+}
+// 3단계 도/서식 줄 — AI 의 「도/서식 · …」 판정이 붙을 자리 (서버 drawingItems 와 같은 이름 · 같은 방책). 전에는 판정이 3단계 등급에 들어가는데 화면 어디에도 없었다 (AI 점검 2026-11-18)
+function drawLines(sub) {
+  const ovs = sub.overlays || [];
+  const coa = mainCoaOf(sub.steps || {}, null, ovs.find((o) => o.layer === 'friendly' && o.coa !== 'common')?.coa?.toString() || null);
+  const lo = latestOverlays(ovs, coa);
+  const shapesOf = (o) => (o?.shapes || []).filter((x) => x && !String(x.id || '').startsWith('ref')).length;
+  const lines = LAYERS.map((l) => {
+    if (l.key === 'org') {
+      const orgs = sub.orgs || []; const org = orgs.filter((o) => String(o.coa) === coa).sort((a, b) => b.version - a.version)[0] || orgs.filter((o) => o.coa === 'common').sort((a, b) => b.version - a.version)[0] || orgs[0];
+      const n = (org?.units || []).length;
+      return ['도/서식 · 전투편성', n ? `부대 ${n}개 (방책 ${coa})` : NA];
+    }
+    const n = shapesOf(lo[l.key]);
+    return [`도/서식 · ${l.name}`, n ? `도형 ${n}개 (방책 ${coa}) · 지도에서 확인` : NA];
+  });
+  const w = ovs.filter((o) => o.layer === 'enemyW').sort((a, b) => b.version - a.version || b.id - a.id)[0];
+  lines.push(['도/서식 · 적 방책 (최위험)', shapesOf(w) ? `도형 ${shapesOf(w)}개 · 지도에서 확인` : NA]);
+  return lines;
 }
 
 // ── 작성 과정: start, step edits (history), 도/서식 · 전투편성 versions, submit — in time order

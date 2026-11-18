@@ -14,6 +14,7 @@ import { COA_FW, STEPS, filled, decRank, ORG_DEFAULT } from '../../../shared/mdm
 import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
+import { keyTouched } from '../answers/model.js';
 
 export const keyFillJobs = new Map();
 const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 교관 보조다. 문제지(상급부대 작전명령 · 적 상황 · 우리 부대 과업)를 읽고 '
@@ -237,6 +238,7 @@ async function runFill(taskId) {
   if (!cur.ord?.doc) st.ord = fill(cur.ord, { sitEnemy: s_(o.sitEnemy), sitOwn: s_(o.sitOwn), sitAttach: s_(o.sitAttach), mission: s_(o.mission), intent: s_(o.intent),
     keytasks: s_(o.keytasks), endstate: s_(o.endstate), concept: [s_(o.concept), '', ''], subTasks: s_(o.subTasks), coord: s_(o.coord), sustain: s_(o.sustain), c2: s_(o.c2) });
   run('UPDATE submissions SET steps = ?, updated_at = ? WHERE id = ?', J(st), now(), s.id);
+  keyTouched(s.task_id); // AI 채우기도 모범답안을 바꾼다 — 그림까지 다 그린 뒤 (2분 뒤) 학생 답안 AI 판정을 다시
   // 기록: 이번에 AI 가 넣은 칸 (앞서 넣은 것 중 남은 것과 함께)
   const mine = stale || !snap ? {} : JSON.parse(J(snap.st || {}));
   for (const k of ['rcv', 'msn', 'coa', 'war', 'dec', 'ord']) for (const [f, v] of Object.entries(st[k] || {})) if (!same(cur[k]?.[f], v)) (mine[k] = mine[k] || {})[f] = v;
@@ -260,6 +262,7 @@ async function runFill(taskId) {
       if (empty(now2.war?.fire?.['1'])) {
         now2.war = { ...(now2.war || {}), fire: { ...(now2.war?.fire || {}), 1: r.fireAttr } };
         run('UPDATE submissions SET steps = ?, updated_at = ? WHERE id = ?', J(now2), now(), s.id);
+        keyTouched(s.task_id);
         (mine.war = mine.war || {}).fire = now2.war.fire;
         writeSnap(t.id, { ...(readSnap(t.id) || { rev }), st: mine });
       }

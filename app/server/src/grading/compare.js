@@ -39,6 +39,7 @@ const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육
 
 const clip = (t, n) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
 // {task, area, areaIndex, items:[{label, key:text, stu:text}]} → prompt text
+const DOC_REF = '(위 「답안지 문서」 에서 이 항목에 해당하는 부분)';
 function userPrompt(ctx, tab, items) {
   const a = ctx.area;
   // 도/서식 항목은 줄 목록 그대로 (줄바꿈 유지 · 길게)
@@ -48,6 +49,7 @@ function userPrompt(ctx, tab, items) {
     + (ctx.problem ? `\n문제지:\n${ctx.problem}\n\n` : '')
     + `비교 단계: ${TAB_NAME[tab]}\n평가 영역: ${a.name} — ${a.desc || ''}\n`
     + (levelsText(a) ? `교관 루브릭 수준 (판정에 반영 — A 수준이면 일치, B · C 수준이면 부분, D 수준 · 어긋나면 상이):\n${levelsText(a)}\n` : '')
+    + (ctx.doc ? `\n답안지 문서 (이 단계의 기준 — 항목마다 해당 항을 찾아 견준다):\n${String(ctx.doc).slice(0, 14000)}\n` : '')
     + `\n항목:\n${lines}\n\n`
     + `출력 형식 (JSON만):\n{"items":[{"item":"항목 이름(위 [ ] 안 그대로)","verdict":"일치|부분|누락|상이","note":"빠진 것 · 다른 것 (120자 이내, 일치면 \\"\\")"}],`
     + `"summary":"이 영역 답안의 잘된 점 · 부족한 점 한 줄 (80자 이내)"}\n항목 ${items.length}개 모두 포함한다.`;
@@ -66,9 +68,21 @@ export function parseJSON(t) {
   return JSON.parse(s.slice(a, b + 1));
 }
 const norm = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
+// 판정 말 정리 (「부분 일치」 · 「불일치」 처럼 오면 그 항목을 버려 영역 등급이 통째로 빠졌다 — AI 점검 2026-11-18)
+export function verdictOf(v) {
+  const s = norm(v);
+  if (!s) return null;
+  if (VERDICTS.includes(s)) return s;
+  if (/^부분|일부/.test(s)) return '부분';
+  if (/불일치|다름|상이|틀림|오류/.test(s)) return '상이';
+  if (/누락|없음|미기재|미작성|빠짐/.test(s)) return '누락';
+  if (/일치|같음|동일|적합/.test(s)) return '일치';
+  return null;
+}
 
 // 치명적 오류 (루브릭 fatal) — 답안 전체에서 단계 사이를 잇는 항목만 추려 한 번 더 묻는다
-const FATAL_KEYS = /^(msn\.(essential|mission|intent)|coa\.concept|war\.revised|dec\.(approved|decision)|ord\.|draw\.(friendly|fire|obstacle|c2))/;
+//   철수 기준 · 역습 조건 · 경계–주전투 연계 · 통제수단 은 기록표 · 작전의 틀 칸 · 조정 보완 · 모든 도/서식에 쓴다 (빠져 있어 AI 가 제안하기 어려웠다 — 2026-11-18)
+const FATAL_KEYS = /^(msn\.(essential|mission|intent)|coa\.(concept|cells)|war\.(revised|rows)|dec\.(approved|decision|adjust)|ord\.|draw\.)/;
 const FATAL_SYSTEM = '너는 한국군 대대급 MDMP 교육의 채점 보조다. 학생장교 답안 전체를 보고, 교관이 정한 치명적 오류 목록 가운데 이 답안에 실제로 해당하는 것만 고른다. '
   + '확실한 근거 (어느 단계의 무엇이 무엇과 어긋나는지) 가 있을 때만 고르고, 애매하면 고르지 않는다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).';
 function fatalPrompt(ctx, fatal, stuItems, keyItems) {
@@ -114,18 +128,23 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
     // 학생 · 답안지 둘 다 비어 있는 항목 (쓰지 않은 방책 3 · 기타 결과물 …) 은 묻지도 세지도 않는다
     // 7단계: the 답안지 문서's order text stands for every item when the form has nothing for it
     const list = stu.filter((x) => x.tab === tab)
-      .map((x) => ({ label: x.label, key: x.key, w: itemWeight(rubric, x.key), stu: x.text, ref: keyBy.get(x.label) || (tab === 6 && keyText ? '(답안지 문서 전문 참조) ' + keyText : '') }))
-      .filter((x) => (x.stu || x.ref) && x.w > 0); // 가중치 0 (체크 여부 · 칸 수만 세는 표 · 계산값 …) 은 묻지 않는다
+      .map((x) => ({ label: x.label, key: x.key, w: itemWeight(rubric, x.key), stu: x.text, ref: keyBy.get(x.label) || (tab === 6 && keyText ? DOC_REF : '') }))
+      .filter((x) => (x.stu || x.ref) && x.w > 0) // 가중치 0 (체크 여부 · 칸 수만 세는 표 · 계산값 …) 은 묻지 않는다
+      .filter((x) => !(String(x.key).startsWith('draw.') && !x.ref)); // 모범답안에 그 층 그림이 없으면 묻지 않는다 (기준 없이 「상이」 로 판정되어 3단계 등급을 깎았다)
     if (!list.some((x) => x.ref)) { skipped.push(tab); return; }
     try {
-      const j = parseJSON(await chat(SYSTEM, userPrompt({ ...ctx, area: rubric.areas[tab] }, tab, list)));
+      // 답안지 문서를 기준으로 쓰는 7단계: 문서는 한 번만 (항목마다 앞 1500자로 잘려 「4. 지속지원」 등의 기준에 「1. 상황」 앞부분만 갔다 — AI 점검 2026-11-18)
+      const doc = list.some((x) => x.ref === DOC_REF) ? keyText : '';
+      // 응답 한도 = 항목 수에 맞춰 (방책 셋 × 기록표면 30항목이 넘어 2500 에서 잘리면 단계 전체를 잃었다)
+      const j = parseJSON(await chat(SYSTEM, userPrompt({ ...ctx, area: rubric.areas[tab], doc }, tab, list), Math.min(8000, 900 + list.length * 170)));
       const got = Array.isArray(j.items) ? j.items : [];
       const mine = [];
       list.forEach((x, i) => {
         // by name (「1. [지휘관 최초 계획지침]」 · spacing tolerated), else by position when the model answered every item in order
         const nl = norm(x.label);
         const m = got.find((g) => g && norm(g.item) === nl) || got.find((g) => g && nl && norm(g.item).includes(nl)) || (got.length === list.length ? got[i] : null);
-        const v = m && VERDICTS.includes(String(m.verdict || '').trim()) ? String(m.verdict).trim() : (x.stu ? null : '누락');
+        // 학생이 비워 둔 항목은 모델이 뭐라 하든 누락 (전에는 모델이 「일치 · 부분」 이라 하면 그대로 받았다)
+        const v = !String(x.stu || '').trim() ? '누락' : m ? verdictOf(m.verdict) : null;
         if (v) mine.push({ tab, key: x.key, item: x.label, verdict: v, note: v === '일치' ? '' : clip(m?.note, 120) });
       });
       items.push(...mine);

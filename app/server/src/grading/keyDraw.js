@@ -7,6 +7,7 @@
 import { one, run, now, J, P } from '../db.js';
 import { orderGeo, enemySheetsOf } from '../hq/orderGeo.js';
 import { chat, parseJSON } from './compare.js';
+import { keyTouched } from '../answers/model.js';
 
 const inRing = ([x, y], ring) => {
   let c = false;
@@ -30,6 +31,7 @@ function putOverlay(sid, layer, coa, name, shapes) {
   if (!shapes.length || hasOverlay(sid, layer, coa)) return 0;
   run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, auto, created_at) VALUES (?, ?, ?, 1, ?, '[]', 'geo', ?, ?, 0, ?)",
     sid, layer, String(coa), name, J(shapes), J(LAYER(name)), now());
+  const tid = one('SELECT task_id FROM submissions WHERE id = ?', sid)?.task_id; if (tid) keyTouched(tid); // 모범답안 그림이 생기면 AI 판정 다시 (2분 뒤)
   return shapes.length;
 }
 
@@ -90,7 +92,8 @@ export async function drawKey(t, sid, ai, ctx) {
   }
   // 개략 배치 (좌표 없는 명령서 · 명령서 그림을 지도에 못 맞춘 경우 — 사용자 2026-11-12 「도면 안 그려줄거야? 적방책 포함 기동 정보 화력 방호 지속지원 지휘통제」):
   //   우리 작전지역 가운데에 대대 정면 (폭 5km · 깊이 6km) 을 두고 교리 배치 틀로 그린다 — 적 방향만 사내 AI 가 명령서에서 고른다. 판 이름에 「개략」
-  const sk = aoR?.length >= 3 ? await sketch(t, ai, ctx, aoR).catch((e) => { console.error('keySketch', t.id, e.message); return null; }) : null;
+  // 개략 틀은 방어 배치 (FEBA · 주방어 · 역습축선 …) — 공격 과제에는 그리지 않는다 (공격 답안이 방어 기준과 견줘져 도/서식이 「상이」 였다, AI 점검 2026-11-18)
+  const sk = t.type === 'def' && aoR?.length >= 3 ? await sketch(t, ai, ctx, aoR).catch((e) => { console.error('keySketch', t.id, e.message); return null; }) : null;
   const rough = !!sk;
   if (sk && !enemy.length) enemy.push(...sk.enemy);
   if (sk && places.size < 3) friendly = [...cms, ...sk.friendly];

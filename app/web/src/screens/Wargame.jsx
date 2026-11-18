@@ -49,6 +49,10 @@ function wargameOf(Gen, def) {
 
     const method = Number(get('method', def ? 1 : 0)) || 0;
     const worst = Number(get('enemyCoa', 0)) === 1;
+    // 분석 방법 = 기록표 첫 칸의 묶음 단위 (사용자 2026-11-18 「지대별 국면별 혼합형 이것도 사용 안하고 있는거 아녀?」 — 고르기만 하고 아무 데도 안 쓰였다)
+    //   지대별: 지대 · 사건 / 국면별: 국면 · 사건 / 혼합형: 국면 · 지대 · 사건 — 교관 답안 보기 · AI · 채점에는 「워게임 설정」 으로 (shared answerItems)
+    const firstName = ['지대 · 사건', '국면 · 사건', '국면 · 지대 · 사건'][method] || '시간 · 사건';
+    const firstHint = [def ? '예: 경계지대 · 적 선두 접촉' : '예: 공격개시선~PL 1 · 적 경계부대 격멸', def ? '예: 1국면 (경계지역 전투) · 적 선두 접촉' : '예: 1국면 (접적 이동) · 적 경계부대 격멸', def ? '예: 1국면 · 경계지대 · 적 선두 접촉' : '예: 1국면 · 공격개시선~PL 1 · 적 경계부대 격멸'][method] || '';
     let coa = String(get('coa', coas[0]));
     if (!coas.includes(coa)) coa = coas[0];
     const coaLabel = (k) => `방책 ${k}`;
@@ -278,7 +282,7 @@ function wargameOf(Gen, def) {
     return {
       steps: v.steps,
       methods: v.methods.map((m, i) => ({ ...m, pick: () => { if (!readOnly) put({ method: i }); }, bg: method === i ? '#3182F6' : '#FFFFFF', fg: method === i ? '#FFFFFF' : '#191F28', fw: method === i ? '600' : '400' })),
-      events: Array.from({ length: n }, (_, i) => ({ n: `사건 ${i + 1}`, ev: v.events[i] ? v.events[i].ev : '시간 · 사건' })),
+      events: Array.from({ length: n }, (_, i) => ({ n: `사건 ${i + 1}`, ev: firstName })),
       outs,
       $t: texts({
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
@@ -318,7 +322,7 @@ function wargameOf(Gen, def) {
           case 'a:지도 열기': return { onClick: (e) => { e.preventDefault(); toLayer('friendly'); } };
           // 기록표: 사건마다 한 묶음 (사용자 2026-11-13 「아군행동 적대응은 아직 별로」 — 좁은 칸 넷이 가로로 서서 글이 다섯 줄씩 접혔다)
           //   맨 위 「사건 n | 결정적 지점」, 아래로 「이름 | 입력칸」 네 줄 (통합전투력운용도표와 같은 배치) · 입력칸 모양은 그대로
-          case 'textarea:시간 및 사건': return { ...field(row(i).time, (x) => setRow(i, { time: x }), readOnly), rows: 1, style: recIn(false, 2), title: '시간 · 사건' };
+          case 'textarea:시간 및 사건': return { ...field(row(i).time, (x) => setRow(i, { time: x }), readOnly), rows: 1, style: recIn(false, 2), title: firstName, placeholder: readOnly ? undefined : firstHint, 'aria-label': firstName };
           case 'textarea:아군 행동': return { ...field(row(i).own, (x) => setRow(i, { own: x }), readOnly), rows: 1, style: recIn(false, 3), title: '아군 행동' };
           case 'textarea:적 대응': return { ...field(row(i).enemy, (x) => setRow(i, { enemy: x }), readOnly), rows: 1, style: recIn(true, 4), title: '적 대응' };
           case 'textarea:아군 역대응 및 결과': return { ...field(row(i).counter, (x) => setRow(i, { counter: x }), readOnly), rows: 1, style: recIn(false, 5), title: '아군 역대응 · 결과' };
@@ -351,7 +355,7 @@ function wargameOf(Gen, def) {
         if (key === 'input:결정적 지점') return <span key="kl">결정적 사건</span>;
         // 기록표 칸 이름: 앞 칸 바로 뒤에 다음 칸의 이름 (자리는 줄 번호로 정한다)
         const recName = REC_NAME[key];
-        if (recName) return <span key={'rn' + key} style={{ gridColumn: 1, gridRow: recName[1], fontSize: 13, fontWeight: 600, color: C.sub }}>{recName[0]}</span>;
+        if (recName) return <span key={'rn' + key} style={{ gridColumn: 1, gridRow: recName[1], fontSize: 13, fontWeight: 600, color: C.sub }}>{key === 'span#36' ? firstName : recName[0]}</span>;
         // 빈 서식 3줄이 바탕 — 4줄째부터만 ✕ (교관 2026-10-30) · 묶음 오른쪽 위
         if (key === 'label#37' && !readOnly && n > 4) { const ri = idx && idx[0]; return <button key={'del' + ri} type="button" className="war-del" onClick={() => delRow(ri)} aria-label={`사건 ${ri + 1} 삭제`} style={{ position: 'absolute', top: 11, right: 0, width: 36, height: 36, padding: 0, borderRadius: 8, border: 'none', background: 'transparent', color: '#8B95A1', fontSize: 18, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer' }}>×</button>; }
 

@@ -13,6 +13,7 @@ import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
 import { compareAnswer, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
 import { gradeOf, gradeRow, KEY_MIN, keyHave } from './model.js';
+import { drawingItems } from './drawText.js';
 
 export const ai = express.Router();
 const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']); for (const o of overlays) if (o.coa !== 'common') set.add(String(o.coa)); return [...set].sort(); };
@@ -37,7 +38,8 @@ async function runCompare(s, graderId) {
   const kb = t.key_bundle ? P(t.key_bundle, null) : null;
   const keyText = kb?.manual_opord?.nodes?.length ? orderText(kb) : '';
   // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)
-  const keyDrawn = !!key && (overlaysOf(key.id).some((o) => (o.shapes || []).length) || orgsOf(key.id).length > 0);
+  // 그림이 있다 = 실제로 비교할 그림 항목이 있다 (drawingItems 와 같은 기준 — 참고 도형 · 빈 편성만 있는 모범답안이 「완료 · 항목 0」 으로 굳었다)
+  const keyDrawn = !!key && drawingItems(keySteps || {}, overlaysOf(key.id), orgsOf(key.id)).length > 0;
   if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
   if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
   if (!(await llmUp(true))) throw new HttpError(503, LLM_DOWN);
@@ -73,22 +75,26 @@ async function aiTick() {
   // AI 서버에 닿지 않는 동안에는 대기열을 건드리지 않는다 (재시도 횟수를 쓰지 않는다) · 다시 닿으면 연결 문제로 실패했던 답안을 대기열로 되돌린다
   if (!(await llmUp())) return;
   run("UPDATE ai_jobs SET state = 'queued', tries = 0, error = NULL, next_at = NULL, updated_at = ? WHERE state = 'failed' AND (error LIKE '%fetch failed%' OR error LIKE '%연결할 수 없습니다%')", now());
-  const j = one("SELECT * FROM ai_jobs WHERE state IN ('queued', 'wait_key') AND (next_at IS NULL OR next_at <= ?) ORDER BY created_at, submission_id LIMIT 1", now());
+  // 바로 채점할 답안 먼저 — 모범답안을 기다리는 답안이 많으면 앞을 막아 다른 과제가 영영 「대기」 였다 (AI 점검 2026-11-18)
+  const j = one("SELECT * FROM ai_jobs WHERE state IN ('queued', 'wait_key') AND (next_at IS NULL OR next_at <= ?) ORDER BY state = 'wait_key', COALESCE(next_at, created_at), submission_id LIMIT 1", now());
   if (!j) return;
   const s = one('SELECT * FROM submissions WHERE id = ?', j.submission_id);
   if (!s || s.status !== 'submitted') { run('DELETE FROM ai_jobs WHERE submission_id = ?', j.submission_id); return; }
-  if (gradeOf(s.id)?.ai) { setAiJob(s.id, 'done'); return; } // 교관이 먼저 눌렀다
+  const prev = gradeOf(s.id)?.ai;
+  if (prev && String(prev.at || '') >= String(j.updated_at || j.created_at || '')) { setAiJob(s.id, 'done'); return; } // 교관이 대기열 뒤에 「AI 비교」 를 먼저 눌렀다 (모범답안이 바뀌어 다시 넣은 줄은 다시 돈다)
   const tell = (state) => emit('ai', { taskId: s.task_id, submissionId: s.id, state }, 'instructor');
   aiRunning = true;
   setAiJob(s.id, 'running', { tries: j.tries });
   try {
     const grader = one('SELECT grader_id AS id FROM grades WHERE submission_id = ? AND kind = ?', s.id, 'first') || one("SELECT id FROM users WHERE role = 'instructor' ORDER BY id LIMIT 1");
-    await runCompare(s, grader.id);
-    setAiJob(s.id, 'done');
-    tell('done');
+    const r = await runCompare(s, grader.id);
+    // 단계 일부가 시간 초과 · 해석 실패면 결과는 두고 다시 시도 (전에는 「완료」 로 굳어 그 영역 AI 등급이 이유 없이 비었다)
+    const tries = j.tries + 1;
+    if (r.errors?.length && tries <= AI_RETRY.length) { setAiJob(s.id, 'queued', { tries, error: String(r.errors.join(' · ')).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
+    else { setAiJob(s.id, 'done', r.errors?.length ? { tries, error: String(r.errors.join(' · ')).slice(0, 300) } : {}); tell('done'); }
   } catch (e) {
     if (e.status === 409 && /답안지/.test(e.message)) {
-      setAiJob(s.id, 'wait_key', { nextAt: aiLater(1) });
+      setAiJob(s.id, 'wait_key', { nextAt: aiLater(10) }); // 모범답안이 바뀌면 keyTouched 가 바로 깨운다 — 그 전에는 10분마다만
       if (j.state !== 'wait_key') tell('wait_key');
     } else {
       const tries = j.tries + 1;

@@ -49,15 +49,22 @@ export function drawingItems(steps = {}, overlays = [], orgs = []) {
   const out = [];
   for (const l of STUDENT_LAYERS) {
     if (l.key === 'org') {
-      const org = orgs.filter((o) => String(o.coa) === coa).sort((a, b) => b.version - a.version)[0] || orgs[0];
+      // 승인 방책 → 공통 → 아무 것 (7단계 · 미리보기 latestOrg 와 같게 — 공통 편성을 빼고 다른 방책 것을 읽었다, QA 2026-11-18)
+      const newest = (list) => list.sort((a, b) => b.version - a.version)[0];
+      const org = newest(orgs.filter((o) => String(o.coa) === coa)) || newest(orgs.filter((o) => o.coa === 'common')) || orgs[0];
       const units = org?.units || [];
       const by = new Map(units.map((u) => [u.id, u]));
-      out.push({ tab: 2, key: 'draw.org', label: '도/서식 · 전투편성', text: units.length ? `(방책 ${coa})\n` + units.map((u) => `${u.name || '(부대)'}${u.role ? ' · ' + u.role : ''}${u.rel && u.rel !== '편성' ? ' · ' + u.rel : ''}${u.parent && by.get(u.parent) ? ' ← ' + by.get(u.parent).name : ''}${u.mission ? ' — ' + u.mission : ''}`).join('\n') : '' });
+      // 지휘관 · 병력 · 주요 장비도 (입력만 되고 어디에도 안 쓰였다)
+      out.push({ tab: 2, key: 'draw.org', label: '도/서식 · 전투편성', text: units.length ? `(방책 ${coa})\n` + units.map((u) => `${u.name || '(부대)'}${u.role ? ' · ' + u.role : ''}${u.rel && u.rel !== '편성' ? ' · ' + u.rel : ''}${u.parent && by.get(u.parent) ? ' ← ' + by.get(u.parent).name : ''}${u.cmd ? ' · 지휘관 ' + u.cmd : ''}${u.strength ? ' · ' + u.strength : ''}${u.mission ? ' — ' + u.mission : ''}`).join('\n') : '' });
       continue;
     }
     const o = lo[l.key];
     const shapes = (o?.shapes || []).filter((s) => s && !String(s.id || '').startsWith('ref'));
     out.push({ tab: 2, key: `draw.${l.key}`, label: `도/서식 · ${LAYERS.find((x) => x.key === l.key)?.name || l.key}`, text: shapes.length ? `(방책 ${coa})\n` + shapes.slice(0, 60).map(shapeLine).join('\n') : '' });
   }
+  // 적 방책 최위험 판 (enemyW — 4단계 루브릭 「가장 위험한 방책 고려」 의 근거 · 2026-11-18)
+  const ow = overlays.filter((o) => o.layer === 'enemyW').sort((a, b) => b.version - a.version || b.id - a.id)[0];
+  const sw = (ow?.shapes || []).filter((x) => x && !String(x.id || '').startsWith('ref'));
+  out.push({ tab: 2, key: 'draw.enemyW', label: '도/서식 · 적 방책 (최위험)', text: sw.length ? sw.slice(0, 60).map(shapeLine).join('\n') : '' });
   return out;
 }

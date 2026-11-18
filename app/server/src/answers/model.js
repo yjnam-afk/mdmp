@@ -31,12 +31,19 @@ export function ownSub(req) {
   if (req.user.role === 'student' && (s.student_id !== req.user.id || s.is_key)) throw new HttpError(403, '본인 답안만 볼 수 있습니다');
   return s;
 }
+// 모범답안이 바뀌면 그 과제의 제출 답안 AI 판정을 다시 (AI 점검 2026-11-18: 덜 된 모범답안으로 한 번 돈 판정이 「완료」 로 굳어 다시 돌지 않았다)
+//   자동 저장이 잦으니 마지막 수정 2분 뒤 한 번 (그 사이 또 바뀌면 다시 2분) · 모범답안을 기다리던 답안도 이때 깨운다 (grading/ai.js aiTick)
+export function keyTouched(taskId) {
+  const later = new Date(Date.now() + 2 * 60000).toISOString();
+  run("UPDATE ai_jobs SET state = 'queued', tries = 0, error = NULL, next_at = ?, updated_at = ? WHERE state != 'running' AND submission_id IN (SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted')", later, now(), taskId);
+}
 // writing: a student their own answer · an instructor only a task's 답안지 (editable until the results are released)
 export const writable = (req) => {
   const s = ownSub(req);
   if (req.user.role === 'instructor') {
     if (!s.is_key) throw new HttpError(403, '학생 답안은 고칠 수 없습니다');
     if (taskOf(s.task_id).status === 'released') throw new HttpError(409, '결과가 공개된 과제의 답안지는 바꿀 수 없습니다');
+    keyTouched(s.task_id);
     return s;
   }
   editable(s);

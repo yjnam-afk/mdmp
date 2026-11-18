@@ -5,6 +5,7 @@ import { one, all, now, P } from '../db.js';
 import { needAdmin } from './guard.js';
 import { backupInfo, dayOf } from './backup.js';
 import { secondBlocks } from '../grading/model.js';
+import { mainCoaOf } from '../../../shared/mdmp.js';
 
 export const adminData = express.Router();
 //   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (교관이 2차를 요청했으면 2차 확정까지 · 표본 2차는 기다리지 않음),
@@ -118,7 +119,7 @@ function layerSet(F = learnFilter()) {
     const day = localDay(fin.updated_at); // 학습 데이터와 같은 날짜 기준 (서버 시각) — 예전에는 UTC 날짜라 아침 9시 전 채점이 전날로 들어갔다
     if ((F.from && day < F.from) || (F.to && day > F.to)) continue;
     T.final++;
-    const steps = P(s.steps, {}), coa = String(steps.dec?.approved || '1');
+    const steps = P(s.steps, {}), coa = String(mainCoaOf(steps) || '1'); // 결심 글 · 건의까지 보는 같은 규칙 (QA 2026-11-18 — dec.approved 만 보았다)
     // 레이어마다 마지막 버전 (승인 방책 · 공통)
     const last = {};
     for (const o of all("SELECT layer, coa, version, shapes FROM overlays WHERE submission_id = ? AND format = 'geo' AND (coa = ? OR coa = 'common') ORDER BY version", s.id, coa)) last[o.layer] = o;

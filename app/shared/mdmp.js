@@ -42,11 +42,12 @@ export const DRAW_LAYERS = [...MAP_LAYERS, 'enemyW'];
 // 부록 7종 (7단계) ↔ 도/서식
 export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2']]; // 시안의 부록 7종 (부록 8 「동시통합도 · 결심지원형판」 은 뺌 — 교관 2026-10-30 ㅇㅇ)
 // 7단계 1. 상황 — 가. 적군 · 나. 아군 · 다. 배속 및 파견 세 칸 (sitEnemy · sitOwn · sitAttach); 옛 답안의 한 칸 (situation) 도 읽는다
-export const SIT = [['sitEnemy', '가. 적군'], ['sitOwn', '나. 아군'], ['sitAttach', '다. 배속 및 파견']];
+//   라. 가정 (sitAssume) 은 7단계 문서에서 — 문서에만 남고 채점 · 미리보기에 안 갔다 (QA 2026-11-18) · 비어 있으면 줄을 쓰지 않는다
+export const SIT = [['sitEnemy', '가. 적군'], ['sitOwn', '나. 아군'], ['sitAttach', '다. 배속 및 파견'], ['sitAssume', '라. 가정']];
 export function situationText(o = {}) {
   const parts = SIT.filter(([k]) => String(o[k] || '').trim());
   if (!parts.length) return String(o.situation || '').trim();
-  return SIT.map(([k, n]) => `${n}\n${String(o[k] || '').trim() || '(미작성)'}`).join('\n\n');
+  return SIT.filter(([k]) => k !== 'sitAssume' || String(o[k] || '').trim()).map(([k, n]) => `${n}\n${String(o[k] || '').trim() || '(미작성)'}`).join('\n\n');
 }
 // recommended object count per layer (도/서식 편집기 「권장 lo–hi · 현재 n」)
 export const LAYER_COUNTS = { enemy: [6, 12], enemyW: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
@@ -214,6 +215,8 @@ export function missionSentence(m = {}) {
 //    compares with the 답안지 item by item: [{ tab, key, label, text }] (text '' = 미기재). Same shape for a student's answer
 //    and the task's 답안지 (is_key submission), so the comparison is made on equal labels.
 const s_ = (x) => (typeof x === 'string' ? x.trim() : x == null ? '' : String(x));
+// 4단계 워게임 분석 방법 (screens/Wargame.jsx 고르기 · 기록표 사건 묶음 이름)
+export const WAR_METHODS = ['지대별', '국면별', '혼합형'];
 export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const r = steps.rcv || {}, m = steps.msn || {}, c = steps.coa || {}, w = steps.war || {}, d = steps.dec || {}, o = steps.ord || {};
   const it = (tab, key, label, text) => ({ tab, key, label, text: s_(text) });
@@ -222,7 +225,8 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   // 1단계 — 체크 목록 다섯 (rcv.acts · 옛 답안의 글 칸이 있으면 그 글) · 지침 · 시간사용계획 · 준비명령
   // 3 · 4 는 손으로 정한 값이 없으면 지침 · 준비명령이 채워졌는지 (1단계 화면과 같은 규칙)
   const auto = [false, false, false, !!s_(r.guide), !!(s_(r.wnoMission) && s_(r.wnoOrder))];
-  const act = (i) => (r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시 (체크)' : '';
+  // 3 · 4 (지휘관 최초계획 · 준비명령) 는 글이 있으면 실시 — 진행률 (지침 · 준비명령 글) 과 같게. 체크를 꺼도 진행률은 완료인데 채점 줄만 빈칸이었다 (QA 2026-11-18)
+  const act = (i) => (i >= 3 ? auto[i] || !!r.acts?.[i] : r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시 (체크)' : '';
   // 현상황 고지 = 학생 화면처럼 체크 하나 (옛 시각 · 대상 · 요지 칸 글은 쓰지 않는다 — 사용자 2026-11-16 「체크박스 아녔어?」)
   out.push(it(0, 'rcv.brief', '참모·주요직위자 현상황 고지', act(0)));
   out.push(it(0, 'rcv.assess', '현행작전평가', r.assess || act(1)));
@@ -240,6 +244,8 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   out.push(it(1, 'msn.essential', '필수과업', fmt(tasks.filter((t) => t.essential))));
   out.push(it(1, 'msn.specified', '명시과업', fmt(tasks.filter((t) => t.kind !== '추정'))));
   out.push(it(1, 'msn.implied', '추정과업', fmt(tasks.filter((t) => t.kind === '추정'))));
+  // 전술임무과업 · 과업 목적 (과업 목록 아래 고르기 · 글) — 저장만 되고 교관 보기 · AI · 채점 어디에도 안 갔다 (QA 2026-11-18)
+  if (s_(m.tmtName) || s_(m.tmtPurpose)) out.push(it(1, 'msn.tmt', '전술임무과업 · 과업 목적', `${s_(m.tmtName) || '(미기재)'} — 목적: ${s_(m.tmtPurpose) || '(미기재)'}`));
   out.push(it(1, 'msn.must', '준수사항', m.must));
   out.push(it(1, 'msn.mustNot', '금지사항', m.mustNot));
   out.push(it(1, 'msn.facts', '사실 및 가정', m.facts));
@@ -258,7 +264,10 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
     out.push(it(2, `coa.cells.${k}`, `작전의 틀 (방책 ${k})`, cells.some(s_) ? `${fw[0]} — ` + cells.map((x, i) => `${fw[1][i] || i + 1}: ${s_(x) || '(미기재)'}`).join(' / ') : ''));
     out.push(it(2, `coa.concept.${k}`, `작전개념 (방책 ${k})`, c.concept?.[k]));
   }
-  // 4단계 — 기록표 · 통합전투력운용도표 · 통합화력운용도표 · 통합지속지원도표 · 보완된 방책
+  // 4단계 — 워게임 설정 (분석 방법 · 분석한 적 방책) · 기록표 · 통합전투력운용도표 · 통합화력운용도표 · 통합지속지원도표 · 보완된 방책
+  //   설정은 고르기만 하고 아무 데도 안 쓰였다 (QA 2026-11-18 「지대별 국면별 혼합형 이것도 사용 안하고 있는거 아녀?」) — 화면 기본값과 같은 규칙 (screens/Wargame.jsx)
+  const wMethod = Number.isInteger(Number(w.method)) && WAR_METHODS[Number(w.method)] ? Number(w.method) : def ? 1 : 0;
+  out.push(it(3, 'war.setup', '워게임 설정', `분석 방법 ${WAR_METHODS[wMethod]} · 분석한 적 방책 ${Number(w.enemyCoa) === 1 ? '최위험' : '최유력'}`));
   for (const [k, list] of Object.entries(w.rows || {})) (Array.isArray(list) ? list : []).forEach((x, i) => out.push(it(3, `war.rows.${k}.${i}`, `아군 행동–적 대응–아군 역대응 (방책 ${k}) #${i + 1}`, x && [x.time, x.own, x.enemy, x.counter].some(s_) ? `${s_(x.time) || '(미기재)'} · ${s_(x.own) || '(미기재)'} → ${s_(x.enemy) || '(미기재)'} → ${s_(x.counter) || '(미기재)'}` + (x.key ? ' · 결정적 사건' : '') : '')));
   if (!out.some((x) => x.tab === 3)) out.push(it(3, 'war.rows', '아군 행동–적 대응–아군 역대응 기록표', ''));
   const syncBy = w.sync && Object.values(w.sync).some((v) => v && typeof v === 'object') ? Object.entries(w.sync).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [k, Object.values(v).filter((x) => s_(x)).length]) : [['1', Object.values(w.sync || {}).filter((x) => s_(x)).length]];
@@ -455,7 +464,8 @@ export const LEARN_POINTS = {
   def: ['임무분석', '종심 · 지형 활용', '전술임무과업', '용어 · 부호', '철수 · 역습 통제', '도/서식 정합']
 };
 // 채점 항목 → 학습 포인트 자리 (위 배열 번호 · 공격 · 방어 같은 자리)
-const LP_KEYS = [['msn.', 0], ['ord.mission', 0], ['ord.intent', 0], ['ord.endstate', 0], ['coa.cells', 1], ['coa.concept', 1], ['dec.pros', 1], ['dec.crit', 1], ['dec.total', 1],
+//   도/서식 판정 (draw.*) · 전술임무과업 (msn.tmt) 도 — 전에는 그림 판정에서 「도/서식 정합」 · 「통제수단」 이 나오지 않았다 (AI 점검 2026-11-18). 앞에서부터 처음 맞는 것
+const LP_KEYS = [['msn.tmt', 2], ['draw.c2', 4], ['draw.', 5], ['msn.', 0], ['ord.mission', 0], ['ord.intent', 0], ['ord.endstate', 0], ['coa.cells', 1], ['coa.concept', 1], ['dec.pros', 1], ['dec.crit', 1], ['dec.total', 1],
   ['ord.keytasks', 2], ['ord.subTasks', 2], ['ord.coord', 4], ['war.sync', 4], ['war.rows', 4], ['dec.decision', 4], ['ord.annex', 5], ['ord.concept', 5], ['war.revised', 5], ['dec.adjust', 5]];
 const LP_TAG = { '의도–실시 불일치': 0, '필수과업 누락': 0, '통제수단 미설정': 4, '도/서식 간 모순': 5, '경계–주전투 연계 부재': 1, '철수 기준 미설정': 4, '역습 조건 미설정': 4 };
 // 공통 지표 (COMMON 번호 → 학습 포인트 자리): 용어 · 부호 → 용어 · 부호 · 단계 간 연계 → 도/서식 정합 · 차별성 → 방책 차별성 (공격만)
@@ -488,7 +498,7 @@ export const ITEM_WEIGHT_DEFAULT = {
   'rcv.guide': 2, 'rcv.time': 2, 'rcv.wno': 2,
   'msn.essential': 3, 'msn.specified': 2, 'msn.mission': 3, 'msn.intent': 2, 'msn.must': 2, 'msn.mustNot': 2,
   'coa.concept': 3, 'coa.cells': 2, 'draw.friendly': 2, 'draw.fire': 2,
-  'war.rows': 2, 'war.sync': 2, 'war.revised': 2,
+  'war.rows': 2, 'war.revised': 2, // war.sync 는 0 (칸 수만 세는 표 — 위 ZERO 를 2 로 덮어써 AI 가 칸 수만 견준 판정이 4단계 등급에 들어갔다, AI 점검 2026-11-18)
   'dec.crit': 2, 'dec.recommend': 2, 'dec.decision': 2,
   'ord.mission': 3, 'ord.concept': 3, 'ord.intent': 2, 'ord.keytasks': 2, 'ord.subTasks': 2
 };

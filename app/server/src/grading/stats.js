@@ -4,6 +4,16 @@
 import express from 'express';
 import { all, P } from '../db.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES, CUTS } from '../../../shared/mdmp.js';
+// AI 예상 점수: 판정이 빠진 영역이 있으면 있는 영역의 비중으로 100점 환산 (전에는 있는 영역만 더해 그만큼 낮게 나와 「교관–AI 차이」 가 틀렸다 — AI 점검 2026-11-18)
+function aiOf(aiScores, areas) {
+  const keys = Object.keys(aiScores);
+  if (!keys.length) return null;
+  const r = computeGrade(aiScores, [], areas);
+  const wSum = areas.reduce((a, x, i) => a + (keys.includes(String(i)) ? x.w : 0), 0);
+  if (keys.length >= areas.length || !wSum) return r;
+  const total = Math.round(r.total * 100 / wSum), gi = CUTS.findIndex((x) => total >= x[0]);
+  return { ...r, total, gradeIndex: gi, grade: CUTS[gi]?.[1] || null, partial: keys.length };
+}
 import { need } from '../accounts/session.js';
 import { gradeOf, queueCounts, sampledOf, secondOf } from './model.js';
 import { taskRow, taskOf } from '../tasks/model.js';
@@ -22,7 +32,7 @@ stats.get('/tasks/:id/stats', need('instructor'), (req, res) => {
       const scores = P(g.scores, {}), tags = P(g.tags, []), ai = P(g.ai, null);
       // AI 예상: 영역 판정 등급 (grades.ai.areas) 으로 같은 계산 — AI 는 치명적 오류를 고르지 않으니 상한 없이
       const aiScores = ai?.areas ? Object.fromEntries(Object.entries(ai.areas).filter(([, a]) => a && a.gradeIndex != null).map(([i, a]) => [i, a.gradeIndex])) : {};
-      return { id: s.id, code: s.code, scores, tags, r: computeGrade(scores, tags, areas), aiScores, air: Object.keys(aiScores).length ? computeGrade(aiScores, [], areas) : null };
+      return { id: s.id, code: s.code, scores, tags, r: computeGrade(scores, tags, areas), aiScores, air: aiOf(aiScores, areas) };
     });
   const totals = rows.map((x) => x.r.total).sort((a, b) => a - b);
   const n = totals.length, mid = n >> 1;

@@ -261,7 +261,7 @@ function missionOf(Gen, def) {
       who: [task.unit, '대대는'],
       when: [(sub.steps.rcv || {}).tH].filter(Boolean),
       what: ess.map(([t]) => t.text).filter(Boolean),
-      why: tasks.map((t) => t.purpose).filter(Boolean)
+      why: [m.tmtPurpose, ...tasks.map((t) => t.purpose)].map((x) => String(x || '').trim()).filter(Boolean) // 지금 화면은 과업 목적을 하나 (tmtPurpose) 에 쓴다 — 옛 과업마다 목적만 보아 새 답안에는 제안이 안 나왔다 (QA 2026-11-18)
     };
     const w5 = (k) => ({ ...field(m[k], (x) => save({ [k]: x }), ro), list: sugg[k]?.length ? 'msn-' + k : undefined });
     // 여러 줄 칸 (내용만큼 늘어남) + 비어 있으면 제안 (예전 datalist 대신 누르는 칩, 둘까지)

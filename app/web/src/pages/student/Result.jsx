@@ -53,7 +53,7 @@ export default function Page() {
   }, [id]);
 
   const sub = d?.submission;
-  const approved = sub ? (sub.steps?.dec?.approved ? String(sub.steps.dec.approved) : approvedCoa(sub.steps)) : '1';
+  const approved = sub ? String(approvedCoa(sub.steps) || '1') : '1'; // 7단계 · 교관 보기 · AI 와 같은 규칙 (mainCoaOf — 고른 번호가 방책 목록에 없으면 바로잡는다, QA 2026-11-18)
   const coas = useMemo(() => {
     if (!sub) return [];
     return coasAll(sub);
