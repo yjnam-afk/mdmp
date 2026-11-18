@@ -154,7 +154,7 @@ export const Loading = ({ text = '불러오는 중…' }) => (
 );
 export const Notice = ({ kind = 'info', children }) => {
   const [bg, fg, bd] = kind === 'error' ? [C.redBg, C.red, '#FEAFB4'] : kind === 'warn' ? [C.warnBg, '#C24700', '#FFBD51'] : kind === 'ok' ? ['#E8F3FF', C.greenD, '#90C2FF'] : ['#FFFFFF', C.sub, C.line];
-  return <div role={kind === 'error' ? 'alert' : 'status'} style={{ background: bg, color: fg, border: `1px solid ${bd}`, borderRadius: 12, padding: '10px 14px', fontSize: 13 }}>{children}</div>;
+  return <div role={kind === 'error' ? 'alert' : 'status'} style={{ flex: 'none', background: bg, color: fg, border: `1px solid ${bd}`, borderRadius: 12, padding: '10px 14px', fontSize: 13 }}>{children}</div>;
 };
 // two-state confirm button (tap once → "한 번 더 누르면 …" → tap again) — no window.confirm on tablets
 // a button that asks first: tap → a small dialog (ask · [취소] [the button's label]) → onConfirm

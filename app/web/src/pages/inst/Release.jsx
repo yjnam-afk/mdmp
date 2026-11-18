@@ -89,7 +89,7 @@ export default function Page() {
   return (
     // 머리줄 한 줄 (답안 채점 · 통계와 같은 모양) · 오른쪽 「통계」 — 공개 전에 점수 분포를 보고 정한다 (첫 화면 카드 아래 줄에서는 뺐다, 사용자 2026-11-12)
     <Frame title={st === 'open' ? '작성 마감' : '결과 공개'} task={task} current="결과 공개"
-      right={(st === 'closed' || st === 'released') && <button type="button" style={S2.soft({ height: 44 })} onClick={() => nav(`/i/${task.id}/Stats`)}>통계</button>}
+      right={(st === 'closed' || st === 'released') && s.done > 0 && <button type="button" style={S2.soft({ height: 44 })} onClick={() => nav(`/i/${task.id}/Stats`)}>통계</button>}
       footer={
         <>
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>

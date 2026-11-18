@@ -33,5 +33,5 @@ taskList.get('/tasks/:id', need(), (req, res) => {
   const t = taskOf(req.params.id);
   if (req.user.role === 'student' && !forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   // 학생: 공개 예정 과제는 사전 열람 (배포 설정) 일 때만 문제지 내용 · preview 표시
-  res.json(req.user.role === 'instructor' ? taskRow(t, true) : { ...studentTaskRow(t), learn: studentHasLearn(t) }); // learn = 학생이 볼 학습자료가 있음 (단추를 보일지)
+  res.json(req.user.role === 'instructor' ? taskRow(t, true) : { ...studentTaskRow(t), learn: studentHasLearn(t), submitted: !!one("SELECT 1 x FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0 AND status = 'submitted'", t.id, req.user.id) }); // learn = 학생이 볼 학습자료가 있음 · submitted = 낸 답안이 있음 (「평가 결과」 단추를 보일지 — 미제출이면 「제출한 답안 없음」 화면뿐이었다)
 });

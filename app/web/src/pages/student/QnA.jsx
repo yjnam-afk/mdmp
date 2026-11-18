@@ -67,7 +67,7 @@ export default function Page() {
   const footer = (
     <>
       {t?.status === 'open' && <button style={btn(false)} onClick={() => nav(`/s/${id}/Main`)}>답안 작성 화면으로</button>}
-      {t?.status === 'released' && <button style={btn(false)} onClick={() => nav(`/s/${id}/Result`)}>평가 결과</button>}
+      {t?.status === 'released' && t?.submitted && <button style={btn(false)} onClick={() => nav(`/s/${id}/Result`)}>평가 결과</button>}
       <span style={{ flex: 1 }} />
       {t && <button style={{ ...btn(true), opacity: len < 2 || busy ? 0.5 : 1 }} disabled={len < 2 || busy} onClick={send}>{busy ? '보내는 중…' : '질문 보내기'}</button>}
     </>

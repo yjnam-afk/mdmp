@@ -106,8 +106,8 @@ release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   // 지금 체크한 답안 그대로 (등록 단계 없음) · 공개 범위 교관용이면 학생에게 없음
   const { book, scope } = liveBook(t, true); // 교관이 보낸 것
   if (!book.length || scope < 1) throw new HttpError(404, '공개된 학습자료가 없습니다');
-  const mine = one('SELECT id FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id)?.id;
-  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
+  const mineRow = one('SELECT id, status FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', t.id, req.user.id), mine = mineRow?.id;
+  res.json({ task: { ...taskRow(t), submitted: mineRow?.status === 'submitted' }, registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) }); // task.submitted: 머리줄 「평가 결과」 를 보일지
 });
 // 학습자료의 답안 하나를 학생 화면 그대로 (읽기 전용 · 이름 가림) — 사용자 2026-11-16 「학습 자료에서는 실제 답안지를 봐야하는거 아녀?」
 //   공개된 학습자료에 든 답안만 (위와 같은 확인)

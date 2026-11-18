@@ -15,8 +15,9 @@ import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, MapBigB
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)
 // learn = 학생이 볼 학습자료가 있음 (서버 studentHasLearn) — 없으면 「학습자료」 단추를 그리지 않는다 (사용자 2026-11-16 「학습 자료 없는 경우 버튼 노출 시키지마」)
-export const studentMenu = (id, status, learn = true) => (status === 'released'
-  ? [['평가 결과', `/s/${id}/Result`], ...(learn ? [['학습자료', `/s/${id}/Learn`]] : []), ['교관에게 질문', `/s/${id}/QnA`]]
+// 볼 것이 있는 곳만 (사용자 2026-11-18 「쓸데없는 상태값을 보유하고 있는 메뉴들」): 평가 결과 = 결과 공개 + 낸 답안 · 학습자료 = 볼 학습자료 · 과제를 모르면 (과제 없음) 메뉴 없음
+export const studentMenu = (id, status, learn = true, submitted = true) => (!status ? [] : status === 'released'
+  ? [...(submitted ? [['평가 결과', `/s/${id}/Result`]] : []), ...(learn ? [['학습자료', `/s/${id}/Learn`]] : []), ['교관에게 질문', `/s/${id}/QnA`]]
   : [['교관에게 질문', `/s/${id}/QnA`]]);
 const ITEM_NAMES = { grade: '최종 등급 · 점수 분포', areas: '영역별 등급', common: '공통 지표', comment: '교관 코멘트', ann: '교관 주석', learn: '학습자료' };
 const gradeIdx = (g) => GRADES.findIndex((x) => x[0] === g);
@@ -63,12 +64,12 @@ export default function Page() {
 
   const t = task;
   // 상단 바 한 줄: 평가 결과 (탭 이름과 같은 말) | 타입 · [번호] 과제명 (사용자 2026-11-12 「탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」)
-  const head = { title: '평가 결과', task: t || undefined, menu: studentMenu(id, t?.status, d ? !!d.learn : !!t?.learn), current: '평가 결과' };
+  const head = { title: '평가 결과', task: t || undefined, menu: studentMenu(id, t?.status, d ? !!d.learn : !!t?.learn, d ? true : !!t?.submitted), current: '평가 결과' };
   if (err) {
     const why = err.status === 403 ? '결과 공개 전'
       : err.status === 404 ? (t ? '제출한 답안 없음' : '과제 없음') : err.message;
     return (
-      <Frame {...head} footer={<><span style={{ flex: 1 }} />{t && <button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button>}</>}>
+      <Frame {...head} footer={t && <><span style={{ flex: 1 }} /><button style={btn(true)} onClick={() => nav(`/s/${id}/QnA`)}>교관에게 질문</button></>}>
         <Notice kind={err.status === 403 || err.status === 404 ? 'warn' : 'error'}>{why}</Notice>
         {t && t.status === 'open' && <section style={card}><span style={{ fontSize: 14 }}>진행 중인 과제</span><div style={{ display: 'flex', justifyContent: 'flex-end' }}><button style={btn(false)} onClick={() => nav(`/s/${id}/Main`)}>답안 작성 화면으로</button></div></section>}
       </Frame>

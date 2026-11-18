@@ -122,7 +122,7 @@ export default function Page({ preview } = {}) {
   }, [id]);
 
   const t = task;
-  const head = preview ? { title: preview.title || '학생 화면 미리보기', task: t || undefined, onClose: preview.onClose, right: preview.right } : { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status), current: '학습자료' };
+  const head = preview ? { title: preview.title || '학생 화면 미리보기', task: t || undefined, onClose: preview.onClose, right: preview.right } : { title: '학습자료', task: t || undefined, menu: studentMenu(id, t?.status, true, !!t?.submitted), current: '학습자료' };
   if (err) {
     const why = err.status === 403 ? '학습자료 공개 전' : err.status === 404 ? (t ? '공개된 학습자료 없음' : '과제 없음') : err.message;
     return <Frame {...head}><Notice kind={err.status === 403 || err.status === 404 ? 'warn' : 'error'}>{why}</Notice></Frame>;
