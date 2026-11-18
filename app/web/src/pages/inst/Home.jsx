@@ -256,7 +256,7 @@ function CardMenu({ title, ask, onDelete, style, items = [] }) {
 
 // 교관 첫 화면 (과제 현황) — pages/Home.jsx 가 교관 계정에 보인다
 //   단계 막대 (지금 할 일 | 출제 중 › 공개 예정 › 공개 중 › 평가 중 › 평가 완료, 숫자 = 과제 수) → 고른 단계의 카드 → 최근 과제 목록
-//   지금 할 일 = 교관이 손댈 것이 있는 과제만 (사용자 2026-11-12 「교관은 계속 할 일이 있을 것 같은데 저런 식이면」 — 상태만으로 넣어 늘 차 있었다):
+//   할 일 = 교관이 손댈 것이 있는 과제만 (사용자 2026-11-12 「교관은 계속 할 일이 있을 것 같은데 저런 식이면」 — 상태만으로 넣어 늘 차 있었다):
 //     출제 중 (마저 출제) · 채점할 답안이 있음 (미채점 · 채점 중 · 2차 — 진행 중이어도) · 마감했는데 결과 공개 전 · 답변 대기 질문이 있음
 //     빠지는 것: 공개 예정 · 진행 중인데 채점할 답안이 없음 · 결과 공개 (질문이 없으면) — 단계 막대로 고르면 다 보인다. 단계 순서, 같은 단계에서는 급한 순
 //   (출제 중 = 최근 것 · 공개 예정 = 공개 가까운 순 · 진행 중 · 채점 = 마감 가까운 순 · 결과 공개 = 최근 공개)
@@ -279,15 +279,15 @@ export function InstructorHome({ user, onLogout }) {
       <Header user={user} onLogout={onLogout} title="과제 현황" nav={nav} qOpen={all.reduce((n, t) => n + (t.questions?.open || 0), 0)} />
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* 맨 위 = 지금 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 */}
-          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{nowList.length}</span></h2>
+          {/* 맨 위 = 할 일 (카드 · 학생 첫 화면과 같은 이름 — 사용자 2026-11-18 「교관도 할 일이라 변경하는게 낫지 않나?」) — 단계별로 고르기는 아래 과제 목록의 태그로 */}
+          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{nowList.length}</span></h2>
           <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>
         </div>
         {tasks === null && <Loading />}
         {err && <Notice kind="error">{err}</Notice>}
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일 없음'}</span></section>)}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'할 일 없음'}</span></section>)}
         {/* 과제 목록 5줄 (단계 태그로 거름) — 전체 (100개 넘어도) 는 「모두 보기 ›」 → /i/tasks */}
         {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={all} nav={nav} onDeleted={load} compact /></div>}
       </main>
