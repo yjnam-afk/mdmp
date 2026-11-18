@@ -284,19 +284,19 @@ async function sendPendingSid(sid) {
     if (cur[key] && JSON.stringify(cur[key].data) === JSON.stringify(data)) { delete cur[key]; writePending(sid, cur); }
   }
 }
+// 브라우저 (오프라인 모드 아님) 도 — 글 답안 대기 (localStorage) 는 있다. 전에는 오프라인 모드에서만 돌아, 서버만 잠깐 꺼졌다 켜지면
+//   학생이 그 과제를 다시 열어 고칠 때까지 「동기화 대기 n건」 이 남았다 (사용자 2026-11-18 「동기화 대기 처리되어있지?」)
 export async function syncAll() {
-  if (!offlineOn() || !getToken() || !totalPending()) return;
-  await drainOutbox();
+  if (!getToken() || !totalPending()) return;
+  if (offlineOn()) await drainOutbox();
   for (const s of stores.values()) await s.flush();
   const open = new Set([...stores.values()].map((s) => String(s.get().sub?.id)));
   for (const sid of pendingSids()) { if (open.has(sid) || outboxCount(sid)) continue; try { await sendPendingSid(sid); } catch { return; } }
   window.dispatchEvent(new Event('mdmp:sync'));
 }
-if (offlineOn()) {
-  window.addEventListener('online', syncAll);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(); });
-  setInterval(syncAll, 15000);
-}
+window.addEventListener('online', () => { syncAll().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll().catch(() => {}); });
+setInterval(() => { syncAll().catch(() => {}); }, 15000);
 export function useAnswer(taskId, key = false, view = null) {
   const store = answerStore(taskId, key, view);
   const [st, setSt] = useState(store.get());
