@@ -26,11 +26,13 @@ function view(t) {
   const step = STEPS[next < 0 ? 6 : next];
   const path = (screen) => `/s/${t.id}/${screen}`;
   const dleft = st === 'open' && t.closeAt ? daysLeft(t.closeAt) : null;
-  // 상태 글자 (교관 화면과 같은 규칙): 진행 중은 「마감 D-n」 (가까우면 주황 · 빨강) · 아래 작은 날짜 = 그 상태의 날
+  // 상태 글자 (교관 화면과 같은 규칙): 단계 이름 + 아래 작은 글자 = 그 상태의 날 (진행 중은 「마감 D-n · 날짜」)
   const tip = [t.openAt && `시작 ${mdhm(t.openAt)}`, t.closeAt && `마감 ${mdhm(t.closeAt)}`, t.releasedAt && `결과 공개 ${mdhm(t.releasedAt)}`].filter(Boolean).join(' · ');
-  const state = status === '진행 중' ? [dleft == null ? '진행 중' : dleft > 0 ? `마감 D-${dleft}` : '오늘 마감', dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue, tip, dateOf(t.closeAt)]
-    : status === '공개 예정' ? ['공개 예정', S2.blue, tip, dateOf(t.openAt)]
-    : status === '평가 대기' ? ['제출 완료', S2.blue, tip, dateOf(m.submittedAt)] // 학생에게 「평가 대기 · 평가 완료」 대신 제출 · 결과 (위 단계와 같은 말)
+  //   색 = 단계 하나에 하나 · 교관과 같은 단계는 같은 색 (ui.jsx STATUS 머리말): 공개 예정 보라 · 진행 중 파랑 · 제출 완료 주황 · 결과 공개 초록 · 미제출 빨강
+  //   마감 임박은 색 대신 아래 작은 글자 (「마감 D-1」 · 「오늘 마감」) 를 굵게
+  const state = status === '진행 중' ? ['진행 중', S2.blue, tip, t.closeAt ? `${dleft > 0 ? `마감 D-${dleft}` : '오늘 마감'} · ${dateOf(t.closeAt)}` : '', dleft != null && dleft <= 1]
+    : status === '공개 예정' ? ['공개 예정', S2.purple, tip, dateOf(t.openAt)]
+    : status === '평가 대기' ? ['제출 완료', S2.orange, tip, dateOf(m.submittedAt)] // 학생에게 「평가 대기 · 평가 완료」 대신 제출 · 결과 (위 단계와 같은 말)
     : status === '평가 완료' ? ['결과 공개', S2.green, tip, dateOf(t.releasedAt)]
     : ['미제출', S2.red, tip, dateOf(t.closeAt)];
   const primary = status === '진행 중' ? (m ? [`이어서 작성 · ${step.n}단계`, path(step.screen)] : ['작성 시작', path('Main')])

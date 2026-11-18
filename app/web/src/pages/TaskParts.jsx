@@ -12,11 +12,11 @@ export const span = (a, b) => (!a && !b ? '—' : a && b && ymd(a) === ymd(b) ? 
 
 // 상태 글자 (크게) + 날짜 (작게, 아래) — 카드 · 목록 같은 모양. s = [글자, 색, 풀이 (title), 작은 날짜]
 export function StateLabel({ s, size = 15, align = 'right' }) {
-  const [txt, col, tip, small] = s;
+  const [txt, col, tip, small, urgent] = s; // urgent = 마감 하루 안 — 색 대신 작은 글자를 굵게 · 진하게
   return (
     <span title={tip || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: align === 'right' ? 'flex-end' : 'flex-start', gap: 1, flex: 'none', minWidth: 0 }}>
       <b style={{ fontSize: size, fontWeight: 700, color: col, whiteSpace: 'nowrap' }}>{txt}</b>
-      {small && <span style={{ fontSize: 12, color: S2.sub, whiteSpace: 'nowrap' }}>{small}</span>}
+      {small && <span style={{ fontSize: 12, color: urgent ? S2.ink : S2.sub, fontWeight: urgent ? 700 : 400, whiteSpace: 'nowrap' }}>{small}</span>}
     </span>
   );
 }

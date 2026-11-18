@@ -29,20 +29,20 @@ function Header({ user, onLogout, title, nav, qOpen = 0 }) {
   );
 }
 
-// 상태 글자 (카드 · 목록 같은 규칙): 진행 중은 「마감 D-n」 이 곧 상태 (가까우면 주황 · 빨강) — [글자, 색, 날짜 풀이]
+// 상태 글자 (카드 · 목록 같은 규칙): 단계 이름 + 아래 작은 글자 (마감 D-n · 날짜) — [글자, 색, 날짜 풀이, 작은 글자, 급함]
 export function taskState(t) {
   const st = t.status;
   const dleft = st === 'open' && t.closeAt ? daysLeft(t.closeAt) : null;
   // 상태 글자 = 단계 이름 (STAGES — 과제 목록 태그와 같은 말 · 사용자 2026-11-13 「출제 - 채점 등등의 단계」: 카드는 「마감 D-1」 「마감」,
   //   목록 태그는 「진행 중」 「채점」 이라 서로 달랐다). 남은 날 · 날짜는 그 아래 작은 글자로
   const txt = (STAGES.find(([k]) => k === st) || STAGES[0])[1];
-  const col = st === 'open' ? (dleft != null && dleft <= 1 ? S2.red : dleft != null && dleft <= 3 ? S2.orange : S2.blue)
-    : st === 'closed' ? S2.orange : st === 'released' ? S2.green : st === 'scheduled' ? S2.blue : S2.sub;
+  // 색 = 단계 하나에 하나 (ui.jsx STATUS 머리말) — 마감 임박은 색 대신 아래 작은 글자를 굵게 (StateLabel 다섯째 값)
+  const col = st === 'open' ? S2.blue : st === 'closed' ? S2.orange : st === 'released' ? S2.green : st === 'scheduled' ? S2.purple : S2.sub;
   const tip = [t.openAt && `시작 ${mdhm(t.openAt)}`, t.closeAt && `마감 ${mdhm(t.closeAt)}`, t.releasedAt && `결과 공개 ${mdhm(t.releasedAt)}`].filter(Boolean).join(' · ');
   const small = st === 'open' && t.closeAt ? `${dleft > 0 ? `마감 D-${dleft}` : '오늘 마감'} · ${dateOf(t.closeAt)}`
     : st === 'closed' && t.closeAt ? `${dateOf(t.closeAt)} 마감` : st === 'released' && t.releasedAt ? `${dateOf(t.releasedAt)} 결과 공개`
       : st === 'scheduled' && t.openAt ? `${dateOf(t.openAt)} 공개` : '';
-  return [txt, col, tip, small];
+  return [txt, col, tip, small, st === 'open' && dleft != null && dleft <= 1];
 }
 const StateText = ({ t, ...rest }) => <StateLabel s={taskState(t)} {...rest} />;
 
@@ -96,7 +96,7 @@ function NowCard({ t, nav, onDeleted }) {
     strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;
-    hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
+    hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.purple];
     caption = [fig('공개', dateOf(t.openAt) || '—'), limit, target];
   } else if (st === 'open') {
     // 먼저 낸 답안은 마감 전에도 채점할 수 있다 — 미채점은 작은 글자로만 (채점은 다음 단계의 일)

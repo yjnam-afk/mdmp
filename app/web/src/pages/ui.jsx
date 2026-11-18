@@ -18,15 +18,16 @@ export const label = { display: 'flex', flexDirection: 'column', gap: 4, fontSiz
 export const h2 = { margin: 0, fontSize: 16, fontWeight: 700 };
 export const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
 export const STATUS = {
-  draft: ['출제 중', '#F2F4F6', '#333D4B'], scheduled: ['공개 예정', '#C9E2FF', '#194AA6'], open: ['공개 중', '#FFE0B0', '#C24700'],
-  closed: ['평가 중', '#E8F3FF', '#027648'], released: ['평가 완료', '#DFF5EA', '#027648'] // 교관 첫 화면 단계 (pages/inst/Home.jsx STAGES) 도 이 이름 · 순서
+  // 상태 색 = 단계마다 하나 · 학생과 같은 단계는 같은 색 (사용자 2026-11-18 「같은 색깔인 것들이 있네?」): 출제 회색 · 공개 예정 보라 · 공개 중 파랑 · 평가 중 주황 · 평가 완료 초록 (학생 미제출 빨강)
+  draft: ['출제 중', '#F2F4F6', '#333D4B'], scheduled: ['공개 예정', '#EFEBFF', '#5B3FC4'], open: ['공개 중', '#E8F3FF', '#1957C2'],
+  closed: ['평가 중', '#FFF1DC', '#B25E00'], released: ['평가 완료', '#DFF5EA', '#027648'] // 교관 첫 화면 단계 (pages/inst/Home.jsx STAGES) 도 이 이름 · 순서
 };
 // 시안 (AETEM 작전 계획 실습) 부품 — 사용자 2026-11-11 「너무 전체적으로 밋밋하네」: 색만 옮기고 부품 모양은 안 옮겼던 것.
 //   알약 탭 (고른 것 검정 채움 · 숫자 옅게) · 보조 단추는 회색 채움 (테두리 없음) · 주 단추 파랑 채움 · 카드 안 정보는 회색 칸 · 상태는 색 글자.
 //   질문 답변 화면 (pages/inst/QnA.jsx) 에 먼저 — 확정되면 다른 화면으로
 export const S2 = {
   // 회색 단추 바탕 #F2F4F6 은 S2.soft (단추 모양 함수) 안에
-  ink: '#191F28', sub: '#6B7684', inner: '#F7F8FA', blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C',
+  ink: '#191F28', sub: '#6B7684', inner: '#F7F8FA', blue: '#3182F6', orange: '#F08C00', red: '#E5484D', green: '#03B26C', purple: '#7B5CE6',
   pill: (on, extra) => ({ height: 40, padding: '0 16px', boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${on ? '#191F28' : C.line}`, background: on ? '#191F28' : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', ...extra }),
   soft: (extra) => ({ height: 44, padding: '0 18px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
   primary: (extra) => ({ height: 48, padding: '0 22px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: font, cursor: 'pointer', whiteSpace: 'nowrap', ...extra }),
