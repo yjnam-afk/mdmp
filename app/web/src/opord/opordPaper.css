@@ -330,3 +330,14 @@ input.oed-mini.oed-amp-note { width: 180px; }   /* 비고는 문장이라 넓게
   .oed-host .oed-toc-item { padding: 5px 5px; gap: 5px; font-size: 12px; }
   .oed-host .oed-toc-total { display: none; }
 }
+
+/* 세로 화면 (MDMP 태블릿 세로 점검 2026-11-18): 왼쪽 목차 칸이 폭을 가져가 도구 줄 단추가 오른쪽 끝에 몰렸다 —
+   목차는 편집기 위 가로 한 줄 (넘치면 옆으로 밀기) · 편집기는 폭 전체 */
+@media (orientation: portrait) {
+  .oed-host .oed-work { flex-direction: column; }
+  .oed-host .oed-toc { width: auto; flex-direction: row; border-right: none; border-bottom: 1px solid var(--line); }
+  .oed-host .oed-toc-head { display: none; }
+  .oed-host .oed-toc-list { display: flex; flex-direction: row; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 6px 8px; scrollbar-width: none; }
+  .oed-host .oed-toc-item { flex: none; width: auto; min-height: 40px; padding: 0 12px; }
+  .oed-host .oed-toc-text { overflow: visible; }
+}

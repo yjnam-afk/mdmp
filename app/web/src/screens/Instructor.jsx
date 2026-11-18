@@ -355,7 +355,7 @@ function instructorOf(Gen, def) {
           case 'section:답안 이동': return { style: { display: 'none' } }; // 답안 넘기기는 머리줄로 ($after div#3)
           case 'div#44': return { style: { display: 'none' } };
           case 'footer#79': return { style: { display: 'none' } }; // 꼬리줄 (학습자료 후보 · 2차 채점 요청 · 저장) 은 답안 높이를 먹는다 — 저장은 등급 줄로, 두 체크는 「전체 평가」 서랍으로 (2026-11-15 「답안 본문은 1/4 다」) // 소요시간 줄 · 막대 → 단계 탭의 분 · 탭 줄의 「작성 과정」 단추
-          case 'div#13': return { role: 'tablist', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 2px', padding: '4px 10px 0', borderBottom: '1px solid #F2F4F6', flex: 'none' } };
+          case 'div#13': return { role: 'tablist', className: 'ev-tabs', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 2px', padding: '4px 10px 0', borderBottom: '1px solid #F2F4F6', flex: 'none' } };
           case 'button#14': { const x = stepTabs[idx[0]], on = x === curStep;
             return { title: record && !x.scr6 && barOf(x.area).m ? `${x.name} · ${barOf(x.area).m}분` : undefined, style: { flex: '1 1 0', minWidth: 78, minHeight: 48, padding: '4px 3px', boxSizing: 'border-box', border: 'none', borderBottom: `3px solid ${on ? '#3182F6' : 'transparent'}`, background: 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: on ? 700 : 500, color: on ? '#191F28' : '#4E5968', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, lineHeight: 1.2, whiteSpace: 'normal', wordBreak: 'keep-all', textAlign: 'center', cursor: 'pointer' } }; } // 좁으면 이름이 두 줄 (세로 태블릿)
           // 답안 이름 칸을 누르면 답안 고르기 서랍 (사용자 2026-11-12 「학생 지정 방식이 너무 빡빡해 · 200명이면」 — ‹ › 로 하나씩만 넘겼다)

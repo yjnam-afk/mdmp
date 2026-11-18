@@ -416,10 +416,19 @@ input, textarea, button, select { font-family: inherit; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a { flex-direction: row !important; gap: 6px !important; height: 36px; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:first-child { width: 22px !important; height: 22px !important; font-size: 12px !important; }
 .screen.scr-Library nav[aria-label="MDMP 단계"] > div:last-child > a > span:last-child { font-size: 12px !important; }
-/* 교관 머리줄 (이동 단추 여섯 + 닫기 — 교관 2026-10-30 「학생꺼에 맞춰봐」): 세로 화면은 제목 한 줄 · 단추 다음 줄 (제목이 「답안」 으로 잘렸다) */
+/* 제목 (FrameTitle .ft) 이 있는 머리줄 — 세로 화면: 첫 줄 = 제목 + 닫기 · 둘째 줄 = 그 화면 단추 (오른쪽) · 과제명은 두 줄까지
+   (세로 점검 2026-11-18: 단추가 많으면 과제명이 「[D-01] …」 로 잘리거나, 제목을 한 줄 전체로 늘려 닫기가 둘째 줄로 밀렸다). 단추가 없으면 한 줄 그대로 */
 @media (orientation: portrait) {
-  .screen header:has(> a[aria-label="닫기 · 과제 현황"]), .l2f > header:has(> button:nth-of-type(7)) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding: 8px 16px !important; row-gap: 8px; justify-content: flex-end; }
-  .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > :first-child, .screen header:has(> a[aria-label="닫기 · 과제 현황"]) > .ft, .l2f > header:has(> button:nth-of-type(7)) > :first-child { flex: 1 1 100% !important; } /* .ft = 한 줄 제목 (FrameTitle — 시안 제목 칸은 숨김) */
+  header:has(> .ft) { flex-wrap: wrap !important; height: auto !important; min-height: 64px; padding-top: 10px !important; padding-bottom: 10px !important; row-gap: 8px; justify-content: flex-end; }
+  header:has(> .ft) > * { order: 0 !important; } /* 상태 글자 (자동 저장 등) 는 첫 줄 — 둘째 줄은 단추만 */
+  header:has(> .ft) > :is(button, a, [role="group"]):not([aria-label^="닫기"]) { order: 3 !important; }
+  header:has(> .ft) > .ft { order: 0 !important; flex: 1 1 0 !important; }
+  header:has(> .ft) > [aria-label^="닫기"] { order: 1 !important; }
+  header:has(> .ft):has(> :is(button, a, [role="group"]):not([aria-label^="닫기"]))::after { content: ''; order: 2; flex: 0 0 100%; height: 0; }
+  header .ft > span:last-child { white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+  /* 답안 평가 단계 탭 (screens/Instructor.jsx div#13): 한 줄 · 넘치면 옆으로 (「1 계획·명령수령」 이 꺾이고 「⋯」 가 혼자 한 줄이었다) */
+  .ev-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  .ev-tabs > button { flex: 1 0 auto !important; white-space: nowrap; padding: 4px 6px !important; min-width: 0 !important; }
 }
 /* 내용이 적은 화면 (결과 공개 · 질문 · 질문 답변 · 평가 결과 · 학습자료): 본문 마지막 카드가 남는 높이를 채운다 — 아래가 통째로 비었다 (교관 2026-10-30 「공백」 → 카드가 화면 높이를 채움) */
 .l2f > main > :last-child { flex: 1 0 auto; }
@@ -581,8 +590,11 @@ textarea.grow-ta[readonly] { background: #F2F4F6; }
   .tl-row { grid-template-columns: minmax(0, 1fr) 100px 96px 104px !important; } /* 학생: 과제 · 상태 · 결과 · 줄 단추 */
   .tl-row > :nth-child(3), .tl-row > :nth-child(5) { display: none !important; }
   /* 교관 목록은 줄 단추가 있다 — 좁으면 「제출」 칸도 숨기고 단추를 남긴다 */
-  .tl-row.tl-inst { grid-template-columns: minmax(0, 1fr) 96px 104px 36px !important; }
+  .tl-row.tl-inst { grid-template-columns: minmax(0, 1fr) 132px 104px 36px !important; } /* 상태 칸 132 — 「11-18 09:10 결과 공개」 가 줄 단추에 닿았다 */
   .tl-row.tl-inst > :nth-child(4) { display: none !important; }
+  /* 과제 칸 두 층: 윗줄 공격·방어 · 번호 (작게) / 아랫줄 과제명 — 꼬리표 · 번호가 앞에서 폭을 먹어 짧은 제목도 두 줄로 꺾였다 (세로 점검 2026-11-18) */
+  .tl-row > button:first-child { flex-wrap: wrap; align-content: center; row-gap: 2px; }
+  .tl-row > button:first-child > span:last-child { flex: 1 1 100%; }
 }
 
 /* 미입력 칸 표시 (app/MissMarks.jsx — 출제 › 배포 점검에서 모범답안 빈 항목을 눌러 들어왔을 때): 빨간 테두리 + 「미입력」 이름표 */
