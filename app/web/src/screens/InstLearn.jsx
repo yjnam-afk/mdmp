@@ -174,9 +174,9 @@ function learnOf(Gen, def) {
           return (
             <span style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                {sent ? tag('#F2F4F6', '#027648', `학생 공개 ${sentIds.size}건 · ${mdhm(sent.at)}`, 'sent') : tag('#F2F4F6', '#4E5968', included.length ? `담은 답안 ${included.length}건 · 아직 공개 전` : '공개할 답안을 담으세요', 'sent')}
+                {sent && sentIds.size ? tag('#F2F4F6', '#027648', `학생 공개 ${sentIds.size}건 · ${mdhm(sent.at)}`, 'sent') : sent && !included.length ? tag('#F2F4F6', '#4E5968', '공개한 답안 없음', 'sent') : tag('#F2F4F6', '#4E5968', included.length ? `담은 답안 ${included.length}건 · 아직 공개 전` : '공개할 답안을 담으세요', 'sent')}
                 {sent && dirty ? tag('#FFF3E0', '#C24700', '공개한 뒤 바뀐 내용 있음') : null}
-                {tag('#F2F4F6', '#4E5968', rel, 'rel')}
+                {sentIds.size || included.length ? tag('#F2F4F6', '#4E5968', rel, 'rel') : null}
                 {s.saving ? <span style={{ fontSize: 12, color: '#8B95A1' }}>저장 중</span> : null}
               </span>
               <span role="group" aria-label="공개 설정" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
@@ -356,7 +356,7 @@ function learnOf(Gen, def) {
           // 학생에게 나갈 학습자료 (체크 + 교관 해설) 가 없으면 단추를 보이지 않는다 — 꺼진 단추가 왜 꺼졌는지 알 수 없었다 (사용자 2026-11-16 「학습 자료 없는 경우 버튼 노출 시키지마」)
           included.length ? <button key="pv" type="button" onClick={() => self.openPreview()} style={SEC}>학생 화면으로 보기</button> : null,
           // 학생에게 보내기 — 지금 체크하고 해설을 쓴 답안을 학생 학습자료로 (결과 공개 전이면 공개될 때 나간다). 보낸 것과 같으면 「보냄」 (꺼짐) · 보낼 것도 보낸 것도 없으면 단추 없음
-          included.length || sentIds.size ? <button key="send" type="button" disabled={!dirty || s.saving} onClick={() => self.send()} style={{ height: 48, padding: '0 22px', borderRadius: 12, border: 'none', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap', cursor: dirty ? 'pointer' : 'default', background: dirty ? '#3182F6' : '#F2F4F6', color: dirty ? '#FFFFFF' : '#8B95A1' }}>{dirty ? `학생에게 공개 (${included.length}건)` : '학생 공개됨'}</button> : null,
+          included.length || sentIds.size ? <button key="send" type="button" disabled={!dirty || s.saving} onClick={() => self.send()} style={{ height: 48, padding: '0 22px', borderRadius: 12, border: 'none', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap', cursor: dirty ? 'pointer' : 'default', background: dirty ? '#3182F6' : '#F2F4F6', color: dirty ? '#FFFFFF' : '#8B95A1' }}>{dirty && !included.length ? '공개 내리기' : dirty ? `학생에게 공개 (${included.length}건)` : '학생 공개됨'}</button> : null,
           s.preview ? (
             <div key="pvw" role="dialog" aria-label="학생 화면 미리보기" style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#F2F4F6' }}>
               <StudentLearn preview={{ task, onClose: () => self.setState({ preview: null }), d: s.preview }} />

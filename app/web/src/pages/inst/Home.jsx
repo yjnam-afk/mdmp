@@ -91,7 +91,7 @@ function NowCard({ t, nav, onDeleted }) {
     const miss = t.missing || [];
     const keyMiss = miss.includes('모범답안'), probMiss = miss.filter((x) => x !== '모범답안');
     hero = probMiss.length ? [null, `문제 만들기 · 미입력 ${probMiss.length}개`, S2.sub] : keyMiss ? [null, '모범답안 작성 중', S2.sub] : [null, '배포 확인만 남음', S2.green];
-    caption = [limit, target, fig('학생', '비공개')];
+    caption = [limit, target]; // 「학생 비공개 · 배포 전」 칸 없음 — 출제 중이면 당연한 말이었다 (사용자 2026-11-18 「출제 중이니 당연하지.. 이거 대체뭐지?」)
     strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;
