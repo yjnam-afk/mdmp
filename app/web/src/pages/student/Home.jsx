@@ -146,7 +146,8 @@ const NewTag = ({ children }) => <span style={{ flex: 'none', height: 22, paddin
 //   단계 태그 (전체 · 작성 · 제출 · 결과 · 미제출 — 첫 화면 맨 위에 있던 것, 사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야」) 로 거름 ·
 //   5줄 + 「모두 보기 ›」 (누르면 이 자리에서 전체 · 찾기 · 10줄씩) · 칸 = 과제 · 상태 · 기간 · 결과 · 질문 (교관은 결과 대신 제출)
 //   줄을 누르면 그 과제의 다음 할 일 (작성 · 답안 보기 · 평가 결과 · 공개 전이면 교관에게 질문)
-const LIST_COLS = 'minmax(0, 1fr) 140px 190px 130px 120px 44px';
+// 칸 폭 = 내용에 맞춤 (상태 「마감 D-5」 · 기간 「11-18 ~ 11-23」 · 결과 「66 D 불합격」 · 질문 「2 · 대기 1」) — 남는 폭은 과제명에 (사용자 2026-11-18 「각 열마다 폭.. 저렇게밖에 조정이 안되냐」 — 기간 190 · 상태 140 이 비어 있었다)
+const LIST_COLS = 'minmax(0, 1fr) 110px 104px 130px 96px 0px';
 function TaskList({ rows, nav }) {
   const [all, setAll] = useState(false);
   const [f, setF] = useState(''); // '' = 전체 · 아니면 학생 단계 (미제출 포함)
@@ -169,23 +170,23 @@ function TaskList({ rows, nav }) {
       </div>
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-          <span>과제</span><span>상태</span><span>기간</span><span>결과</span><span style={{ textAlign: 'right' }}>질문</span><span />
+          <span>과제</span><span>상태</span><span>기간</span><span>결과</span><span>질문</span><span />{/* 칸 머리 · 값 모두 왼쪽 맞춤 (질문만 오른쪽이었다 — 사용자 2026-11-18 「왔다리 갔다리」) */}
         </div>
         {shown.map(({ t, v }, i) => {
           const [tl, tbg, tfg] = TYPE[t.type] || TYPE.atk, g = t.grade, qn = t.questions || {};
           const go = () => nav(v.primary ? v.primary[1] : v.path('QnA'));
           return (
             <div key={t.id} role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
-              <button type="button" onClick={go} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
+              <button type="button" onClick={go} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, minHeight: 56, padding: '8px 0', border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
                 <span style={S2.tag(tbg, tfg)}>{tl}</span>
                 <span style={{ fontFamily: mono, fontSize: 13, color: S2.sub, flex: 'none' }}>{t.code}</span>
-                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
+                {/* 과제명 전체 (두 줄까지 감김 — 사용자 2026-11-18 「목록에서도 제목 전체가」) */}<span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{t.title}</span>
               </button>
-              <StateLabel s={v.state} size={14} align="left" />
+              <StateLabel s={v.state} size={14} align="left" list />
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
               {/* 「새 결과」 · 「새 답변」 은 값 아래 줄 (옆에 두면 좁은 칸 (결과 130 · 질문 120) 을 넘어 옆 칸과 겹쳤다 — 사용자 2026-11-18) */}
               <span style={{ fontSize: 14, whiteSpace: 'nowrap', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '8px 0' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewTag>새 결과</NewTag>}</span>
-              <span style={{ fontSize: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewTag>새 답변</NewTag>}</span>
+              <span style={{ fontSize: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewTag>새 답변</NewTag>}</span>
               <span />
             </div>
           );

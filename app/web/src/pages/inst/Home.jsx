@@ -139,7 +139,8 @@ function NowCard({ t, nav, onDeleted }) {
 
 // 과제 목록 — 과제가 100개 넘게 쌓여도 같은 모양 (사용자 「과제 출제한게 100개가 넘게 쌓이면 너 메인 화면 어쩔거야」):
 //   홈 = 최근 과제 5개 (compact) + 「전체 과제 n개 보기 ›」 · 전체 과제 화면 (/i/tasks) = 상태 · 유형 · 기간 필터 · 번호 · 제목 검색 · 최신 순 · 20줄씩 · 줄인 페이지 번호
-const LIST_COLS = 'minmax(0, 1fr) 130px 180px 72px 100px 112px 44px'; // 과제 · 상태 · 기간 · 제출 · 질문 (전체 · 답변 대기) · 단추 (stageAction) · ⋯
+// 칸 폭 = 내용에 맞춤 (상태 「11-18 09:10 결과 공개」 · 기간 「11-18 ~ 11-23」 · 제출 「24/29」 · 질문 「4 · 대기 2」) — 남는 폭은 과제명에 (사용자 2026-11-18 「각 열마다 폭..」)
+const LIST_COLS = 'minmax(0, 1fr) 136px 104px 56px 96px 112px 44px'; // 과제 · 상태 · 기간 · 제출 · 질문 (전체 · 답변 대기) · 단추 (stageAction) · ⋯
 const PERIODS = [['', '전체 기간'], ['30', '최근 1개월'], ['90', '최근 3개월'], ['year', '올해']];
 function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const [f, setF] = useState(initial);
@@ -173,7 +174,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
       {err && <Notice kind="error">{err}</Notice>}
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" className="tl-row tl-inst" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
-          <span>과제</span><span>상태</span><span>기간</span><span style={{ textAlign: 'right' }}>제출</span><span style={{ textAlign: 'right' }}>질문</span><span /><span />
+          <span>과제</span><span>상태</span><span>기간</span><span>제출</span><span>질문</span><span /><span />{/* 칸 머리 · 값 모두 왼쪽 맞춤 (제출 · 질문만 오른쪽이었다 — 사용자 2026-11-18) · 과제명은 전체 (감김) */}
         </div>
         {shown.map((t, i) => {
           const [tl, tbg, tfg] = TYPE[t.type], live = t.status !== 'draft' && t.status !== 'scheduled';
@@ -182,17 +183,17 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
             <div key={t.id} role="row" className="tl-row tl-inst" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
               {/* 줄을 누르면 그 단계의 일: 출제 중 · 공개 예정 = 출제 · 진행 중 · 채점 = 답안 채점 · 완료 = 통계 (사용자 2026-11-13 「통계가 없어졌어」 —
                    완료 과제는 「지금 할 일」 카드에 안 나오고 줄은 답안 채점으로만 가서 통계로 갈 길이 없었다) */}
-              <button type="button" onClick={() => nav(`/i/${t.id}/${t.status === 'released' ? 'Stats' : live ? 'InstQueue' : 'Author'}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 56, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
+              <button type="button" onClick={() => nav(`/i/${t.id}/${t.status === 'released' ? 'Stats' : live ? 'InstQueue' : 'Author'}`)} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, minHeight: 56, padding: '8px 0', border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
                 <span style={S2.tag(tbg, tfg)}>{tl}</span>
                 <span style={{ fontFamily: mono, fontSize: 13, color: S2.sub, flex: 'none' }}>{t.code}</span>
-                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{t.title}</span>
               </button>
-              <StateText t={t} size={14} align="left" />
+              <StateText t={t} size={14} align="left" list />
               {/* 기간 = 시작 ~ 마감 (날짜만) — 「공개」 는 결과 공개 · 공개 예정에만 쓴다 (사용자 「여기도 공개 저기도 공개」) */}
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
-              <span style={{ fontSize: 14, textAlign: 'right' }}>{live ? <>{c.submitted || 0}<span style={{ color: S2.sub }}>/{c.total ?? '—'}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              <span style={{ fontSize: 14 }}>{live ? <>{c.submitted || 0}<span style={{ color: S2.sub }}>/{c.total ?? '—'}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               {/* 질문: 누르면 그 과제의 질문 답변 — 없으면 「—」 */}
-              <span style={{ fontSize: 14, textAlign: 'right' }}>{t.questions?.total ? <button type="button" onClick={() => nav(`/i/${t.id}/QnA`)} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={t.questions.total} open={t.questions.open || 0} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              <span style={{ fontSize: 14 }}>{t.questions?.total ? <button type="button" onClick={() => nav(`/i/${t.id}/QnA`)} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={t.questions.total} open={t.questions.open || 0} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               {/* 줄 단추 = 그 단계의 일 (카드 주 단추와 같은 이름 · 같은 화면) */}
               <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(`/i/${t.id}/${to}`)}>{name}</button>
               <span style={{ display: 'flex', justifyContent: 'flex-end' }}>

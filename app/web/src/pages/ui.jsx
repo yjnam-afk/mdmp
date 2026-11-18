@@ -42,8 +42,9 @@ export const S2 = {
 //   전체 n · 대기 m — 늘 같은 모양 (대기 0 = 회색 · 있으면 주황) · 숫자 칸 폭 고정 (사용자 2026-11-12 「버튼 내 가변 텍스트로 크기 왔다리갔다리」 —
 //   대기가 있을 때만 「· 대기 m」 을 붙여 카드마다 단추 폭이 달랐다). 숫자는 서버 GET /tasks 의 questions { total, open } 이나 GET /tasks/:id/questions 에서
 const qNum = { display: 'inline-block', minWidth: '1ch', textAlign: 'left', fontVariantNumeric: 'tabular-nums', fontWeight: 700 };
-export const QCount = ({ total = 0, open = 0 }) => (
-  <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, marginLeft: 6, whiteSpace: 'nowrap' }}>
+// bare: 목록 칸처럼 앞에 글자가 없을 때 — 왼쪽 띄움 없이 (칸 머리와 맞춤)
+export const QCount = ({ total = 0, open = 0, bare = false }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, marginLeft: bare ? 0 : 6, whiteSpace: 'nowrap' }}>
     <b style={{ ...qNum, color: '#4E5968' }}>{total}</b>
     <span style={{ fontWeight: 700, color: open > 0 ? S2.orange : '#B0B8C1' }}>· 대기 <b style={qNum}>{open}</b></span>
   </span>
