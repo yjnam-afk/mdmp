@@ -11,7 +11,7 @@ const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const BACKUP_KEEP = Math.max(1, Number(process.env.MDMP_BACKUP_KEEP || 14));
 // 서버 시각 기준 날짜 YYYY-MM-DD (데이터 내보내기의 채점일 기간도 이것 — data.js)
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const backups = () => { try { return fs.readdirSync(BACKUP_DIR).filter((f) => /^mdmp-\d{4}-\d{2}-\d{2}(-\d{6})?\.sqlite$/.test(f)).sort().reverse().map((f) => { const st = fs.statSync(path.join(BACKUP_DIR, f)); return { name: f, size: st.size, at: st.mtime.toISOString() }; }); } catch { return []; } };
+const backups = () => { try { return fs.readdirSync(BACKUP_DIR).filter((f) => /^mdmp-\d{4}-\d{2}-\d{2}(-\d{6})?\.sqlite$/.test(f)).map((f) => { const st = fs.statSync(path.join(BACKUP_DIR, f)); return { name: f, size: st.size, at: st.mtime.toISOString() }; }).sort((a, b) => b.at.localeCompare(a.at)); } catch { return []; } }; // 만든 시각순 (이름순이면 같은 날 수동 백업 「…-121700」 이 자동 백업 「….sqlite」 뒤로 갔다 — 관리자 검수 2026-11-18)
 function makeBackup(manual = false) {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const d = new Date(), name = `mdmp-${dayOf(d)}${manual ? '-' + d.toTimeString().slice(0, 8).replace(/:/g, '') : ''}.sqlite`, f = path.join(BACKUP_DIR, name);

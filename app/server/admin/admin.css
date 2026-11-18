@@ -1779,3 +1779,12 @@ html[data-surface=web] .modal .f>span,html[data-surface=web] .modal label.f{font
 /* 로그인 아래 아이디 찾기 | 비밀번호 찾기 (태블릿 로그인과 같은 글자 단추) */
 .lfind{height:44px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:14px;font-family:inherit;cursor:pointer}
 .lfind:hover{background:#F1F3F8;color:var(--ink)}
+/* 관리자 검수 2026-11-18: 필터 줄이 1280 폭에서 화면 밖으로 넘쳐 기간 칸이 잘리고 가로 스크롤이 생겼다 — 늘 줄바꿈 */
+.toolbar.fbar{flex-wrap:wrap;row-gap:8px}
+/* 하나 고르기 = 회색 묶음 · 고른 칸 흰색 (앱 화면과 같은 단추 규칙 ①) */
+.toolbar .fseg{background:#F2F4F6;border-radius:10px;padding:3px;gap:2px}
+.toolbar .fseg button{background:transparent;border:0}
+.toolbar .fseg button.on{background:#FFFFFF;color:#191F28;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg{background:#F2F4F6;border:0;padding:3px;gap:2px}
+.seg button{border-right:0;border-radius:8px;height:36px}
+.seg button.on{background:#FFFFFF;color:#191F28;box-shadow:0 1px 2px rgba(0,0,0,.08)}
