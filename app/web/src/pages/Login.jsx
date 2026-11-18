@@ -109,7 +109,8 @@ export default function LoginPage({ onLogin }) {
   };
   // 찾기 화면: 로그인 화면 자리를 통째로 — 돌아오면 넣은 아이디를 채운다
   if (find) return <FindAccount kind={find} onKind={setFind} onLogin={(sn) => { if (sn) setSerial(sn); setPw(''); setErr(''); setFind(null); }} />;
-  const net = server === null ? ['#B0B8C1', '연결 확인 중'] : server.ok ? ['#15C47E', '교내망 연결'] : ['#F57800', '서버에 연결할 수 없음'];
+  // 연결 상태는 문제가 있을 때만 (사용자 2026-11-18 「교내망 연결....이거는 적혀있어야 하나」 — 정상일 때는 늘 같은 말 · 첫 화면 「동기화됨」 과 같은 규칙)
+  const netDown = server && !server.ok;
   return (
     <div style={S.page}>
       <main style={S.col}>
@@ -151,8 +152,8 @@ export default function LoginPage({ onLogin }) {
         )}
       </main>
       <footer style={S.foot}>
-        <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: net[0] }} />
-        <span>{net[1]} · v{pkg.version}</span>
+        {netDown && <><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#F57800' }} /><span>서버에 연결할 수 없음 ·</span></>}
+        <span>v{pkg.version}</span>
         {isNative && (editServer ? <ServerEdit onClose={() => setEditServer(false)} /> : <button type="button" onClick={() => setEditServer(true)} style={{ ...S.link, height: 32, fontSize: 13, color: '#8B95A1', textDecoration: 'underline' }}>서버 주소</button>)}
       </footer>
     </div>
