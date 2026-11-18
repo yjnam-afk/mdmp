@@ -202,6 +202,8 @@ function learnOf(Gen, def) {
       },
       $el: (k, idx) => {
         if (k === 'main#6') return { className: 'g-learn' }; // 가로도 원본처럼 한 줄로 위에서 아래로 (styles.css g-learn)
+        // 아래 공개 막대: 높이 고정 (72) 이면 세로 화면에서 이름표 · 확인란 · 공개 범위가 서너 줄로 감겨 위 미리 보기를 덮었다 — 내용만큼 늘어난다 (세로 점검 2026-11-18)
+        if (k === 'footer#56') return { style: { minHeight: 72, flex: 'none', boxSizing: 'border-box', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' } };
         if (menu[k]) return menu[k];
         const c = idx && idx.length ? shown[idx[0]] : null;
         switch (k) {

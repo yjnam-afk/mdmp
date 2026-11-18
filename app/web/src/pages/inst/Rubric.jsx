@@ -40,7 +40,7 @@ export const Tag = ({ kind, children }) => <span style={{ ...TAG_BASE, backgroun
 const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#FFFFFF', background: LV_DOT[k], position: 'relative', top: 1 }}>{k}</span>;
 
 // 머리 줄 등급 범례 (보기 · 고치기 같은 것) · AI 비교 가중치 이름 (0 제외 ~ 3 핵심)
-const GradeLegend = () => LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>);
+const GradeLegend = () => LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>);
 const W_NAME = ['제외', '보통', '중요', '핵심'];
 const W_DESC = [3, 2, 1, 0].map((v) => [v, W_NAME[v]]), W_ASC = [0, 1, 2, 3].map((v) => [v, W_NAME[v]]);
 
@@ -58,8 +58,8 @@ export function RubricMatrix({ rubric, type }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
       <div role="table" aria-label="루브릭" style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
-        <div role="row" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 13, color: C.sub }}>
-          <b role="columnheader" style={{ color: C.ink }}>평가 영역 {areas.length}개 · 비중 합계 <span style={{ color: sum === 100 ? C.ink : C.red }}>{sum}%</span></b>
+        <div role="row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 16, rowGap: 6, padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 13, color: C.sub }}>{/* 좁으면 범례가 다음 줄로 (세로에서 「D · F」 가 한 글자씩 쌓였다 — 2026-11-18) */}
+          <b role="columnheader" style={{ color: C.ink, whiteSpace: 'nowrap' }}>평가 영역 {areas.length}개 · 비중 합계 <span style={{ color: sum === 100 ? C.ink : C.red }}>{sum}%</span></b>
           <span style={{ flex: 1 }} />
           <GradeLegend />
         </div>

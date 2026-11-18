@@ -64,7 +64,7 @@ export default function Stats() {
         {!n ? (
           <section style={{ ...card, alignItems: 'center', padding: '36px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>채점 마친 답안 없음</span></section>
         ) : <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
+          <div className="st-tiles">{/* 가로 넷 · 세로 둘씩 (styles.css — 세로에서 「96 / 83」 이 꺾였다) */}
             <Tile label="평균 점수" value={s.avg} unit="점" foot={`중앙값 ${s.median}점`} />
             <Tile label="최고 · 최저" value={<>{s.max}<span style={{ color: '#B0B8C1', fontWeight: 500 }}> / </span>{s.min}</>} unit="점" foot={`차이 ${s.max - s.min}점`} />
             <Tile label="B- 이상 합격" value={s.pass} unit={`/ ${n}명`} foot={`합격률 ${Math.round((s.pass / n) * 100)}%${s.capped ? ` · 치명적 오류로 B-까지 ${s.capped}명` : ''}`} />

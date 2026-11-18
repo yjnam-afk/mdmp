@@ -193,7 +193,7 @@ export default function Page() {
 
       {live && (
         <>
-          <section style={{ ...card, gridColumn: '1 / -1', alignSelf: 'start' }}>
+          <section style={{ ...card, gridColumn: '1 / -1', alignSelf: 'start', width: '100%', boxSizing: 'border-box' }}>{/* width: 세로 화면 (flex 세로) 에서 alignSelf start 가 폭까지 줄였다 */}
             <h2 style={h2}>공개 항목</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 8 }}>
               {/* 학습자료는 이 칸 하나 (사용자 2026-11-16 「결과 공개 학습자료는 끝까지 해결 안 해 주네」 — 현황 · 공개 전 확인 · 공개 항목 세 곳에 있었다): 공개 여부 + 등록 상태 + 학습자료 화면 */}
