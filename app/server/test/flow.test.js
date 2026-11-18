@@ -173,9 +173,11 @@ test('질문: student asks, instructor answers, students only see their own', as
 
 test('결과 공개된 과제: 학생 결과 · 학습 자료집', async () => {
   const S = await demo('stu03');
-  const r = (await call('GET', '/tasks/1/result', S)).body;
+  // stu03 은 D-04 (8) 를 냈고 A-01 (1) 은 안 냈다 (seed studentKinds — 「제출한 답안 없음」 예시)
+  const r = (await call('GET', '/tasks/8/result', S)).body;
   assert.ok(r.result && r.stats && r.stats.n >= 1);
-  const L = (await call('GET', '/tasks/1/learn/public', S)).body;
+  assert.equal((await call('GET', '/tasks/1/result', S)).status, 404);
+  const L = (await call('GET', '/tasks/8/learn/public', S)).body;
   assert.ok(L.book.length >= 1);
   assert.equal((await call('GET', '/tasks/2/learn/public', S)).status, 403);
 });

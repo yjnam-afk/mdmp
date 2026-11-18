@@ -348,7 +348,7 @@ export function seedDemo(opts = {}) {
 
 // 시연 학생 stu03 첫 화면에 과제 상태가 다 보이게 (사용자 2026-11-16 「학생 메인에 샘플 종류 별로 다 넣어봐」):
 //   작성 중 (D-01) · 작성 전 (A-02) · 제한시간 끝 (A-05 — 시작이 제한시간보다 오래 전) · 제출 완료 (D-02) · 공개 예정 (A-03)
-//   결과 합격 (D-04) · 결과 불합격 (D-05 — 영역 등급 D) · 미제출 (A-04 — 쓰다 만 답안, 마감) · 지난 결과 (A-01)
+//   결과 (D-04 96 A+) · 결과 (D-05 — 영역 등급 D) · 미제출 (A-04 — 쓰다 만 답안, 마감) · 결과 공개됐는데 미제출 (A-01)
 function studentKinds() {
   const S = 3;
   const sub = (task) => one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', task, S);
@@ -367,6 +367,9 @@ function studentKinds() {
     if (!one('SELECT id FROM overlays WHERE submission_id = ?', d1.id)) addDrawings(d1.id, 'def', 30, 'full', (i) => iso(-40 + i * 3), ['enemy', 'friendly', 'intel', 'fire']);
     if (!one('SELECT id FROM orgs WHERE submission_id = ?', d1.id)) run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', d1.id, '1', J(orgUnits('def')), iso(-20));
   }
+  // 결과 공개된 과제를 안 낸 경우 (A-01 — 평가 결과 「제출한 답안 없음」 확인용, 사용자 2026-11-18 「샘플 만들어봐」): 쓰다 만 답안 · 채점 없음
+  const a1 = sub(1);
+  if (a1 && a1.status === 'submitted') { run('DELETE FROM grades WHERE submission_id = ?', a1.id); run('DELETE FROM ai_jobs WHERE submission_id = ?', a1.id); run("UPDATE submissions SET status = 'draft', submitted_at = NULL, result_seen_at = NULL WHERE id = ?", a1.id); }
   run('DELETE FROM library_hidden WHERE user_id = ?', S);
   // 새 결과 카드 (D-04 합격 · D-05 불합격) 는 아직 안 본 것으로 — 목록에 「새 결과」 · 열어 보면 꺼진다
   run('UPDATE submissions SET result_seen_at = NULL WHERE student_id = ? AND task_id IN (8, 10)', S);
