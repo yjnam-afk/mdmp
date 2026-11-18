@@ -19,7 +19,7 @@ import { copyOf as copyShapes, Thumb, importLabel } from './overlay/ImportPanel.
 import { api, when } from '../data/api.js';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
 
-const TC = { '적 방책': ['#FFD4D6', '#A51926'], '기동': ['#C9E2FF', '#194AA6'], '전투편성': ['#F2F4F6', '#027648'], '정보': ['#E6DDF0', '#4B2E73'], '화력': ['#F7E3CF', '#7A2E00'], '방호': ['#EADFCF', '#4A2E15'], '지속지원': ['#E5E8EB', '#025A37'], '지휘통제': ['#E5E8EB', '#333D4B'], '합성': ['#F2F4F6', '#191F28'] };
+const TC = { '적 방책': ['#F2F4F6', '#A51926'], '기동': ['#F2F4F6', '#194AA6'], '전투편성': ['#F2F4F6', '#027648'], '정보': ['#F2F4F6', '#4B2E73'], '화력': ['#F2F4F6', '#7A2E00'], '방호': ['#F2F4F6', '#4A2E15'], '지속지원': ['#F2F4F6', '#025A37'], '지휘통제': ['#F2F4F6', '#333D4B'], '합성': ['#F2F4F6', '#191F28'] };
 const KINDS = ['enemy', 'friendly', 'org', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
 const SHOW = { enemy: 'se', friendly: 'sf', fire: 'sfi', obstacle: 'so', intel: 'si', sustain: 'ss', c2: 'sc' };
 const PROP = { enemy: 'showEnemy', friendly: 'showFriendly', fire: 'showFire', obstacle: 'showObstacle', intel: 'showIntel', sustain: 'showSustain', c2: 'showC2' };
@@ -71,7 +71,7 @@ const Modal = ({ title, onClose, children, width = 640 }) => (
     <div onClick={(e) => e.stopPropagation()} style={{ width, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 16, border: `1px solid ${C.line}`, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: "Pretendard, 'Pretendard Variable', 'Malgun Gothic', sans-serif", color: C.ink }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 17, flex: 1 }}>{title}</h2>
-        <button style={btn} onClick={onClose}>닫기</button>
+        <button aria-label="닫기" style={btn} onClick={onClose}>닫기</button>
       </div>
       {children}
     </div>

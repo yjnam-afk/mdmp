@@ -220,7 +220,7 @@ function missionOf(Gen, def) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#F2F4F6' }}> {/* 파랑 테두리 · 초록 제목 · 파랑 번호 → 회색 (화면 검수 2026-11-18) */}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 14, color: C.ink }}>필수과업</b></div>
           {ess.length ? ess.map(([t, i], n) => (
-            <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 10, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
+            <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 10, border: `1.5px solid ${sel === i ? C.green : C.line}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
               <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#4E5968', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: C.ink, whiteSpace: 'pre-wrap' }}>{(t.text || '').trim() || '내용 없음'}</span>
             </button>

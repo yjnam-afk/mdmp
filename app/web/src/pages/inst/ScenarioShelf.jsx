@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../data/api.js';
 import { C, font, mono, btn, smallBtn, Notice, FrameTitle, Loading } from '../ui.jsx';
 
-const TYPE = { atk: ['공격', '#FFD4D6', '#A51926'], def: ['방어', '#C9E2FF', '#194AA6'] };
+const TYPE = { atk: ['공격', '#F2F4F6', '#A51926'], def: ['방어', '#F2F4F6', '#194AA6'] }; // 회색 바탕 (pages/ui TYPE 과 같게)
 
 export default function ScenarioShelf({ task, onTask, onClose }) {
   const [list, setList] = useState(null);

@@ -269,7 +269,7 @@ function orderOf(Gen, def) {
     const preview = (
       <Sheet full title={`작전명령 전체 미리보기 · ${task.unit || ''}`} actions={<>
         <span style={{ flex: 1, fontSize: 12, color: C.sub }}>{readOnly ? '제출한 명령' : ''}</span>
-        <button onClick={() => self.setState({ preview: false })} style={{ ...BTN, height: 44 }}>닫기</button>
+        <button aria-label="닫기" onClick={() => self.setState({ preview: false })} style={{ ...BTN, height: 44 }}>닫기</button>
         {!readOnly && <button onClick={() => self.setState({ preview: false, confirm: true })} style={{ ...BTN, height: 44, background: C.green, color: '#FFFFFF', border: 'none', fontWeight: 700 }}>교관에게 제출</button>}
       </>}>
         <OrderPreviewBody task={task} sub={sub} def={def} />

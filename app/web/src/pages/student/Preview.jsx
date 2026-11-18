@@ -17,7 +17,7 @@ export default function Preview() {
     <div style={{ height: 'calc(100dvh / var(--z, 1))', display: 'flex', flexDirection: 'column', background: C.bg, fontFamily: font, color: C.ink }}>
       <header style={HDR}>
         <FrameTitle title="문제지 미리 보기" task={task} />
-        <button type="button" onClick={() => nav('/')} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+        <button type="button" aria-label="닫기" onClick={() => nav('/')} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기
         </button>
       </header>

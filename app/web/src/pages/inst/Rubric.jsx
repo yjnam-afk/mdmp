@@ -136,7 +136,7 @@ export function RubricViewer({ title, sub, rubric, type, onClose }) {
       <header style={{ borderBottom: '1px solid #E5E8EB', flex: 'none', height: 64, boxSizing: 'border-box', background: '#FFFFFF', display: 'flex', alignItems: 'center', gap: 12, padding: '0 24px' }}>
         {/* 제목 한 줄 · 설명은 오른쪽 회색 (사용자 2026-11-12 「탑바 … 일관성있게」 — 작은 윗줄 + 제목 두 줄이었다) */}
         <FrameTitle title={title} sub={sub} />
-        <button type="button" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
+        <button aria-label="닫기" type="button" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
       </header>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 24px' }}>
         <p style={{ margin: '0 0 12px', fontSize: 13, color: C.sub }}>읽기 전용, 고치기는 과제 출제 › 채점 기준</p>

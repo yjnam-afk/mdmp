@@ -60,7 +60,7 @@ export default function AnswerPicker({ taskId, curId, blind, onPick, onClose, on
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: S2.sub }}>
           <span style={{ flex: 1 }} />
           <button type="button" onClick={onList} style={S2.soft({ height: 36, fontSize: 14, padding: '0 12px' })}>답안 목록 화면 ›</button>
-          <button type="button" onClick={onClose} style={S2.soft({ height: 36, fontSize: 14, padding: '0 12px' })}>닫기</button>
+          <button aria-label="닫기" type="button" onClick={onClose} style={S2.soft({ height: 36, fontSize: 14, padding: '0 12px' })}>닫기</button>
         </div>
       </div>
     </div>

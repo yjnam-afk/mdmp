@@ -45,12 +45,12 @@ export function AuthorStages({ at, taskId, probStep = 0, onProb, onKey, onPub, p
       {sep}
       {keyBar ? (
         // 모범답안 화면: 「② 모범답안」 칸 안에 1~7단계 (지금 단계 노란 번호 · 다 쓴 단계 파란 번호) — 단계 바 한 줄
-        <div style={{ ...group(true), flex: '1 1 0' }}>
+        <div style={{ ...group(true), flex: '1 1 0', overflowX: 'auto', scrollbarWidth: 'none' }}>
           <span style={{ ...circle(false, false), background: '#191F28', color: '#FFFFFF', border: 'none' }}>2</span>
           <b className="ia-k-name" style={{ fontSize: 14, whiteSpace: 'nowrap', marginRight: 2 }}>모범답안</b>
           {keySteps.map((k) => (
-            // 이름은 두 줄까지 (좁으면 「계획·명령수령」 이 「계…」 로 잘렸다) · 번호 위 · 이름 아래 (학생 단계 바와 같은 모양)
-            <button key={k.n} type="button" aria-current={k.on ? 'step' : undefined} title={k.name} onClick={k.go} style={{ ...btn, height: 52, flex: 1, minWidth: 0, padding: '2px 4px', flexDirection: 'column', gap: 2, justifyContent: 'center', fontSize: 12, lineHeight: 1.2, whiteSpace: 'normal', wordBreak: 'keep-all', textAlign: 'center', fontWeight: k.on ? 700 : 500, background: k.on ? '#FFFFFF' : 'transparent', boxShadow: k.on ? '0 0 0 1px #C9E2FF' : 'none' }}>
+            // 이름은 한 줄 · 번호 위 · 이름 아래 (두 줄을 허용했더니 「계획·명령수령」 「명령완성·하달」 만 꺾여 높이가 들쭉날쭉 — 사용자 2026-11-18) · 모자라면 줄을 옆으로 밀기
+            <button key={k.n} type="button" aria-current={k.on ? 'step' : undefined} title={k.name} onClick={k.go} style={{ ...btn, height: 52, padding: '2px 6px', flexDirection: 'column', gap: 2, justifyContent: 'center', fontSize: 12, lineHeight: 1.2, whiteSpace: 'nowrap', flex: '1 0 auto', textAlign: 'center', fontWeight: k.on ? 700 : 500, background: k.on ? '#FFFFFF' : 'transparent', boxShadow: k.on ? '0 0 0 1px #C9E2FF' : 'none' }}>
               <span style={circle(k.on, k.done)}>{k.n}</span><span>{k.name}</span>
             </button>
           ))}

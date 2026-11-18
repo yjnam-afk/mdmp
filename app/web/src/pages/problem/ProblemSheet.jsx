@@ -240,7 +240,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           // 과제 요약 (학생): 유형 · 시나리오명 / 작전 부대 · 상급부대 계획 · 명령 · 작전 지역 · 제한시간 — 작전명령서 위
           <div className="pb-scn pb-sum" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: task.type === 'def' ? '#C9E2FF' : '#FFD4D6', color: task.type === 'def' ? '#194AA6' : '#A51926' }}>{task.type === 'def' ? '방어' : '공격'}</span>
+              <span style={{ flex: 'none', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: '#F2F4F6', color: task.type === 'def' ? '#194AA6' : '#A51926' }}>{task.type === 'def' ? '방어' : '공격'}</span>
               {/* 과제명 (시나리오명은 과제명과 하나로 — 사용자 2026-11-12) */}
               <b style={{ fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>[{task.code}] {task.title}</b>
             </div>
@@ -280,7 +280,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </>}
         </div>}
       {/* 탭 = 회색 묶음 · 고른 칸 흰색 (단추 규칙 ① — 검은 채움이었다, 화면 검수 2026-11-18) · 입력 여부 점은 교관 출제 때만 (학생에게는 뜻이 없다) */}
-      <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: '#F2F4F6' }}>
+      <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: '#F2F4F6', boxSizing: 'border-box', minWidth: 0 }}>
         {TABS.map((n, i) => (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
             style={{ flex: 1, minWidth: 0, height: 40, whiteSpace: 'nowrap', borderRadius: 9, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,

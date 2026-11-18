@@ -287,7 +287,7 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
           {!inline && <FrameTitle title={title || '작전명령'} sub={`상급부대 계획 · 명령${bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}`} />}
           {TABS.map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${tab === t ? '#E8F3FF' : '#D1D6DB'}`, background: tab === t ? '#E8F3FF' : 'transparent', color: tab === t ? '#1B64DA' : '#191F28', fontSize: 14, fontWeight: tab === t ? 700 : 500, cursor: 'pointer' }}>{t}{t === '투명도' ? ` ${ov.length}` : ''}</button>)}
           {inline && <span style={{ flex: 1 }} />}
-          <button onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, cursor: 'pointer' }}>닫기</button>
+          <button aria-label="닫기" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, cursor: 'pointer' }}>닫기</button>
         </header>
         {tab === '투명도' ? (
           <div style={{ flex: 1, minHeight: 0 }}>

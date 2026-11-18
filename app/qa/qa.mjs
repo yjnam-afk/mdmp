@@ -107,7 +107,25 @@ const OVERFLOW = `(() => {
     if (r.right > vw + 2 && !clipped(el) && wide.length < 4) wide.push(name(el));
     if (el.children.length === 0 && (el.innerText || '').trim() && s.overflowX === 'visible' && s.display !== 'inline' && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 3 && spill.length < 4) spill.push(name(el));
   }
-  return { page: document.documentElement.scrollWidth > vw + 1, wide, spill };
+  // 칸 밖으로 나간 요소 (부모 테두리 밖 — 화면 안이라 위 검사로는 안 걸렸다: 문제지 탭 줄이 카드 밖으로 6px, 2026-11-18)
+  const out = [];
+  for (const el of document.querySelectorAll('main *, header *, [role=dialog] *')) {
+    if (out.length >= 4) break;
+    const p = el.parentElement; if (!p) continue;
+    const r = el.getBoundingClientRect(), q = p.getBoundingClientRect(); if (!r.width || !r.height || !q.width) continue;
+    const s = getComputedStyle(el), ps = getComputedStyle(p);
+    if (s.position === 'absolute' || s.position === 'fixed' || /(auto|scroll|hidden|clip)/.test(ps.overflowX) || el.closest('svg, canvas, .maplibregl-map, .geo-root')) continue;
+    if (r.right > q.right + 2 || r.left < q.left - 2) out.push(name(el) + ' (칸 밖 ' + Math.round(Math.max(r.right - q.right, q.left - r.left)) + 'px)');
+  }
+  // 머리줄의 「닫기」: 첫 줄 오른쪽에 있어야 한다 · 「닫기」 글자 단추에 이름표가 없으면 머리줄 규칙이 일반 단추로 보고 둘째 줄로 보냈다 (미리보기, 2026-11-18)
+  const head = [];
+  for (const h of document.querySelectorAll('header')) {
+    const close = [...h.querySelectorAll('button, a')].find((b) => /닫기/.test(b.innerText || '') || /^닫기/.test(b.getAttribute('aria-label') || ''));
+    if (!close) continue;
+    if (!/^닫기/.test(close.getAttribute('aria-label') || '')) head.push('「닫기」 이름표 없음');
+    const t = h.querySelector('.ft'); if (t && close.getBoundingClientRect().top > t.getBoundingClientRect().bottom) head.push('「닫기」 가 머리줄 둘째 줄');
+  }
+  return { page: document.documentElement.scrollWidth > vw + 1, wide, spill: [...spill, ...out, ...head] };
 })()`;
 const SKIP = /삭제|지우기|제출|마감하기|결과 공개$|공개 취소|저장|보내기|로그아웃|작성 시작|채우기|요청|취소|되돌리기|닫기|AI|새 과제|복제|추가|비밀번호|이전|다음|접기|펼치기|^\+|크게|모두 보기|개만 보기|넷만|개 더|알림|질문 보내기|공개에 담기|고치기|^[‹›⋯…]$|연결|다시 시도|^\d+$|^[A-D][+-]?$|^F$/;
 const BTN_LIST = `(() => {

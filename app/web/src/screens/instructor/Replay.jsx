@@ -41,7 +41,7 @@ export function Replay({ sub, def, coa0, onClose }) {
               {coas.map((k) => <option key={k} value={k}>방책 {k}</option>)}
             </select>
           </label>
-          <button onClick={onClose} style={btn}>닫기</button>
+          <button aria-label="닫기" onClick={onClose} style={btn}>닫기</button>
         </div>
         <div className="g-map" style={{ flex: '1 1 380px', minHeight: 180, maxHeight: 380, position: 'relative', border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#D1D6DB' }}>
           <Map data={data} active={onLayer} showEnemy showFriendly showFire showObstacle showIntel showSustain showC2 />
