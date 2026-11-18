@@ -72,7 +72,11 @@ export function fieldsOfDoc(b) {
   const text = (n) => { if (!n) return ''; const out = []; const me = String(n.body || '').trim(); if (me && me !== WM[n.id]) out.push(me); const go = (x) => { for (const c of x.children || []) { const t = String(c.body || c.title || '').trim(); if (t && t !== WM[c.id]) out.push(t); go(c); } }; go(n); return out.join('\n'); };
   const own = (n) => String(n?.body || '').trim();
   const tasks = find('exec-tasks');
+  // 표제 (OpordHost HEADER_FIELDS — bundle.header) 를 한 줄로
+  const H = [['issuing_unit', '발령 부대'], ['order_number', '명령 번호'], ['location', '발령 위치'], ['dtg', '발령 일시'], ['operation_name', '작전명'], ['classification', '비밀 등급'], ['map_ref', '참조 지도']];
+  const head = H.map(([k, n]) => (String(b?.header?.[k] || '').trim() ? `${n} ${String(b.header[k]).trim()}` : '')).filter(Boolean).join(' · ');
   return {
+    head,
     sitEnemy: text(find('sit-enemy')), sitOwn: text(find('sit-friendly')), sitAttach: text(find('sit-attach')), sitAssume: text(find('sit-assume')), // 가정: 문서에만 남고 어디에도 안 갔다
 
     mission: own(find('mission')) || text(find('mission')),

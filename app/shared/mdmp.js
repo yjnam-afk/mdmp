@@ -132,7 +132,9 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
   const syncMax = (sy) => { const c = syncCells(sy); const nested = Object.values(sy || {}).some((v) => v && typeof v === 'object'); return nested ? Math.max(0, ...c) : c.reduce((a, b) => a + b, 0); };
   const sync = w.sync || {};
   const crit = Array.isArray(d.crit) ? d.crit : [];
-  const annexOn = (o.annex || []).filter(Boolean).length;
+  // 부록 = 그린 도/서식 (끄지 않은 것) — 7단계 화면 (screens/Order.jsx annexOn) 과 같은 규칙. 전에는 o.annex 만 세어 제출 전까지 늘 0 이었다
+  //   (부록 켜고 끄기 단추가 숨어 있어 학생이 값을 넣을 수 없다 — QA 2026-11-18)
+  const annexOn = ANNEXES.filter(([, kind], i) => kinds.has(kind) && (o.annex?.[i] ?? true) !== false).length;
   return {
     1: [
       { name: '지휘관 최초 계획지침', done: filled(r.guide) },
@@ -310,6 +312,8 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const an = Array.isArray(o.annex) ? o.annex : [];
   const ms = w5.every(Boolean) ? missionSentence(m) : '';
   const ofw = FWS[def ? 0 : Math.min(2, Math.max(0, Number(o.fw) || 0))];
+  // 표제 (발령 부대 · 명령 번호 · 발령 위치 · 일시 · 작전명 · 비밀 등급 · 참조 지도) — 7단계 문서의 header 에서 (OrderEditor fieldsOfDoc). 문서에만 남고 채점에 안 갔다 (QA 2026-11-18)
+  if (s_(o.head)) out.push(it(6, 'ord.head', '표제', o.head));
   out.push(it(6, 'ord.situation', '1. 상황', situationText(o)));
   out.push(it(6, 'ord.mission', '2. 임무', s_(o.mission) || (ms ? `${ms} (2단계 임무진술 연결)` : '')));
   out.push(it(6, 'ord.intent', '3.가 (1) 지휘관 의도 · 목적', o.intent));
