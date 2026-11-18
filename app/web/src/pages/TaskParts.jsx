@@ -11,10 +11,12 @@ const md = (iso) => (!iso ? '' : thisYear(iso) ? mdhm(iso).slice(0, 5) : ymd(iso
 export const span = (a, b) => (!a && !b ? '—' : a && b && ymd(a) === ymd(b) ? md(a) : `${md(a) || '—'} ~ ${md(b) || '—'}`);
 
 // 상태 글자 (크게) + 날짜 (작게, 아래) — 카드 · 목록 같은 모양. s = [글자, 색, 풀이 (title), 작은 날짜]
-export function StateLabel({ s, size = 15, align = 'right' }) {
+//   width: 카드 제목 줄은 폭을 고정 — 글자 길이 (「진행 중 · 마감 D-5 · 11-23 11:10」 「평가 중 · 11-17 마감」) 에 따라 왼쪽 단계 선이 카드마다 움직였다 (사용자 2026-11-18)
+export const CARD_STATE_W = 150; // 가장 긴 작은 글자 「마감 D-14 · 11-23 11:10」 이 들어가는 폭
+export function StateLabel({ s, size = 15, align = 'right', width }) {
   const [txt, col, tip, small, urgent] = s; // urgent = 마감 하루 안 — 색 대신 작은 글자를 굵게 · 진하게
   return (
-    <span title={tip || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: align === 'right' ? 'flex-end' : 'flex-start', gap: 1, flex: 'none', minWidth: 0 }}>
+    <span title={tip || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: align === 'right' ? 'flex-end' : 'flex-start', gap: 1, flex: 'none', minWidth: 0, width }}>
       <b style={{ fontSize: size, fontWeight: 700, color: col, whiteSpace: 'nowrap' }}>{txt}</b>
       {small && <span style={{ fontSize: 12, color: urgent ? S2.ink : S2.sub, fontWeight: urgent ? 700 : 400, whiteSpace: 'nowrap' }}>{small}</span>}
     </span>
