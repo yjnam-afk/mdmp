@@ -10,7 +10,7 @@
 //   3 D-01 방어 · 진행 중     상급부대 작전명령 (지도 · seed/hq-700-def.json) · 미채점 위주 (AI 완료)
 //   출제 중을 뺀 모든 과제에 모범답안 (방책 하나) — AI 비교가 실제로 돌아가는 데이터 (사용자 「db 샘플이 필요하다고」)
 //   4 D-02 방어 · 마감        전원 제출 · 미채점 몇 건 남음 (결과 공개 직전)
-//   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개
+//   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개 · 과제명 40자 (최대 — 카드 제목 두 줄 확인용)
 //   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
 //   8 D-04 방어 · 결과 공개   어제 공개 — 학생 과제 목록 「새 결과」 · 학습자료
 //   9 A-05 공격 · 진행 중     오늘 마감 (5시간 뒤) — stu03 은 절반쯤 쓰다 멈춤 (학생 「지금 할 일」 · 사용자 2026-11-12 「내 할 일에 샘플 더」)
@@ -239,7 +239,7 @@ export function seedDemo(opts = {}) {
         plan: (k) => (k > 16 ? { quality: k > 20 ? 'none' : 'draft' } : { quality: k % 4 === 3 ? 'weak' : 'full', grade: k <= 2 ? 'progress' : 'none', ai: 'done' }) },
       { id: 4, code: 'D-02', title: '대대 방어 작전명령 (2차)', type: 'def', status: 'closed', open: -4 * DAY, close: -DAY, key: true, students: active,
         plan: (k) => ({ quality: k % 6 === 5 ? 'weak' : 'full', grade: k <= 24 ? 'done' : 'none' }) },
-      { id: 5, code: 'A-03', title: '대대 공격 작전명령 (3차)', type: 'atk', status: 'scheduled', open: 2 * DAY, close: 2 * DAY + 180, key: true, targets: active.slice(0, 10), students: [] },
+      { id: 5, code: 'A-03', title: '대대 공격 작전명령 (3차) 임진강 도하 후 목표 확보 및 역습 대비계획', type: 'atk', status: 'scheduled', open: 2 * DAY, close: 2 * DAY + 180, key: true, targets: active.slice(0, 10), students: [] },
       { id: 6, code: 'D-03', title: '대대 방어 작전명령 (3차)', type: 'def', status: 'draft', draft: true, students: [] },
       { id: 7, code: 'A-04', title: '대대 공격 작전명령 (4차)', type: 'atk', status: 'closed', open: -6 * DAY, close: -3 * DAY, key: true, students: active,
         plan: (k) => ({ quality: k % 7 === 6 ? 'weak' : 'full', grade: 'done' }) },
