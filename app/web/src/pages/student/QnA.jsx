@@ -13,7 +13,11 @@ const MAX = 2000;
 export default function Page() {
   const { taskId: id } = useParams();
   const nav = useNavigate();
-  const q0 = Number(new URLSearchParams(useLocation().search).get('stage'));
+  const sp = new URLSearchParams(useLocation().search);
+  const q0 = Number(sp.get('stage'));
+  const focus = Number(sp.get('q')) || null; // 알림에서 온 질문 하나 (?q=) — 그 질문으로 내려가 테두리 표시
+  // 이 화면을 열 때 새 답변이던 질문 — 맨 위에 모으고 「새 답변」 (화면에 나오면 바로 읽음이 되므로 연 때 것을 적어 둔다)
+  const [fresh, setFresh] = useState(() => new Set());
   const [task, setTask] = useState(null);
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
@@ -38,8 +42,9 @@ export default function Page() {
   useEffect(() => {
     setErr(''); setList(null);
     api.get(`/tasks/${id}`).then(setTask).catch((e) => setErr(e.message));
-    api.get(`/tasks/${id}/questions`).then(setList).catch((e) => { setErr(e.message); setList([]); });
+    api.get(`/tasks/${id}/questions`).then((l) => { setFresh(new Set(l.filter((q) => q.answer && !q.answerSeenAt).map((q) => q.id))); setList(l); }).catch((e) => { setErr(e.message); setList([]); });
   }, [id]);
+  useEffect(() => { if (focus && list?.length) document.getElementById(`q-${focus}`)?.scrollIntoView({ block: 'center' }); }, [focus, !!list?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {
     setBusy(true); setMsg(null);
@@ -92,11 +97,12 @@ export default function Page() {
       {list === null && <Loading />}
       {err && t && <Notice kind="error">{err}</Notice>}
       {list && !list.length && !err && <section style={card}><span style={{ color: C.sub, fontSize: 14 }}>보낸 질문 없음</span></section>}
-      {(list || []).map((q) => (
-        <section key={q.id} style={card}>
+      {[...(list || [])].sort((a, b) => fresh.has(b.id) - fresh.has(a.id)).map((q) => (
+        <section key={q.id} id={`q-${q.id}`} style={q.id === focus || fresh.has(q.id) ? { ...card, border: `1.5px solid ${S2.blue}` } : card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={chip('#F2F4F6', '#333D4B')}>{STAGE_NAMES[q.stage] || '과제 전반'}</span>
             <span style={q.answer ? chip('#DFF5EA', C.greenD) : chip(C.warnBg, '#C24700')}>{q.answer ? '답변 완료' : '답변 대기'}</span>
+            {fresh.has(q.id) && <span style={{ height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 999, border: `1px solid ${S2.blue}`, color: S2.blue, fontSize: 12, fontWeight: 600 }}>새 답변</span>}
             <span style={{ flex: 1 }} />
             <span style={{ fontFamily: mono, fontSize: 12, color: C.sub }}>질문 {mdhm(q.createdAt)}</span>
           </div>

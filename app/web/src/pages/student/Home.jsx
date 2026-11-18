@@ -1,6 +1,6 @@
 // 학생장교 첫 화면 · 내 과제 — 교관 첫 화면 (pages/inst/Home.jsx) 과 같은 틀 (사용자 2026-11-12 「아예 교관 메인처럼 학생 메인을 맞춰줘」):
 //   상단 바 (pages/TopBar.jsx: 로고 · 내 과제 / 동기화 문제 · 알림 · 내 이름 메뉴)
-//   → 「지금 할 일」 큰 카드: 작성할 과제 (진행 중, 마감 가까운 순) · 아직 열어 보지 않은 평가 결과
+//   → 「지금 할 일」 큰 카드: 지금 써야 하는 과제 (진행 중, 마감 가까운 순) — 결과 · 답변은 알림과 목록의 「새 결과」 · 「새 답변」
 //   → 「전체 과제」 목록: 상태 칩 · 번호 · 제목 검색 · 최신 순 · 10줄씩
 //   · 알림 목록 = 과제 (공개 · 마감 임박 · 미제출 마감 · 결과 공개) · 질문 답변 — 정책은 pages/LiveNotice 머리말
 //   · 실시간: 서버 변경이 오면 목록을 다시 받는다 · 동기화 문제 (단말에만 있는 답안 변경 · 연결 끊김) 는 있을 때만 상단에
@@ -45,6 +45,8 @@ function view(t) {
 // 알림 목록 (학생 알림 정책 — pages/LiveNotice): 과제 · 질문 답변 두 묶음, 새 것부터. 줄을 누르면 그 화면
 //   과제   공개 예정 · 공개 · 마감 임박 (24시간 안, 미제출) · 미제출 마감 · 결과 공개 (제출한 과제) — 읽지 않음 = 지난번 알림 목록을 연 뒤
 //   질문   답변 온 과제마다 한 줄 — 읽지 않음 = 아직 열어 보지 않은 답변 (서버 answer_seen_at)
+// 질문 화면: 새 답변이 하나면 그 질문으로 바로 (?q=) · 여럿이면 질문 화면 (새 답변이 맨 위 — QnA.jsx)
+const qnaPath = (t, v) => (t.questions?.unread === 1 && t.questions.unreadId ? `${v.path('QnA')}?q=${t.questions.unreadId}` : v.path('QnA'));
 function notices(tasks, nowMs) {
   const task = [], qna = [];
   for (const t of tasks) {
@@ -55,7 +57,7 @@ function notices(tasks, nowMs) {
     if ((t.status === 'closed' || t.status === 'released') && !sent && t.closeAt) task.push({ text: `${tag} 미제출 마감`, at: t.closeAt, go });
     if (t.status === 'released' && sent && t.releasedAt) task.push({ text: `${tag} 평가 결과 공개`, at: t.releasedAt, go: v.path('Result') });
     const q = t.questions || {};
-    if (q.answered) qna.push({ text: q.unread ? `${tag} 새 답변 ${q.unread}건` : `${tag} 답변 ${q.answered}건`, at: q.lastAnsweredAt, unread: q.unread > 0, go: v.path('QnA') });
+    if (q.answered) qna.push({ text: q.unread ? `${tag} 새 답변 ${q.unread}건` : `${tag} 답변 ${q.answered}건`, at: q.lastAnsweredAt, unread: q.unread > 0, go: qnaPath(t, v) });
   }
   const by = (a, b) => String(b.at || '').localeCompare(String(a.at || ''));
   return { task: task.sort(by).slice(0, 20), qna: qna.sort(by).slice(0, 20) }; // 최근 20건 (과제 130개면 알림이 250줄이었다)
@@ -115,48 +117,27 @@ const STU_NAMES = STU_STAGES.map(([n]) => n);
 const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
 const stageOf = (v) => Math.max(0, STU_STAGES.findIndex(([, sts]) => sts.includes(v.status))); // 미제출 = 작성에서 멈춤
 
-// 과제 카드 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 큰 글자 + 주 단추 → (막대) → 아래 도구 줄
-//   공개 예정 n일 뒤 공개 · (단추 없음)              진행 중  지금 단계 (n단계 이름) · 작성 시작 / 이어서 작성 · 산출물 막대
-//   평가 대기 제출 완료 · 제출 답안 보기 (회색)         평가 완료 등급 · 점수 · 합격 · 평가 결과 · 피드백     미제출  마감 · 작성한 답안 보기 (회색)
-//   주 단추: 지금 할 일 (작성 · 새 결과) = 연한 파랑 · 나머지 = 회색 (교관과 같은 규칙)
+// 과제 카드 = 지금 쓸 과제 (진행 중) 만 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 상태 한 줄 + 주 단추 → 아래 도구 줄
+//   작성 전 (제한시간 · 작전 부대) · 작성 중 (남은 시간 · 마감) · 제한시간 끝 — 단추 「작성 시작」 / 「이어서 작성 · n단계」
 function NowCard({ t, v, nav }) {
-  const m = v.m, g = t.grade, q = t.questions || {}, st = v.status;
-  const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
-  let hero, caption, bar = null;
-  if (st === '공개 예정') {
-    const dd = t.openAt ? daysLeft(t.openAt) : null;
-    hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.blue];
-    caption = [fig('공개', mdhm(t.openAt)), fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
-  } else if (st === '진행 중') {
-    // 쓰는 중 (사용자 2026-11-16 「남은 시간? 오케이 · 산출물 왜 필요하고 · 1단계 이어서 하는거 중요해서 저리 크게 넣었냐?」 → 「몇시간 남은거 왤케 크게」):
-    //   큰 글자 없음 — 「작성 중」 한 줄 + 아래 작게 남은 시간 · 마감. 단계는 단추 글자 (「이어서 작성 · 2단계」) 로만 · 산출물 수와 막대는 뺐다
-    const left = m ? remaining(m.startedAt, t.minutes) : null;
-    hero = m ? (left === '00:00:00' ? [null, '제한시간 끝', S2.red] : [null, '작성 중', S2.blue]) : [null, '작성 전', S2.sub];
-    caption = m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
-  } else if (st === '평가 대기') {
-    hero = [null, '제출 완료 · 결과 공개 전', S2.blue];
-    caption = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
-  } else if (st === '평가 완료') {
-    hero = g ? [<ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={24} />, '', S2.ink] : [null, '결과 공개', S2.green]; // 점수는 어디서나 「88 B+ 합격」 (평가 결과 · 교관 답안 목록과 같게)
-    caption = [fig('제출', mdhm(m?.submittedAt)), fig('소요', v.used)];
-  } else {
-    hero = [null, m ? '제출 안 함 · 마감' : '작성 안 함 · 마감', S2.red];
-    caption = [fig('마감', mdhm(t.closeAt))];
-  }
-  const strong = st === '진행 중' || st === '평가 완료';
+  const m = v.m, q = t.questions || {};
+  // 큰 글자 없음 (사용자 2026-11-16 「몇시간 남은거 왤케 크게」) — 단계는 단추 글자로만
+  const left = m ? remaining(m.startedAt, t.minutes) : null;
+  const hero = m ? (left === '00:00:00' ? [null, '제한시간 끝', S2.red] : [null, '작성 중', S2.blue]) : [null, '작성 전', S2.sub];
+  const caption = m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
       <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_NAMES} /><StateLabel s={v.state} /></span>} />
-      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
-      {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
-      {/* 아래 도구 (교관과 같게 늘 숫자): 교관에게 질문 · 학습자료 (결과 카드) */}
+      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={S2.tint({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
-        {st === '평가 완료' && t.learn && <button type="button" style={linkBtn} onClick={() => nav(v.path('Learn'))}>학습자료</button>}{/* 볼 학습자료가 있을 때만 (서버 learn) */}
       </div>
     </section>
   );
 }
+
+// 목록 줄의 「새 결과」 · 「새 답변」 — 받아 볼 것 (카드 대신). 열어 보면 꺼진다 (결과 result_seen_at · 답변 answer_seen_at). 색은 테두리만
+const NewTag = ({ children }) => <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 999, border: `1px solid ${S2.blue}`, color: S2.blue, background: '#FFFFFF', fontSize: 12, fontWeight: 600 }}>{children}</span>;
 
 // 과제 목록 — 교관 「과제 목록」 과 같은 모양 (사용자 2026-11-12 「아직 학생, 교관 메인 스타일이 일치하지 않는데」):
 //   단계 태그 (전체 · 작성 · 제출 · 결과 · 미제출 — 첫 화면 맨 위에 있던 것, 사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야」) 로 거름 ·
@@ -199,8 +180,8 @@ function TaskList({ rows, nav }) {
               </button>
               <StateLabel s={v.state} size={14} align="left" />
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
-              <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
-              <span style={{ fontSize: 14, textAlign: 'right' }}>{qn.total ? <button type="button" onClick={() => nav(v.path('QnA'))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              <span style={{ fontSize: 14, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewTag>새 결과</NewTag>}</span>
+              <span style={{ fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>{qn.unread > 0 && <NewTag>새 답변</NewTag>}{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
               <span />
             </div>
           );
@@ -226,11 +207,9 @@ export default function StudentHome({ user, onLogout }) {
   useLive(() => { clearTimeout(StudentHome.t); StudentHome.t = setTimeout(load, 300); });
   const rows = (tasks || []).map((t) => ({ t, v: view(t) }));
   const pend = pendingCount(rows.filter((x) => x.t.mine?.id).map((x) => x.t.mine.id));
-  // 지금 할 일 = 손댈 것이 있는 과제: 작성할 과제 (마감 가까운 순) → 아직 열어 보지 않은 평가 결과 (새 것부터 — 결과 화면을 열면 빠진다, 사용자 2026-11-12 「열어 보면 빠지게」)
-  const todo = [
-    ...rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9'))),
-    ...rows.filter((x) => x.v.status === '평가 완료' && !x.t.mine?.resultSeenAt).sort((a, b) => String(b.t.releasedAt).localeCompare(String(a.t.releasedAt)))
-  ];
+  // 지금 할 일 = 지금 써야 하는 과제만 (작성 전 · 작성 중, 마감 가까운 순) — 제출하거나 마감되면 빠진다. 열어 봤는지로 빠지지 않는다
+  //   결과 · 질문 답변은 받아 볼 것이라 카드 대신 알림 + 목록 줄의 「새 결과」 · 「새 답변」 (사용자 2026-11-18 「학생 교관 모두 오케이」 — 교관은 할 일이 끝나야 빠지는 지금 규칙 그대로)
+  const todo = rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9')));
   // 카드는 넷까지 (두 줄) — 나머지는 「n개 더」 로 펼친다 (사용자 2026-11-16 「지금 할 일에는 총 몇개 과제까지 있을 수 있는겨?」)
   const cards = moreNow ? todo : todo.slice(0, 4);
   return (

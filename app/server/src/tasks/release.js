@@ -75,7 +75,7 @@ release.get('/tasks/:id/result', need('student'), (req, res) => {
   const rel = P(t.release, {}), items = rel.items || {};
   const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
   const excluded = (P(t.release, {}).excluded || []).includes(s.id); // 공개에서 제외된 답안 (위 POST)
-  if (!s.result_seen_at) run('UPDATE submissions SET result_seen_at = ? WHERE id = ?', now(), s.id); // 결과를 열어 봄 → 학생 「지금 할 일」 에서 빠짐
+  if (!s.result_seen_at) run('UPDATE submissions SET result_seen_at = ? WHERE id = ?', now(), s.id); // 결과를 열어 봄 → 학생 과제 목록의 「새 결과」 꺼짐
   const g = gradeOf(s.id);
   const graded = !excluded && g && g.done;
   const r = graded ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;

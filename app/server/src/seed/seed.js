@@ -12,9 +12,9 @@
 //   4 D-02 방어 · 마감        전원 제출 · 미채점 몇 건 남음 (결과 공개 직전)
 //   5 A-03 공격 · 공개 예정   대상 학생 지정 (10명) · 이틀 뒤 공개
 //   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
-//   8 D-04 방어 · 결과 공개   어제 공개 — 학생 첫 화면 「지금 할 일」 의 평가 결과 카드 · 학습자료
+//   8 D-04 방어 · 결과 공개   어제 공개 — 학생 과제 목록 「새 결과」 · 학습자료
 //   9 A-05 공격 · 진행 중     오늘 마감 (5시간 뒤) — stu03 은 절반쯤 쓰다 멈춤 (학생 「지금 할 일」 · 사용자 2026-11-12 「내 할 일에 샘플 더」)
-//  10 D-05 방어 · 결과 공개   2시간 전 공개 — stu03 은 산출물이 빠져 불합격 (학생 「지금 할 일」 의 불합격 결과 카드)
+//  10 D-05 방어 · 결과 공개   2시간 전 공개 — stu03 은 산출물이 빠져 불합격 (학생 과제 목록 「새 결과」 · 불합격)
 //   7 A-04 공격 · 마감        제출한 답안 모두 채점함 (교관 첫 화면 「모두 채점함 · 결과 공개」 카드 — 사용자 2026-11-12 「채점 완료도 샘플 하나」)
 // 시연 학생 stu03 의 학생 화면 (사용자 2026-11-12 「학생장교쪽에도 샘플데이터」): D-01 2단계 임무분석 작성 중 (시작 50분 전) · D-04 결과 (어제) ·
 //   질문 넷 (답변 완료 · 학생 안 읽음 / 답변 대기 / 결과 과제에 답변 완료 · 읽음 / 공개 예정 과제에 답변 대기). A-02 는 처음부터 쓰는 시연용으로 비워 둔다 (test/api.test.js 도 stu03 의 A-02 를 처음부터 쓴다)
@@ -337,7 +337,7 @@ export function seedDemo(opts = {}) {
         task, stu, stage, text, answer, answer ? 101 : null, at, answer ? iso((seen ?? -100) + 10) : null, answer || seen != null ? iso(seen ?? -100) : null, aSeen != null ? iso(aSeen) : null);
     };
     if (!only) Q.forEach(addQ);
-    // 공개한 지 7일 지난 결과는 학생이 본 것으로 (학생 「지금 할 일」 에는 열어 보지 않은 결과만 — db.js result_seen_at 과 같은 규칙)
+    // 공개한 지 7일 지난 결과는 학생이 본 것으로 (학생 과제 목록의 「새 결과」 는 열어 보지 않은 결과만 — db.js result_seen_at)
     run("UPDATE submissions SET result_seen_at = (SELECT released_at FROM tasks WHERE tasks.id = submissions.task_id) WHERE result_seen_at IS NULL AND task_id IN (SELECT id FROM tasks WHERE status = 'released' AND released_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days'))");
     if (!only || opts.student) seedStudent(addQ);
   });
@@ -346,7 +346,7 @@ export function seedDemo(opts = {}) {
   console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 10 (결과 공개 3 · 진행 중 3 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
 }
 
-// 시연 학생 stu03 첫 화면에 카드 종류가 다 보이게 (사용자 2026-11-16 「학생 메인에 샘플 종류 별로 다 넣어봐」):
+// 시연 학생 stu03 첫 화면에 과제 상태가 다 보이게 (사용자 2026-11-16 「학생 메인에 샘플 종류 별로 다 넣어봐」):
 //   작성 중 (D-01) · 작성 전 (A-02) · 제한시간 끝 (A-05 — 시작이 제한시간보다 오래 전) · 제출 완료 (D-02) · 공개 예정 (A-03)
 //   결과 합격 (D-04) · 결과 불합격 (D-05 — 영역 등급 D) · 미제출 (A-04 — 쓰다 만 답안, 마감) · 지난 결과 (A-01)
 function studentKinds() {
@@ -368,7 +368,7 @@ function studentKinds() {
     if (!one('SELECT id FROM orgs WHERE submission_id = ?', d1.id)) run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', d1.id, '1', J(orgUnits('def')), iso(-20));
   }
   run('DELETE FROM library_hidden WHERE user_id = ?', S);
-  // 새 결과 카드 (D-04 합격 · D-05 불합격) 는 아직 안 본 것으로 — 점검하며 열어 보면 「지금 할 일」 에서 빠진다
+  // 새 결과 카드 (D-04 합격 · D-05 불합격) 는 아직 안 본 것으로 — 목록에 「새 결과」 · 열어 보면 꺼진다
   run('UPDATE submissions SET result_seen_at = NULL WHERE student_id = ? AND task_id IN (8, 10)', S);
 }
 

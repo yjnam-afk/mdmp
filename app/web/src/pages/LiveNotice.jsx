@@ -43,7 +43,7 @@ export default function LiveNotice({ user, onRefresh }) {
       else if (d.status === 'released') show('평가 결과 공개', ['보기', go(`/s/${d.taskId}/Result`)]);
       else if (d.status === 'closed' && String(d.taskId) === here) show('작성 마감, 읽기 전용', null);
     } else if (d.type === 'timeup') { show('제한시간 끝, 자동 제출', null); onRefresh(); } // 서버가 쓴 데까지 제출했다 (answers/model autoSubmit)
-    else if (d.type === 'answer' && d.answered) show('질문 답변 도착', ['보기', go(`/s/${d.taskId}/QnA`)]);
+    else if (d.type === 'answer' && d.answered) show('질문 답변 도착', ['보기', go(`/s/${d.taskId}/QnA?q=${d.questionId}`)]); // 그 질문으로 바로 (QnA.jsx ?q=)
     else if (d.type === 'learn' && Date.now() - (learnShown.get(d.taskId) || 0) > 600000) {
       learnShown.set(d.taskId, Date.now());
       show('학습자료 갱신', ['보기', go(`/s/${d.taskId}/Learn`)]);
