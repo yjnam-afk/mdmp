@@ -112,6 +112,8 @@ export function seedLearnSample(tid, type, { force = false } = {}) {
   });
   const good = rows.find((r) => kindOf(r) === 'good'), bad = rows.find((r) => kindOf(r) === 'bad');
   const data = { items, book, bookScope: scope, bookOpt: opt, opt, scope, a: good?.id ?? null, b: bad?.id ?? null, cur: good?.id ?? null };
+  // 학생에게 보낸 것으로 (grading/learn.js 「학생에게 보내기」 — 학생은 sent 만 받는다. 없으면 학생 학습자료가 비었다)
+  data.sent = { items, opt, scope, a: data.a, b: data.b, at: iso(-7 * DAY), by: 101 };
   if (old) run('UPDATE learn SET data = ?, registered_by = COALESCE(registered_by, 101), registered_at = COALESCE(registered_at, ?), updated_at = ? WHERE task_id = ?', J(data), iso(-7 * DAY), now(), tid);
   else run('INSERT INTO learn (task_id, data, registered_by, registered_at, updated_at) VALUES (?, ?, 101, ?, ?)', tid, J(data), iso(-7 * DAY), now());
   return true;
