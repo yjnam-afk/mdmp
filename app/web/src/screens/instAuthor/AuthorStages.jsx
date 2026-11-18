@@ -7,8 +7,8 @@ import { appUrl } from '../../role.js';
 
 export const PROB_STEPS = ['과제', '문제지', '채점 기준'];
 const circle = (on, done) => ({ width: 22, height: 22, borderRadius: '50%', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box',
-  background: on ? '#FFBD51' : done ? '#3182F6' : 'transparent', color: on ? '#191F28' : done ? '#FFFFFF' : '#6B7684', border: on || done ? 'none' : '1.5px solid #D1D6DB' });
-const group = (on) => ({ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, padding: '4px 6px', borderRadius: 12, background: on ? '#E8F3FF' : 'transparent' });
+  background: on ? '#191F28' : done ? '#B0B8C1' : 'transparent', color: on || done ? '#FFFFFF' : '#6B7684', border: on || done ? 'none' : '1.5px solid #D1D6DB' }); // 주황 · 파랑 원 → 진한 원 · 회색 원 (화면 검수 2026-11-18)
+const group = (on) => ({ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, padding: '4px 6px', borderRadius: 12, background: on ? '#F2F4F6' : 'transparent' }); // 연파랑 띠 → 회색
 const btn = { height: 40, padding: '0 10px', border: 'none', background: 'transparent', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontFamily: 'inherit', color: '#191F28', cursor: 'pointer', whiteSpace: 'nowrap' };
 const sep = <span aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 16, flex: 'none' }}>›</span>;
 

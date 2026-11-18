@@ -35,8 +35,8 @@ export function BriefView({ brief, skip = [], onDoc }) {
           {units.map((u, i) => {
             const ours = u.unit === brief.oursUnit;
             return (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: ours ? 6 : 0, borderRadius: 10, border: ours ? '1.5px solid #3182F6' : 'none', background: ours ? '#E8F3FF' : 'transparent' }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 12, background: '#3182F6', color: '#FFFFFF' }}>우리 부대</span>}</span>
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: ours ? 6 : 0, borderRadius: 10, border: ours ? '1.5px solid #191F28' : 'none', background: ours ? '#F2F4F6' : 'transparent' }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.unit}{ours && <span style={{ marginLeft: 6, padding: '1px 8px', borderRadius: 999, fontSize: 12, background: '#191F28', color: '#FFFFFF' }}>우리 부대</span>}</span>
                 <Pre text={u.text} max={ours ? 220 : 120} />
               </div>
             );
@@ -110,7 +110,7 @@ function mainOf(Gen, def) {
     const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     // 주요 활동 다섯 (시안 캡처대로 — 교관 2026-10-30 「그냥 체크박스 · 아래 항목들도 캡처에 맞추라고」): 앞 셋은 체크만, 뒤 둘은 아래 카드를 채우면 저절로 켜진다
     const acts = [['참모·주요직위자 현상황 고지', false, null], ['현행작전평가', false, null], ['최초 상황평가', false, null], ['지휘관 최초계획 작성', filled(d.guide), 'rcv-1'], ['최초 준비명령 작성·하달', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
-      .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#E8F3FF' : '#FFFFFF', bd: on ? '#3182F6' : '#D1D6DB', dot: on ? '#3182F6' : '#FFFFFF' }));
+      .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#F2F4F6' : '#FFFFFF', bd: on ? '#191F28' : '#D1D6DB', dot: on ? '#191F28' : '#FFFFFF' })); // 연파랑 · 파랑 → 회색 (화면 검수 2026-11-18)
     const ticks = d.acts && typeof d.acts === 'object' ? d.acts : {};
     // 체크 값: 손으로 켜고 끈 것이 있으면 그것, 없으면 카드가 채워졌는지 (끌 수 없던 것 — 교관 2026-10-30 「왜 안 눌리는 게 있어」)
     const isOn = (i) => (ticks[i] !== undefined && ticks[i] !== null ? !!ticks[i] : !!acts[i].on);
@@ -217,7 +217,9 @@ function mainOf(Gen, def) {
           // 시간 줄: 두 칸 (수령 · H시) — 좁으면 줄바꿈, 칸마다 최소 200px
           case 'div#37': return { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } };
           case 'label#38': case 'label#39': return { style: { flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } };
-          case 'div#41': case 'div#42': return undefined; // 시안의 원칙 막대 (1/3 | 2/3) 그대로
+          // 원칙 막대 (1/3 | 2/3): 진한 파랑 · 연파랑 (글자 초록) 띠 → 진한 회색 · 연한 회색 (화면 검수 2026-11-18)
+          case 'div#41': return { style: { flex: '1', background: '#4E5968', color: '#FFFFFF', display: 'flex', alignItems: 'center', padding: '0 12px' } };
+          case 'div#42': return { style: { flex: '2', background: '#E5E8EB', color: '#191F28', display: 'flex', alignItems: 'center', padding: '0 12px' } };
           case 'input:예상 임무 및 작전 유형': return field(d.wnoMission, (x) => save({ wnoMission: x }), readOnly);
           case 'textarea:준비 지시': return field(d.wnoOrder, (x) => save({ wnoOrder: x }), readOnly);
           // 도/서식 the 교관 did not ask for (요구 도/서식) — dimmed

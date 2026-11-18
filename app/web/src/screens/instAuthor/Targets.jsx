@@ -23,7 +23,7 @@ export function Targets({ task, students, editable, edit }) {
   const names = students.filter((x) => on.has(x.id)).map((x) => x.name);
   useEffect(() => { if (!open) return undefined; const esc = (e) => { if (e.key === 'Escape') setOpen(false); }; document.addEventListener('keydown', esc); return () => document.removeEventListener('keydown', esc); }, [open]);
   const seg = (sel) => ({ flex: 1, height: 40, border: 'none', borderRadius: 9, fontSize: 15, fontWeight: sel ? 700 : 500, fontFamily: FONT, cursor: editable ? 'pointer' : 'default',
-    background: sel ? '#191F28' : 'transparent', color: sel ? '#FFFFFF' : '#4E5968' });
+    background: sel ? '#FFFFFF' : 'transparent', color: sel ? '#191F28' : '#6B7684', boxShadow: sel ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }); // 고른 칸 흰색 (화면 검수 2026-11-18)
   const small = { height: 36, padding: '0 12px', border: 'none', borderRadius: 8, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', whiteSpace: 'nowrap' };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

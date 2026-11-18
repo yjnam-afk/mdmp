@@ -137,12 +137,13 @@ export default function Page() {
         <section style={card}>
           <h2 style={h2}>현황</h2>
           {/* 3칸 두 줄 — 반쪽 폭에 6칸 한 줄이라 「채점 완료」 가 줄바꿈되었다 (사용자 2026-11-12 「현황은 줄이 깨진다」) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+          {/* 테두리 카드 여섯 → 한 줄 표 「이름 값」 (높이 230px 를 썼다 — 화면 검수 2026-11-18) · 좁으면 항목째로 다음 줄 (항목 중간에서 끊지 않음) */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 22px', alignItems: 'baseline' }}>
             {tiles.map(([k, v, col]) => (
-              <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>{k}</span>
-                <span style={{ fontFamily: mono, fontSize: 18, fontWeight: 600, color: col, whiteSpace: 'nowrap', letterSpacing: -0.5 }}>{v}</span>
-              </div>
+              <span key={k} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 8, whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 13, color: C.sub }}>{k}</span>
+                <span style={{ fontFamily: mono, fontSize: 18, fontWeight: 600, color: col, letterSpacing: -0.5 }}>{v}</span>
+              </span>
             ))}
           </div>
           {/* 학습 자료집 등록 줄은 뺐다 — 아래 「공개 전 확인 › 학습자료」 와 같은 말이었다 (사용자 2026-11-16 「학습 자료는 왜 중복이지」) */}

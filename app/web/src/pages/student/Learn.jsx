@@ -16,13 +16,14 @@ import { studentMenu } from './Result.jsx';
 import { GRADES } from '../../../../shared/mdmp.js';
 
 const KINDS = ['우수 사례', '전형적 오류'];
-const KIND = { '우수 사례': ['#DFF5EA', C.greenD], '전형적 오류': [C.redBg, C.red] };
+const KIND = { '우수 사례': ['#F2F4F6', C.greenD], '전형적 오류': ['#F2F4F6', C.red] }; // 회색 바탕 · 글자색만 (화면 검수 2026-11-18)
 const kindChip = (k) => { const [bg, fg] = KIND[k] || ['#F2F4F6', '#333D4B']; return chip(bg, fg); };
 
+// 제목 칸 = 회색 바탕 + 오른쪽 선 (루브릭 영역 칸 모양 — 맨 글자라 내용과 구분이 안 됐다, 화면 검수 2026-11-18)
 const Field = ({ k, children }) => (
-  <div style={{ display: 'flex', gap: 12, fontSize: 14, lineHeight: 1.55 }}>
-    <span style={{ width: 96, flex: 'none', fontSize: 13, color: C.sub, paddingTop: 1 }}>{k}</span>
-    <div style={{ flex: 1, minWidth: 0, whiteSpace: 'pre-wrap' }}>{children}</div>
+  <div style={{ display: 'flex', fontSize: 14, lineHeight: 1.55, border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden' }}>
+    <span style={{ width: 96, flex: 'none', fontSize: 13, fontWeight: 600, color: '#4E5968', padding: '8px 10px', background: '#F7F8FA', borderRight: `1px solid ${C.line}` }}>{k}</span>
+    <div style={{ flex: 1, minWidth: 0, whiteSpace: 'pre-wrap', padding: '8px 12px' }}>{children}</div>
   </div>
 );
 const tags = (list) => <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{list.map((m) => <span key={m} style={chip('#F2F4F6', '#333D4B')}>{m}</span>)}</div>;

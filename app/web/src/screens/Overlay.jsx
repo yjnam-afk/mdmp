@@ -13,7 +13,7 @@ import GenOverlay from './gen/Overlay.jsx';
 import GenDefOverlay from './gen/DefOverlay.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
-import { MapBigButton } from '../pages/ui.jsx';
+import { MapBigButton, S2 } from '../pages/ui.jsx';
 import { layerData, DEFAULT_AREA } from './maps.jsx';
 import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
 import { hqOverlays, boundsArea } from '../map/geo.jsx';
@@ -216,10 +216,10 @@ function overlayOf(Gen, def) {
       : s.saving ? '저장 중…' : s.pending ? '서버 저장 대기' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '자동 저장';
     // 이름 메뉴 › 도/서식 보관함에서 열었으면 (back=lib) 닫기 = 보관함으로
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); if ((ctx.params || {}).back === 'lib') ctx.home(); else nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
-    // 적 방책 두 판 고르기 — 4단계 「최유력 · 최위험」 과 같은 모양 (테두리 묶음 · 고른 쪽 파랑)
+    // 적 방책 두 판 고르기 — 4단계 「최유력 · 최위험」 과 같은 모양 (회색 묶음 · 고른 칸 흰색 — 단추 규칙 ①)
     const boardPick = isEnemy && !embedded ? (
-      <div key="board" role="group" aria-label="적 방책 판" style={{ display: 'flex', flex: 'none', border: '1px solid #D1D6DB', borderRadius: 10, overflow: 'hidden' }}>
-        {ENEMY_BOARDS.map(([k, n2], i) => { const on = lay === k; return <button key={k} type="button" aria-pressed={on} onClick={() => switchDoc(self, k)} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: i ? '1px solid #D1D6DB' : 'none', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{n2}{refAll[k]?.shapes?.length || (on && n > 0) ? '' : ' · 미작성'}</button>; })}
+      <div key="board" role="group" aria-label="적 방책 판" style={S2.segBox({ flex: 'none' })}>
+        {ENEMY_BOARDS.map(([k, n2], i) => { const on = lay === k; return <button key={k} type="button" aria-pressed={on} onClick={() => switchDoc(self, k)} style={S2.seg(on)}>{n2}{refAll[k]?.shapes?.length || (on && n > 0) ? '' : ' · 미작성'}</button>; })}
       </div>
     ) : null;
     const title = <div className="ed-bar-ti">{isEnemy ? <><b>{lay === 'enemyW' ? '최위험' : '최유력'} 적 방책</b><span> · 모든 방책 공통{s.msg ? ` · ${s.msg}` : ''}</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;

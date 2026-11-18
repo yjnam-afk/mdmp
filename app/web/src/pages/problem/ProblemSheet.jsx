@@ -279,12 +279,13 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
             </div>
           </>}
         </div>}
-      <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 6 }}>
+      {/* 탭 = 회색 묶음 · 고른 칸 흰색 (단추 규칙 ① — 검은 채움이었다, 화면 검수 2026-11-18) · 입력 여부 점은 교관 출제 때만 (학생에게는 뜻이 없다) */}
+      <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: '#F2F4F6' }}>
         {TABS.map((n, i) => (
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
-            style={{ flex: 1, minWidth: 0, height: 44, whiteSpace: 'nowrap', borderRadius: 12, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              background: tab === i ? C.dark : '#FFFFFF', color: tab === i ? '#FFFFFF' : C.ink, border: `1.5px solid ${tab === i ? C.dark : C.input}` }}>
-            {n}<span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#15C47E' : '#D1D6DB' }} />
+            style={{ flex: 1, minWidth: 0, height: 40, whiteSpace: 'nowrap', borderRadius: 9, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              background: tab === i ? '#FFFFFF' : 'transparent', color: tab === i ? C.ink : '#6B7684', border: 'none', boxShadow: tab === i ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
+            {n}{!student && <span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#15C47E' : '#D1D6DB' }} />}
           </button>
         ))}
       </div>

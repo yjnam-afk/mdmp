@@ -181,7 +181,7 @@ function missionOf(Gen, def) {
     const essList = ess.length ? (
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {ess.map(([t, i]) => (
-          <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, maxWidth: '100%', padding: '4px 10px', borderRadius: 8, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap:1, color: C.ink }}>
+          <button key={i} onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 44, maxWidth: '100%', padding: '4px 10px', borderRadius: 8, border: `1.5px solid ${sel === i ? '#191F28' : C.line}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap:1, color: C.ink }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>{t.text || '내용 없음'}</span>
             <span style={{ fontSize: 12, color: C.sub }}>{t.kind}과업 · {tmtOf(t) || '전술임무과업 미선택'}{t.purpose ? ` · ${t.purpose}` : ''}</span>
           </button>
@@ -197,15 +197,15 @@ function missionOf(Gen, def) {
     // ── 과업 목록 (태블릿 — 교관 2026-10-29 「끌어와 지정이 이 공간에 적절한지 모르겠다 · 태블릿이다」): 끌기 없음, 명시 · 추정 한 목록,
     //    카드 왼쪽 「명시/추정」 토글 · 오른쪽 「★ 필수」 토글 · 아래 전술임무과업 (무엇을) · 목적 (왜). 필수과업은 맨 위 한 줄 요약
     const tbtn = (on, label, onClick, extra = {}) => (
-      <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={ro} aria-pressed={on} style={{ height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: on ? '#191F28' : '#F2F4F6', color: on ? '#FFFFFF' : '#4E5968', fontSize: 12, fontWeight: on ? 700 : 600, fontFamily: 'inherit', cursor: ro ? 'default' : 'pointer', flex: 'none', whiteSpace: 'nowrap', ...extra }}>{label}</button>
+      <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={ro} aria-pressed={on} style={{ height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: on ? '#191F28' : '#8B95A1', fontSize: 12, fontWeight: on ? 700 : 600, /* 켜짐은 ★ · 진한 글자 (검은 채움 알약이었다 — 화면 검수 2026-11-18) */ fontFamily: 'inherit', cursor: ro ? 'default' : 'pointer', flex: 'none', whiteSpace: 'nowrap', ...extra }}>{label}</button>
     );
     // 카드 정리 (사용자 2026-11-12 「임무분석 화면 어지럽다」): 한 줄 (명시/추정 · 문장 · ★ · ×) — 전술임무과업 · 목적 칸은 고른 카드만 펼치고,
     //   다른 카드는 채운 값만 작은 글로. 주황 배경 대신 왼쪽 색 띠
     const row = (t, i) => (
-      <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: '#FFFFFF', border: `1.5px solid ${sel === i ? '#3182F6' : C.line}`, borderLeft: `4px solid ${t.kind === '명시' ? '#FFB74D' : '#B0B8C1'}` }}>
+      <div key={i} onClick={() => select(i)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 10, background: '#FFFFFF', border: `1.5px solid ${sel === i ? '#191F28' : C.line}`, borderLeft: `4px solid ${t.kind === '명시' ? '#4E5968' : '#D1D6DB'}` }}> {/* 명시 = 진한 회색 · 추정 = 연한 회색 띠 (주황 띠 — 화면 검수 2026-11-18) */}
         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
           <button type="button" title={t.kind === '명시' ? '추정과업으로 옮기기' : '명시과업으로 옮기기'} disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
-            style={{ height: 36, padding: '0 8px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: t.kind === '명시' ? '#C24700' : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
+            style={{ height: 36, padding: '0 8px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: t.kind === '명시' ? C.ink : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
           <textarea aria-label={`${t.kind}과업`} placeholder="무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 60)))} autoFocus={st.focus === i} onFocus={() => select(i)}
             {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
             style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF', fontSize: 14, lineHeight: 1.4, color: C.ink, resize: 'none', fontFamily: 'inherit' }} />
@@ -217,11 +217,11 @@ function missionOf(Gen, def) {
     const taskList = (
       <div key="ta-list" className="ta-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {/* 필수과업 = 명시 · 추정에서 고른 것 — 맨 위 번호 목록 (교관 2026-10-29 「필수과업은 위로 빼야」), 임무진술의 「무엇을」 로 이어진다 */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 12, border: '1.5px solid #3182F6', background: '#F2F4F6' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 14, color: '#027648' }}>필수과업</b></div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#F2F4F6' }}> {/* 파랑 테두리 · 초록 제목 · 파랑 번호 → 회색 (화면 검수 2026-11-18) */}
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 14, color: C.ink }}>필수과업</b></div>
           {ess.length ? ess.map(([t, i], n) => (
             <button key={i} type="button" onClick={() => select(i)} style={{ textAlign: 'left', minHeight: 40, padding: '6px 10px', borderRadius: 10, border: `1.5px solid ${sel === i ? C.green : '#C9E2FF'}`, background: '#FFFFFF', display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: 'inherit', cursor: 'pointer' }}>
-              <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#3182F6', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
+              <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: '#4E5968', color: '#FFFFFF', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>{n + 1}</span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: C.ink, whiteSpace: 'pre-wrap' }}>{(t.text || '').trim() || '내용 없음'}</span>
             </button>
           )) : null}

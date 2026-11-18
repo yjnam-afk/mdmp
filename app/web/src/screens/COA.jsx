@@ -123,7 +123,7 @@ function coaOf(Gen, def) {
       coaTabs: coas.map((n) => ({ name: '방책 ' + n, pick: () => pickCoa(n), bg: k === n ? '#E8F3FF' : '#FFFFFF', border: k === n ? '2px solid #3182F6' : '1px solid #D1D6DB', fw: k === n ? '700' : '500' })),
       fwTabs: v.fwTabs.map((f, i) => ({
         // 시안 메모 「(차후 삭제 예정)」 은 화면에 안 보인다 (tag: '')
-        ...f, tag: '', on: fwi === i, bg: fwi === i ? '#191F28' : '#FFFFFF', fg: fwi === i ? '#FFFFFF' : '#191F28', bd: fwi === i ? '#191F28' : '#D1D6DB', fw: fwi === i ? '700' : '500',
+        ...f, tag: '', on: fwi === i, bg: fwi === i ? '#FFFFFF' : '#F2F4F6', fg: fwi === i ? '#191F28' : '#6B7684', bd: fwi === i ? '#191F28' : '#F2F4F6', /* 고른 칸 흰색 (검은 채움 — 화면 검수 2026-11-18) */ fw: fwi === i ? '700' : '500',
         pick: () => (ro ? roNote() : save({ fw: { ...fwAll, [k]: i } }))
       })),
       fwCells: F[fwi][1].map((n) => ({ label: n })),

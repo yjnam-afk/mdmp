@@ -8,6 +8,7 @@ import GenDecision from './gen/Decision.jsx';
 import GenDefDecision from './gen/DefDecision.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
+import { S2 } from '../pages/ui.jsx'; // 하나 고르기 = 회색 묶음 (단추 규칙 ① — 화면 검수 2026-11-18)
 import { decRank, approvedCoa } from '../../../shared/mdmp.js';
 
 const filled = (x) => (typeof x === 'string' ? x.trim() !== '' : typeof x === 'number' ? !Number.isNaN(x) : false);
@@ -119,13 +120,14 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
     const apprChips = (
       <div key="appr" role="group" aria-label="승인 방책" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', gridColumn: '1 / -1', order: -1 }}>
         <span style={{ fontSize: 12, color: C.sub, marginRight: 2 }}>승인 방책</span>
+        <span style={S2.segBox()}>
         {coas.map((k) => {
           const j = cols.indexOf(k), p = j >= 0 ? prio[j] : null, on = appr === k;
           return <button key={k} type="button" aria-pressed={on} disabled={readOnly} onClick={() => approve(k)}
-            style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1.5px solid ${on ? C.green : '#D1D6DB'}`, background: on ? C.green : '#FFFFFF', color: on ? '#FFFFFF' : C.ink, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: readOnly ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            방책 {k}{p ? <span style={{ fontSize: 12, fontWeight: 500, opacity: on ? 0.9 : 1, color: on ? '#FFFFFF' : p === 1 ? '#2272EB' : C.sub }}>· {p}순위</span> : null}
+            style={S2.seg(on, { height: 40, cursor: readOnly ? 'default' : 'pointer' })}>
+            방책 {k}{p ? <span style={{ fontSize: 12, fontWeight: 500, color: C.sub }}>· {p}순위</span> : null}
           </button>;
-        })}
+        })}</span>
       </div>
     );
     const recText = bestK ? `방책 ${bestK} — 비교표 1순위 (${score ? '점수법' : '순위법'} 총계 ${fmt(totals[best])})${filled(d.pros?.[bestK]?.pro) ? ` · 장점: ${d.pros[bestK].pro.trim()}` : ''}` : '';
@@ -171,8 +173,9 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           // 승인 칩 줄은 제 키만 (auto) · 세 글칸이 남은 높이 — 줄 키를 안 정하면 넓은 화면에서 칩 줄이 남는 높이를 나눠 가져 위가 텅 빈다 (2026-11-11)
           case 'div#44': return approveMode ? { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'auto', gridAutoRows: 'minmax(0, 1fr)', gap: '10px', flex: '1', minHeight: '0' } } : undefined;
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법: 총계 높을수록 유리' : '순위법: 총계 낮을수록 유리' };
-          case 'textarea#14': return field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly);
-          case 'textarea#15': return field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly);
+          // 장점 · 단점 칸: 파랑 · 빨강 테두리 대신 다른 입력칸과 같은 회색 테두리 (새 색 — 화면 검수 2026-11-18) · 칸 안 「장점 · 단점」 안내 글도 왼쪽 이름표와 같은 말이라 뺌
+          case 'textarea#14': return { ...field(pros[coas[i]]?.pro, (x) => setPro(coas[i], { pro: x }), readOnly), placeholder: '', style: { boxSizing: 'border-box', padding: '8px 10px', border: '1px solid #D1D6DB', borderRadius: '10px', fontSize: '14px', color: '#191F28', resize: 'none', background: '#FFFFFF' } };
+          case 'textarea#15': return { ...field(pros[coas[i]]?.con, (x) => setPro(coas[i], { con: x }), readOnly), placeholder: '', style: { boxSizing: 'border-box', padding: '8px 10px', border: '1px solid #D1D6DB', borderRadius: '10px', fontSize: '14px', color: '#191F28', resize: 'none', background: '#FFFFFF' } };
           case 'button#21': return { onClick: () => self.setState({ src: open === i ? null : i, note: '' }), 'aria-pressed': open === i, disabled: readOnly, style: { height: '36px', padding: '0 12px', borderRadius: '999px', border: `1px solid ${open === i ? '#191F28' : '#D1D6DB'}`, background: open === i ? '#191F28' : '#FFFFFF', color: open === i ? '#FFFFFF' : '#191F28', fontSize: '12px', fontWeight: open === i ? 700 : 400 } };
           case 'div#28': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', alignItems: 'center', position: 'relative' } };
           case 'div#22': return { style: { display: 'grid', gridTemplateColumns: tpl, gap: '6px', fontSize: '12px', fontWeight: '600', color: '#4E5968' } };
@@ -212,7 +215,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         // 장점 · 단점 칸 앞 이름 (사용자 2026-11-13 「채우고 나니 어떤 게 어떤 건지 모르겠네」) — 칸 모양은 그대로
         if (key === 'span#13' || key === 'textarea#14') return <span key={'pl' + key} style={{ fontSize: 13, fontWeight: 600, color: '#4E5968', alignSelf: 'center' }}>{key === 'span#13' ? '장점' : '단점'}</span>;
         // 순위법 · 점수법: 비교표 카드 머리줄 (교관 2026-10-30 「평가요소 가중치 비교표에 위치해야겠는데」) — 시안의 맨 위 제목 줄 단추는 제목 줄과 함께 숨는다
-        if (key === 'span#19' && !approveMode && !keyOne) return <div key="mode" role="group" aria-label="비교 방법" style={{ display: 'flex', border: '1px solid #D1D6DB', borderRadius: 10, overflow: 'hidden', flex: 'none', alignSelf: 'center' }}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: j ? '1px solid #D1D6DB' : 'none', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontWeight: on ? 600 : 400, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>; })}</div>;
+        if (key === 'span#19' && !approveMode && !keyOne) return <div key="mode" role="group" aria-label="비교 방법" style={S2.segBox({ flex: 'none', alignSelf: 'center' })}>{['순위법', '점수법'].map((n, j) => { const on = (j === 1) === score; return <button key={n} type="button" aria-pressed={on} onClick={() => { const x = j ? 'score' : 'rank'; if (readOnly) self.setState({ method: x }); else save({ method: x }); }} style={S2.seg(on)}>{n}</button>; })}</div>;
         const i = idx && idx[0];
         const more = cols.slice(3);
         if (more.length) {

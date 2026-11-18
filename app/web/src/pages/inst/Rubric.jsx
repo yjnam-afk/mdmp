@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIC_DEFAULT, LEVELS, COMMON, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
 import { api } from '../../data/api.js';
-import { C, font, btn, smallBtn, Notice, Loading, TYPE, FrameTitle } from '../ui.jsx';
+import { C, font, btn, smallBtn, Notice, Loading, TYPE, FrameTitle, S2 } from '../ui.jsx';
 
 const LV_DOT = { A: '#3182F6', B: '#03B26C', C: '#F08C00', D: '#E5484D' };
 // 루브릭 아래 카드 (치명적 오류 · 공통 지표 · AI 비교 가중치) · 이름표
@@ -37,7 +37,7 @@ export const TAG = {
 export const TAG_BASE = { display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '3px 10px', boxSizing: 'border-box', borderRadius: 6, fontSize: 13, lineHeight: 1.35 };
 export const Tag = ({ kind, children }) => <span style={{ ...TAG_BASE, background: '#F2F4F6', color: '#333D4B', border: '1px solid #F2F4F6', ...(TAG[kind] || {}) }}>{children}</span>;
 // 등급 표 (네모 글자) — 줄 맨 앞 · 머리 줄 범례가 같은 모양
-const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#FFFFFF', background: LV_DOT[k], position: 'relative', top: 1 }}>{k}</span>;
+const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#333D4B', background: '#F2F4F6', border: '1px solid #D1D6DB', boxSizing: 'border-box', position: 'relative', top: 1 }}> {/* 색 채운 네모 넷이 줄마다 → 회색 네모 · 글자 (화면 검수 2026-11-18) */}{k}</span>;
 
 // 머리 줄 등급 범례 (보기 · 고치기 같은 것) · AI 비교 가중치 이름 (0 제외 ~ 3 핵심)
 const GradeLegend = () => LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>);
@@ -290,9 +290,10 @@ export function RubricsPanel() {
     <>
       <section style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {['atk', 'def'].map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => { setType(t); setSel(null); }} style={smallBtn(type === t)}>{TYPE[t][0]}</button>)}
+          {/* 하나 고르기 둘 (유형 · 루브릭) = 회색 묶음 · 고른 칸 흰색 (파랑 테두리 단추였다 — 화면 검수 2026-11-18) */}
+          <span role="group" aria-label="작전 유형" style={S2.segBox()}>{['atk', 'def'].map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => { setType(t); setSel(null); }} style={S2.seg(type === t)}>{TYPE[t][0]}</button>)}</span>
           <span style={{ width: 1, height: 28, background: C.line, margin: '0 4px' }} />
-          {mine.map((r) => <button key={r.id} type="button" aria-pressed={cur?.id === r.id} onClick={() => setSel(r.id)} style={smallBtn(cur?.id === r.id)}>{r.name}</button>)}
+          <span role="group" aria-label="루브릭" style={S2.segBox()}>{mine.map((r) => <button key={r.id} type="button" aria-pressed={cur?.id === r.id} onClick={() => setSel(r.id)} style={S2.seg(cur?.id === r.id)}>{r.name}</button>)}</span>
           <span style={{ flex: 1 }} />
           <button type="button" onClick={() => setEdit({ mode: 'new', tpl: cur })} style={btn(false)}>{cur ? '복사해서 새 루브릭' : '새 루브릭'}</button>
           {cur && <button type="button" onClick={() => setEdit({ mode: 'edit', tpl: cur })} style={btn(true)}>고치기</button>}

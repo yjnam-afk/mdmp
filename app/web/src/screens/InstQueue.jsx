@@ -143,8 +143,8 @@ function Queue() {
         {/* 거르기 단추가 많으면 그 안에서 줄을 바꾼다 — 오른쪽 제출 · 평균 · 이름 보기는 첫 줄에 그대로 */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {FILTERS.map(([n, ok]) => { const k = rows.filter(ok).length; if (!ALWAYS.has(n) && !k && f !== n) return null;
-            return <button key={n} type="button" aria-pressed={f === n} style={S2.pill(f === n)} onClick={() => { setF(n); const top = rows.filter(ok); if (top.length && !top.some((x) => x.id === selId)) pick(top[0]); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{k}</span></button>; })}
+          <span role="group" aria-label="채점 상태" style={S2.segBox()}>{FILTERS.map(([n, ok]) => { const k = rows.filter(ok).length; if (!ALWAYS.has(n) && !k && f !== n) return null;
+            return <button key={n} type="button" aria-pressed={f === n} style={S2.seg(f === n)} onClick={() => { setF(n); const top = rows.filter(ok); if (top.length && !top.some((x) => x.id === selId)) pick(top[0]); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{k}</span></button>; })}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, flex: 'none' }}>
           <span style={{ fontSize: 14, color: S2.sub, whiteSpace: 'nowrap' }}>

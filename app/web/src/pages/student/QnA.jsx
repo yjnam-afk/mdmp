@@ -79,10 +79,10 @@ export default function Page() {
       <section style={card}>
         <h2 style={h2}>새 질문</h2>
         {/* 단계: 누르는 칩 (브라우저 select 대신) */}
-        <div role="radiogroup" aria-label="단계" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {/* 단계 고르기 = 회색 묶음 · 고른 칸 흰색 (단추 규칙 ① — 화면 검수 2026-11-18: 알약 여덟 개가 따로 있었다) */}
+        <div role="radiogroup" aria-label="단계" style={S2.segBox({ alignSelf: 'flex-start' })}>
           {STAGE_NAMES.map((n, i) => (
-            <button key={i} type="button" role="radio" aria-checked={stage === i} onClick={() => setStage(i)}
-              style={{ height: 44, padding: '0 14px', borderRadius: 999, border: stage === i ? `1.5px solid ${C.green}` : `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: stage === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{n}</button>
+            <button key={i} type="button" role="radio" aria-checked={stage === i} onClick={() => setStage(i)} style={S2.seg(stage === i, { height: 40, fontSize: 13 })}>{n}</button>
           ))}
         </div>
         <textarea aria-label="질문 내용" rows={5} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="질문 내용" style={{ ...textarea, minHeight: 120, lineHeight: 1.5 }} />
@@ -101,7 +101,7 @@ export default function Page() {
         <section key={q.id} id={`q-${q.id}`} style={q.id === focus || fresh.has(q.id) ? { ...card, border: `1.5px solid ${S2.blue}` } : card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={chip('#F2F4F6', '#333D4B')}>{STAGE_NAMES[q.stage] || '과제 전반'}</span>
-            <span style={q.answer ? chip('#DFF5EA', C.greenD) : chip(C.warnBg, '#C24700')}>{q.answer ? '답변 완료' : '답변 대기'}</span>
+            <span style={q.answer ? chip('#F2F4F6', C.greenD) : chip('#F2F4F6', '#C24700')}>{q.answer ? '답변 완료' : '답변 대기'}</span>
             {fresh.has(q.id) && <span style={{ height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 999, border: `1px solid ${S2.blue}`, color: S2.blue, fontSize: 12, fontWeight: 600 }}>새 답변</span>}
             <span style={{ flex: 1 }} />
             <span style={{ fontFamily: mono, fontSize: 12, color: C.sub }}>질문 {mdhm(q.createdAt)}</span>

@@ -116,9 +116,9 @@ export default function Page() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {err && <Notice kind="error">{err}</Notice>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {tabs.map(([k, l, n]) => (
-            <button key={k} type="button" aria-pressed={filter === k} style={S2.pill(filter === k)} onClick={() => setFilter(k)}>{l}<span style={{ opacity: 0.55, fontWeight: 500 }}>{n}</span></button>
-          ))}
+          <span role="group" aria-label="답변 상태" style={S2.segBox()}>{tabs.map(([k, l, n]) => (
+            <button key={k} type="button" aria-pressed={filter === k} style={S2.seg(filter === k)} onClick={() => setFilter(k)}>{l}<span style={{ opacity: 0.55, fontWeight: 500 }}>{n}</span></button>
+          ))}</span>
           <span style={{ flex: 1 }} />
           <label style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', flex: '0 1 340px', minWidth: 220 }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ position: 'absolute', left: 14 }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>

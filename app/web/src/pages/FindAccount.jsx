@@ -20,7 +20,7 @@ const S = {
   label: { display: 'block', margin: '0 0 8px', fontSize: 14, fontWeight: 600, color: '#4E5968' },
   input: (bad) => ({ width: '100%', height: 56, padding: '0 16px', boxSizing: 'border-box', border: `1px solid ${bad ? '#E5484D' : '#D1D6DB'}`, borderRadius: 12, fontSize: 17, fontFamily: font, background: '#FFFFFF', outline: 'none' }),
   seg: { display: 'flex', padding: 4, gap: 4, borderRadius: 12, background: '#E9ECEF' },
-  segBtn: (on) => ({ flex: 1, height: 48, border: 'none', borderRadius: 9, background: on ? '#191F28' : 'transparent', color: on ? '#FFFFFF' : '#4E5968', fontSize: 16, fontWeight: on ? 700 : 500, fontFamily: font, cursor: 'pointer' }),
+  segBtn: (on) => ({ flex: 1, height: 48, border: 'none', borderRadius: 9, background: on ? '#FFFFFF' : 'transparent', color: on ? '#191F28' : '#6B7684', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', fontSize: 16, fontWeight: on ? 700 : 500, fontFamily: font, cursor: 'pointer' }),
   err: { margin: '8px 2px 0', fontSize: 14, color: '#E5484D' },
   primary: (dis) => ({ width: '100%', height: 56, border: 'none', borderRadius: 12, background: '#3182F6', color: '#FFFFFF', fontSize: 17, fontWeight: 700, fontFamily: font, cursor: dis ? 'default' : 'pointer', opacity: dis ? 0.4 : 1 }),
   secondary: { width: '100%', height: 56, border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 17, fontWeight: 600, fontFamily: font, cursor: 'pointer' },

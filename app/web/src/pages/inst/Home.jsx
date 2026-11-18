@@ -162,8 +162,8 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
       {/* 단계 태그 = 이 목록을 거른다 — 첫 화면 맨 위에 있던 것을 목록으로 (사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야 하지 않나」) */}
       {compact && <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700 }}>과제 목록</h2>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {FIL.map(([k, n]) => { const cnt = k ? tasks.filter((t) => t.status === k).length : tasks.length; if (k && !cnt) return null;
-            return <button key={k || 'all'} type="button" aria-pressed={f === k} style={S2.pill(f === k)} onClick={() => { setF(k); setPage(0); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{cnt}</span></button>; })}
+          <span role="group" aria-label="단계" style={S2.segBox()}>{FIL.map(([k, n]) => { const cnt = k ? tasks.filter((t) => t.status === k).length : tasks.length; if (k && !cnt) return null;
+            return <button key={k || 'all'} type="button" aria-pressed={f === k} style={S2.seg(f === k)} onClick={() => { setF(k); setPage(0); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{cnt}</span></button>; })}</span>
           <span style={{ flex: 1 }} />
           {compact ? <button type="button" style={linkBtn} onClick={() => nav(`/i/tasks${f ? '?status=' + f : ''}`)}>{f ? `${FIL.find(([k]) => k === f)[1]} ${rows.length}개` : `전체 과제 ${tasks.length}개`} 모두 보기 ›</button> : <>
           <select aria-label="유형" value={type} onChange={(e) => { setType(e.target.value); setPage(0); }} style={sel}><option value="">공격 · 방어</option><option value="atk">공격</option><option value="def">방어</option></select>

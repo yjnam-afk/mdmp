@@ -11,7 +11,7 @@ import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
 import { approvedCoaOf as approvedCoa } from '../../data/answer.js';
-import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, MapBigButton, BigView, ScoreLine } from '../ui.jsx';
+import { C, mono, card, btn, smallBtn, chip, h2, Frame, Notice, Loading, MapBigButton, BigView, ScoreLine, S2, CheckBtn } from '../ui.jsx';
 
 // student menu of a task (평가 결과 · 학습자료 only after the results are out)
 // learn = 학생이 볼 학습자료가 있음 (서버 studentHasLearn) — 없으면 「학습자료」 단추를 그리지 않는다 (사용자 2026-11-16 「학습 자료 없는 경우 버튼 노출 시키지마」)
@@ -185,15 +185,15 @@ export default function Page() {
           <button type="button" style={smallBtn(false)} onClick={() => nav(`/s/${id}/Main`)}>단계별 답안 보기</button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
+          <span role="group" aria-label="방책" style={S2.segBox()}>{coas.map((k) => <button key={k} type="button" style={S2.seg(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}</span>
           <span style={{ flex: 1 }} />
-          {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
+          {d.annotations && <CheckBtn on={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석</CheckBtn>}
         </div>
         {big && (
           // 크게 보기 (사용자 2026-11-16 「평가 결과에 내 답안 도식은 크게 보기 없어?」) — 같은 지도 · 같은 방책 · 교관 주석
           <BigView title="내 답안 · 도/서식" task={t} onClose={() => setBig(false)} tools={<>
-            {coas.map((k) => <button key={k} style={smallBtn(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}
-            {d.annotations && <button style={smallBtn(showAnn)} aria-pressed={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석 {showAnn ? '보임' : '숨김'}</button>}
+            <span role="group" aria-label="방책" style={S2.segBox()}>{coas.map((k) => <button key={k} type="button" style={S2.seg(curCoa === k)} aria-pressed={curCoa === k} onClick={() => setCoa(k)}>방책 {k}{k === approved ? ' · 승인' : ''}</button>)}</span>
+            {d.annotations && <CheckBtn on={showAnn} onClick={() => setShowAnn(!showAnn)}>교관 주석</CheckBtn>}
           </>}>
             <div className="pb-mini" style={{ position: 'absolute', inset: 0 }}>
               <Map task={t} data={data} extra={annGeo && showAnn ? [{ key: 'ann', label: '교관 주석', color: '#D22030', shapes: annGeo.shapes, layers: annGeo.layers }] : undefined} showIntel showSustain showC2 />

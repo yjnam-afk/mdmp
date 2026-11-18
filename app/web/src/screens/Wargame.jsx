@@ -15,6 +15,7 @@ import GenWargame from './gen/Wargame.jsx';
 import GenDefWargame from './gen/DefWargame.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C } from './common.jsx';
+import { S2 } from '../pages/ui.jsx';
 import { latestOverlays, LAYERS } from '../../../shared/mdmp.js';
 
 // 절차 탭 없음 — 카드 네 장 (1 준비 · 2 기록표 · 3 결과물 · 4 보완) 을 세로로, 서식 칸 안에서 스크롤 (교관 2026-10-30 「여기 스텝이 필요해?」 → 없어도 됨)
@@ -165,7 +166,7 @@ function wargameOf(Gen, def) {
     const fireFilled = fireRows.filter((r) => ['means', 'prio', 'dp', 'cond'].some((k) => filled(r[k]))).length;
     const outs = OUT.map(([k, name]) => (k === 'sync' ? chipOf({ name }, syncCount, SYNC_FN.length * COLS.length) : k === 'fire' ? chipOf({ name }, fireCount ? fireFilled : 0, fireCount) : k === 'sust' ? chipOf({ name }, sustCount, SUST_FN.length * SUST_COLS.length) : { name, st: etcList.length ? `${etcList.length}장` : '없음', bg: etcList.length ? C.greenL : '#FFFFFF', bd: etcList.length ? C.green : '#D1D6DB', sc: etcList.length ? '#2272EB' : '#4E5968' }));
     // 기록표 · 보완된 방책 · 기타 결과물 글칸 (적 대응은 옅은 빨간 테두리)
-    const evIn = (enemy) => ({ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: `1px solid ${enemy ? '#FEAFB4' : '#D1D6DB'}`, borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#F9FAFB' : '#FFFFFF' });
+    const evIn = (enemy) => ({ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 13, fontFamily: 'inherit', resize: 'none', color: C.ink, background: readOnly ? '#F2F4F6' : enemy ? '#FFFFFF' : '#FFFFFF' });
     // 기록표 칸: 원래 칸 모양 (evIn) 에 자리 (둘째 열 · r 번째 줄) 와 글 길이만큼 늘어나는 높이만
     const recIn = (enemy, r) => ({ ...evIn(enemy), gridColumn: 2, gridRow: r, minHeight: 40, lineHeight: 1.4, fieldSizing: 'content', overflow: 'hidden' });
     const tHead = { fontSize: 12, color: C.sub, padding: '0 2px' };
@@ -243,7 +244,7 @@ function wargameOf(Gen, def) {
     };
     const enemyBtn = (b) => {
       const on = worst === b;
-      return { onClick: () => { if (!readOnly) put({ enemyCoa: b ? 1 : 0 }); }, 'aria-pressed': on, style: { height: '44px', padding: '0 14px', border: 'none', borderLeft: b ? '1px solid #D1D6DB' : 'none', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontSize: '14px', fontWeight: on ? '600' : '400' } };
+      return { onClick: () => { if (!readOnly) put({ enemyCoa: b ? 1 : 0 }); }, 'aria-pressed': on, style: S2.seg(on, { height: 40 }) }; // 하나 고르기 = 회색 묶음 · 고른 칸 흰색 (단추 규칙 ① — 화면 검수 2026-11-18)
     };
     // the stage's card: outlined (no layout shift) · cards with flex:1 keep their content height when the page scrolls
     const secStyle = (key, base) => ({ style: base });
@@ -304,12 +305,12 @@ function wargameOf(Gen, def) {
           case 'button:1': return coaBtn(0);
           case 'button:2': return coaBtn(1);
           case 'button:3': return coaBtn(2);
-          case 'button#16': return { 'aria-pressed': method === i, title: METHOD_NOTE[i] };
+          case 'button#16': return { 'aria-pressed': method === i, title: METHOD_NOTE[i], style: S2.seg(method === i, { height: 40 }) };
           case 'button:최유력': return enemyBtn(false);
           case 'button:최위험': return enemyBtn(true);
           case 'section#9': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '10px 24px' }); // 방법 · 적 방책 한 줄 (교관 2026-10-30) — 제목은 prepHead (100 %)
           case 'div#13': case 'div#17': return { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } };
-          case 'div#15': case 'div#19': return { style: { display: 'flex', flex: '0 0 auto', border: '1px solid #D1D6DB', borderRadius: '10px', overflow: 'hidden' } }; // 시안처럼 버튼 크기만큼 (칸 끝까지 늘이면 오른쪽이 빈 상자 — 교관 2026-10-30)
+          case 'div#15': case 'div#19': return { style: S2.segBox({ flex: '0 0 auto' }) }; // 회색 묶음 (방법 · 적 방책) // 시안처럼 버튼 크기만큼 (칸 끝까지 늘이면 오른쪽이 빈 상자 — 교관 2026-10-30)
           case 'section#26': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'div#39': return { style: { display: 'flex', flexDirection: 'column', gap: '10px' } };
           case 'h2#40': return { style: { margin: 0, fontSize: '16px' } };

@@ -68,7 +68,7 @@ export default function ProblemPane({ task, size, onFold = null }) {
   const brief = task.brief || {};
   const hasBrief = ['friendly', 'mission', 'intent', 'ours'].some((k) => String(brief[k] || '').trim()) || (brief.units || []).length > 0;
   const small = { height: 34, padding: '0 10px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' };
-  const tabBtn = (i) => ({ ...small, border: `1.5px solid ${tab === i ? '#191F28' : '#D1D6DB'}`, background: tab === i ? '#191F28' : '#FFFFFF', color: tab === i ? '#FFFFFF' : '#191F28', fontWeight: tab === i ? 700 : 500 });
+  const tabBtn = (i) => ({ ...small, border: `1.5px solid ${tab === i ? '#191F28' : '#F2F4F6'}`, background: tab === i ? '#FFFFFF' : '#F2F4F6', color: tab === i ? '#191F28' : '#6B7684', fontWeight: tab === i ? 700 : 500 }); // 고른 탭 흰색 (검은 채움 — 화면 검수 2026-11-18)
   const plain = !task.hq; // 명령서 묶음이 없는 과제: 글 탭 (옛 모양)
   const noop = () => {};
   const body = plain

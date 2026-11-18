@@ -109,7 +109,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     code: t.code, title: t.title, setTitle: () => {},
     steps: STEPS.map((name, i) => {
       const a = at(i), d = i < step;
-      return { n: i + 1, name, sub: '', on: a, pick: () => go(i), fw: a ? '700' : '500', bg: a ? '#191F28' : '#FFFFFF', fg: a ? '#FFFFFF' : '#191F28', bd: a ? '#191F28' : '#D1D6DB', subFg: '#4E5968', dotBg: d ? '#3182F6' : (a ? '#FFBD51' : 'transparent'), dotFg: d ? '#FFFFFF' : '#191F28', dotBd: d ? '#3182F6' : (a ? '#FFBD51' : '#D1D6DB') };
+      return { n: i + 1, name, sub: '', on: a, pick: () => go(i), fw: a ? '700' : '500', bg: a ? '#F2F4F6' : '#FFFFFF', fg: '#191F28', bd: a ? '#191F28' : '#D1D6DB', subFg: '#4E5968', dotBg: a ? '#191F28' : d ? '#B0B8C1' : 'transparent', dotFg: a || d ? '#FFFFFF' : '#191F28', dotBd: a ? '#191F28' : d ? '#B0B8C1' : '#D1D6DB' }; // 검은 채움 · 주황 · 파랑 원 → 회색 바탕 · 진한 원 (화면 검수 2026-11-18)
     }),
     // prototype step 0 = 과제 · 문제지 sections · step 1 = 요구 산출물 (안 씀) · step 2 = 루브릭 · 배포
     is0: adv === 'eval' || (!adv && step < 2), is1: false, is2: adv === 'eval' || at(2),
@@ -117,8 +117,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     prev: () => (step === LAST ? openKey('Order') : go(step - 1)), noPrev: step === 0, prevFg: step === 0 ? '#B0B8C1' : '#191F28',
     next: async () => { await c.flush(); if (step === LAST - 1) self.setState({ askNext: true }); else go(step + 1); }, notLast: step < LAST, isLast: step === LAST, nextName: step === LAST - 1 ? '2단계 모범답안' : STEPS[Math.min(LAST, step + 1)],
     queueHref: `/i/${t.id}/InstQueue`,
-    types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? (i ? '#194AA6' : '#A51926') : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : '#191F28' })),
-    units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#191F28' : '#FFFFFF', fg: t.unit === u ? '#FFFFFF' : '#191F28', bd: t.unit === u ? '#191F28' : '#D1D6DB' })),
+    types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#191F28' : '#6B7684' })), // 하나 고르기: 회색 묶음 · 고른 칸 흰색 (빨강 · 남색 채움 — 화면 검수 2026-11-18)
+    units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#FFFFFF' : '#F2F4F6', fg: t.unit === u ? '#191F28' : '#6B7684', bd: t.unit === u ? '#191F28' : '#F2F4F6' })),
     hours: hrs,
     hrDown: () => c.edit({ minutes: Math.max(60, t.minutes - 30) }), hrUp: () => c.edit({ minutes: Math.min(1440, t.minutes + 30) }),
     classes: [], classCount: 1, studentCount: (t.targets || []).length || stu,
