@@ -12,7 +12,7 @@ import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
 import { C, font, mono, TYPE, Notice, S2, QCount, Loading, ScoreLine } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
-import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, StageDots, daysLeft, CARD_STATE_W } from '../TaskParts.jsx';
+import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, daysLeft, CardState } from '../TaskParts.jsx';
 
 const SEEN = (uid) => 'mdmp.home.seen.' + uid;
 
@@ -129,7 +129,7 @@ function NowCard({ t, v, nav }) {
   const caption = m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
-      <TitleRow t={t} right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}><StageDots i={stageOf(v)} names={STU_NAMES} /><StateLabel s={v.state} width={CARD_STATE_W} /></span>} />
+      <TitleRow t={t} right={<CardState s={v.state} i={stageOf(v)} names={STU_NAMES} />} />
       <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={S2.tint({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>

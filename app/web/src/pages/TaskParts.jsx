@@ -11,12 +11,10 @@ const md = (iso) => (!iso ? '' : thisYear(iso) ? mdhm(iso).slice(0, 5) : ymd(iso
 export const span = (a, b) => (!a && !b ? '—' : a && b && ymd(a) === ymd(b) ? md(a) : `${md(a) || '—'} ~ ${md(b) || '—'}`);
 
 // 상태 글자 (크게) + 날짜 (작게, 아래) — 카드 · 목록 같은 모양. s = [글자, 색, 풀이 (title), 작은 날짜]
-//   width: 카드 제목 줄은 폭을 고정 — 글자 길이 (「진행 중 · 마감 D-5 · 11-23 11:10」 「평가 중 · 11-17 마감」) 에 따라 왼쪽 단계 선이 카드마다 움직였다 (사용자 2026-11-18)
-export const CARD_STATE_W = 150; // 가장 긴 작은 글자 「마감 D-14 · 11-23 11:10」 이 들어가는 폭
-export function StateLabel({ s, size = 15, align = 'right', width }) {
+export function StateLabel({ s, size = 15, align = 'right' }) {
   const [txt, col, tip, small, urgent] = s; // urgent = 마감 하루 안 — 색 대신 작은 글자를 굵게 · 진하게
   return (
-    <span title={tip || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: align === 'right' ? 'flex-end' : 'flex-start', gap: 1, flex: 'none', minWidth: 0, width }}>
+    <span title={tip || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: align === 'right' ? 'flex-end' : 'flex-start', gap: 1, flex: 'none', minWidth: 0 }}>
       <b style={{ fontSize: size, fontWeight: 700, color: col, whiteSpace: 'nowrap' }}>{txt}</b>
       {small && <span style={{ fontSize: 12, color: urgent ? S2.ink : S2.sub, fontWeight: urgent ? 700 : 400, whiteSpace: 'nowrap' }}>{small}</span>}
     </span>
@@ -69,7 +67,10 @@ export function Pager({ page, pages, onPage }) {
   return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}>{out}</div>;
 }
 
-// 카드 제목 줄 오른쪽 작은 단계 표시 (교관 · 학생 같은 모양): 지난 단계 = 연한 파랑 · 지금 단계 = 파랑 · 남은 단계 = 회색
+// 카드 제목 줄 오른쪽 = 상태 글자 + 그 아래 단계 선 (오른쪽 끝에 맞춤) — 단계 선을 상태 글자 왼쪽에 두면 글자 길이에 따라 카드마다 움직이고 (사용자 2026-11-18 「왔다리 갔다리」),
+//   상태 칸을 고정 폭으로 하면 제목 자리가 좁아졌다 (「제목 영역이 좁아졌잖아」)
+export const CardState = ({ s, i, names }) => <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flex: 'none' }}><StateLabel s={s} /><StageDots i={i} names={names} /></span>;
+// 작은 단계 표시 (교관 · 학생 같은 모양): 지난 단계 = 연한 파랑 · 지금 단계 = 파랑 · 남은 단계 = 회색
 export function StageDots({ i, names }) {
   return (
     <span title={names.map((n, j) => (j === i ? `[${n}]` : n)).join(' › ')} aria-label={`단계 ${i + 1}/${names.length} ${names[i] || ''}`} style={{ display: 'inline-flex', gap: 3, flex: 'none' }}>
