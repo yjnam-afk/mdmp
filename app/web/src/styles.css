@@ -660,9 +660,8 @@ body .geo-root .map-chip { color: #333D4B; }
 body .geo-root .map-chip:hover:not(:disabled):not(.on) { background: #F2F4F6; color: #191F28; }
 
 /* 편제 판 · 보관함 서랍의 어두운 칠 (.ov-dark) 은 뺐다 — 편집기 틀과 같은 밝은 모양 (사용자 2026-11-16 「크게 보기 화면에서는 왜 방책에디터 검은색이지」) */
-/* 통계 맨 위 요약 칸 (pages/inst/Stats.jsx): 가로 넷 · 세로 둘씩 (세로 점검 2026-11-18 — 넷이 한 줄이면 「96 / 83」 이 두 줄로 꺾였다) */
-.st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (orientation: portrait) { .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 통계 맨 위 요약 칸 (pages/inst/Stats.jsx): 셋 한 줄 (가로 · 세로 같게 — 넷일 때 세로에서 「96 / 83」 이 꺾였다 · 「합격」 칸은 2026-11-18 뺐다) */
+.st-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 /* 답안 화면 단계 바 (세로): 「1 계획·명령수령」 만 두 줄로 꺾이고 「7 명령완성·하달」 은 끝이 잘렸다 (세로 점검 2026-11-18) — 한 줄 · 조금 작게 · 넘치면 옆으로 밀기 */
 @media (orientation: portrait) {
   .screen.split > nav[aria-label="MDMP 단계"] > div:last-child { overflow-x: auto; scrollbar-width: none; }

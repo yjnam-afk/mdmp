@@ -50,7 +50,6 @@ export default function Stats() {
   const gMax = Math.max(1, ...grades.map((g) => g.n));
   const fMax = Math.max(1, ...fatal.map((f) => f.n));
   const weakest = areas.filter((a) => a.avg != null).sort((a, b) => a.avg - b.avg)[0];
-  const passIdx = grades.findIndex((g) => g.name === 'B-'); // B- 이상 합격 (shared PASS_INDEX)
   const right = <>
     {task.status === 'closed' && !left && <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => go('Release')}>결과 공개</button>}
     {/* 통계에서는 답안 확인만 (읽기 전용) — 채점은 첫 화면 카드 · 답안 채점 화면에서 */}
@@ -64,10 +63,9 @@ export default function Stats() {
         {!n ? (
           <section style={{ ...card, alignItems: 'center', padding: '36px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>채점 마친 답안 없음</span></section>
         ) : <>
-          <div className="st-tiles">{/* 가로 넷 · 세로 둘씩 (styles.css — 세로에서 「96 / 83」 이 꺾였다) */}
+          <div className="st-tiles">{/* 셋 (평균 · 최고 최저 · 채점 마침) — 「B- 이상 합격」 칸은 뺐다 (사용자 2026-11-18 「그냥 점수지」 → 「빼」) */}
             <Tile label="평균 점수" value={s.avg} unit="점" foot={`중앙값 ${s.median}점`} />
             <Tile label="최고 · 최저" value={<>{s.max}<span style={{ color: '#B0B8C1', fontWeight: 500 }}> / </span>{s.min}</>} unit="점" foot={`차이 ${s.max - s.min}점`} />
-            <Tile label="B- 이상 합격" value={s.pass} unit={`/ ${n}명`} foot={`합격률 ${Math.round((s.pass / n) * 100)}%${s.capped ? ` · 치명적 오류로 B-까지 ${s.capped}명` : ''}`} />
             <Tile label="채점 마침" value={n} unit={`/ ${c.submitted}건`} foot={`대상 ${c.total}명 · 미제출 ${Math.max(0, c.total - c.submitted)}명`} />
           </div>
 
@@ -87,10 +85,9 @@ export default function Stats() {
               <h3 style={h3}>등급 분포</h3>
               <div role="img" aria-label={grades.map((g) => `${g.name} ${g.n}명`).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 200, padding: '8px 4px 0', borderBottom: '1px solid #D1D6DB' }}>
                 {grades.map((g, i) => (
-                  <div key={g.name} title={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, borderLeft: i === passIdx + 1 ? '1px dashed #B0B8C1' : 'none', position: 'relative' }}>
-                    {i === passIdx + 1 && <span style={{ position: 'absolute', top: 0, left: 4, fontSize: 12, color: S2.sub, whiteSpace: 'nowrap' }}>합격선</span>}
+                  <div key={g.name} title={`${g.name} (${g.lo}점 이상) ${g.n}명 · ${Math.round((g.n / n) * 100)}%`} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>{/* 합격선 (점선 · 글자) 과 합격 아래 회색 막대는 뺐다 — 2026-11-18 */}
                     <span style={{ fontSize: 13, fontWeight: 700, color: g.n ? S2.ink : '#B0B8C1', fontVariantNumeric: 'tabular-nums' }}>{g.n}</span>
-                    <span style={{ width: '70%', maxWidth: 44, height: `${Math.round((g.n / gMax) * 140)}px`, minHeight: g.n ? 4 : 0, background: i <= passIdx ? S2.blue : '#B0B8C1', borderRadius: '4px 4px 0 0' }} />
+                    <span style={{ width: '70%', maxWidth: 44, height: `${Math.round((g.n / gMax) * 140)}px`, minHeight: g.n ? 4 : 0, background: S2.blue, borderRadius: '4px 4px 0 0' }} />
                   </div>
                 ))}
               </div>
