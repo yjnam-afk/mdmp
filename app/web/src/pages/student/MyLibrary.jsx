@@ -17,7 +17,7 @@ import { Thumb, copyOf } from '../../screens/overlay/ImportPanel.jsx';
 import { C, Frame, Notice, Loading } from '../ui.jsx';
 import { notify } from '../LiveNotice.jsx';
 
-const TAG = { enemy: ['#FFD4D6', '#A51926'], friendly: ['#C9E2FF', '#194AA6'], intel: ['#E6DDF0', '#4B2E73'], fire: ['#F7E3CF', '#7A2E00'], obstacle: ['#EADFCF', '#4A2E15'], sustain: ['#E5E8EB', '#025A37'], c2: ['#E5E8EB', '#333D4B'] };
+const TAG = { enemy: ['#FFD4D6', '#A51926'], enemyW: ['#FFD4D6', '#A51926'], friendly: ['#C9E2FF', '#194AA6'], intel: ['#E6DDF0', '#4B2E73'], fire: ['#F7E3CF', '#7A2E00'], obstacle: ['#EADFCF', '#4A2E15'], sustain: ['#E5E8EB', '#025A37'], c2: ['#E5E8EB', '#333D4B'] };
 const gray = (on = true) => ({ flex: 1, height: 44, border: 'none', borderRadius: 10, background: '#F2F4F6', color: on ? '#333D4B' : '#B0B8C1', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: on ? 'pointer' : 'default' });
 const segBtn = (on) => ({ height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' });
 const titleOf = (o) => o.name || `${TAB_NAME[o.layer]}${o.copy ? '' : ` (${coaLabel(o.coa)})`}`;
@@ -74,7 +74,7 @@ export default function MyLibrary() {
   const loading = sheets === null || copies === null;
   const all = [...(copies || []), ...(sheets || [])];
   // 거르기는 종류 하나 (출처 · 과제 거르기는 뺐다 — 사용자 2026-11-16 「도서식 보관함을 저렇게 필터 걸 이유가 있나」) · 카드에 「보관함 사본」 · 과제 번호가 보인다
-  const shown = all.filter((o) => !kind || o.layer === kind);
+  const shown = all.filter((o) => !kind || o.layer === kind || (kind === 'enemy' && o.layer === 'enemyW')); // 「적 방책」 = 최유력 · 최위험 두 판
   return (
     <Frame title="도/서식 보관함">
       <div style={{ columnSpan: 'all', display: 'flex', flexDirection: 'column', gap: 12 }}>

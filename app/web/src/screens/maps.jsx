@@ -39,11 +39,13 @@ function mapWith(Gen) {
     if (off) return null; // 숨긴 칸 안의 지도는 아예 만들지 않는다 (아래 COA dc-import#54)
     if (geoEdit) return <div style={{ position: 'relative', width: '100%', height: '100%', background: '#E5E8EB' }}><Suspense fallback={null}><GeoEditHost {...geoEdit} /></Suspense></div>;
     const act = rest.active ?? 'all';
+    // 4단계에서 「최위험」 을 고른 답안은 적 방책 칸에 최위험 판 (사용자 2026-11-18) — 학생 · 교관 (답안 보기) 같게
+    const d0 = data && ctx?.screen === 'Wargame' && Number(ctx?.sub?.steps?.war?.enemyCoa) === 1 && data.enemyW ? { ...data, enemy: data.enemyW } : data;
     const bundle = withHq && task.hq ? hqBundle(task, () => tick((n) => n + 1)) : null;
     const overlays = [
       ...(bundle ? (() => { const en = enemySheets(bundle, task), ao = aoSheets(bundle, en); return hqOverlays(bundle, [...ao, ...en]).map((o) => ({ ...o, label: en.includes(o.key.slice(3)) ? `상급부대 적 상황 · ${o.label}` : '작전지역 · 관심지역', opacity: en.includes(o.key.slice(3)) ? 0.6 : 0.8 })); })() : []),
-      ...MAP_LAYERS.filter((k) => isOn(rest[PROP[k]], DEFAULT_ON[k]) && data && data[k] && data[k].shapes?.length)
-        .map((k) => ({ key: `${k}:${data[k].coa}:v${data[k].version}`, label: `${TAB_NAME[k]}${data[k].coa === 'common' ? ' · 공통' : data[k].coa ? ` · 방책 ${data[k].coa}` : ''}`, color: LAYER_COLOR[k], shapes: data[k].shapes, layers: data[k].layers, opacity: act === 'all' || act === k ? 1 : 0.3 })),
+      ...MAP_LAYERS.filter((k) => isOn(rest[PROP[k]], DEFAULT_ON[k]) && d0 && d0[k] && d0[k].shapes?.length)
+        .map((k) => ({ key: `${k}:${d0[k].coa}:v${d0[k].version}${d0[k] === data.enemyW ? ':w' : ''}`, label: `${d0[k] === data.enemyW ? TAB_NAME.enemyW : TAB_NAME[k]}${d0[k].coa === 'common' ? ' · 공통' : d0[k].coa ? ` · 방책 ${d0[k].coa}` : ''}`, color: LAYER_COLOR[k], shapes: d0[k].shapes, layers: d0[k].layers, opacity: act === 'all' || act === k ? 1 : 0.3 })),
       ...(extra || []).filter((o) => o && o.shapes?.length)
     ];
     // 처음 범위 = 그린 것에 맞춤 (상급부대 투명도 빼고) — 편집기 칸과 같은 규칙 (사용자 2026-11-16 「미리보기랑 편집 에디터 내 화면이랑 다 다른거」)

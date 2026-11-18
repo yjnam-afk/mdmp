@@ -18,11 +18,11 @@ import { layerData, DEFAULT_AREA } from './maps.jsx';
 import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
 import { hqOverlays, boundsArea } from '../map/geo.jsx';
 import { LAYER_COLOR, TAB_NAME } from '../map/layers.js';
-import { MAP_LAYERS, LAYER_COUNTS } from '../../../shared/mdmp.js';
+import { MAP_LAYERS, LAYER_COUNTS, DRAW_LAYERS, ENEMY_BOARDS, isEnemyLayer } from '../../../shared/mdmp.js';
 import { when } from '../data/api.js';
 import { orgUnitsOf } from './TaskOrg.jsx';
 import { coasOf } from '../data/answer.js';
-import { TITLE, coaLabel, defaultName, versionsOf, isGeo, AUTOSAVE_MS, loadDoc, saveNow, changed, flush, switchDoc, restore } from './overlay/doc.js';
+import { TITLE, coaLabel, defaultName, versionsOf, isGeo, AUTOSAVE_MS, loadDoc, saveNow, changed, flush, switchDoc, restore, layerOf } from './overlay/doc.js';
 import { OobPanel } from './overlay/OobPanel.jsx';
 import { importLabel, ImportPanel } from './overlay/ImportPanel.jsx';
 
@@ -102,16 +102,19 @@ function overlayOf(Gen, def) {
     const ed = self.ed;
     const { task, sub, nav } = ctx;
     const s = self.state;
-    const isEnemy = s.type === 'enemy'; // 적 방책 (최유력) — 학생이 그린다, 모든 방책 공통
+    const isEnemy = isEnemyLayer(s.type); // 적 방책 두 판 (enemy 최유력 · enemyW 최위험) — 학생이 그린다, 모든 방책 공통
+    // 4단계에서 「최위험」 을 고르면 지도의 적 방책 = 최위험 판 (사용자 2026-11-18) — 그 밖에는 최유력
+    const enemyRef = (ctx.host || ctx.screen) === 'Wargame' && Number(sub.steps?.war?.enemyCoa) === 1 ? 'enemyW' : 'enemy'; // host = 지도 칸이 붙은 단계 (pages/student/MapPane)
     const given = false; // (예전: 적 방책 = 교관 제공 보기 전용)
     const ro = ctx.readOnly || given;
     const coas = coasOf(sub);
-    const versions = versionsOf(sub.overlays, s.type, s.coa);
+    const lay = layerOf(s); // 저장 층 (적 방책은 판에 따라 enemy · enemyW)
+    const versions = versionsOf(sub.overlays, lay, s.coa);
     const latest = versions[0] || null;
-    const [lo, hi] = LAYER_COUNTS[s.type] || [0, 99];
+    const [lo, hi] = LAYER_COUNTS[lay] || [0, 99];
     const n = s.count || 0;
     const off = !given && (n > hi || n < lo);
-    const pal = PALETTE[def ? 'def' : 'atk'][s.type] || [];
+    const pal = PALETTE[def ? 'def' : 'atk'][isEnemy ? 'enemy' : s.type] || []; // 최위험 판도 적 방책 부호
     // 시안의 펜 필기 (mode 'pen') 는 기본이 아니다 — 펜 층이 지도 위에 깔려 편집기 도구 (기동경로 · 통제선 …) 의 누름을 가로채 도형이 안 올라갔다
     // (교관 2026-10-30 「편집기에 오브젝트 안 올라간다」); 그리기는 편집기 자체 도구로, 편제 배치만 mark
     const tool = ro || embedded ? null : s.pick ? 'mark' : s.dt || (s.mode ? MODE_TOOL[s.mode] : null) || null;
@@ -145,9 +148,12 @@ function overlayOf(Gen, def) {
       // 지도 칸 (3 ~ 6단계): 적 방책도 아 방책과 같이 보인다 (사용자 2026-11-15 「적방책, 아방책 다 보여야지」) — 학생이 그린 적 방책 층 (아래 MAP_LAYERS) 에 더해
       //   교관이 준 상급부대 적 상황 투명도도 「적 방책」 칩으로 켜고 끈다 (처음엔 켬). 전에는 적 방책 탭을 열었을 때만 보였고, 학생이 적 방책을 안 그렸으면 칩이 꺼진 채 눌리지도 않았다
       ...(embedded && !isEnemy && hasEnemyHq && s.vis.enemy !== false ? hqOverlays(bundle, enemyIds).map((o) => ({ ...o, label: `상급부대 적 상황 · ${o.label}`, opacity: 0.6 })) : []),
-      ...(given ? [] : MAP_LAYERS.filter((k) => k !== s.type && s.vis[k] && refAll[k]?.shapes?.length)
+      // 적 방책 칩 = 지금 보는 판 (4단계 최위험이면 최위험 판) · 적 방책을 편집 중이면 다른 판은 깔지 않는다
+      ...(given ? [] : MAP_LAYERS.map((k) => (k === 'enemy' ? enemyRef : k)).filter((k) => k !== s.type && !(isEnemy && isEnemyLayer(k)) && s.vis[k === 'enemyW' ? 'enemy' : k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${coaLabel(refAll[k].coa)} ${TAB_NAME[k]}`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: ctx.readOnly ? 1 : 0.45 }))) // 읽는 답안은 층을 흐리게 하지 않는다 — 평가 결과 · 답안 평가 미리보기와 같게 (사용자 2026-11-16 「미리보기랑 편집 에디터 내 화면이랑 다 다른거」)
     ];
+    // QA 저장 왕복 점검 (app/qa/qa.mjs) 만 쓰는 손잡이 — 점검기가 window.__QA 를 만들어 둔 때만 (평소에는 없다)
+    if (typeof window !== 'undefined' && window.__QA) window.__QA[embedded ? 'pane' : 'overlay'] = { handle: ed.handle, pal, type: s.type, board: lay, coa: s.coa, sub: sub.id, refs: reference.map((r) => r.key), screen: ctx.screen, enemyRef, n: (s.value?.shapes || []).length };
     const chip = given ? ['교관 제공', '#F2F4F6', '#333D4B']
       : s.saving || s.pending ? ['자동 저장 중', '#FFE0B0', '#C24700']
         : latest ? [`저장됨 v${latest.version}${latest.auto ? ' · 자동' : ''}`, '#DFF5EA', '#027648'] : ['미작성', '#F2F4F6', '#4E5968'];
@@ -178,13 +184,13 @@ function overlayOf(Gen, def) {
     const undoBtn = { height: '44px', padding: '0 12px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px' };
     const sty = (base, on) => ({ ...base, ...(on ? {} : { opacity: 0.45 }) });
     const geoEdit = {
-      key: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${s.type}.${s.coa}.${s.nonce}`,
+      key: `${sub.id}.${lay}.${s.coa}.${s.nonce}`, docKey: `${sub.id}.${lay}.${s.coa}.${s.nonce}`,
       value: given || (embedded && s.vis[s.type] === false) ? null : s.value, // 칸: 칩으로 끈 층은 안 보인다
       // 그린 것이 없으면 (새 방책) 카메라는 참고 층 (꺼 둔 상급부대 투명도 포함) 범위 — 깨끗한 지도지만 작전지역을 비춘다
       // 읽기 전용 칸 (3 ~ 6단계 지도 칸 · 제출 답안) 은 null — GeoEditHost 가 그린 것에 맞춘다 (미리보기와 같은 처음 범위)
       area: !(ro || embedded) && !given && !s.value?.shapes?.length ? (boundsArea(reference.map((r) => r.shapes)) || (bundle && boundsArea(hqOverlays(bundle).map((o) => o.shapes))) || DEFAULT_AREA) : null, // 참고 층이 없으면 상급부대 투명도 전체 범위 (작전 구역)
-      reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[s.type]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
-      defaultUnitSide: 'blue', simple: true, noAutoPane: embedded,
+      reference, readOnly: ro || embedded, valueLabel: `${TAB_NAME[lay]} (${coaLabel(s.coa)})`, memoryKey: `mdmp.task.${task.id}`,
+      defaultUnitSide: isEnemy ? 'red' : 'blue', simple: true, noAutoPane: embedded,
       analysis: !embedded, // 「크게」 (전체 화면) 만 — aetem 지형 분석 레이어 (관측 영역 · 가시권 · 접근로). 작은 칸은 보기만
       tool, item, unit: s.pick, onPlaced: () => self.setState({ pick: null, msg: '' }), color: colorFor(s.type),
       // 편제 옆칸 (편집기 왼쪽 레일 「편제」 — 교관 2026-10-29 「편제를 왜 여기에 넣었는데」: 떠 있는 창이 아니라 레이어 · 보관함과 같은 옆칸)
@@ -204,12 +210,19 @@ function overlayOf(Gen, def) {
     //   모든 방책 공통 · 사용자 2026-11-12 「적 방책은 어디 간거야」) · 저장 상태 · ✕ 닫기.
     //   닫기 = 자동 저장 버전을 이 방책의 도/서식으로 고정하고 3단계로 (저장 단추 없음 — 버전은 뒤에서만 센다)
     const sheets = MAP_LAYERS;
-    const hasOf = (k) => (embedded && k === 'enemy' && hasEnemyHq) || (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
+    const hasOf = (k) => (embedded && k === 'enemy' && hasEnemyHq) || (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0)
+      : k === 'enemy' ? (embedded ? !!refAll[enemyRef]?.shapes?.length : (isEnemy && n > 0) || ENEMY_BOARDS.some(([b]) => b !== s.type && refAll[b]?.shapes?.length)) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
     const status = given ? '교관 제공' : ctx.readOnly ? '제출한 답안'
       : s.saving ? '저장 중…' : s.pending ? '서버 저장 대기' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '자동 저장';
     // 이름 메뉴 › 도/서식 보관함에서 열었으면 (back=lib) 닫기 = 보관함으로
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); if ((ctx.params || {}).back === 'lib') ctx.home(); else nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
-    const title = <div className="ed-bar-ti">{isEnemy ? <><b>최유력 적 방책</b><span> · 모든 방책 공통{s.msg ? ` · ${s.msg}` : ''}</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
+    // 적 방책 두 판 고르기 — 4단계 「최유력 · 최위험」 과 같은 모양 (테두리 묶음 · 고른 쪽 파랑)
+    const boardPick = isEnemy && !embedded ? (
+      <div key="board" role="group" aria-label="적 방책 판" style={{ display: 'flex', flex: 'none', border: '1px solid #D1D6DB', borderRadius: 10, overflow: 'hidden' }}>
+        {ENEMY_BOARDS.map(([k, n2], i) => { const on = lay === k; return <button key={k} type="button" aria-pressed={on} onClick={() => switchDoc(self, k)} style={{ height: 40, padding: '0 14px', border: 'none', borderLeft: i ? '1px solid #D1D6DB' : 'none', background: on ? '#3182F6' : '#FFFFFF', color: on ? '#FFFFFF' : '#191F28', fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{n2}{refAll[k]?.shapes?.length || (on && n > 0) ? '' : ' · 미작성'}</button>; })}
+      </div>
+    ) : null;
+    const title = <div className="ed-bar-ti">{isEnemy ? <><b>{lay === 'enemyW' ? '최위험' : '최유력'} 적 방책</b><span> · 모든 방책 공통{s.msg ? ` · ${s.msg}` : ''}</span></> : <><b>{coaLabel(s.coa)} 방책도</b>{s.msg ? <span> · {s.msg}</span> : null}</>}</div>;
     // 칸 머리줄의 방책 탭 (3 ~ 6단계 — 방책 고르는 곳은 여기 하나 · 오른쪽 서식도 따라 바뀐다) · 「+」 = 방책 추가 (3단계)
     const picker = embedded && !isEnemy ? <div className="ed-bar-tabs ed-coa-tabs" role="group" aria-label="방책">{coas.filter((k) => k !== ctx.mapPane?.pendingDel).map((k) => <button key={k} type="button" className={k === s.coa ? 'is-on' : undefined} aria-pressed={k === s.coa} {...longPress(() => ctx.mapPane?.menu?.(k), () => (ctx.mapPane.select || ctx.mapPane.setCoa)(k))}>{coaLabel(k)}</button>)}{ctx.mapPane?.addable && coas.length < 5 ? <button type="button" className="ed-coa-add" onClick={() => ctx.mapPane.add()} aria-label="방책 추가" title="방책 추가 · 최대 5개">+</button> : null}{ctx.mapPane?.menu ? <button type="button" className="ed-coa-more" onClick={() => ctx.mapPane.menu(s.coa)} aria-label={`${coaLabel(s.coa)} 메뉴`}>⋯</button> : null}</div> : null;
     // 칸 (보기만): 층 줄 = 투명도 켜기 · 끄기 칩 — 누르면 켜지고 다시 누르면 꺼진다 (여러 개 · 그린 것이 없는 층은 흐리게) · 상급부대 투명도 칩
@@ -232,14 +245,14 @@ function overlayOf(Gen, def) {
     );
     const layerTabs = embedded ? visChips : (
       <div className="ed-bar-tabs" role="tablist" aria-label="도/서식 층">
-        {sheets.map((k) => { const on = s.type === k; return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
+        {sheets.map((k) => { const on = s.type === k || (k === 'enemy' && isEnemy); return <button key={k} type="button" role="tab" aria-selected={on} className={on ? 'is-on' : undefined} onClick={() => switchDoc(self, k)}>{TAB_NAME[k]}{hasOf(k) ? <i aria-hidden="true" /> : null}</button>; })}
       </div>
     );
     const libBtn = !given && !ro && !embedded ? <button type="button" className="ed-bar-x ed-bar-lib" aria-pressed={!!s.lib} onClick={() => self.setState({ lib: !s.lib, pv: null })} title="도/서식 보관함">보관함</button> : null;
     // 전투편성표: 왼쪽 칸 · 전체 화면 편집기 모두 (교관 2026-10-30 「여기 위에도 전투편성표」) — 닫으면 연 곳으로
     // 작은 칸에는 없음 (교관 2026-10-30 「편집기 작게 볼때는 전투편성표 집어넣던지」) — 「크게」 화면 머리줄에서
     const orgBtn = !given && !ro && !embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', embedded ? { coa: s.coa, back: ctx.mapPane?.back || 'COA' } : { coa: s.coa, back: 'Overlay', layer: s.type, oback: backTo })} title="전투편성표">전투편성표</button> : null;
-    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기" aria-label="전체 화면 편집기에서 그리기">{ro ? '크게' : '크게 · 그리기'}</button> : null;
+    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: lay, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기" aria-label="전체 화면 편집기에서 그리기">{ro ? '크게' : '크게 · 그리기'}</button> : null;
     const closeBtn = !embedded ? <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button> : null;
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
     const bar = embedded ? (
@@ -248,7 +261,7 @@ function overlayOf(Gen, def) {
       </div>
     ) : (
       <div key="bar" className="ed-bar">
-        {title}{layerTabs}
+        {title}{boardPick}{layerTabs}
         <span className="ed-bar-sp" />
         {/* 도형 수 | 저장 상태 — 따로 (사용자 2026-11-16 「n개 부족 어쩌고 저쩌고 텍스트 뭐야?」: 「6개 부족 · 권장 8–16 · 자동 저장됨」 이 한 줄로 붙어
             「6개가 부족」 으로 읽혔다). 권장 범위를 벗어나면 도형 수만 주황 */}
@@ -259,8 +272,8 @@ function overlayOf(Gen, def) {
     );
 
     return {
-      layerName: given ? TITLE.enemy : String(s.name || '').trim() || defaultName(s.type, s.coa),
-      nameHint: defaultName(s.type, s.coa),
+      layerName: given ? TITLE.enemy : String(s.name || '').trim() || defaultName(lay, s.coa),
+      nameHint: defaultName(lay, s.coa),
       cntText: given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' 과다' : n < lo ? ' 부족' : ''}`,
       cntBg: off ? '#FFE0B0' : '#DFF5EA',
       cntFg: off ? '#C24700' : '#027648',
@@ -363,14 +376,15 @@ function overlayOf(Gen, def) {
   }, (self, props, ctx) => {
     if (!ctx || ctx.role !== 'student') return {};
     const p = ctx.params || {};
-    const type = MAP_LAYERS.includes(p.layer) ? p.layer : 'friendly';
+    const want = DRAW_LAYERS.includes(p.layer) ? p.layer : 'friendly'; // 최위험 (enemyW) = 화면 층 「적 방책」 + 판
+    const type = isEnemyLayer(want) ? 'enemy' : want;
     const coas = coasOf(ctx.sub);
-    let coa = type === 'enemy' ? 'common' : p.coa && (p.coa === 'common' || /^[1-9]$/.test(String(p.coa))) ? String(p.coa) : null;
+    let coa = isEnemyLayer(want) ? 'common' : p.coa && (p.coa === 'common' || /^[1-9]$/.test(String(p.coa))) ? String(p.coa) : null;
     if (!coa) {
-      const any = (ctx.sub.overlays || []).filter((o) => o.layer === type).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+      const any = (ctx.sub.overlays || []).filter((o) => o.layer === want).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
       coa = any ? String(any.coa) : coas[0] || '1';
     }
-    return { type, coa, ...loadDoc(ctx, type, coa), nonce: 0, sym: 0, mode: null, dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, lib: false, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
+    return { type, board: isEnemyLayer(want) ? want : undefined, coa, ...loadDoc(ctx, want, coa), nonce: 0, sym: 0, mode: null, dt: null, w: 1, msg: '', saving: false, savedAt: null, penSeen: false, canUndo: [false, false], ghost: null, lib: false, pick: null, pv: null, vis: Object.fromEntries(MAP_LAYERS.map((k) => [k, true])) };
   });
 }
 

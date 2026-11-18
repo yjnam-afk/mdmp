@@ -12,7 +12,7 @@ export default function MapPane({ coa, layer, onLayer, back, size }) {
   const ctx = useContext(ScreenCtx);
   const w = size?.w ?? 44, h = size?.h ?? 42;
   const S = SCREENS[ctx.task.type === 'def' ? 'DefOverlay' : 'Overlay'];
-  const inner = { ...ctx, screen: 'Overlay', params: { layer, coa }, embedded: true, mapPane: { ...(ctx.mapPane || {}), onLayer, back } };
+  const inner = { ...ctx, screen: 'Overlay', host: ctx.screen, params: { layer, coa }, embedded: true, mapPane: { ...(ctx.mapPane || {}), onLayer, back } };
   return (
     <div className="pp-col map-col" aria-label="지도 칸" style={{ '--pp-w': w + '%', '--pp-h': h + '%' }}>
       <div className="screen scr-Overlay ov-embed">

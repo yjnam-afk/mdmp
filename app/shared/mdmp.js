@@ -33,6 +33,12 @@ export const LAYERS = [
 // what the student draws: all 8 — 적 방책 (최유력) 도 학생이 그린다 (시안 · 사용자 2026-11-12). 상급부대 적 상황 투명도는 그 밑의 참고
 export const STUDENT_LAYERS = LAYERS;
 export const MAP_LAYERS = ['enemy', 'friendly', 'intel', 'fire', 'obstacle', 'sustain', 'c2'];
+// 적 방책 두 판 (사용자 2026-11-18 「적방책에 최유력은 있는데 최위험이 누락」): 'enemy' = 최유력 · 'enemyW' = 최위험 — 둘 다 모든 방책 공통 (coa 'common')
+//   적 방책 편집기에서 두 판을 고르고 (4단계 「최유력 · 최위험」 과 같은 단추), 4단계에서 최위험을 고르면 지도에 최위험 판이 깔린다.
+//   MAP_LAYERS (탭 · 목록) 에는 넣지 않는다 — 「적 방책」 탭 안의 두 번째 판. 저장 · 보관함 검사는 DRAW_LAYERS
+export const ENEMY_BOARDS = [['enemy', '최유력'], ['enemyW', '최위험']];
+export const isEnemyLayer = (k) => k === 'enemy' || k === 'enemyW';
+export const DRAW_LAYERS = [...MAP_LAYERS, 'enemyW'];
 // 부록 7종 (7단계) ↔ 도/서식
 export const ANNEXES = [['전투편성표', 'org'], ['정보', 'intel'], ['기동', 'friendly'], ['화력', 'fire'], ['방호', 'obstacle'], ['지속지원', 'sustain'], ['지휘 · 통제', 'c2']]; // 시안의 부록 7종 (부록 8 「동시통합도 · 결심지원형판」 은 뺌 — 교관 2026-10-30 ㅇㅇ)
 // 7단계 1. 상황 — 가. 적군 · 나. 아군 · 다. 배속 및 파견 세 칸 (sitEnemy · sitOwn · sitAttach); 옛 답안의 한 칸 (situation) 도 읽는다
@@ -43,7 +49,7 @@ export function situationText(o = {}) {
   return SIT.map(([k, n]) => `${n}\n${String(o[k] || '').trim() || '(미작성)'}`).join('\n\n');
 }
 // recommended object count per layer (도/서식 편집기 「권장 lo–hi · 현재 n」)
-export const LAYER_COUNTS = { enemy: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
+export const LAYER_COUNTS = { enemy: [6, 12], enemyW: [6, 12], friendly: [8, 16], intel: [3, 8], fire: [4, 10], obstacle: [3, 8], sustain: [3, 6], c2: [3, 6] };
 
 export const filled = (v) => typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.length > 0 : v != null && v !== false;
 // 전투편성 기본 편성 (공격 / 방어 — 원본 시안의 대대 편성): 전투편성 화면 (screens/taskOrg/units.js) 의 처음 모습 · 모범답안 AI 채우기의 전투편성 초안

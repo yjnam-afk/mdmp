@@ -14,7 +14,9 @@
 //   6 D-03 방어 · 작성 중     초안 (시나리오 미입력)
 //   8 D-04 방어 · 결과 공개   어제 공개 — 학생 과제 목록 「새 결과」 · 학습자료
 //   9 A-05 공격 · 진행 중     오늘 마감 (5시간 뒤) — stu03 은 절반쯤 쓰다 멈춤 (학생 「지금 할 일」 · 사용자 2026-11-12 「내 할 일에 샘플 더」)
-//  10 D-05 방어 · 결과 공개   2시간 전 공개 — stu03 은 산출물이 빠져 불합격 (학생 과제 목록 「새 결과」 · 불합격)
+//  10 D-05 방어 · 결과 공개   2시간 전 공개 — stu03 은 미채점이라 공개에서 제외 (「평가 결과 없음」)
+//  11 A-06 공격 · 공개 예정   사전 열람 허용 (학생 「문제지 미리 보기」)
+//  12 D-06 방어 · 결과 공개   학습자료를 보내지 않음 (학생 「학습자료」 메뉴 없음)
 //   7 A-04 공격 · 마감        제출한 답안 모두 채점함 (교관 첫 화면 「모두 채점함 · 결과 공개」 카드 — 사용자 2026-11-12 「채점 완료도 샘플 하나」)
 // 시연 학생 stu03 의 학생 화면 (사용자 2026-11-12 「학생장교쪽에도 샘플데이터」): D-01 2단계 임무분석 작성 중 (시작 50분 전) · D-04 결과 (어제) ·
 //   질문 넷 (답변 완료 · 학생 안 읽음 / 답변 대기 / 결과 과제에 답변 완료 · 읽음 / 공개 예정 과제에 답변 대기). A-02 는 처음부터 쓰는 시연용으로 비워 둔다 (test/api.test.js 도 stu03 의 A-02 를 처음부터 쓴다)
@@ -202,6 +204,15 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   return out;
 }
 
+// 최유력 적 방책 → 최위험 적 방책 (문제지 「최위험 — 야간 접근로 B 우회 후 측후방 공격」)
+function worstBoard(shapes) {
+  return shapes.map((sh) => {
+    const t = sh.label?.text || '', x = { ...sh, id: String(sh.id).replace(/^enemy/, 'enemyW') };
+    if (/접근로 B/.test(t)) { const p = sh.points || []; const last = p[p.length - 1]; return { ...x, points: last ? [...p, [last[0] + 0.03, last[1] - 0.012]] : p, style: { ...sh.style, stroke_width: 4 }, label: { ...sh.label, text: '적 주공 (접근로 B · 야간 우회)' } }; }
+    if (/접근로 A/.test(t)) return { ...x, style: { ...sh.style, stroke_width: 3 }, label: { ...sh.label, text: '적 조공 (접근로 A · 고착)' } };
+    return x;
+  });
+}
 // 도/서식 (지도) · 전투편성: full = 적 방책 포함 7종 모두 · weak = 적 방책 · 기동 · 정보만 (3단계 「도/서식 8종」 미완)
 export function addDrawings(sid, type, k, quality, at, only = null) {
   if (quality === 'draft') return;
@@ -209,6 +220,8 @@ export function addDrawings(sid, type, k, quality, at, only = null) {
   layers.forEach((L, li) => {
     const g = toGeo(strokes(L, type, k), `${L}${k}`);
     run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, created_at) VALUES (?, ?, ?, 1, '', '[]', 'geo', ?, ?, ?)", sid, L, L === 'intel' || L === 'c2' || L === 'enemy' ? 'common' : '1', J(g.shapes), J(g.layers), at(li));
+    // 적 방책 최위험 판 (enemyW — 사용자 2026-11-18): 최유력 판에서 접근로 B 를 주공으로 (야간 우회 · 측후방까지 늘림) · 접근로 A 는 조공 (고착)
+    if (L === 'enemy') run("INSERT INTO overlays (submission_id, layer, coa, version, name, strokes, format, shapes, layers, created_at) VALUES (?, 'enemyW', 'common', 1, '', '[]', 'geo', ?, ?, ?)", sid, J(worstBoard(g.shapes)), J(g.layers), at(li));
   });
   if (!only) run('INSERT INTO orgs (submission_id, coa, version, units, created_at) VALUES (?, ?, 1, ?, ?)', sid, '1', J(orgUnits(type)), at(7));
 }
@@ -248,7 +261,11 @@ export function seedDemo(opts = {}) {
       { id: 9, code: 'A-05', title: '대대 공격 작전명령 (5차)', type: 'atk', status: 'open', open: -2 * DAY, close: 300, key: true, students: active,
         plan: (k) => (k === 3 ? { quality: 'weak', unsubmitted: true } : k > 20 ? { quality: k > 24 ? 'none' : 'draft' } : { quality: k % 4 === 3 ? 'weak' : 'full', grade: k <= 10 ? 'done' : 'none', ai: 'done' }) },
       { id: 10, code: 'D-05', title: '대대 방어 작전명령 (5차)', type: 'def', status: 'released', open: -DAY, close: -DAY + 180, released: -120, key: true, students: active,
-        plan: (k) => ({ quality: k === 3 || k % 6 === 5 ? 'weak' : 'full', grade: 'done' }) }
+        plan: (k) => ({ quality: k === 3 || k % 6 === 5 ? 'weak' : 'full', grade: 'done' }) },
+      // QA 상태 조합 (app/qa/QA-checklist.md 2-1 · 사용자 2026-11-18 「QA」): 사전 열람 공개 예정 · 학습자료를 보내지 않은 결과 공개
+      { id: 11, code: 'A-06', title: '대대 공격 작전명령 (6차)', type: 'atk', status: 'scheduled', open: 4 * DAY, close: 4 * DAY + 180, key: true, preview: true, students: [] },
+      { id: 12, code: 'D-06', title: '대대 방어 작전명령 (6차)', type: 'def', status: 'released', open: -5 * DAY, close: -5 * DAY + 180, released: -4 * DAY, key: true, noLearn: true, students: active,
+        plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) }
     ];
     // --many: 과제가 100개 넘게 쌓인 화면 확인용 — 지난 2년의 결과 공개 과제 120개. 껍데기가 아니라 본 샘플과 같은 경로
     //   (모범답안 · 답안 6건 · 교관 채점 완료 · AI 판정 · 학습자료) — 답안 없는 과제를 열면 「모범답안 없음」 이 떴다 (2026-11-11)
@@ -318,7 +335,8 @@ export function seedDemo(opts = {}) {
           run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, 101, 'first', ?, ?)", sid, iso(end + 10), J(ai));
         }
       }
-      if (P0.status === 'released') seedLearnSample(tid, type);
+      if (P0.status === 'released' && !P0.noLearn) seedLearnSample(tid, type);
+      if (P0.preview) run('UPDATE tasks SET config = ? WHERE id = ?', J({ opts: { 1: true } }), tid); // 배포 설정 「사전 열람」
     }
 
     // 질문 — 읽음 상태 넷 (A-02): 답변 대기 · 교관 안 읽음 (학생이 고칠 수 있음) / 답변 대기 · 교관 읽음 / 답변 완료 · 학생 안 읽음 (교관이 고칠 수 있음) / 답변 완료 · 학생 읽음
@@ -343,19 +361,24 @@ export function seedDemo(opts = {}) {
   });
   fixFatalAll(); // 치명적 오류 태그가 있는 예시 답안은 답안 · AI 판정도 그 오류에 맞게
   if (!only || opts.student) studentKinds();
-  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 10 (결과 공개 3 · 진행 중 3 · 마감 2 · 공개 예정 · 작성 중) · 시연 학생 stu03 샘플');
+  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 12 (결과 공개 4 · 진행 중 3 · 마감 2 · 공개 예정 2 · 작성 중) · 시연 학생 stu03 샘플');
 }
 
 // 시연 학생 stu03 첫 화면에 과제 상태가 다 보이게 (사용자 2026-11-16 「학생 메인에 샘플 종류 별로 다 넣어봐」):
 //   작성 중 (D-01) · 작성 전 (A-02) · 제한시간 끝 (A-05 — 시작이 제한시간보다 오래 전) · 제출 완료 (D-02) · 공개 예정 (A-03)
-//   결과 (D-04 96 A+) · 결과 (D-05 — 영역 등급 D) · 미제출 (A-04 — 쓰다 만 답안, 마감) · 결과 공개됐는데 미제출 (A-01)
+//   결과 (D-04 96 A+) · 결과 공개에서 제외 (D-05) · 학습자료 없는 결과 (D-06) · 미제출 (A-04 — 쓰다 만 답안, 마감) · 결과 공개됐는데 미제출 (A-01)
 function studentKinds() {
   const S = 3;
   const sub = (task) => one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', task, S);
   const a5 = sub(9), t9 = one('SELECT minutes FROM tasks WHERE id = 9');
   if (a5 && a5.status === 'draft' && t9) run('UPDATE submissions SET started_at = ? WHERE id = ?', iso(-(t9.minutes + 20)), a5.id);
+  // D-05: 결과 공개 때 미채점이라 공개에서 제외된 답안 (평가 결과 「평가 결과 없음」 — QA 2-1)
   const d5 = sub(10);
-  if (d5) run('UPDATE grades SET scores = ?, tags = ?, done = 1 WHERE submission_id = ? AND kind = ?', J({ 0: 6, 1: 5, 2: 6, 3: 6, 4: 5, 5: 5, 6: 6 }), '[]', d5.id, 'first');
+  if (d5) {
+    run('DELETE FROM grades WHERE submission_id = ?', d5.id);
+    const rel = JSON.parse(one('SELECT release FROM tasks WHERE id = 10')?.release || '{}');
+    if (!(rel.excluded || []).includes(d5.id)) run('UPDATE tasks SET release = ? WHERE id = 10', J({ ...rel, missing: 'exclude', excluded: [...(rel.excluded || []), d5.id] }));
+  }
   const a4 = sub(7);
   if (a4 && a4.status === 'submitted') { run('DELETE FROM grades WHERE submission_id = ?', a4.id); run("UPDATE submissions SET status = 'draft', submitted_at = NULL WHERE id = ?", a4.id); }
   // 작성 중 D-01 (사용자 2026-11-16 「학생 샘플 데이터 넣어줘」): 시작 50분 전으로 되돌리고 (제한시간이 지나면 자동 제출되므로 — 시연 전에
@@ -372,7 +395,7 @@ function studentKinds() {
   if (a1 && a1.status === 'submitted') { run('DELETE FROM grades WHERE submission_id = ?', a1.id); run('DELETE FROM ai_jobs WHERE submission_id = ?', a1.id); run("UPDATE submissions SET status = 'draft', submitted_at = NULL, result_seen_at = NULL WHERE id = ?", a1.id); }
   run('DELETE FROM library_hidden WHERE user_id = ?', S);
   // 새 결과 카드 (D-04 합격 · D-05 불합격) 는 아직 안 본 것으로 — 목록에 「새 결과」 · 열어 보면 꺼진다
-  run('UPDATE submissions SET result_seen_at = NULL WHERE student_id = ? AND task_id IN (8, 10)', S);
+  run('UPDATE submissions SET result_seen_at = NULL WHERE student_id = ? AND task_id IN (8, 10, 12)', S);
 }
 
 // 시연 학생 stu03 (위 머리말) — 이미 있는 것은 건너뛴다 (쓰던 DB 에 더할 때: node src/seed/seed.js --student)

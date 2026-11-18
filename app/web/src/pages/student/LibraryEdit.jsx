@@ -62,7 +62,7 @@ export default function LibraryEdit() {
       <div style={{ flex: 1, minHeight: 0, position: 'relative', margin: 12, borderRadius: 16, overflow: 'hidden', border: `1px solid ${C.line}` }}>
         <Suspense fallback={<Loading />}>
           <GeoEditHost key={String(id)} docKey={`lib.${id}`} value={{ shapes: o0.shapes, layers: o0.layers, name: o0.name }} area={area} reference={[]} valueLabel={name || TAB_NAME[x.layer]} memoryKey="mdmp.lib"
-            color={LAYER_COLOR[x.layer] || '#191F28'} simple width={3} handleRef={handle} defaultUnitSide={x.layer === 'enemy' ? 'red' : 'blue'}
+            color={LAYER_COLOR[x.layer] || '#191F28'} simple width={3} handleRef={handle} defaultUnitSide={x.layer === 'enemy' || x.layer === 'enemyW' ? 'red' : 'blue'}
             onChange={(json, dirty) => { if (dirty) { last.current = json; later(); } }} />
         </Suspense>
       </div>

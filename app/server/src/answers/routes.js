@@ -4,7 +4,7 @@ import express from 'express';
 import { one, all, run, tx, now, J, P } from '../db.js';
 import { emit } from '../live.js';
 import { HttpError } from '../http.js';
-import { MAP_LAYERS, coaAddSteps, coaDeleteSteps, pubOpt } from '../../../shared/mdmp.js';
+import { DRAW_LAYERS, isEnemyLayer, coaAddSteps, coaDeleteSteps, pubOpt } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { taskRow, taskOf, forStudent } from '../tasks/model.js';
 import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo, autoSubmit } from './model.js';
@@ -134,9 +134,9 @@ answers.get('/submissions/:id/overlays', need(), (req, res) => { const s = ownSu
 answers.post('/submissions/:id/overlays', need(), (req, res) => {
   const s = writable(req);
   const { layer, coa = 'common', name = '', strokes = [], format = 'svg', shapes = [], layers = [], auto = false } = req.body || {};
-  if (!MAP_LAYERS.includes(layer)) throw new HttpError(400, '도/서식 유형이 올바르지 않습니다');
-  // 적 방책은 모든 방책 공통 한 장
-  if (layer === 'enemy' && String(coa) !== 'common') throw new HttpError(400, '적 방책은 모든 방책 공통입니다');
+  if (!DRAW_LAYERS.includes(layer)) throw new HttpError(400, '도/서식 유형이 올바르지 않습니다');
+  // 적 방책 (최유력 · 최위험) 은 모든 방책 공통 한 장씩
+  if (isEnemyLayer(layer) && String(coa) !== 'common') throw new HttpError(400, '적 방책은 모든 방책 공통입니다');
   if (!/^(common|[1-9])$/.test(String(coa))) throw new HttpError(400, '연결 방책이 올바르지 않습니다');
   const geo = format === 'geo';
   if (geo) checkGeo(shapes, layers);
@@ -176,7 +176,7 @@ answers.get('/me/overlays', need(), (req, res) => {
   res.json(out);
 });
 // 보관함 사본 (db.js library_items): 목록 · 복제로 만들기 · 고치기 · 지우기 — 내 것만
-const LIB_LAYERS = new Set(MAP_LAYERS);
+const LIB_LAYERS = new Set(DRAW_LAYERS);
 const libRow = (x) => ({ id: x.id, layer: x.layer, name: x.name, shapes: P(x.shapes, []), layers: P(x.layers, []), src: x.src || '', createdAt: x.created_at, updatedAt: x.updated_at });
 const myItem = (req) => { const x = one('SELECT * FROM library_items WHERE id = ? AND user_id = ?', req.params.id, req.user.id); if (!x) throw new HttpError(404, '보관함에 없는 도/서식입니다'); return x; };
 answers.get('/me/library', need(), (req, res) => res.json(all('SELECT * FROM library_items WHERE user_id = ? ORDER BY updated_at DESC, id DESC', req.user.id).map(libRow)));
