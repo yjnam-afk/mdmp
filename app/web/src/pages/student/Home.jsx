@@ -1,6 +1,6 @@
 // 학생장교 첫 화면 · 내 과제 — 교관 첫 화면 (pages/inst/Home.jsx) 과 같은 틀 (사용자 2026-11-12 「아예 교관 메인처럼 학생 메인을 맞춰줘」):
 //   상단 바 (pages/TopBar.jsx: 로고 · 내 과제 / 동기화 문제 · 알림 · 내 이름 메뉴)
-//   → 「지금 할 일」 큰 카드: 지금 써야 하는 과제 (진행 중, 마감 가까운 순) — 결과 · 답변은 알림과 목록의 「새 결과」 · 「새 답변」
+//   → 「할 일」 큰 카드: 쓸 과제 (진행 중, 마감 가까운 순) → 공개 예정 (공개 가까운 순) — 결과 · 답변은 알림과 목록의 「새 결과」 · 「새 답변」
 //   → 「전체 과제」 목록: 상태 칩 · 번호 · 제목 검색 · 최신 순 · 10줄씩
 //   · 알림 목록 = 과제 (공개 · 마감 임박 · 미제출 마감 · 결과 공개) · 질문 답변 — 정책은 pages/LiveNotice 머리말
 //   · 실시간: 서버 변경이 오면 목록을 다시 받는다 · 동기화 문제 (단말에만 있는 답안 변경 · 연결 끊김) 는 있을 때만 상단에
@@ -118,18 +118,20 @@ const STU_STAGES = [['작성', ['공개 예정', '진행 중']], ['제출', ['�
 const STU_NAMES = STU_STAGES.map(([n]) => n);
 const groupOf = (k) => (k === '미제출' ? ['미제출'] : STU_STAGES.find(([n]) => n === k)?.[1] || []);
 
-// 과제 카드 = 지금 쓸 과제 (진행 중) 만 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 단계 표시 · 상태) → 상태 한 줄 + 주 단추 → 아래 도구 줄
+// 과제 카드 = 쓸 과제 (진행 중) · 공개 예정 — 교관 카드와 같은 틀: 제목 줄 (타입 · 제목 · 상태) → 상태 한 줄 + 주 단추 → 아래 도구 줄
 //   작성 전 (제한시간 · 작전 부대) · 작성 중 (남은 시간 · 마감) · 제한시간 끝 — 단추 「작성 시작」 / 「이어서 작성 · n단계」
+//   공개 예정 (n일 뒤 공개 · 공개 일시 · 제한시간 · 작전 부대) — 사전 열람을 허용한 과제만 「문제지 미리 보기」 (회색)
 function NowCard({ t, v, nav }) {
   const m = v.m, q = t.questions || {};
   // 큰 글자 없음 (사용자 2026-11-16 「몇시간 남은거 왤케 크게」) — 단계는 단추 글자로만
+  const soon = v.status === '공개 예정', dd = soon && t.openAt ? daysLeft(t.openAt) : null;
   const left = m ? remaining(m.startedAt, t.minutes) : null;
-  const hero = m ? (left === '00:00:00' ? [null, '제한시간 끝', S2.red] : [null, '작성 중', S2.blue]) : [null, '작성 전', S2.sub];
-  const caption = m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
+  const hero = soon ? [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.purple] : m ? (left === '00:00:00' ? [null, '제한시간 끝', S2.red] : [null, '작성 중', S2.blue]) : [null, '작성 전', S2.sub];
+  const caption = soon ? [fig('공개', mdhm(t.openAt)), fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')] : m ? [left !== '00:00:00' && fig('남은 시간', <span style={{ fontFamily: mono }}>{left}</span>), fig('마감', mdhm(t.closeAt))].filter(Boolean) : [fig('제한시간', `${t.minutes / 60}시간`), fig('작전 부대', t.unit || '—')];
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
       <TitleRow t={t} right={<StateLabel s={v.state} />} />
-      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={S2.tint({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
+      <HeroRow hero={hero} caption={caption} action={v.primary && <button type="button" style={(soon ? S2.soft : S2.tint)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(v.primary[1])}>{v.primary[0]}</button>} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         <button type="button" style={linkBtn} onClick={() => nav(v.path('QnA'))}>교관에게 질문<QCount total={q.total || 0} open={(q.total || 0) - (q.answered || 0)} /></button>
       </div>
@@ -209,9 +211,13 @@ export default function StudentHome({ user, onLogout }) {
   useLive(() => { clearTimeout(StudentHome.t); StudentHome.t = setTimeout(load, 300); });
   const rows = (tasks || []).map((t) => ({ t, v: view(t) }));
   const pend = pendingCount(rows.filter((x) => x.t.mine?.id).map((x) => x.t.mine.id));
-  // 지금 할 일 = 지금 써야 하는 과제만 (작성 전 · 작성 중, 마감 가까운 순) — 제출하거나 마감되면 빠진다. 열어 봤는지로 빠지지 않는다
+  // 할 일 = 쓸 과제 (작성 전 · 작성 중, 마감 가까운 순) → 공개 예정 (공개 가까운 순) — 제출하거나 마감되면 빠진다. 열어 봤는지로 빠지지 않는다
+  //   제목 「지금 할 일」 → 「할 일」 (사용자 2026-11-18 「공개 예정도 메인에 뜨긴 해야하는데, 제목에 부딪치네」 → 「할 일..?」 — 교관은 「지금 할 일」 그대로)
   //   결과 · 질문 답변은 받아 볼 것이라 카드 대신 알림 + 목록 줄의 「새 결과」 · 「새 답변」 (사용자 2026-11-18 「학생 교관 모두 오케이」 — 교관은 할 일이 끝나야 빠지는 지금 규칙 그대로)
-  const todo = rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9')));
+  const todo = [
+    ...rows.filter((x) => x.v.status === '진행 중').sort((a, b) => String(a.t.closeAt || '9').localeCompare(String(b.t.closeAt || '9'))),
+    ...rows.filter((x) => x.v.status === '공개 예정').sort((a, b) => String(a.t.openAt || '9').localeCompare(String(b.t.openAt || '9')))
+  ];
   // 카드는 넷까지 (두 줄) — 나머지는 「n개 더」 로 펼친다 (사용자 2026-11-16 「지금 할 일에는 총 몇개 과제까지 있을 수 있는겨?」)
   const cards = moreNow ? todo : todo.slice(0, 4);
   return (
@@ -226,15 +232,15 @@ export default function StudentHome({ user, onLogout }) {
       </header>
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
-          {/* 맨 위 = 지금 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 (교관 첫 화면과 같다) */}
-          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>지금 할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{todo.length}</span></h2>
+          {/* 맨 위 = 할 일 (카드) — 단계별로 고르기는 아래 과제 목록의 태그로 (교관 첫 화면과 같다) */}
+          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{todo.length}</span></h2>
           {todo.length > 4 && <button type="button" style={linkBtn} onClick={() => setMoreNow(!moreNow)}>{moreNow ? '넷만 보기' : `${todo.length - 4}개 더`}</button>}
         </div>
         {tasks === null && <Loading />}
         {error && <Notice kind="error">{error}</Notice>}
         {tasks && (cards.length
           ? <div className="now-grid">{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>
-          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'지금 할 일 없음'}</span></section>)}
+          : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'할 일 없음'}</span></section>)}
         {tasks && <div style={{ marginTop: 12 }}><TaskList rows={rows} nav={nav} /></div>}
       </main>
     </div>
