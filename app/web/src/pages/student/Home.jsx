@@ -147,7 +147,9 @@ const NewDot = ({ label }) => <i role="img" aria-label={label} title={label} sty
 //   5줄 + 「모두 보기 ›」 (누르면 이 자리에서 전체 · 찾기 · 10줄씩) · 칸 = 과제 · 상태 · 기간 · 결과 · 질문 (교관은 결과 대신 제출)
 //   줄을 누르면 그 과제의 다음 할 일 (작성 · 답안 보기 · 평가 결과 · 공개 전이면 교관에게 질문)
 // 칸 폭 = 내용에 맞춤 (상태 「마감 D-5」 · 기간 「11-18 ~ 11-23」 · 결과 「66 D 불합격」 · 질문 「2 · 대기 1」) — 남는 폭은 과제명에 (사용자 2026-11-18 「각 열마다 폭.. 저렇게밖에 조정이 안되냐」 — 기간 190 · 상태 140 이 비어 있었다)
-const LIST_COLS = 'minmax(0, 1fr) 110px 104px 130px 96px 0px';
+// 줄 단추 이름 (칸이 좁아 짧게 — 카드는 「이어서 작성 · 2단계」 「평가 결과 · 피드백」)
+const ROW_BTN = { '진행 중': null, '평가 완료': '결과 보기', '평가 대기': '답안 보기', '미제출': '답안 보기', '공개 예정': '미리 보기' };
+const LIST_COLS = 'minmax(0, 1fr) 110px 104px 130px 96px 104px'; // 끝 = 줄 단추 (교관 목록과 같은 자리)
 function TaskList({ rows, nav }) {
   const [all, setAll] = useState(false);
   const [f, setF] = useState(''); // '' = 전체 · 아니면 학생 단계 (미제출 포함)
@@ -186,7 +188,8 @@ function TaskList({ rows, nav }) {
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
               <span style={{ fontSize: 14, whiteSpace: 'nowrap', position: 'relative', display: 'flex', alignItems: 'center' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewDot label="새 결과" />}</span>
               <span style={{ fontSize: 14, position: 'relative', display: 'flex', alignItems: 'center' }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewDot label="새 답변" />}</span>
-              <span />
+              {/* 줄 단추 = 그 과제의 다음 일 (카드 주 단추와 같은 화면 · 짧은 이름) — 교관 목록처럼 (사용자 2026-11-18 「학생 목록에는 버튼 안 넣어도 되는겨?」 — 과제명을 눌러야 갔다) */}
+              {v.primary ? <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.primary[1])}>{v.status === '진행 중' ? (v.m ? '이어서 작성' : '작성 시작') : ROW_BTN[v.status] || v.primary[0]}</button> : <span />}
             </div>
           );
         })}
