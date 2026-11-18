@@ -107,8 +107,8 @@ function instructorOf(Gen, def) {
     const effScores = Object.fromEntries(areas.map((_, i) => [i, okG(g.scores[i]) ? g.scores[i] : aiDef(i)]).filter(([, v]) => v !== null));
     const res = computeGrade(effScores, g.tags, areas);
     const pass = res.pass;
-    const gradeTxt = res.done === 0 ? '미채점' : res.grade + (res.capped ? '(상한)' : '') + (pass ? ' · 합격' : ' · 불합격');
-    const gc = res.done === 0 ? ['#F2F4F6', '#333D4B'] : pass ? ['#DFF5EA', '#027648'] : ['#FFEEEE', '#8A1420'];
+    const gradeTxt = res.done === 0 ? '미채점' : res.grade + (res.capped ? '(상한)' : ''); // 합격 · 불합격 말 없음 — 점수와 등급만 (사용자 2026-11-18 「그냥 점수지」)
+    const gc = ['#F2F4F6', '#333D4B']; // 합격 여부 색 (초록 · 빨강) 도 없음
     // 1차 · 2차 비교 (shared secondCompare): 둘 다 채점을 마친 뒤에만 서로의 등급을 보인다 — 2차 채점관이 1차 점수를 보고 맞추지 않게
     const otherG = loaded ? (second ? d.grade : d.second) : null;
     const cmp = loaded && g.done && otherG?.done ? (second ? secondCompare(otherG, g, areas) : secondCompare(g, otherG, areas)) : null;

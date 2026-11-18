@@ -111,7 +111,7 @@ function NowCard({ t, nav, onDeleted }) {
   } else {
     const sc = stat?.score;
     hero = sc ? [sc.avg, '평균 점수', S2.ink] : [null, '평가 완료', S2.green];
-    caption = sc ? [fig('합격', of(sc.pass, stat.n)), fig('최고', sc.max), fig('최저', sc.min)] : [fig('제출', of(sub, total))];
+    caption = sc ? [fig('최고', sc.max), fig('최저', sc.min)] /* 합격 수 뺌 — 점수만 (사용자 2026-11-18 「그냥 점수지」) */ : [fig('제출', of(sub, total))];
   }
   // 아래 도구 = 모든 카드 같은 두 개: 질문 답변 (출제 중 빼고) · 학습자료 (진행 중부터) — 통계 · 답안 목록은 뺐다 (사용자 2026-11-12 「통계랑 답안목록은 왜 아래에」:
   //   카드마다 아래 줄이 달랐다. 답안 목록 = 답안 채점 화면 · 통계 = 완료 카드 주 단추 · 결과 공개 화면 오른쪽 위)

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { coasAll } from '../../data/answer.js';
-import { GRADES, COMMON, PASS_INDEX, CUTS } from '../../../../shared/mdmp.js';
+import { GRADES, COMMON, PASS_INDEX } from '../../../../shared/mdmp.js';
 import { AtkMap, DefMap } from '../../screens/registry.jsx';
 import '../../screens/index.js';
 import { layerData } from '../../screens/maps.jsx';
@@ -95,8 +95,8 @@ export default function Page() {
         <section style={{ ...card, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: '8px 28px', padding: '16px 24px' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <ScoreLine total={r.total} grade={r.grade} pass={r.pass} />
-            {r.capped ? <span style={{ fontSize: 13, color: C.red }}>치명적 오류로 최고 B-</span>
-              : !r.pass && r.total != null ? <span style={{ fontSize: 13, color: C.red }}>합격까지 {Math.max(1, Math.ceil(CUTS[PASS_INDEX][0] - r.total))}점</span> : null}
+            {/* 「합격까지 n점」 뺌 — 점수와 등급만 (사용자 2026-11-18 「그냥 점수지」) · 치명적 오류 상한은 등급이 왜 B- 인지 알려야 해서 둔다 */}
+            {r.capped ? <span style={{ fontSize: 13, color: C.red }}>치명적 오류로 최고 B-</span> : null}
           </span>
           {d.stats && <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, paddingLeft: 28, borderLeft: `1px solid ${C.line}` }}><span style={{ fontSize: 13, color: C.sub }}>반 평균</span><b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{d.stats.avg}</b></span>}
           <span style={{ flex: 1 }} />
