@@ -182,8 +182,9 @@ function TaskList({ rows, nav }) {
               </button>
               <StateLabel s={v.state} size={14} align="left" />
               <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{span(t.openAt, t.closeAt)}</span>
-              <span style={{ fontSize: 14, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewTag>새 결과</NewTag>}</span>
-              <span style={{ fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>{qn.unread > 0 && <NewTag>새 답변</NewTag>}{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+              {/* 「새 결과」 · 「새 답변」 은 값 아래 줄 (옆에 두면 좁은 칸 (결과 130 · 질문 120) 을 넘어 옆 칸과 겹쳤다 — 사용자 2026-11-18) */}
+              <span style={{ fontSize: 14, whiteSpace: 'nowrap', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '8px 0' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewTag>새 결과</NewTag>}</span>
+              <span style={{ fontSize: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewTag>새 답변</NewTag>}</span>
               <span />
             </div>
           );
