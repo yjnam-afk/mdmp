@@ -1,4 +1,5 @@
 import { installFieldLimits } from './app/fieldLimits.js';
+import { installFieldClear } from './app/fieldClear.js';
 import { notifyBooted, checkWebUpdate } from './data/offline.js'; // 먼저: 앱의 서버 주소 · 오프라인 캐시 (fetch)
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -43,6 +44,7 @@ function BootSignal() {
 }
 
 installFieldLimits(); // 글칸 글자 수 제한 (app/fieldLimits.js)
+installFieldClear(); // 한 줄 칸 전체 지우기 × (app/fieldClear.js)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
