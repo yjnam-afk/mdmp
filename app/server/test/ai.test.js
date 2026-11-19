@@ -60,3 +60,12 @@ test('모범답안이 바뀌면 그 과제의 제출 답안 AI 판정을 2분 �
   assert.equal(j.tries, 0);
   assert.ok(Date.parse(j.next_at) > Date.now() + 60000, '바로 말고 2분 뒤 (자동 저장마다 돌지 않게)');
 });
+
+// AI 응답 JSON 바로잡기 (사용자 2026-11-19 「ai 채우기 실패」 — 글 안 따옴표 「"가"접근로」 로 JSON 이 깨졌다)
+test('깨진 AI 응답: 글 안 따옴표 · 글 안 줄바꿈 · 끝 쉼표를 바로잡아 읽는다', async () => {
+  const { parseJSON } = await import('../src/grading/compare.js');
+  assert.deepEqual(parseJSON('```json\n{"cells":["1중대: 적 "가"접근로 차단","2중대"],"concept":"줄1\n줄2","x":1,}\n```'),
+    { cells: ['1중대: 적 "가"접근로 차단', '2중대'], concept: '줄1\n줄2', x: 1 });
+  assert.deepEqual(parseJSON('{"a":"정상","b":[1,2]}'), { a: '정상', b: [1, 2] });
+  assert.throws(() => parseJSON('응답 없음'));
+});

@@ -18,6 +18,14 @@ import { keyTouched } from '../answers/model.js';
 import { refsFor, refsText } from './doctrine.js';
 
 export const keyFillJobs = new Map();
+// 답안지 칸 키 → 화면 이름 (참고 교범 「쓴 칸」)
+const FIELD_NAME = { guide: '지휘관 최초 계획지침', wnoMission: '준비명령', wnoOrder: '준비명령', tRecv: '시간사용계획', tH: '시간사용계획',
+  specified: '명시과업', implied: '추정과업', essential: '필수과업', must: '준수사항', mustNot: '금지사항', facts: '사실 및 가정', problem: '문제규정',
+  who: '임무', when: '임무', where: '임무', what: '임무', why: '임무', intent: '지휘관 의도', guide2: '수정된 계획지침', ccir: 'CCIR · EEFI',
+  cp: '상대적 전투력 비교', fw: '작전의 틀', cells: '작전의 틀', concept: '작전개념', rows: '워게임 기록', revised: '보완된 방책', sync: '통합전투력운용도표', sust: '통합지속지원도표',
+  pros: '방책 장단점', crit: '평가요소 비교', recommend: '건의', decision: '지휘관 결심', adjust: '조정 · 보완 사항', ord: '작전명령',
+  'ord.sitEnemy': '1. 상황 (적군)', 'ord.sitOwn': '1. 상황 (아군)', 'ord.sitAttach': '배속 및 파견', 'ord.mission': '2. 임무', 'ord.intent': '지휘관 의도', 'ord.keytasks': '핵심과업',
+  'ord.endstate': '최종상태', 'ord.concept': '작전개념', 'ord.subTasks': '예하부대 과업', 'ord.coord': '협조지시', 'ord.sustain': '4. 지속지원', 'ord.c2': '5. 지휘 및 통신' };
 const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 교관 보조다. 문제지(상급부대 작전명령 · 적 상황 · 우리 부대 과업)를 읽고 '
   + '학생장교 답안을 채점할 기준이 되는 모범답안 초안을 쓴다. 문제지에 있는 부대 · 지명 · 좌표 · 시간을 그대로 쓰고, 없는 사실은 지어내지 않는다 '
   + '(필요하면 「가정:」 으로 표시). 한국군 교리 용어로 짧고 구체적으로, 개조식으로 쓴다. 값에는 항 번호나 칸 이름을 앞에 붙이지 않는다. '
@@ -167,12 +175,31 @@ async function runFill(taskId) {
   const step = (n) => keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), step: n });
   // 단계마다 참고 교범 조항 (3개씩) — 묶음 질문 끝에 붙이고, 화면 「참고 교범」 이 읽게 기록
   const R = Object.fromEntries(['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].map((k) => [k, refsFor(k, def, 3)]));
-  const withRefs = (p, ...keys) => { const t2 = refsText(keys.flatMap((k) => R[k])); return t2 ? `${p}\n\n${t2}` : p; };
+  // 응답을 못 읽으면 한 번 더 묻는다 (같은 질문 · 「JSON 만」 다시 강조)
+  const ask = async (p, max) => { try { return parseJSON(await chat(SYSTEM, p, max)); } catch (e) { console.error('keyFill 다시 묻기', t.id, e.message); return parseJSON(await chat(SYSTEM, `${p}
+
+주의: 앞 응답이 올바른 JSON 이 아니었다. 글 안에 큰따옴표(")를 쓰지 말고 「」 를 쓴다. JSON 객체만 출력한다.`, max)); } };
+  // 조항마다 번호 (R1 …) 를 붙여 묻고, AI 가 칸마다 근거 번호를 「refs」 로 돌려주면 조항의 「쓴 칸」 (used) 으로 남긴다
+  //   (사용자 2026-11-19 「각각 항목에 참고한 교범은 안 넣으려나보지?」 → 칸 옆이 아니라 「참고 교범」 팝업의 조항마다 「쓴 칸」)
+  let rn = 0; const byId = new Map();
+  for (const k of Object.keys(R)) for (const r of R[k]) { r.id = `R${++rn}`; r.used = []; byId.set(r.id, { r, step: k }); }
+  const withRefs = (p, ...keys) => {
+    const list = keys.flatMap((k) => R[k]);
+    if (!list.length) return p;
+    return `${p}\n\n${refsText(list)}`.replace(/^- \[(.+?)\]/gm, (m, x) => { const r = list.find((y) => `${y.b} ${y.p}` === x); return r ? `- ${r.id} [${x}]` : m; })
+      + '\n근거: 출력 JSON 에 "refs" 를 더한다 — {"칸 키":["R1"]} (그 칸을 쓸 때 참고한 조항 번호만 · 참고하지 않은 칸은 쓰지 않는다).';
+  };
+  // AI 가 돌려준 refs → 조항의 쓴 칸 (칸 키 → 화면 이름)
+  const useRefs = (j, ...steps) => { const ok = new Set(steps.flatMap((k) => R[k].map((r) => r.id))); for (const [key, ids] of Object.entries(j?.refs && typeof j.refs === 'object' ? j.refs : {})) {
+    const name = FIELD_NAME[String(key).replace(/^ord\./, 'ord.')] || FIELD_NAME[String(key).split('.')[0]]; if (!name) continue;
+    for (const id of Array.isArray(ids) ? ids : [ids]) { const x = byId.get(String(id).trim().toUpperCase()); if (!x || !ok.has(x.r.id)) continue; // 그 질문에 넣은 조항만
+      // 같은 문단이 두 단계에 걸리면 (예: FM 5-0 5-167 — 방책수립 · 방책분석) 둘 다
+      for (const { r } of byId.values()) if (r.b === x.r.b && r.p === x.r.p && !r.used.includes(name)) r.used.push(name); } } };
   writeRefs(t.id, { at: now(), steps: R });
   step('1 · 2단계');
-  const a = parseJSON(await chat(SYSTEM, withRefs(prompt1(ctx), 'rcv', 'msn'), 3000));
+  const a = await ask(withRefs(prompt1(ctx), 'rcv', 'msn'), 3000); useRefs(a, 'rcv', 'msn');
   step('3 · 4단계');
-  const b = parseJSON(await chat(SYSTEM, withRefs(prompt2(ctx, a), 'coa', 'war'), 6000));
+  const b = await ask(withRefs(prompt2(ctx, a), 'coa', 'war'), 6000); useRefs(b, 'coa', 'war');
   step('5 ~ 7단계');
   // 5단계 비교표: 답안지에 이미 있는 방책 · 비교 방법 · 평가요소 이름에 맞춰 묻는다 (빈 가중치 · 점수만 채운다 — 사용자 2026-11-13 「순위별, 점수별 가중치는 다 채워줘야」)
   const pre = P(s.steps, {});
@@ -180,7 +207,8 @@ async function runFill(taskId) {
   const rank = decRank(pre.dec); // 방법을 안 골랐으면 순위법 — 학생 화면 · 채점 글과 같은 규칙
   const names = (Array.isArray(pre.dec?.crit) ? pre.dec.crit : []).map((x) => s_(x?.name)).filter(Boolean);
   const concepts = coasK.map((k) => `방책 ${k}: ${s_(pre.coa?.concept?.[k]) || (k === '1' ? '위 방책 1 작전개념' : '작전개념 없음 (방책 1 과 다른 대안으로 가정)')}`).join('\n');
-  const c = parseJSON(await chat(SYSTEM, withRefs(prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 'dec', 'ord'), 4500));
+  const c = await ask(withRefs(prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 'dec', 'ord'), 4500); useRefs(c, 'dec', 'ord');
+  writeRefs(t.id, { at: now(), steps: R }); // 쓴 칸까지
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
   const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;

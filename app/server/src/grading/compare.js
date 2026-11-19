@@ -61,11 +61,29 @@ export async function chat(system, user, maxTokens = 2500) {
   return (await r.json()).choices?.[0]?.message?.content || '';
 }
 // the model's text → the JSON object in it (code fences · leading prose tolerated)
+// AI 응답 JSON 을 읽는다 — 깨진 꼴은 한 번 바로잡아 다시 (사용자 2026-11-19 「ai 채우기 실패」: 문제지의 「"가"접근로」 처럼 글 안 따옴표를
+//   그대로 옮겨 JSON 이 깨졌다). 바로잡기: 글 안의 따옴표 (뒤가 , : } ] 가 아닌 것) · 글 안 줄바꿈 · 끝에 남은 쉼표 · 굽은 따옴표 밖 문자
+export function repairJSON(s) {
+  let out = '', inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (!inStr) { if (ch === '"') inStr = true; out += ch; continue; }
+    if (ch === '\\') { out += ch + (s[i + 1] ?? ''); i++; continue; }
+    if (ch === '"') { const nx = s.slice(i + 1).match(/^\s*(\S)/); if (!nx || ',:}]'.includes(nx[1])) { inStr = false; out += ch; } else out += '\\"'; continue; }
+    if (ch === '\n') { out += '\\n'; continue; }
+    if (ch === '\r' || ch === '\t') { out += ' '; continue; }
+    out += ch;
+  }
+  return out.replace(/,\s*([}\]])/g, '$1');
+}
 export function parseJSON(t) {
   const s = String(t).replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('AI 응답을 읽을 수 없습니다');
-  return JSON.parse(s.slice(a, b + 1));
+  const body = s.slice(a, b + 1);
+  try { return JSON.parse(body); } catch (e) {
+    try { return JSON.parse(repairJSON(body)); } catch { throw new Error(`AI 응답 형식이 깨졌습니다 (${e.message.slice(0, 80)})`); }
+  }
 }
 const norm = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
 // 판정 말 정리 (「부분 일치」 · 「불일치」 처럼 오면 그 항목을 버려 영역 등급이 통째로 빠졌다 — AI 점검 2026-11-18)
