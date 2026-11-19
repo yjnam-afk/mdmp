@@ -11,6 +11,7 @@ import pkg from '../../package.json';
 import FindAccount from './FindAccount.jsx';
 import { idInput } from '../../../shared/account.js';
 import { ROLE, ROLE_NAME } from '../role.js';
+import { AppMark } from './TopBar.jsx';
 
 const font = "Pretendard, 'Pretendard Variable', system-ui, 'Malgun Gothic', sans-serif";
 const SAVE_ID = 'mdmp.savedId' + (ROLE === 'instructor' ? '.inst' : '');
@@ -34,11 +35,7 @@ const S = {
   foot: { flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap', padding: '0 0 28px', fontSize: 13, color: '#8B95A1' }
 };
 
-const Logo = () => (
-  <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3182F6" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 3 L21 8 L12 13 L3 8 Z" /><path d="M3 12 L12 17 L21 12" /><path d="M3 16 L12 21 L21 16" />
-  </svg>
-);
+const Logo = () => <AppMark size={56} inst={ROLE === 'instructor'} />; // 앱 아이콘과 같은 타일 (pages/TopBar AppMark)
 const Eye = ({ off }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />

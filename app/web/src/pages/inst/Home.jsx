@@ -17,7 +17,7 @@ function Header({ user, onLogout, title, nav, qOpen = 0 }) {
   // 비밀번호 찾기 요청은 관리자 콘솔이 받는다 — 교관 메뉴에 숫자 없음 (사용자 2026-11-16 「교관에 학생 명단에 비밀번호 찾기 요청이 왜 있냐고」)
   return (
     <header style={{ position: 'sticky', top: 0, zIndex: 30, borderBottom: '1px solid #E5E8EB', background: '#FFFFFF', color: '#191F28', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', gap: 4 }}>
-      <Brand title={title} />
+      <Brand title={title} inst />
       {/* 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」) — 숫자 = 답변 대기 */}
       <TopBtn icon={ICON.question} label="질문 답변" count={qOpen} onClick={() => nav('/i/questions')} />
       {/* 이름 메뉴: 루브릭 · 학생 명단 (화면 하나씩) */}

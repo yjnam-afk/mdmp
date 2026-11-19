@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 교관 앱 아이콘 바탕 = 남색 (학생 = main 파랑) -->
+<resources>
+    <color name="ic_launcher_background">#1B2A41</color>
+</resources>

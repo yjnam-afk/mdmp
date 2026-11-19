@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 적응형 아이콘: 바탕 색 (학생 파랑 · 교관 남색 — values/ic_launcher_background.xml, 교관은 src/instructor 가 덮는다) + 흰 M + 화살표 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <foreground android:drawable="@drawable/ic_launcher_mark"/>
+    <monochrome android:drawable="@drawable/ic_launcher_mark"/>
 </adaptive-icon>

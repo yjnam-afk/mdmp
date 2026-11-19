@@ -18,12 +18,20 @@ export const ICON = {
   logout: <><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></>
 };
 
-// 로고 · 제목 (남는 폭을 차지해 오른쪽 단추를 끝으로 민다)
-export function Brand({ title }) {
+// 앱 로고 = M + 화살표 타일 (사용자 2026-11-19 후보 E) — 학생 파랑 · 교관 남색. 앱 아이콘 · 시작 화면 · 알림 아이콘과 같은 그림
+//   (좌표 = web/tools/icons.mjs GLYPH · android res/drawable/ic_launcher_mark.xml — 그림을 바꾸면 같이). 예전 세 겹 판은 「도/서식 보관함」 메뉴 아이콘과 같았다
+export const MARK_BG = { student: '#3182F6', instructor: '#1B2A41' };
+export const markSvg = (bg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" rx="16" fill="${bg}"/>`
+  + '<path d="M34 76 L34 38 L54 60 L72 38" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+  + '<path d="M62 33 L78 31 L76 47 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+export function AppMark({ size = 30, inst = false, style }) {
+  return <img src={'data:image/svg+xml,' + encodeURIComponent(markSvg(inst ? MARK_BG.instructor : MARK_BG.student))} width={size} height={size} alt="" aria-hidden="true" style={{ flex: 'none', display: 'block', ...style }} />;
+}
+
+// 로고 · 제목 (남는 폭을 차지해 오른쪽 단추를 끝으로 민다) — inst: 교관 화면 (남색 로고)
+export function Brand({ title, inst = false }) {
   return <>
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3182F6" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', marginRight: 10 }}>
-      <path d="M12 3 L21 8 L12 13 L3 8 Z" /><path d="M3 12 L12 17 L21 12" /><path d="M3 16 L12 21 L21 16" />
-    </svg>
+    <AppMark size={30} inst={inst} style={{ marginRight: 10 }} />
     <span style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700, color: '#191F28' }}>{title}</span>
   </>;
 }

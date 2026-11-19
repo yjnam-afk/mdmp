@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘 그림 (흰색 · 적응형 아이콘 앞면 · 테마 아이콘) — M + 화살표 (2026-11-19). 좌표 = tools/icons.mjs GLYPH 와 같다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 동그라미로 잘려도 안전 영역 (지름 66) 안에 들게 86% (시작 화면에서 화살촉이 테두리에 닿았다) -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86">
+    <path android:pathData="M34,76 L34,38 L54,60 L72,38" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M62,33 L78,31 L76,47 Z" android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round"/>
+    </group>
+</vector>

@@ -4,8 +4,16 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
-import { BASE } from './role.js';
+import { BASE, ROLE } from './role.js';
+import { markSvg, MARK_BG } from './pages/TopBar.jsx';
 import './styles.css';
+
+// 브라우저 탭 아이콘 = 앱 로고 (교관 화면 = 남색 · 그 밖 = 파랑) — index.html 은 빈 아이콘 (학생 · 교관 묶음이 같은 index.html)
+{
+  const inst = ROLE === 'instructor' || (!ROLE && location.pathname.startsWith('/i'));
+  const l = document.querySelector('link[rel=icon]');
+  if (l) { l.type = 'image/svg+xml'; l.href = 'data:image/svg+xml,' + encodeURIComponent(markSvg(inst ? MARK_BG.instructor : MARK_BG.student)); }
+}
 
 // a service worker left by the previous app would keep serving the old screens — remove it
 if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
