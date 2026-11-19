@@ -190,12 +190,21 @@ async function runFill(taskId) {
       + '\n근거: 출력 JSON 에 "refs" 를 더한다 — {"칸 키":["R1"]} (그 칸을 쓸 때 참고한 조항 번호만 · 참고하지 않은 칸은 쓰지 않는다).';
   };
   // AI 가 돌려준 refs → 조항의 쓴 칸 (칸 키 → 화면 이름)
+  // 칸 → 단계 (참고 교범을 단계 · 칸으로 나눈다 — 사용자 2026-11-19 「항목별 혹은 단계별 참고 교범을 분리할 생각이 없나」):
+  //   items[단계][칸 이름] = [조항 키 「FM 5-0 1-57」] · dict[조항 키] = { b, p, ko, why } — 1단계 칸이 2단계에서 찾은 조항을 근거로 썼으면 1단계에 둔다
+  const STEP_FIELDS = { rcv: ['guide', 'wnoMission', 'wnoOrder', 'tRecv', 'tH'], msn: ['specified', 'implied', 'essential', 'must', 'mustNot', 'facts', 'problem', 'who', 'when', 'where', 'what', 'why', 'intent', 'guide2', 'ccir'],
+    coa: ['cp', 'fw', 'cells', 'concept'], war: ['rows', 'revised', 'sync', 'sust'], dec: ['pros', 'crit', 'recommend', 'decision', 'adjust'] };
+  const stepOfField = (key) => (/^ord(\.|$)/.test(key) ? 'ord' : Object.keys(STEP_FIELDS).find((k) => STEP_FIELDS[k].includes(key.split('.')[0])) || null);
+  const items = {}, dict = {};
+  const keyOf = (r) => `${r.b} ${r.p}`.trim();
+  for (const k of Object.keys(R)) for (const r of R[k]) dict[keyOf(r)] = { b: r.b, p: r.p, ko: r.ko, why: r.why };
   const useRefs = (j, ...steps) => { const ok = new Set(steps.flatMap((k) => R[k].map((r) => r.id))); for (const [key, ids] of Object.entries(j?.refs && typeof j.refs === 'object' ? j.refs : {})) {
-    const name = FIELD_NAME[String(key).replace(/^ord\./, 'ord.')] || FIELD_NAME[String(key).split('.')[0]]; if (!name) continue;
+    const k0 = String(key).trim(), name = FIELD_NAME[k0] || FIELD_NAME[k0.split('.')[0]], st = stepOfField(k0); if (!name || !st) continue;
     for (const id of Array.isArray(ids) ? ids : [ids]) { const x = byId.get(String(id).trim().toUpperCase()); if (!x || !ok.has(x.r.id)) continue; // 그 질문에 넣은 조항만
-      // 같은 문단이 두 단계에 걸리면 (예: FM 5-0 5-167 — 방책수립 · 방책분석) 둘 다
+      const L = ((items[st] = items[st] || {})[name] = items[st][name] || []);
+      if (!L.includes(keyOf(x.r))) L.push(keyOf(x.r));
+      // 조항별 보기의 「쓴 칸」 (같은 문단이 두 단계에 걸리면 둘 다)
       for (const { r } of byId.values()) if (r.b === x.r.b && r.p === x.r.p && !r.used.includes(name)) r.used.push(name); } } };
-  writeRefs(t.id, { at: now(), steps: R });
   step('1 · 2단계');
   const a = await ask(withRefs(prompt1(ctx), 'rcv', 'msn'), 3000); useRefs(a, 'rcv', 'msn');
   step('3 · 4단계');
@@ -208,7 +217,8 @@ async function runFill(taskId) {
   const names = (Array.isArray(pre.dec?.crit) ? pre.dec.crit : []).map((x) => s_(x?.name)).filter(Boolean);
   const concepts = coasK.map((k) => `방책 ${k}: ${s_(pre.coa?.concept?.[k]) || (k === '1' ? '위 방책 1 작전개념' : '작전개념 없음 (방책 1 과 다른 대안으로 가정)')}`).join('\n');
   const c = await ask(withRefs(prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 'dec', 'ord'), 4500); useRefs(c, 'dec', 'ord');
-  writeRefs(t.id, { at: now(), steps: R }); // 쓴 칸까지
+  // 참고 교범 기록은 세 질문이 모두 끝난 뒤에만 (사용자 2026-11-19 「ai로 채우기도 전에 왜 참고교범이 떠버리냐」 — 시작할 때 써 두어 실패해도 남았다)
+  writeRefs(t.id, { at: now(), steps: R, items, dict }); // 칸별 (items) · 조항 (dict) 까지
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
   const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;

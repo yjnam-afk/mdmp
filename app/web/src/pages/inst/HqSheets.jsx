@@ -4,7 +4,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { C, font, FrameTitle, Loading } from '../ui.jsx';
-import { boundsArea } from '../../map/geo.jsx';
+import { boundsArea, aoReference } from '../../map/geo.jsx';
 import { sidcOf, Sym } from '../EnemyEval.jsx';
 
 const GeoEditor = lazy(() => import('@geo/GeoEditor'));
@@ -103,6 +103,7 @@ export default function HqSheets({ task, onTask, onClose, only, title = '투명�
           <Suspense fallback={<span style={{ display: 'block', padding: 20, color: C.sub }}>편집기 여는 중…</span>}>
             <GeoEditor images={images} docKey={'hqsheets' + task.id} memoryKey={'hq' + task.id} value={d?.layers?.length ? { shapes: d.shapes, layers: d.layers, name: '투명도' } : { shapes: [], layers: IPB_SHEETS, name: '투명도' }}
               area={area} height="100%" hideSave onSave={save} onChange={change} style={{ height: '100%' }} defaultUnitSide="red"
+              reference={only && bundle ? [aoReference(bundle, only)].filter(Boolean) : undefined} /* 별지 몇 장만 고칠 때도 작전지역 · 지경선 (참고 — 저장 안 됨) */
               handleRef={handle} onMap={(m) => { mapRef.current = m; }}
               orbatPanel={oob ? <EnemyOobPanel oob={oob} placed={placed} pick={pick} onArm={arm} onLocate={(id) => handle.current?.locateOob(id)} ro={false} /> : undefined} />
           </Suspense>

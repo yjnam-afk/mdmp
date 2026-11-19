@@ -4,7 +4,7 @@
 //   투명도  every shown sheet on the map (the ported overlay editor, read-only, 레이어 panel to toggle sheets)
 // Lazy-load it: it pulls the map code. Students get only the shown sheets (GET /tasks/:id/hq filters them).
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { GeoEditorMap, GeoMap, hqOverlays } from '../map/geo.jsx';
+import { GeoEditorMap, GeoMap, hqOverlays, withAo } from '../map/geo.jsx';
 import { drawMilitarySymbol } from '@geo/lib/editor/symbols';
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
 import { amplifiersFromFields } from '@geo/lib/overlay/designation';
@@ -132,7 +132,7 @@ function Annexes({ doc, bundle, images }) {
         if (b.type === 'table') return <Table key={k} t={b} />;
         if (b.type === 'odrawing') {
           const id = 'sheet_' + b.attrs.sheetId;
-          const ov = hqOverlays(bundle, [id]);
+          const ov = withAo(bundle, [id]); // 작전지역 · 지경선 참고 층과 함께
           const pic = images?.[b.attrs.sheetId];
           return (
             <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

@@ -1,5 +1,6 @@
 // 서버를 켤 때 한 번 (index.js): 예전에 저장된 상급부대 계획을 지금 모양으로 맞춘다 — 이미 맞춘 과제는 그대로 지나간다
 import { all, run, J, P } from '../db.js';
+import { expandDoctrine } from '../../../shared/orbatDoctrine.js';
 import { checkBundle, briefOf, mergeBrief, SEED_NO } from './bundle.js';
 import { syncOrderText } from './store.js';
 import { GEO_REV, readOrderGeo } from './importDoc.js';
@@ -60,13 +61,13 @@ export function runHqStartupFixes() {
     for (const x of bl) if (x.type === 'table' && /^전투편성표\s*\(판독/.test(String(x.attrs?.title || ''))) { x.attrs = { ...x.attrs, title: '전투편성표', read: true }; n++; }
     if (n) run('UPDATE tasks SET hq_bundle = ? WHERE id = ?', J(b), t.id);
   }
-  // 적 편제에 가져오기가 자동으로 채워 넣던 교리 예하부대 (source doctrine) 를 뺀다 — 한 번만 (brief.oobDoctrineCleared). 2026-10-28 교관:
-  // 「적 상황에 왜 교리 표시하는겨」 · aetem 처럼 교리 예하부대는 교관이 누를 때만
-  for (const t of all("SELECT id, brief FROM tasks WHERE status IN ('draft', 'scheduled') AND brief LIKE '%\"doctrine\"%'")) {
+  // 적 편제 = 명령서의 적 + 주력 아래 교리 표준편제 (aetem doctrine_forest — 사용자 2026-11-19 「교리에 나오는 적 편제를 넣는거 아냐?」).
+  //   예전 (2026-10-28 「적 상황에 왜 교리 표시하는겨」) 에 뺀 교리 줄을 출제 중 · 공개 예정 과제에 한 번 다시 채운다 (brief.oobDoctrineV2) — 교리 줄이 이미 있으면 그대로
+  for (const t of all("SELECT id, brief FROM tasks WHERE status IN ('draft', 'scheduled')")) {
     const br = P(t.brief, {});
-    if (br.oobDoctrineCleared || !Array.isArray(br.enemyOob)) continue;
-    br.enemyOob = br.enemyOob.filter((u) => u?.source !== 'doctrine');
-    br.oobDoctrineCleared = true;
+    if (br.oobDoctrineV2 || !Array.isArray(br.enemyOob) || !br.enemyOob.length) continue;
+    br.enemyOob = expandDoctrine(br.enemyOob);
+    br.oobDoctrineV2 = true;
     run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
   }
   // 상급부대 명령 묶음은 있는데 명령 번호가 예시값 (「[연대] 작전명령 제n호」) 그대로인 과제: 묶음 이름으로 (1단계 카드 ↔ 문제지 일치)

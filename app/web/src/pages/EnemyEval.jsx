@@ -179,12 +179,17 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', minHeight: 40 }}>
-        {at === 'units'
-          ? <><b style={{ fontSize: 14, color: C.ink }}>적 부대 {units.length}</b><span style={{ flex: 1, fontSize: 12, color: C.sub }}>지도 위 {nPlaced}{nPend ? ` · 미배치 ${nPend}` : ''}</span>
-              <button type="button" onClick={() => setAt('oob')} style={{ ...lineBtn, height: 36, fontWeight: 500, color: C.sub }}>적 편제 참고 {oob.length ? oob.length + ' ' : ''}▸</button></>
-          : <><button type="button" onClick={() => setAt('units')} style={{ ...lineBtn, height: 36 }}>◂ 적 부대 표</button><b style={{ flex: 1, fontSize: 14, color: C.ink }}>적 편제 참고 {oob.length}</b></>}
+        {/* 적 부대 | 적 편제 — 한 덩어리 탭 (「적 편제 참고 ▸」 회색 단추는 잘 안 보였다 — 사용자 2026-11-19) */}
+        <span role="tablist" aria-label="적 상황 보기" style={{ display: 'inline-flex', gap: 2, padding: 3, borderRadius: 10, background: '#F2F4F6', flex: 'none' }}>
+          {[['units', `적 부대 ${units.length}`], ['oob', `적 편제 ${oob.length}`]].map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={at === k} onClick={() => setAt(k)}
+              style={{ height: 34, padding: '0 14px', border: 'none', borderRadius: 8, background: at === k ? '#FFFFFF' : 'transparent', boxShadow: at === k ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: at === k ? C.ink : '#6B7684', fontSize: 14, fontWeight: at === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
+          ))}
+        </span>
+        <span style={{ flex: 1, fontSize: 12, color: C.sub, textAlign: 'right' }}>{at === 'units' ? <>지도 위 {nPlaced}{nPend ? ` · 미배치 ${nPend}` : ''}</> : '교리 = ATP 7-100.2 표준편제'}</span>
       </div>
-      <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
+      {/* 높이 제한 없이 모두 펼친다 — 작은 칸 안 스크롤이라 2~3줄만 보였다 (사용자 2026-11-19 「적부대에 기본으로 나오는게 세줄」) · 스크롤은 바깥 칸 하나 */}
+      <div style={{ flex: 'none', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
         {/* 적 편제 — 세로 들여쓰기 나무 (연대 ▸ 대대 ▸ 중대 …) */}
         {at === 'oob' && !eo.length && none('적 편제 없음')}
         {at === 'oob' && rows.map(({ u, i, d, guides, last, kids, c }) => (
@@ -300,9 +305,10 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
       {editable && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
           {at === 'oob'
-            ? <button type="button" onClick={addUnit} style={lineBtn}>+ 부대 추가</button>
-            : <button type="button" onClick={addEnemy} style={lineBtn}>+ 적 부대 추가</button>}
-          <span style={{ fontSize: 12, color: C.sub }}>{at === 'oob' && su ? `${su.unit} 예하` : ''}</span>
+            // 어디에 추가되는지 (사용자 2026-11-19 「하단의 적 부대 추가는 어디 추가여??」): 편제 = 나무에 (고른 부대 예하) · 적 부대 = 표에 미배치 줄 → 📍 로 적 작전예상도에 부호
+            ? <button type="button" onClick={addUnit} style={lineBtn}>{su ? `+ ${su.unit} 예하에 부대 추가` : '+ 편제에 부대 추가'}</button>
+            : <button type="button" onClick={addEnemy} style={lineBtn} title="표에 미배치 줄을 만들고, 📍 로 위치를 찍으면 적 작전예상도에 적 부호가 생깁니다">+ 적 부대 추가 (적 작전예상도)</button>}
+          <span style={{ fontSize: 12, color: C.sub }}>{at === 'units' ? '위치를 찍으면 적 작전예상도에 부호' : ''}</span>
         </div>
       )}
     </div>

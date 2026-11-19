@@ -52,7 +52,8 @@ answers.get('/tasks/:id/keysub', need('instructor'), allowSecond, (req, res) => 
 });
 // 모범답안 AI 채우기 (grading/keyFill.js): 시작 · 상태 — 빈 칸만 채운다
 answers.post('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json(startKeyFill(req.params.id)));
-answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json({ ...(keyFillJobs.get(taskOf(req.params.id).id) || { state: 'none' }), refs: readRefs(req.params.id), stale: keyStale(taskOf(req.params.id)) }));
+// 참고 교범 (refs): 명령서가 바뀌어 다시 채워야 하면 (stale) 옛 교범이라 보내지 않는다
+answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => { const t = taskOf(req.params.id), stale = keyStale(t); res.json({ ...(keyFillJobs.get(t.id) || { state: 'none' }), refs: stale ? null : readRefs(t.id), stale }); });
 
 // student: save one step's inputs (merged); minutes adds to that step's time log; history keeps a light edit log
 answers.put('/submissions/:id/steps', need(), (req, res) => {

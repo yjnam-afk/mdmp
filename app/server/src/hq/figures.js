@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { all, run, now, J, P } from '../db.js';
+import { expandDoctrine } from '../../../shared/orbatDoctrine.js';
 import { HttpError } from '../http.js';
 import { runPython } from '../python.js';
 import { taskOf, isBeforeOpen, changed } from '../tasks/model.js';
@@ -130,8 +131,9 @@ export async function figureJob(id) {
     // 적 편제도의 나무 → 적 편제 (saveHq 가 brief 를 다시 쓴 뒤에 — 교관이 손으로 넣은 줄이 있으면 그대로)
     if (org?.enemyTree) {
       const br = P(taskOf(id).brief, {});
-      const hand = (br.enemyOob || []).filter((u) => u.source !== 'chart' && !/주력|상급|복종변경/.test(u.note || ''));
-      if (!hand.length) { br.enemyOob = mergeEnemyTree(br.enemyOob, org.enemyTree); run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), id); }
+      // 교관이 고친 줄이 없을 때만 — 교리 줄 (자동) 은 교관 손이 아니다. 전투편성 그림이 실제 편제라 교리 줄은 빼고 합친다 · 그림에 편제가 없으면 교리로 다시
+      const hand = (br.enemyOob || []).filter((u) => u.source !== 'chart' && u.source !== 'doctrine' && !/주력|상급|복종변경/.test(u.note || ''));
+      if (!hand.length) { const m = mergeEnemyTree((br.enemyOob || []).filter((u) => u.source !== 'doctrine'), org.enemyTree); br.enemyOob = m.some((u) => u.source === 'chart') ? m : expandDoctrine(m); run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), id); }
     }
     drawArea(id);
     figJobs.set(id, { state: 'done', at: now(), report: r.report, sectors: r.sectors.map((x) => x.unit), library: !!libraryFor(b.header), taskOrg: org ? org.report : null });

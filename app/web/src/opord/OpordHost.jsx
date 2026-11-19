@@ -17,6 +17,8 @@ import OpordManualEditor, { defaultManual, normalizeManual, oplanOverlayId } fro
 import { buildOplanBundle, parseOplanBundle } from './oplanBundle';
 import { createOverlayEditorStore } from '@geo/store/overlayEditor';
 import { renderGeoMapImage } from '@geo/GeoMapView';
+import { buildRefDoc, stripRefs } from '@geo/lib/overlay/refLayers';
+import { aoReference } from '../map/geo.jsx';
 
 const AUTOSAVE_MS = 1200;
 // 표제 of an order (the lines above 1. 상황): kept in the bundle as header (the planning tool's bundle has none)
@@ -91,9 +93,12 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
   const drawingPersistence = useMemo(() => ({
     async load() {
       const d = drawingRef.current;
-      return d && (d.shapes?.length || d.layers?.length) ? { overlay_id: d.overlay_id || oplanOverlayId(kind), shapes: (d.shapes || []).filter((s) => !isIpb(s.layer)), layers: (d.layers || []).filter((l) => !isIpb(l.id)) } : null;
+      // 작전지역 · 관심지역 (ipb_ao) 은 잠긴 참고 층 (ref~) 으로 — 보이기만 · 고칠 수 없고 저장되지 않는다 (사용자 2026-11-19 「편집기내 투명도들이.. 상급부대 작전지역 표시가 왜 없지?」)
+      const ref = buildRefDoc([{ key: 'ao', label: '작전지역 · 관심지역 (참고)', opacity: 0.7, shapes: (d?.shapes || []).filter((s) => s.layer === 'ipb_ao') }]);
+      return d && (d.shapes?.length || d.layers?.length) ? { overlay_id: d.overlay_id || oplanOverlayId(kind), shapes: [...(d.shapes || []).filter((s) => !isIpb(s.layer)), ...ref.shapes], layers: [...(d.layers || []).filter((l) => !isIpb(l.id)), ...ref.layers] } : null;
     },
-    async save(json) {
+    async save(json0) {
+      const json = stripRefs({ ...json0, shapes: json0.shapes || [], layers: json0.layers || [] }); // 참고 층은 저장하지 않는다
       const was = drawingRef.current || {};
       setDrawing({ overlay_id: json.overlay_id || oplanOverlayId(kind), shapes: [...(json.shapes || []), ...(was.shapes || []).filter((s) => isIpb(s.layer))], layers: [...(json.layers || []), ...(was.layers || []).filter((l) => isIpb(l.id))] });
       return { updated_at: new Date().toISOString() };
@@ -111,7 +116,9 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
       for (const l of (d?.layers || []).filter((x) => x.id.startsWith('sheet_'))) {
         const shapes = (d.shapes || []).filter((s) => s.layer === l.id);
         if (!shapes.length) continue;
-        try { map[l.id.slice(6)] = await renderGeoMapImage({ overlays: [{ key: l.id, shapes, layers: [{ ...l, visible: true }] }], w: 960, h: 600, grid: true }); } catch { /* no picture */ }
+        // 별지 그림 = 그 별지 + 작전지역 · 지경선 참고 (옅게 — 별지 한 장만 봐도 어디인지)
+        const ref = aoReference({ drawing: d }, [l.id]);
+        try { map[l.id.slice(6)] = await renderGeoMapImage({ overlays: [...(ref ? [ref] : []), { key: l.id, shapes, layers: [{ ...l, visible: true }] }], w: 960, h: 600, grid: true }); } catch { /* no picture */ }
         if (dead) return;
       }
       // 아직 그리지 않은 도면: 명령서 도면들이 있는 지역의 빈 지도 (도형 없는 테두리로 범위만 잡는다)
@@ -145,7 +152,7 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
   const onOpenAnnex = (id) => {
     if (openAnnex && id !== openAnnex) {
       const st = annexCanvas.store.getState();
-      if (st.hydrated) setDrawing({ overlay_id: drawingRef.current?.overlay_id || oplanOverlayId(kind), shapes: st.shapes, layers: st.layers });
+      if (st.hydrated) { const was = drawingRef.current || {}; const v = stripRefs({ shapes: st.shapes, layers: st.layers }); setDrawing({ overlay_id: was.overlay_id || oplanOverlayId(kind), shapes: [...v.shapes, ...(was.shapes || []).filter((s) => isIpb(s.layer))], layers: [...v.layers, ...(was.layers || []).filter((l) => isIpb(l.id))] }); }
     }
     setOpenAnnex(id);
   };

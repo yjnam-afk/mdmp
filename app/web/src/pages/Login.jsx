@@ -111,10 +111,13 @@ export default function LoginPage({ onLogin }) {
   return (
     <div style={S.page}>
       <main style={S.col}>
-        <Logo />
-        <h1 style={S.h1}>MDMP 작전명령 작성 훈련</h1>
-        {/* 어느 앱인지 한 단어로 (사용자 2026-11-12 「학생장교 · 교관 이렇게 그냥 단순하게」) — 개발 서버 (둘 다) 는 계정으로 판별 */}
-        <p style={S.lead}>{ROLE ? ROLE_NAME[ROLE] : '학생장교 · 교관'}</p>
+        {/* 로고 · 제목 · 앱 이름은 가운데 (사용자 2026-11-19 「로그인 화면 상단에 가운데 정렬」) — 입력 칸은 그대로 칸 폭 */}
+        <header style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+          <Logo />
+          <h1 style={S.h1}>MDMP 작전명령 작성 훈련</h1>
+          {/* 어느 앱인지 한 단어로 (사용자 2026-11-12 「학생장교 · 교관 이렇게 그냥 단순하게」) — 개발 서버 (둘 다) 는 계정으로 판별 */}
+          <p style={S.lead}>{ROLE ? ROLE_NAME[ROLE] : '학생장교 · 교관'}</p>
+        </header>
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={S.box(focus === 'id', !!err && !serial.trim())}>

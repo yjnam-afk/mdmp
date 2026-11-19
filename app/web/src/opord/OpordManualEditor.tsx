@@ -727,7 +727,8 @@ export default function OpordManualEditor({ value, onChange, situationId, openAn
     const cur = annexCanvas.store.getState()
     const mine = new Set([sheetLayer(sheet).id, sheetCmsLayer(sheet).id])
     for (const l of cur.layers) {
-      const on = mine.has(l.id)
+      // MDMP: 참고 층 (ref~ — 작전지역 · 관심지역) 은 늘 켠다 (사용자 2026-11-19 「편집기내 투명도들이.. 상급부대 작전지역 표시가 왜 없지?」)
+      const on = mine.has(l.id) || l.id.startsWith('ref~')
       if (l.visible !== on) cur.setLayerVisible(l.id, on)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

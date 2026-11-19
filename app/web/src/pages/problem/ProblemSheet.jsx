@@ -13,7 +13,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../../data/api.js';
 import { hqBundle, enemySheets, useHqImages } from '../../data/hq.js';
-import { GeoEditorMap, hqOverlays } from '../../map/geo.jsx';
+import { GeoEditorMap, hqOverlays, withAo } from '../../map/geo.jsx';
 import { C, ConfirmButton, FrameTitle, Loading, BigButton, BigView } from '../ui.jsx';
 import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
@@ -181,7 +181,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const map = (ids, label, imgs = []) => !hq ? <div style={{ flex: 1, minHeight: 200, borderRadius: 10, border: `1.5px dashed ${C.input}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 13 }}>투명도 없음</div>
     : !bundle ? wait
     : <div style={{ flex: 1, minHeight: 200, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
-        <GeoEditorMap key={label + (hq.savedAt || '') + ids.join()} className="pb-mini" overlays={hqOverlays(bundle, ids)} images={imgs} height="100%" chip={label} docKey={'pb' + task.id + label} label={label} />
+        <GeoEditorMap key={label + (hq.savedAt || '') + ids.join()} className="pb-mini" overlays={withAo(bundle, ids)} images={imgs} height="100%" chip={label} docKey={'pb' + task.id + label} label={label} />
       </div>;
   // 투명도 편집 (명령서의 별지 투명도 · IPB 시트): 「상급부대 계획 · 명령」 머리 줄 · 작전지역 / 적 상황 탭에서는 그 탭 이름으로
   // 전술 지도 (aetem IPB): the order's 투명도 (별지 sheets) + IPB 1 작전지역 · 관심지역 — every sheet with something on it
@@ -392,7 +392,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   {az.warnings?.length > 0 && <span style={{ fontSize: 12, color: '#C24700' }}>※ {az.warnings.join(' · ')}</span>}
                 </div>}
               </> : <>
-                <div style={{ ...panel, flex: 1, minHeight: 280 }}>
+                <div style={{ ...panel, flex: '1 0 auto', minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
                     <b style={{ flex: 1, fontSize: 15 }}>적 상황</b>
@@ -411,7 +411,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   ) : filled(task.enemyInfo || brief.enemy) ? (
                     <div style={{ maxHeight: 140, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(task.enemyInfo || brief.enemy).trim()}</div>
                   ) : !student && <span style={{ fontSize: 13, color: C.sub }}>적 상황 글 없음</span>}
-                  <EnemyEval brief={brief} editable={editable} style={{ flex: 1 }}
+                  <EnemyEval brief={brief} editable={editable} style={{ flex: 'none' }}
                     onPick={(label, got) => setMapPick({ label, onPick: (ll) => { setMapPick(null); got(ll); }, onCancel: () => setMapPick(null) })}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })}
                     onUnits={(list) => api.put(`/tasks/${task.id}/hq/enemy`, { units: list }).then(setTask).catch((e) => setErr(e.message))} />
@@ -443,7 +443,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         <BigView title={big.label} onClose={() => setBig(null)} z={60}>
             {/* 크게에도 지도에 맞춘 별지 그림 (적 상황판) — 빈 목록을 넘겨 크게 열면 도식이 사라졌다 (사용자 2026-11-12 「도식 크게 열기할 때 안 나오는데?」) */}
             {big.tac ? <TacMap full student={student} bundle={bundle} layers={big.tac} images={big.imgs} docKey={'pbbig' + task.id + big.label + (hq?.savedAt || '')} label={big.label} />
-              : <GeoEditorMap key={'big' + big.label + (hq?.savedAt || '')} overlays={hqOverlays(bundle, big.ids)} images={big.imgs} height="100%" chip={big.label} docKey={'pbbig' + task.id + big.label} label={big.label} />}
+              : <GeoEditorMap key={'big' + big.label + (hq?.savedAt || '')} overlays={withAo(bundle, big.ids)} images={big.imgs} height="100%" chip={big.label} docKey={'pbbig' + task.id + big.label} label={big.label} />}
         </BigView>
       )}
       {pop === 'shelf' && ScenarioShelf && <Suspense fallback={null}><ScenarioShelf task={task} onTask={(t) => { setTask(t); setEpoch((n) => n + 1); }} onClose={() => setPop(null)} /></Suspense>}

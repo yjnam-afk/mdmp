@@ -29,6 +29,18 @@ export function GeoEditorMap(props) {
 }
 
 // 상급부대 투명도: each sheet (drawing layer) as its own overlay, shown (a read-only viewer drops hidden layers)
+// 작전지역 참고 층 (사용자 2026-11-19 「부록의 도식 미리보기 및 편집기내 투명도들이.. 상급부대 작전지역 표시가 왜 없지?」):
+//   전투지경선 (어느 별지든 boundary — 보통 작전투명도) + 작전지역 · 관심지역 (ipb_ao) 을 옅게 — 별지 한 장만 볼 때도 어디인지 보이게.
+//   except = 지금 보이는 별지 (그 별지에 이미 있는 지경선은 겹치지 않게 뺀다)
+export function aoReference(bundle, except = []) {
+  const d = bundle?.drawing; if (!d) return null;
+  const ex = new Set(except);
+  const shapes = (d.shapes || []).filter((s) => !ex.has(s.layer) && (s.type === 'boundary' || s.layer === 'ipb_ao')).map((s) => ({ ...s, layer: 'ao-ref' }));
+  if (!shapes.length) return null;
+  return { key: 'hq:ao-ref', label: '작전지역 · 지경선 (참고)', opacity: 0.6, shapes, layers: [{ id: 'ao-ref', name: '작전지역 · 지경선 (참고)', visible: true, opacity: 0.6 }] };
+}
+// 별지 투명도 + 작전지역 참고 층 (미리보기 · 문제지 지도)
+export const withAo = (bundle, ids) => { const ref = aoReference(bundle, ids || []); const ov = hqOverlays(bundle, ids); return ref && ov.length ? [ref, ...ov] : ov; };
 export function hqOverlays(bundle, ids) {
   const d = bundle?.drawing;
   if (!d) return [];
