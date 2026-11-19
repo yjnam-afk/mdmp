@@ -189,7 +189,12 @@ function TaskList({ rows, nav }) {
               <span style={{ fontSize: 14, whiteSpace: 'nowrap', position: 'relative', display: 'flex', alignItems: 'center' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewDot label="새 결과" />}</span>
               <span style={{ fontSize: 14, position: 'relative', display: 'flex', alignItems: 'center' }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewDot label="새 답변" />}</span>
               {/* 줄 단추 = 그 과제의 다음 일 (카드 주 단추와 같은 화면 · 짧은 이름) — 교관 목록처럼 (사용자 2026-11-18 「학생 목록에는 버튼 안 넣어도 되는겨?」 — 과제명을 눌러야 갔다) */}
-              {v.primary ? <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.primary[1])}>{v.status === '진행 중' ? (v.m ? '이어서 작성' : '작성 시작') : ROW_BTN[v.status] || v.primary[0]}</button> : <span />}
+              {/* 학습자료 (사용자 2026-11-19 「학생쪽에 학습자료 버튼 어디갔어」 — 11-18 첫 화면 「할 일」 에서 결과 카드가 빠지며 같이 없어졌다):
+                  교관이 학생에게 보낸 학습자료가 있는 과제 (t.learn — 결과 공개 뒤) 면 줄 단추 아래에. 미제출 학생도 (평가 결과로는 못 간다) */}
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: t.learn ? '8px 0' : 0 }}>
+                {v.primary ? <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.primary[1])}>{v.status === '진행 중' ? (v.m ? '이어서 작성' : '작성 시작') : ROW_BTN[v.status] || v.primary[0]}</button> : null}
+                {t.learn && (v.status === '평가 완료' || v.status === '미제출') && <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.path('Learn'))}>학습자료</button>}
+              </span>
             </div>
           );
         })}

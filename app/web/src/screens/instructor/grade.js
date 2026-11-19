@@ -23,7 +23,7 @@ export async function load(self) {
     if (d.submission.taskId !== ctx.task.id) { self.setState({ err: '이 과제의 답안이 아닙니다' }); return; }
     const kind = d.grade && d.grade.secondReq && d.grade.graderId !== ctx.user?.id ? 'second' : 'first';
     const g0 = (kind === 'second' ? d.second : d.grade) || {};
-    let g = { scores: g0.scores || {}, common: g0.common || {}, tags: g0.tags || [], comment: g0.comment || '', annotations: renumber(g0.annotations || {}), candidate: !!g0.candidate, secondReq: !!g0.secondReq, done: !!g0.done };
+    let g = { scores: g0.scores || {}, common: g0.common || {}, tags: g0.tags || [], comment: g0.comment || '', areaNotes: g0.areaNotes || {}, itemNotes: g0.itemNotes || {}, annotations: renumber(g0.annotations || {}), candidate: !!g0.candidate, secondReq: !!g0.secondReq, done: !!g0.done };
     // an unsent change kept on this device (saved after the server's copy) wins
     const bk = readJSON(backupKey(d.submission.id, kind));
     let pending = false;

@@ -170,7 +170,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const figRunning = fig?.state === 'running';
   const saveOrder = async (b) => setTask(await api.put(`/tasks/${task.id}/hq`, { bundle: b, name: hq?.name || '직접 작성 · 상급부대 작전명령', keep: 'drawing' }));
   const viewDoc = async () => { try { setDoc((await api.get(`/tasks/${task.id}/hq`)).bundle); } catch (e) { setErr(e.message); } };
-  const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(brief.enemy) || enemyIds.length > 0];
+  const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(task.enemyInfo)];
   const map = (ids, label, imgs = []) => !hq ? <div style={{ flex: 1, minHeight: 200, borderRadius: 10, border: `1.5px dashed ${C.input}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 13 }}>투명도 없음</div>
     : !bundle ? wait
     : <div style={{ flex: 1, minHeight: 200, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
@@ -388,13 +388,15 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                 <div style={{ ...panel, flex: 1, minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
                   <b style={{ fontSize: 15 }}>적 상황</b>
-                  {/* 적군 글 (명령서 1. 상황 가.) — 원본 2단계 「가. 적 [적 상황 본문]」 · 학생이 적 방책을 그릴 재료. 보기만 (고치는 곳은 명령서) */}
-                  {filled(brief.enemy) ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <span style={{ fontSize: 13, fontWeight: 600, color: C.sub }}>1. 상황 가. 적군</span>
-                      <div style={{ maxHeight: 140, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(brief.enemy).trim()}</div>
-                    </div>
-                  ) : !student && <span style={{ fontSize: 13, color: C.sub }}>적군 글 없음</span>}
+                  {/* 적 상황 글 (task.enemyInfo) — 교관이 직접 쓴다. 명령서에서 채우지 않는다 (사용자 2026-11-19 「적 상황은 빈 칸으로 놔둬야 할 것 같다.
+                      AI나 파싱으로 해결 못함」 → 「적 상황 텍스트 필드만」) · 비면 배포 점검 미입력. 학생이 적 방책을 그릴 재료 (원본 「가. 적 [적 상황 본문]」) */}
+                  {editable ? (
+                    <textarea value={task.enemyInfo || ''} onChange={(e) => edit({ enemyInfo: e.target.value })} aria-label="적 상황"
+                      placeholder="적 상황을 직접 입력하세요 — 적 규모 · 배치 · 예상 행동 (상급부대 정보판단 수준)"
+                      style={{ ...box, minHeight: 120, maxHeight: 220, resize: 'vertical', borderColor: filled(task.enemyInfo) ? C.input : '#BC1B2A' }} />
+                  ) : filled(task.enemyInfo || brief.enemy) ? (
+                    <div style={{ maxHeight: 140, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(task.enemyInfo || brief.enemy).trim()}</div>
+                  ) : !student && <span style={{ fontSize: 13, color: C.sub }}>적 상황 글 없음</span>}
                   <EnemyEval brief={brief} editable={editable} style={{ flex: 1 }}
                     onPick={(label, got) => setMapPick({ label, onPick: (ll) => { setMapPick(null); got(ll); }, onCancel: () => setMapPick(null) })}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })}

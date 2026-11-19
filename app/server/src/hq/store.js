@@ -26,10 +26,10 @@ export function saveSheetImages(taskId, images) {
   return out;
 }
 
+// 적 상황 글 (enemy_info) 은 명령서에서 채우지 않는다 — 교관이 문제지 「적 상황 · 정보」 에 직접 쓴다
+//   (사용자 2026-11-19 「적 상황은 빈 칸으로 놔둬야 할 것 같다. AI나 파싱으로 해결 못함」 → 「적 상황 텍스트 필드만」)
 export function syncOrderText(id, b) {
-  const enemy = briefOf(b).enemy;
   run('UPDATE tasks SET hq_order = ? WHERE id = ?', orderText(b), id);
-  if (enemy) run('UPDATE tasks SET enemy_info = ? WHERE id = ?', enemy.slice(0, 20000), id);
 }
 // store a task's 상급부대 계획 (문제지): the bundle · its sheets (학생 공개 kept across saves) · 번호 · 지역 from the 표제 ·
 // the 핵심 항목 it carries (empty ones only)

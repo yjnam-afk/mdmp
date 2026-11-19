@@ -40,6 +40,27 @@ grading.get('/submissions/:id', need(), (req, res) => {
   const cfg = P(t.config, {}), blind = blindOf(t, cfg), record = pubOpt(cfg, 3); // 배포 설정: 블라인드 채점 (결과 공개 전까지만 — 공개 뒤에는 이름을 볼 수 있다, 사용자 2026-11-16) · 작성 과정 기록
   res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: record, blind }), statusLabel: statusOf(s), sample: ensureSample(t).has(s.id) }, blind, record, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), aiJob: one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
 });
+// 단계 코멘트: { 영역 번호: 글 } — 빈 글은 뺀다
+const VERDICTS = ['일치', '부분', '누락', '상이'];
+const cleanAreaNotes = (o, n) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {})
+  .filter(([k, v]) => Number(k) >= 0 && Number(k) < n && String(v ?? '').trim()).map(([k, v]) => [String(Number(k)), String(v).slice(0, 2000)]));
+// AI 판정 이견: { '영역|항목': { v: 교관 판정, note, s: 학생 답, k: 모범답안 } } — 판정도 사유도 없으면 뺀다 (이견 취소)
+const cleanItemNotes = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 300).map(([key, x]) => {
+  const v = VERDICTS.includes(x?.v) ? x.v : '', note = String(x?.note ?? '').slice(0, 1000);
+  return [String(key).slice(0, 200), { v, note, s: String(x?.s ?? '').slice(0, 1500), k: String(x?.k ?? '').slice(0, 1500) }];
+}).filter(([key, x]) => /^\d+\|./.test(key) && (x.v || x.note.trim())));
+// 관리자 누적 (ai_feedback): 이 답안 · 차수의 줄을 지금 이견으로 바꾼다 — 그때의 AI 판정 · 근거를 함께
+function logFeedback(t, s, kind, items, g, rubric, user) {
+  const ai = P(g?.ai, null), at = now();
+  run('DELETE FROM ai_feedback WHERE submission_id = ? AND kind = ?', s.id, kind);
+  for (const [key, x] of Object.entries(items)) {
+    const i = key.indexOf('|'), area = Number(key.slice(0, i)), item = key.slice(i + 1);
+    const a = (ai?.items || []).find((y) => y.tab === area && y.item === item);
+    run(`INSERT INTO ai_feedback (task_id, task_code, task_type, submission_id, sub_code, kind, area, area_name, item, ai_verdict, ai_note, ai_model, verdict, note, student_text, key_text, grader_id, at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, t.id, t.code, t.type, s.id, s.code, kind, area, rubric.areas[area]?.name || '', item,
+      a?.verdict || '', a?.note || '', ai?.model || '', x.v, x.note, x.s, x.k, user.id, at);
+  }
+}
 grading.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   const s = ownSub(req);
   if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 채점합니다');
@@ -54,6 +75,13 @@ grading.put('/submissions/:id/grade', need('instructor'), (req, res) => {
   const row = [J(scores), J(b.common ?? P(cur?.common, {})), J(tags), String(b.comment ?? cur?.comment ?? '').slice(0, 5000), J(b.annotations ?? P(cur?.annotations, {})), (b.candidate ?? !!cur?.candidate) ? 1 : 0, (b.secondReq ?? !!cur?.second_req) ? 1 : 0, (b.done ?? !!cur?.done) ? 1 : 0, now()];
   if (cur) run('UPDATE grades SET scores = ?, common = ?, tags = ?, comment = ?, annotations = ?, candidate = ?, second_req = ?, done = ?, updated_at = ?, grader_id = ? WHERE id = ?', ...row, req.user.id, cur.id);
   else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
+  // 단계 코멘트 · AI 판정 이견 (보낸 것만 — 예전 화면은 보내지 않는다)
+  if (b.areaNotes !== undefined) run('UPDATE grades SET area_notes = ? WHERE submission_id = ? AND kind = ?', J(cleanAreaNotes(b.areaNotes, rubric.areas.length)), s.id, kind);
+  if (b.itemNotes !== undefined) {
+    const items = cleanItemNotes(b.itemNotes);
+    run('UPDATE grades SET item_notes = ? WHERE submission_id = ? AND kind = ?', J(items), s.id, kind);
+    logFeedback(t, s, kind, items, gradeOf(s.id, kind), rubric, req.user);
+  }
   // 학습 포인트 (학습자료 후보와 함께): 배열이면 저장 · null 이면 지움 (채점 결과에서 다시 계산)
   if (Array.isArray(b.learnPoints) || b.learnPoints === null) run('UPDATE grades SET learn_points = ? WHERE submission_id = ? AND kind = ?', b.learnPoints ? J(b.learnPoints.map(String).slice(0, 6)) : null, s.id, kind);
   const g = gradeOf(s.id, kind);

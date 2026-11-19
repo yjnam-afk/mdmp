@@ -25,7 +25,7 @@ export const problemText = (t) => {
     t.scenario && `상황: ${t.scenario}`,
     t.area && `작전 지역: ${t.area}`,
     (t.hq_order || br.mission) && `상급부대 계획 · 명령 (${t.hq_order_no || ''}):\n${String(t.hq_order || br.mission).slice(0, 3500)}`,
-    (br.enemy || t.enemy_info) && `적 상황:\n${String(br.enemy || t.enemy_info).slice(0, 1500)}`,
+    (t.enemy_info || br.enemy) && `적 상황:\n${String(t.enemy_info || br.enemy).slice(0, 1500)}`,
     ours && `우리 부대 (${ours.unit}) 과업:\n${String(ours.text || '').slice(0, 800)}`
   ].filter(Boolean).join('\n\n');
 };

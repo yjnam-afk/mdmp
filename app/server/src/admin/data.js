@@ -54,25 +54,35 @@ function learnSet(F = learnFilter()) {
     const ai = P(a.ai, null);
     if (!ai || !ai.areas) continue; // AI 판정 없음 — 세기만
     const scores = P(fin.scores, {}), areas = P(s.rubric, {}).areas || [];
+    // 교관 단계 코멘트 · AI 항목 판정 이견 (2026-11-19 — 이견은 학생에게 보이지 않는 데이터 수집용)
+    const areaNotes = P(fin.area_notes, {}), itemNotes = P(fin.item_notes, {});
     const out = areas.map((ar, i) => {
       const ag = ai.areas?.[i], inst = scores[i];
       const aiIdx = ag && Number.isInteger(ag.gradeIndex) && ag.gradeIndex >= 0 ? ag.gradeIndex : null;
       const instIdx = Number.isInteger(inst) ? inst : null;
       const both = aiIdx !== null && instIdx !== null;
-      return { area: i, name: ar.name, weight: ar.w, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null };
+      return { area: i, name: ar.name, weight: ar.w, comment: areaNotes[i] || null, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null };
     });
     const cmp = out.filter((x) => x.compared), diff = cmp.some((x) => !x.agree);
     if ((F.agree === 'diff' && !diff) || (F.agree === 'same' && (!cmp.length || diff))) continue; // 일치 조건
     T.withAi++; T.compared += cmp.length; T.agree += cmp.filter((x) => x.agree).length;
     if (F.tasks.length && !F.tasks.includes(s.task_code)) continue; // 내보낼 과제만 (표의 건수는 그대로)
     rows.push({ task: s.task_code, op: s.type, answer: s.code, finalBy: '1차', second: secondGrades(g2.get(s.id), areas), aiModel: ai.model || null, aiAt: ai.at || null,
-      areas: out, aiItems: (ai.items || []).map((it) => ({ tab: it.tab, item: it.item, verdict: it.verdict, note: it.note })), fatalByAi: ai.fatal || null, gradedAt: fin.updated_at });
+      areas: out, aiItems: (ai.items || []).map((it) => { const x = itemNotes[`${it.tab}|${it.item}`]; return { tab: it.tab, item: it.item, verdict: it.verdict, note: it.note, ...(x ? { instructor: { verdict: x.v || null, note: x.note || null } } : {}) }; }), fatalByAi: ai.fatal || null, gradedAt: fin.updated_at });
   }
   return { tasks: [...tasks.values()], rows };
 }
 adminData.get('/data', needAdmin(), (req, res) => {
   const { tasks } = learnSet(learnFilter(req.query));
-  res.json({ rules: LEARN_RULES, tasks, answers: one("SELECT COUNT(*) n FROM submissions WHERE is_key = 0 AND status = 'submitted'").n, backup: backupInfo() });
+  res.json({ rules: LEARN_RULES, tasks, answers: one("SELECT COUNT(*) n FROM submissions WHERE is_key = 0 AND status = 'submitted'").n, feedback: one('SELECT COUNT(*) n FROM ai_feedback').n, backup: backupInfo() });
+});
+// AI 판정 이견 누적 (ai_feedback — 답안 평가에서 교관이 AI 항목 판정에 동의하지 않은 것 · 사용자 2026-11-19 「어드민에서도 누적으로 쌓여야」):
+//   과제 · 답안이 지워져도 남는다. 필터 없이 전부 (쌓인 순). 교관은 번호만 (성명 없음)
+adminData.get('/data/ai-feedback', needAdmin(), (req, res) => {
+  const rows = all('SELECT * FROM ai_feedback ORDER BY at, id').map((r) => ({ task: r.task_code, op: r.task_type, answer: r.sub_code, kind: r.kind === 'second' ? '2차' : '1차',
+    area: r.area, areaName: r.area_name, item: r.item, ai: { verdict: r.ai_verdict || null, note: r.ai_note || null, model: r.ai_model || null },
+    instructor: { verdict: r.verdict || null, note: r.note || null, grader: r.grader_id }, studentText: r.student_text || null, keyText: r.key_text || null, at: r.at }));
+  res.json({ schema: 'mdmp-ai-feedback/1', exportedAt: now(), note: '교관이 AI 항목 판정에 이견을 낸 기록 (학생 비공개 · 데이터 수집용)', count: rows.length, rows });
 });
 adminData.get('/data/learn', needAdmin(), (req, res) => {
   const F = learnFilter(req.query), { rows } = learnSet(F);

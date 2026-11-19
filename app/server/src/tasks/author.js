@@ -123,7 +123,9 @@ export function authorChecks(t) {
     // 훈련 시나리오명은 배포를 막지 않는다 (과제명이 있으면 됨 — 2026-10-28)
     ['과제명', !!t.title.trim(), null, 0], ['작전 부대', !!t.unit.trim(), null, 0],
     ['상급부대 계획 · 명령 번호', !!t.hq_order_no.trim()], ['작전 지역', !!t.area.trim()],
-    ['상급부대 임무', !!String(br.mission || '').trim() || t.hq_order.trim().length >= 20], ['적 상황', !!String(br.enemy || '').trim() || !!t.hq_bundle || t.enemy_info.trim().length >= 10],
+    ['상급부대 임무', !!String(br.mission || '').trim() || t.hq_order.trim().length >= 20], 
+    // 적 상황 글: 교관이 직접 (명령서에서 채우지 않음 — 2026-11-19) · 비면 미입력 → 문제지 「적 상황 · 정보」 탭 (tab 2)
+    ['적 상황', !!t.enemy_info.trim(), null, 1, 2],
     // with an imported order the student's unit must be picked from its 예하부대 과업
     //   (이름이 「우리 부대 (예하부대 과업)」 이라 명령서에서 과업이 빠진 것처럼 읽혔다 — 사용자 2026-11-12) → 「우리 부대 선택」 · 고르지 않음 / 고른 부대
     ...(br.units?.length ? [['우리 부대 선택', br.units.some((u) => u.unit && u.unit === br.oursUnit), br.oursUnit || '고르지 않음 · 문제지 › 작전지역 지도']] : []),

@@ -161,6 +161,20 @@ addCol('questions', 'answer_seen_at', 'TEXT');
 //   편집기 「보관함」 서랍에서 방책에 넣는다. src = 어디서 복제했는지 (보기용 글)
 db.exec(`CREATE TABLE IF NOT EXISTS library_items (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, layer TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', shapes TEXT NOT NULL DEFAULT '[]', layers TEXT NOT NULL DEFAULT '[]', src TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`);
 db.exec(`CREATE TABLE IF NOT EXISTS library_hidden (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, overlay_id INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, overlay_id))`);
+// 답안 평가 코멘트 (사용자 2026-11-19 「단계 항목별 AI 코멘트가 보이고 교관 코멘트도 함께 세트로」 · 「항목은 옵션으로, 단계마다는 필수」):
+//   area_notes = { 영역 번호: 교관 단계 코멘트 } (필수 — 평가 저장 전에 단계마다) ·
+//   item_notes = { '영역|항목': { v: 교관 판정, note } } — AI 항목 판정 (일치 · 부분 …) 에 동의하지 않을 때 (선택). 학생에게 보이지 않는다 (데이터 수집)
+addCol('grades', 'area_notes', "TEXT NOT NULL DEFAULT '{}'");
+addCol('grades', 'item_notes', "TEXT NOT NULL DEFAULT '{}'");
+// AI 판정 이견 누적 (관리자 — 「나중에 어드민에서도 누적으로 쌓여야」): 채점을 저장할 때마다 그 답안 · 차수의 이견을 지금 것으로 바꾼다.
+//   AI 판정 · 근거는 그때의 것을 함께 적어 둔다 (AI 를 다시 돌려도 그때 무엇에 이견을 냈는지 남게). 답안이 지워져도 남는다 (참조 없음) · 교관 성명은 적지 않는다 (채점 학습 데이터 규칙)
+db.exec(`CREATE TABLE IF NOT EXISTS ai_feedback (
+  id INTEGER PRIMARY KEY, task_id INTEGER, task_code TEXT, task_type TEXT, submission_id INTEGER NOT NULL, sub_code TEXT, kind TEXT NOT NULL,
+  area INTEGER NOT NULL, area_name TEXT, item TEXT NOT NULL, ai_verdict TEXT, ai_note TEXT, ai_model TEXT, verdict TEXT, note TEXT,
+  student_text TEXT, key_text TEXT, grader_id INTEGER, at TEXT NOT NULL
+)`);
+db.exec('CREATE INDEX IF NOT EXISTS ai_feedback_sub ON ai_feedback (submission_id, kind)');
+db.exec('CREATE INDEX IF NOT EXISTS ai_feedback_at ON ai_feedback (at)');
 
 export const now = () => new Date().toISOString();
 export const J = (v) => JSON.stringify(v ?? null);

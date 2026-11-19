@@ -76,6 +76,8 @@ export function importReport(id, { figure = false, fig = null } = {}) {
     row('지휘관 의도', filled(br.intent) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     row('예하부대 과업', (br.units || []).length ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     row('적군', filled(br.enemy) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
+    // 적 상황 글은 문서에서 채우지 않는다 — 교관이 직접 (사용자 2026-11-19)
+    row('적 상황', filled(t.enemy_info) ? 'ok' : 'no', '적 상황 · 정보 탭에서 직접 입력', '-', 2),
     row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', '작전지역 지도 탭에서 선택 필요', '-', 0),
     row('적 부대 배치', placed ? 'ok' : 'no', '지도에 표시된 적 부대 없음', '-', 2),
     row('작전지역', !aoS ? 'no' : az.guess ? 'warn' : 'ok', aoS ? aoHow + ', 조정 필요' : '지경선, 작전지역 좌표 없음', '-', 1),
