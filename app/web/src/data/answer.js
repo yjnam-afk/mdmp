@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { api, getToken } from './api.js';
 import { progress, stepOutputs, coaAddSteps, coaDeleteSteps, coaRenumber, mainCoaOf } from '../../../shared/mdmp.js';
 import { offlineOn, isNetError, enqueue, outboxAll, outboxFor, outboxCount, outboxDelete, outboxReject, putCache } from './offline.js';
+import { taskDone } from './appNotify.js';
 
 const stores = new Map();
 const PENDING = (sid) => 'mdmp.pending.' + sid;
@@ -187,6 +188,7 @@ function createStore(taskId, key = false, view = null) {
     },
     async submit() {
       await flush();
+      if (!key && !view) taskDone(taskId); // 마감 예약 알림 지움 (앱 알림 — 오프라인 대기 제출도)
       const url = `/submissions/${state.sub.id}/submit`;
       const offline = async () => { await pendingToOutbox(); await queue('submit', url, 'POST', {}); return state.sub; };
       if (offlineOn() && (outboxCount(state.sub.id) || Object.keys(readPending(state.sub.id)).length)) return offline();

@@ -8,6 +8,7 @@ import { remaining } from '../data/api.js';
 import { FrameTitle } from './common.jsx';
 import { KeyAi } from './instAuthor/KeyAi.jsx';
 import { notify } from '../pages/LiveNotice.jsx';
+import { appNotifyOn, endOf } from '../data/appNotify.js';
 
 const SAVE = {
   saved: ['자동 저장됨', '#15C47E'],
@@ -19,7 +20,9 @@ const SAVE = {
 // 마감 임박 알림 (학생 알림 정책 — pages/LiveNotice): 쓰는 동안 남은 시간 30분 · 10분에 한 번씩. 끝 = 제한시간과 과제 마감 중 이른 것
 const warned = new Set();
 function warnLeft(sub, task) {
-  const end = Math.min(sub.startedAt && task.minutes ? Date.parse(sub.startedAt) + task.minutes * 60000 : Infinity, task.closeAt ? Date.parse(task.closeAt) : Infinity);
+  // 앱: 같은 시각에 예약해 둔 알림창 알림이 뜬다 (data/appNotify syncReminders — 둘 다 뜨지 않게). 제한시간이 막 시작됐으면 예약을 다시 맞춘다 (pages/LiveNotice)
+  if (appNotifyOn()) { if (sub.startedAt && !warned.has(sub.id + ':sync')) { warned.add(sub.id + ':sync'); window.dispatchEvent(new Event('mdmp:remind')); } return; }
+  const end = endOf(task, sub);
   const left = end - Date.now();
   const m = [10, 30].find((x) => left > 0 && left <= x * 60000);
   if (!m || warned.has(sub.id + ':' + m)) return;

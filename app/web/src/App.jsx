@@ -25,6 +25,7 @@ import LiveNotice from './pages/LiveNotice.jsx';
 import NewBuild from './pages/NewBuild.jsx';
 import OfflineBar from './pages/OfflineBar.jsx';
 import { startLive, stopLive } from './data/live.js';
+import { clearReminders } from './data/appNotify.js';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
 import MyLibrary from './pages/student/MyLibrary.jsx';
@@ -47,6 +48,7 @@ export default function App() {
   useEffect(() => { const f = () => logout(); window.addEventListener('mdmp:logout-request', f); return () => window.removeEventListener('mdmp:logout-request', f); });
   // 실시간 연동 while logged in
   useEffect(() => { if (user && !user.pwTemp) startLive(); else stopLive(); return () => stopLive(); }, [user?.id, user?.pwTemp]);
+  useEffect(() => { if (user === null) clearReminders(); }, [user]); // undefined = 아직 읽는 중 (앱을 켤 때마다 지우면 오프라인에서 예약이 사라진다) · 로그아웃 → 예약 알림 (마감 · 공개) 지움 — 같은 태블릿을 다른 사람이 쓸 수 있다
   // 닫기가 갈 곳 — 연 화면을 쌓는다 (data/backstack)
   useEffect(() => { onRoute(loc.pathname + loc.search, loc.state); }, [loc.key]);
   const [fresh, setFresh] = useState(0);

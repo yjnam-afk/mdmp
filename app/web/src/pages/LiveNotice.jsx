@@ -9,11 +9,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useLive } from '../data/live.js';
+import { api } from '../data/api.js';
+import { initAppNotify, appNotify, appNotifyOn, syncReminders } from '../data/appNotify.js';
 import { C, font } from './ui.jsx';
 
 // 다른 화면에서 알림 띄우기: notify('마감 10분 전')
 export const notify = (text, path) => window.dispatchEvent(new CustomEvent('mdmp:notice', { detail: { text, path } }));
 const learnShown = new Map(); // 과제 → 마지막 학습자료 알림 시각 (교관이 고칠 때마다 저장된다)
+// 알림창 본문 = 과제 이름 (서버 알림에는 과제 번호만 온다) · 교관 「답안 제출 n건」 — 화면으로 돌아오면 0 부터
+const NAMES = new Map(), subCount = new Map();
+const names = (list) => { for (const t of list || []) NAMES.set(String(t.id), `[${t.code}] ${t.title}`); };
+const nameOf = async (id) => { if (!NAMES.has(String(id))) await api.get('/tasks').then(names).catch(() => {}); return NAMES.get(String(id)) || ''; };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') subCount.clear(); });
 
 export default function LiveNotice({ user, onRefresh }) {
   const nav = useNavigate();
@@ -30,23 +37,41 @@ export default function LiveNotice({ user, onRefresh }) {
     window.addEventListener('mdmp:notice', on);
     return () => window.removeEventListener('mdmp:notice', on);
   }, []);
+  // 앱 알림 (data/appNotify): 앱 시작 · 학생 예약 알림 (마감 30분 · 10분 전 · 과제 공개) — 과제 목록을 받을 때마다 다시 맞춘다
+  const stu = user.role === 'student';
+  const syncList = () => appNotifyOn() && api.get('/tasks').then((r) => { names(r); if (stu) syncReminders(r); }).catch(() => {});
+  useEffect(() => { initAppNotify(nav).then(syncList); }, []);
+  useEffect(() => { if (stu && loc.pathname === '/') syncList(); }, [loc.pathname]); // 첫 화면으로 돌아올 때 (단계를 옮길 때마다 읽지 않는다)
+  useEffect(() => {
+    const v = () => document.visibilityState === 'visible' && syncList();
+    document.addEventListener('visibilitychange', v); window.addEventListener('mdmp:remind', syncList); // mdmp:remind = 과제의 제한시간이 시작됨 (screens/Rail)
+    return () => { document.removeEventListener('visibilitychange', v); window.removeEventListener('mdmp:remind', syncList); };
+  }, []);
+  // 알림 하나: 앱이 뒤에 있으면 알림창 (과제 이름을 본문으로) · 아니면 화면 안 알림
+  const tell = (text, taskId, path, action = path ? ['보기', go(path)] : null, key) => {
+    if (appNotifyOn() && document.visibilityState !== 'visible') { nameOf(taskId).then((n) => appNotify(text, n, path, key)); return; }
+    show(text, action);
+  };
   useLive((d) => {
-    const stu = user.role === 'student';
     const here = (loc.pathname.match(/^\/[si]\/(\d+)/) || [])[1];
     if (!stu) {
-      if (d.type === 'submitted') show(`답안 ${d.code} 제출`, here ? ['새로 보기', onRefresh] : null);
-      else if (d.type === 'question') show('새 질문', ['보기', go(`/i/${d.taskId}/QnA`)]);
+      if (d.type === 'submitted') {
+        // 알림창에서는 과제마다 하나 (「답안 제출 n건」) — 한 반이 몰아서 내면 알림이 수십 개였다
+        const n = (subCount.get(d.taskId) || 0) + 1; subCount.set(d.taskId, n);
+        tell(n > 1 && document.visibilityState !== 'visible' ? `답안 제출 ${n}건` : `답안 ${d.code} 제출`, d.taskId, `/i/${d.taskId}/InstQueue`, here ? ['새로 보기', onRefresh] : null, 'sub' + d.taskId);
+      } else if (d.type === 'question' && !d.deleted && !d.edited) tell('새 질문', d.taskId, `/i/${d.taskId}/QnA`); // 고친 · 지운 질문에도 「새 질문」 이 떴다 (2026-11-19)
       return;
     }
     if (d.type === 'task' && d.moved) {
-      if (d.status === 'open') show('새 과제 공개', ['보기', go('/')]);
-      else if (d.status === 'released') show('평가 결과 공개', ['보기', go(`/s/${d.taskId}/Result`)]);
+      syncList();
+      if (d.status === 'open') tell('새 과제 공개', d.taskId, '/');
+      else if (d.status === 'released') tell('평가 결과 공개', d.taskId, `/s/${d.taskId}/Result`);
       else if (d.status === 'closed' && String(d.taskId) === here) show('작성 마감, 읽기 전용', null);
-    } else if (d.type === 'timeup') { show('제한시간 끝, 자동 제출', null); onRefresh(); } // 서버가 쓴 데까지 제출했다 (answers/model autoSubmit)
-    else if (d.type === 'answer' && d.answered) show('질문 답변 도착', ['보기', go(`/s/${d.taskId}/QnA?q=${d.questionId}`)]); // 그 질문으로 바로 (QnA.jsx ?q=)
+    } else if (d.type === 'timeup') { tell('제한시간 끝, 자동 제출', d.taskId, `/s/${d.taskId}/Main`, null); onRefresh(); syncList(); } // 서버가 쓴 데까지 제출했다 (answers/model autoSubmit)
+    else if (d.type === 'answer' && d.answered) tell('질문 답변 도착', d.taskId, `/s/${d.taskId}/QnA?q=${d.questionId}`); // 그 질문으로 바로 (QnA.jsx ?q=)
     else if (d.type === 'learn' && Date.now() - (learnShown.get(d.taskId) || 0) > 600000) {
       learnShown.set(d.taskId, Date.now());
-      show('학습자료 갱신', ['보기', go(`/s/${d.taskId}/Learn`)]);
+      tell('학습자료 갱신', d.taskId, `/s/${d.taskId}/Learn`);
     }
   });
   if (!note) return null;

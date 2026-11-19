@@ -68,7 +68,7 @@ questions.patch('/questions/:id', need('student'), (req, res) => {
   const text = String(req.body?.text ?? q.text).trim(), stage = req.body?.stage === undefined ? q.stage : Number(req.body.stage);
   checkQuestion(stage, text);
   run('UPDATE questions SET text = ?, stage = ? WHERE id = ?', text, stage, q.id);
-  emit('question', { taskId: q.task_id, questionId: q.id, stage }, 'instructor');
+  emit('question', { taskId: q.task_id, questionId: q.id, stage, edited: true }, 'instructor'); // 고친 질문 — 목록만 다시 읽는다 (「새 질문」 알림 아님)
   res.json(qRow(one('SELECT * FROM questions WHERE id = ?', q.id)));
 });
 questions.delete('/questions/:id', need('student'), (req, res) => {
