@@ -9,7 +9,38 @@ import { api } from '../../data/api.js';
 // 단추 규칙 ③ 동작 = 회색 바탕 (파란 단추는 화면 아래 「다음」 하나 — 사용자 2026-11-16 「통일성」)
 const btnS = () => ({ height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap' });
 
-export function KeyAi({ taskId, empty }) {
+// 참고 교범 (사용자 2026-11-19 「어떤 교리 사용했는지」 · 「항목마다 교리 나오게 하면 너무 복잡」): 단계 단위 — 지금 단계에서 AI 가 참고한 조항만
+//   「참고 교범 n」 단추 → 펼침 (교범 · 문단 · 한국어 요약). 미군 교범 · 북한군 전술 (aetem 조항 카드) — 한국군 야전교범이 아님을 함께 적는다
+function Refs({ list }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const out = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', out); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span ref={box} style={{ position: 'relative', flex: 'none' }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={btnS()}>참고 교범 {list.length}</button>
+      {open && (
+        <span role="dialog" aria-label="참고 교범" style={{ position: 'absolute', top: 52, right: 0, zIndex: 40, width: 440, maxHeight: 460, overflowY: 'auto', padding: '14px 16px', borderRadius: 12, background: '#FFFFFF', border: '1px solid #D1D6DB', boxShadow: '0 8px 24px rgba(0,0,0,.14)', display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left', whiteSpace: 'normal' }}>
+          <b style={{ fontSize: 15, color: '#191F28' }}>이 단계 AI 작성에 참고한 교범</b>
+          {list.map((r, i) => (
+            <span key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ alignSelf: 'flex-start', padding: '2px 8px', borderRadius: 6, background: '#F2F4F6', color: '#333D4B', fontSize: 12, fontWeight: 700 }}>{r.b}{r.p ? ` ${r.p}` : ''}</span>
+              <span style={{ fontSize: 14, lineHeight: 1.55, color: '#191F28', wordBreak: 'keep-all' }}>{r.ko}</span>
+              {r.why && <span style={{ fontSize: 12, lineHeight: 1.5, color: '#6B7684', wordBreak: 'keep-all' }}>{r.why}</span>}
+            </span>
+          ))}
+          <span style={{ fontSize: 12, lineHeight: 1.5, color: '#8B95A1', borderTop: '1px solid #E5E8EB', paddingTop: 8 }}>미군 교범(FM · ATP)과 북한군 전술 자료입니다. 한국군 야전교범이 아니며, 원칙 참고용입니다.</span>
+        </span>
+      )}
+    </span>
+  );
+}
+export function KeyAi({ taskId, empty, step }) {
   // 비어 있는지는 화면을 열 때 한 번만 본다 — 교관이 칸을 지워 다시 쓰는 중에 AI 가 저절로 다시 채우지 않게
   const empty0 = useRef(empty).current;
   const [job, setJob] = useState(null);
@@ -58,6 +89,7 @@ export function KeyAi({ taskId, empty }) {
           <button type="button" onClick={setSeen} style={{ alignSelf: 'flex-end', height: 36, padding: '0 14px', borderRadius: 8, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>확인</button>
         </span>
       )}
+      {!running && step && job?.refs?.steps?.[step]?.length > 0 && <Refs list={job.refs.steps[step]} />}
       {msg && <span role="status" title={job?.state === 'failed' ? job.error || '' : undefined} style={{ fontSize: 13, color: job?.state === 'failed' && mine.current ? '#D22030' : '#4E5968', whiteSpace: 'nowrap' }}>{msg}</span>}
       <button type="button" disabled={running} onClick={start} style={{ ...btnS(!running), opacity: running ? 0.5 : 1 }}>{running ? '채우는 중…' : 'AI로 빈 칸 채우기'}</button>
     </span>

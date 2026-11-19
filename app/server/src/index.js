@@ -4,7 +4,7 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { one, all as allRows } from './db.js';
+import { one, all as allRows, DATA_DIR } from './db.js';
 import { HttpError } from './http.js';
 import { liveRoute } from './live.js';
 import { accounts } from './accounts/routes.js';
@@ -28,7 +28,7 @@ import { upgradePlainOrders } from './hq/store.js';
 import { runHqStartupFixes } from './hq/startupFixes.js';
 import { geo, tileProxy } from './map/geo.js';
 import { aetem } from './map/aetem.js';
-import { seedDemo } from './seed/seed.js';
+import { seedDemo, sampleClassesOnce } from './seed/seed.js';
 import { admin, ensureAdmin, startAutoBackup } from './admin/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -100,6 +100,7 @@ setupRubricTemplates();
 startAiQueue();
 runHqStartupFixes();
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
+sampleClassesOnce(DATA_DIR); // 반 샘플 (시연 데이터에만 · 한 번)
 ensureAdmin();
 // 전체 백업: 하루 한 번 data/backups 에 DB 사본 (최근 MDMP_BACKUP_KEEP 개, 기본 14)
 if (process.env.MDMP_AUTO_BACKUP !== '0') startAutoBackup();

@@ -9,7 +9,7 @@ import { need } from '../accounts/session.js';
 import { allowSecond } from '../accounts/scope.js';
 import { taskRow, taskOf, forStudent } from '../tasks/model.js';
 import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo, autoSubmit } from './model.js';
-import { startKeyFill, keyFillJobs, keyStale } from '../grading/keyFill.js';
+import { startKeyFill, keyFillJobs, keyStale, readRefs } from '../grading/keyFill.js';
 
 export const answers = express.Router();
 
@@ -52,7 +52,7 @@ answers.get('/tasks/:id/keysub', need('instructor'), allowSecond, (req, res) => 
 });
 // 모범답안 AI 채우기 (grading/keyFill.js): 시작 · 상태 — 빈 칸만 채운다
 answers.post('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json(startKeyFill(req.params.id)));
-answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json({ ...(keyFillJobs.get(taskOf(req.params.id).id) || { state: 'none' }), stale: keyStale(taskOf(req.params.id)) }));
+answers.get('/tasks/:id/keysub/ai', need('instructor'), (req, res) => res.json({ ...(keyFillJobs.get(taskOf(req.params.id).id) || { state: 'none' }), refs: readRefs(req.params.id), stale: keyStale(taskOf(req.params.id)) }));
 
 // student: save one step's inputs (merged); minutes adds to that step's time log; history keeps a light edit log
 answers.put('/submissions/:id/steps', need(), (req, res) => {

@@ -15,6 +15,7 @@ import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
 import { keyTouched } from '../answers/model.js';
+import { refsFor, refsText } from './doctrine.js';
 
 export const keyFillJobs = new Map();
 const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 교관 보조다. 문제지(상급부대 작전명령 · 적 상황 · 우리 부대 과업)를 읽고 '
@@ -42,6 +43,10 @@ const snapFile = (id) => path.join(DATA_DIR, 'keyai', `${Number(id)}.json`);
 const hash = (s) => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
 const readSnap = (id) => { try { return JSON.parse(fs.readFileSync(snapFile(id), 'utf8')); } catch { return null; } };
 const writeSnap = (id, s) => { fs.mkdirSync(path.dirname(snapFile(id)), { recursive: true }); fs.writeFileSync(snapFile(id), JSON.stringify(s)); };
+// 참고 교범 (grading/doctrine.js — 사용자 2026-11-19 「aetem에서 사용하는 교리들」): 마지막 AI 채우기가 단계마다 참고한 조항 { at, steps: { rcv: [{ b, p, ko, why }] … } }
+const refsFile = (id) => path.join(DATA_DIR, 'keyai', `${Number(id)}.refs.json`);
+export const readRefs = (id) => { try { return JSON.parse(fs.readFileSync(refsFile(id), 'utf8')); } catch { return null; } };
+const writeRefs = (id, r) => { fs.mkdirSync(path.dirname(refsFile(id)), { recursive: true }); fs.writeFileSync(refsFile(id), JSON.stringify(r)); };
 const same = (a, b) => J(a ?? null) === J(b ?? null);
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 // kept: AI 가 넣었다가 교관이 고친 칸 — 옛 명령서 기준이라 다시 채운 뒤 「직접 고친 칸」 으로 알린다 (사용자 2026-11-13 「응」)
@@ -160,10 +165,14 @@ async function runFill(taskId) {
   const def = t.type === 'def';
   const ctx = { def, problem, head: `과제: [${t.code}] ${t.title} (${def ? '방어' : '공격'}) · 작전 부대 ${t.unit || '대대'}` };
   const step = (n) => keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), step: n });
+  // 단계마다 참고 교범 조항 (3개씩) — 묶음 질문 끝에 붙이고, 화면 「참고 교범」 이 읽게 기록
+  const R = Object.fromEntries(['rcv', 'msn', 'coa', 'war', 'dec', 'ord'].map((k) => [k, refsFor(k, def, 3)]));
+  const withRefs = (p, ...keys) => { const t2 = refsText(keys.flatMap((k) => R[k])); return t2 ? `${p}\n\n${t2}` : p; };
+  writeRefs(t.id, { at: now(), steps: R });
   step('1 · 2단계');
-  const a = parseJSON(await chat(SYSTEM, prompt1(ctx), 3000));
+  const a = parseJSON(await chat(SYSTEM, withRefs(prompt1(ctx), 'rcv', 'msn'), 3000));
   step('3 · 4단계');
-  const b = parseJSON(await chat(SYSTEM, prompt2(ctx, a), 6000));
+  const b = parseJSON(await chat(SYSTEM, withRefs(prompt2(ctx, a), 'coa', 'war'), 6000));
   step('5 ~ 7단계');
   // 5단계 비교표: 답안지에 이미 있는 방책 · 비교 방법 · 평가요소 이름에 맞춰 묻는다 (빈 가중치 · 점수만 채운다 — 사용자 2026-11-13 「순위별, 점수별 가중치는 다 채워줘야」)
   const pre = P(s.steps, {});
@@ -171,7 +180,7 @@ async function runFill(taskId) {
   const rank = decRank(pre.dec); // 방법을 안 골랐으면 순위법 — 학생 화면 · 채점 글과 같은 규칙
   const names = (Array.isArray(pre.dec?.crit) ? pre.dec.crit : []).map((x) => s_(x?.name)).filter(Boolean);
   const concepts = coasK.map((k) => `방책 ${k}: ${s_(pre.coa?.concept?.[k]) || (k === '1' ? '위 방책 1 작전개념' : '작전개념 없음 (방책 1 과 다른 대안으로 가정)')}`).join('\n');
-  const c = parseJSON(await chat(SYSTEM, prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 4500));
+  const c = parseJSON(await chat(SYSTEM, withRefs(prompt3(ctx, a, b, { coas: coasK, rank, names, concepts }), 'dec', 'ord'), 4500));
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
   const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;

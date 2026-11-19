@@ -104,7 +104,7 @@ function railOf(Gen, title) {
         </div>
       ) : key === 'div#2' ? <FrameTitle key="title" title={name} task={task} /> : key === 'div#10' ? [
         // 모범답안 (출제와 따로 연 전체 화면): 닫기 왼쪽에 「AI로 빈 칸 채우기」 (결과 공개 뒤에는 고칠 수 없어 없음)
-        ctx.keyMode && !ctx.readOnly ? <KeyAi key="ai" taskId={task.id} empty={(sub.progress || []).length > 0 && sub.progress.every((p) => !p.have)} /> : null,
+        ctx.keyMode && !ctx.readOnly ? <KeyAi key="ai" taskId={task.id} step={({ Main: 'rcv', Mission: 'msn', COA: 'coa', Wargame: 'war', Decision: 'dec', Order: 'ord' })[String(ctx.screen || '').replace(/^Def/, '')]} empty={(sub.progress || []).length > 0 && sub.progress.every((p) => !p.have)} /> : null,
         <a key="close" href={ctx.homeHref || '/'} aria-label={ctx.keyMode ? '닫기 · 연 화면으로' : '닫기 · 내 과제'} onClick={(e) => { e.preventDefault(); ctx.store?.flush?.(); ctx.home(); }}
           style={{ height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: '1px solid #D1D6DB', color: '#191F28', fontSize: 14, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기

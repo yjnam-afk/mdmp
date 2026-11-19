@@ -26,6 +26,7 @@ import { hashPw, INIT_PW } from '../accounts/password.js';
 import { RUBRIC_DEFAULT, MAP_LAYERS } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import path from 'node:path';
 import { toGeo } from './seedGeo.js';
 import { seedLearnSample } from './seedLearn.js';
 import { varySteps, aiCompare, commentFrom } from './answerVary.js';
@@ -227,11 +228,30 @@ export function addDrawings(sid, type, k, quality, at, only = null) {
 }
 
 // opts.only = [과제 id …]: 지우지 않고 그 샘플 과제만 더한다 (이미 있으면 건너뜀) — 쓰던 DB 에 새 샘플 하나 넣을 때 (node src/seed/seed.js --only=7)
+// 반 샘플: 고군반 1반 (학생 1~10 · 홍길동 · 김정훈) · 2반 (11~20 · 김정훈 · 이신임) · 3반 (21~30 · 홍길동) — 있는 반은 그대로
+export const SAMPLE_CLASSES = [['고군반 1반', 1, 10, [101, 102]], ['고군반 2반', 11, 20, [102, 104]], ['고군반 3반', 21, 30, [101]]];
+export function seedClasses(at = new Date().toISOString()) {
+  for (const [name, lo, hi, insts] of SAMPLE_CLASSES) {
+    if (one('SELECT id FROM classes WHERE name = ?', name)) continue;
+    const cid = run('INSERT INTO classes (name, created_at, updated_at) VALUES (?, ?, ?)', name, at, at).lastInsertRowid;
+    run("UPDATE users SET class_id = ? WHERE role = 'student' AND id BETWEEN ? AND ? AND class_id IS NULL", cid, lo, hi);
+    for (const u of insts) if (one("SELECT 1 x FROM users WHERE id = ? AND role = 'instructor'", u)) run('INSERT OR IGNORE INTO class_instructors (class_id, user_id) VALUES (?, ?)', cid, u);
+  }
+}
+// 이미 있는 시연 데이터 (반이 생기기 전에 만든 것) 에 반 샘플을 한 번 — 시연 계정 (stu01 첫 이름 · inst01 홍길동) 일 때만 ·
+//   한 번 넣으면 표시 파일을 남겨 관리자가 반을 지워도 다시 넣지 않는다. 실제 운용 데이터에는 넣지 않는다
+export function sampleClassesOnce(dataDir) {
+  const mark = path.join(dataDir, '.sample-classes');
+  if (fs.existsSync(mark)) return;
+  const demo = one("SELECT 1 x FROM users WHERE serial = 'stu01' AND name = ?", NAMES[0]) && one("SELECT 1 x FROM users WHERE id = 101 AND serial = 'inst01' AND name = '홍길동'");
+  if (demo && !one('SELECT id FROM classes LIMIT 1')) tx(() => seedClasses());
+  if (demo) fs.writeFileSync(mark, new Date().toISOString());
+}
 export function seedDemo(opts = {}) {
   const only = opts.only?.length ? new Set(opts.only) : null;
   tx(() => {
     if (!only) {
-    for (const t of ['ai_jobs', 'questions', 'learn', 'grades', 'orgs', 'overlays', 'submissions', 'tasks', 'rubric_templates', 'sessions', 'users']) run(`DELETE FROM ${t}`);
+    for (const t of ['ai_jobs', 'questions', 'learn', 'grades', 'orgs', 'overlays', 'submissions', 'tasks', 'rubric_templates', 'sessions', 'class_instructors', 'classes', 'users']) run(`DELETE FROM ${t}`);
     const pw = hashPw('1234'), pwInit = hashPw(INIT_PW), made = iso(-30 * DAY);
     const user = (id, serial, name, role, o = {}) => run('INSERT INTO users (id, serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id, serial, name, role, o.temp ? pwInit : pw, o.admin ? 1 : 0, o.inactive ? 0 : 1, o.temp ? 1 : 0, o.at || made, o.at || made);
@@ -240,6 +260,8 @@ export function seedDemo(opts = {}) {
     user(102, 'inst02', '김정훈', 'instructor');
     user(103, 'inst03', '박성민', 'instructor', { inactive: true });
     user(104, 'inst04', '이신임', 'instructor', { temp: true, at: iso(-DAY) });
+    // 반 샘플 (사용자 2026-11-19 「어드민에 반도 샘플을 넣어서 데이터 만들어줘」): 세 반 · 반마다 학생 10명 · 담당 교관 (한 반에 여럿 · 한 교관이 여러 반)
+    seedClasses(made);
     for (const type of ['atk', 'def']) run('INSERT INTO rubric_templates (type, name, rubric, updated_at) VALUES (?, ?, ?, ?)', type, `기본 루브릭 · ${type === 'def' ? '방어' : '공격'}`, J(RUBRIC_DEFAULT[type]), now());
     }
 
