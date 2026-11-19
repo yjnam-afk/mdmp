@@ -194,8 +194,8 @@ export function orderGeo(bundle, extra) {
 
 // 적 편제 from 1. 상황 가. 적군: 「제50보병사단 151연대」 · 「전차 1개 중대」 · 「3개 포병대대」
 const ECH = ['군단', '사단', '여단', '연대', '대대', '중대', '소대'];
-// 적 편제 (aetem 「적 편제 (작전명령서 전투편성)」 트리): 명령서가 부른 적 부대 (상급 → 주력) · 주력 아래 교리 예하편제 (shared/orbatDoctrine —
-// 행마다 source 'doctrine') · 복종변경 · 배속된 부대. 행 = { unit, echelon, count, note, depth, source? }
+// 적 편제 (aetem 「적 편제 (작전명령서 전투편성)」 트리): 명령서가 부른 적 부대 (상급 → 주력) · 복종변경 · 배속된 부대.
+// 주력 아래 교리 예하편제는 가져오기 (importDoc expandDoctrine) 가 붙인다. 행 = { unit, echelon, count, note, depth, source? }
 function enemyOf(bundle) {
   // 1. 상황 가. 적군 · 부록 정보 (적군 항이 「부록 B 참조」인 명령서)
   const txt = textsOf(bundle).filter((t) => t.enemy || /부록 정보/.test(t.path))
@@ -217,17 +217,22 @@ function enemyOf(bundle) {
     if (!known(unit)) named.push({ unit, echelon: m[2] });
   }
   for (const m of txt.matchAll(/([가-힣]{1,6})\s?(\d+)\s?개\s?([가-힣]{0,4}?)(중대|대대|소대|연대)/g)) {
+    // 「100보병사단으로 3개 보병연대와 …」 = 편성 설명 (조사로 끝나는 앞말) — 배속 부대가 아니다 (「보병사단으로 보병연대」 줄이 생겼다)
+    if (m[1] !== '및' && /(으로|로|는|은|이|가|을|를|의|와|과|에)$/.test(m[1])) continue;
     const unit = `${m[1] === '및' ? '' : m[1]} ${m[3]}${m[4]}`.trim();
     if (!known(unit)) attached.push({ unit, echelon: m[4], count: +m[2] });
   }
   named.sort((a, b) => ECH.indexOf(a.echelon) - ECH.indexOf(b.echelon));
-  const oob = named.map((u, i) => ({ unit: u.unit, echelon: u.echelon, count: 1, note: i < named.length - 1 ? '상급' : '주력', depth: i }));
-  const main = named[named.length - 1];
-  // 교리 예하부대 (ATP 7-100.2 표준편제) 는 여기서 채우지 않는다 — aetem 처럼 교관이 적 편제에서 「교리 예하부대」를 눌렀을 때만 (자동 시드 폐지)
-  if (main) {
-    const d = named.length;
-    for (const a of attached) oob.push({ unit: a.unit, echelon: a.echelon, count: a.count, note: '복종변경 · 배속', depth: d });
-  } else oob.push(...attached.map((a) => ({ ...a, note: '복종변경 · 배속', depth: 0 })));
+  // 제대마다 한 층 — 같은 제대 (「31보병연대와 32보병연대 · 33보병연대」) 는 나란히 (예전엔 31 → 32 → 33 상하로 겹쳤다).
+  //   주력 = 가장 낮은 제대의 처음 부른 부대 · 배속은 주력 바로 아래 (교리 펼치기 expandDoctrine 도 주력 아래)
+  const levels = [...new Set(named.map((u) => u.echelon))], low = levels[levels.length - 1];
+  const main = named.find((u) => u.echelon === low);
+  const oob = [];
+  for (const u of named) {
+    oob.push({ unit: u.unit, echelon: u.echelon, count: 1, note: u.echelon !== low ? '상급' : u === main ? '주력' : '', depth: levels.indexOf(u.echelon) });
+    if (u === main) for (const a of attached) oob.push({ unit: a.unit, echelon: a.echelon, count: a.count, note: '복종변경 · 배속', depth: levels.length });
+  }
+  if (!main) oob.push(...attached.map((a) => ({ ...a, note: '복종변경 · 배속', depth: 0 })));
   return { oob: oob.slice(0, 60) };
 }
 

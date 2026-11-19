@@ -25,3 +25,15 @@ test('적 편제 교리 펼치기: 주력 연대 아래 지휘 줄기 끝까지 
   assert.ok(r.some((x) => /포병중대/.test(x.unit) && x.source === 'doctrine'), '포병대대 한 단계');
   assert.deepEqual(expandDoctrine(r), r, '이미 교리 줄이 있으면 그대로');
 });
+// 명령서 판독 (샘플 700여단 방어 명령 — 「적은 … 100보병사단으로 3개 보병연대와 …」 · 「1제대에는 31보병연대와 32보병연대를, 2제대에는 33보병연대」)
+test('적 편제 판독: 같은 제대는 나란히 · 편성 설명 (조사로 끝나는 말) 은 배속 줄이 아니다', async () => {
+  const fs = await import('node:fs');
+  const { orderGeo } = await import('../src/hq/orderGeo.js');
+  const b = JSON.parse(fs.readFileSync(new URL('../seed/hq-700-def.json', import.meta.url), 'utf8'));
+  const o = orderGeo(b, b.geoText || []).enemy.oob;
+  assert.ok(!o.some((u) => /으로|와 |과 /.test(u.unit)), o.map((u) => u.unit).join(', '));
+  const regs = o.filter((u) => /^3[123]보병연대$/.test(u.unit));
+  assert.equal(regs.length, 3);
+  assert.equal(new Set(regs.map((u) => u.depth)).size, 1, '31 · 32 · 33연대 같은 층');
+  assert.equal(o.filter((u) => /주력/.test(u.note)).length, 1, '주력 하나');
+});

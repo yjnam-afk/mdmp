@@ -29,6 +29,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { toGeo } from './seedGeo.js';
 import { seedLearnSample } from './seedLearn.js';
+import { syncSample, sampleAreas } from './sampleSync.js';
+import { dropKeyAi } from '../grading/keyFill.js';
 import { varySteps, aiCompare, commentFrom } from './answerVary.js';
 import { fixFatalAll } from './fatalFix.js';
 import { checkBundle, metaOf } from '../hq/bundle.js';
@@ -360,6 +362,8 @@ export function seedDemo(opts = {}) {
         }
       }
       if (P0.status === 'released' && !P0.noLearn) seedLearnSample(tid, type);
+      dropKeyAi(tid); // 같은 번호의 옛 과제가 남긴 AI 기록 (지문 · 참고 교범)
+      syncSample(tid); // 적 편제 (교리 표준편제) · 모범답안 참고 교범
       if (P0.preview) run('UPDATE tasks SET config = ? WHERE id = ?', J({ opts: { 1: true } }), tid); // 배포 설정 「사전 열람」
     }
 
@@ -440,5 +444,8 @@ function seedStudent(addQ) {
   ]) if (one('SELECT id FROM tasks WHERE id = ?', q[0]) && !has(q[0], q[3])) addQ(q);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) seedDemo({ many: process.argv.includes('--many'), only: process.argv.includes('--student') ? [8, 9, 10] : (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number), student: process.argv.includes('--student') });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  seedDemo({ many: process.argv.includes('--many'), only: process.argv.includes('--student') ? [8, 9, 10] : (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number), student: process.argv.includes('--student') });
+  await sampleAreas(); // 투명도가 있는 샘플 명령 (D-01) 의 작전지역 · 구역 (python — 트랜잭션 밖)
+}
 // --many: 과제 120개 더 · --only=7: 그 과제만 더함 · --student: 시연 학생 stu03 샘플만 더함 (D-04 · 작성 중 답안 · 질문)
