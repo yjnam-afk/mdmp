@@ -1,6 +1,6 @@
 // 태블릿 로그인 API: 로그인 · 빠른 로그인 (개발용) · 로그아웃 · 내 정보 · 비밀번호 설정
 import express from 'express';
-import { one, run } from '../db.js';
+import { one, all, run } from '../db.js';
 import { HttpError, asyncRoute } from '../http.js';
 import { logLogin, lockGate, loginFail, startSession, tokenOf } from './policy.js';
 import { checkPwAsync, changePassword } from './password.js';
@@ -51,4 +51,13 @@ accounts.post('/login', asyncRoute(async (req, res) => {
 }));
 accounts.post('/logout', need(), (req, res) => { run('DELETE FROM sessions WHERE token = ?', tokenOf(req)); logLogin(req, { user: req.user, surface: 'app', result: 'logout' }); res.json({ ok: true }); });
 accounts.get('/me', need(), (req, res) => res.json(userRow(req.user)));
+// 내 정보 (이름 메뉴 「내 정보」 — 사용자 2026-11-19 「학생이고 교관이고간에 내 정보를 보는 곳이 없네」): 보기만 · 반 (학생 = 소속 반 · 교관 = 담당 반) ·
+//   이름 · 아이디 · 반은 관리자 콘솔에서만 바꾼다. 비밀번호는 POST /password (현재 비밀번호 확인 · 다른 기기 로그아웃)
+accounts.get('/me/info', need(), (req, res) => {
+  const u = req.user;
+  const classes = u.role === 'student'
+    ? (u.class_id ? [one('SELECT name FROM classes WHERE id = ?', u.class_id)?.name].filter(Boolean) : [])
+    : all('SELECT c.name FROM class_instructors ci JOIN classes c ON c.id = ci.class_id WHERE ci.user_id = ? ORDER BY c.name', u.id).map((x) => x.name);
+  res.json({ ...userRow(u), classes });
+});
 accounts.post('/password', need(), (req, res) => { changePassword(req.user, req.body, tokenOf(req)); res.json({ ok: true, user: userRow(one('SELECT * FROM users WHERE id = ?', req.user.id)) }); });

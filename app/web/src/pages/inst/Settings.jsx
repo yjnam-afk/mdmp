@@ -24,38 +24,53 @@ function StudentsPanel() {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const load = () => api.get('/students').then(setList).catch((e) => { setErr(e.message); setList([]); });
-  useEffect(() => { load(); }, []);
+  // 반 (사용자 2026-11-19 「교관 학생 명단에도 반 업데이트」): 반 칸 · 반으로 거르기 (내 담당 반 표시) — 반을 바꾸는 것은 관리자 콘솔 (학생 계정 관리)
+  const [classes, setClasses] = useState([]);
+  const [cf, setCf] = useState('');
+  useEffect(() => { load(); api.get('/classes').then((r) => setClasses([...r].sort((a, b) => Number(b.mine) - Number(a.mine)))).catch(() => setClasses([])); }, []);
   const run = async (fn, ok) => { setErr(''); setMsg(''); try { const r = await fn(); setMsg(typeof ok === 'function' ? ok(r) : ok); await load(); } catch (e) { setErr(e.message); } };
   const all = list || [];
   const key = q.trim();
   // 비밀번호 찾기 요청 칸 · 거르기는 뺐다 — 요청은 관리자 콘솔 (학생 계정 관리) 이 받는다 (사용자 2026-11-16 「교관에 학생 명단에 비밀번호 찾기 요청이 왜 있냐고」)
-  const hit = all.filter((u) => !key || u.serial.includes(key) || u.name.includes(key));
+  const mineIds = new Set(classes.filter((x) => x.mine).map((x) => x.id));
+  const inCls = (u) => !cf || (cf === 'mine' ? mineIds.has(u.classId) : cf === 'none' ? u.classId == null : String(u.classId ?? '') === cf);
+  const hit = all.filter((u) => (!key || u.serial.includes(key) || u.name.includes(key)) && inCls(u));
   const pages = Math.max(1, Math.ceil(hit.length / PAGE));
   const p = Math.min(page, pages - 1);
   const shown = hit.slice(p * PAGE, p * PAGE + PAGE);
-  const COLS = '120px minmax(0, 1fr) 150px';
+  const COLS = classes.length ? '120px minmax(0, 1fr) 140px 150px' : '120px minmax(0, 1fr) 150px';
   const nb = (dis) => ({ height: 40, minWidth: 44, border: 'none', borderRadius: 10, background: '#F2F4F6', color: '#333D4B', fontSize: 16, fontFamily: 'inherit', cursor: dis ? 'default' : 'pointer', opacity: dis ? 0.4 : 1 });
   return (
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <input aria-label="찾기" placeholder="아이디 · 이름 찾기" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ ...inp, width: 220 }} />
+        {classes.length > 0 && (
+          <select aria-label="반으로 거르기" value={cf} onChange={(e) => { setCf(e.target.value); setPage(0); }} style={{ ...inp, width: 180 }}>
+            <option value="">모든 반</option>
+            {mineIds.size > 0 && <option value="mine">내 담당 반</option>}
+            {classes.map((x) => <option key={x.id} value={String(x.id)}>{x.name}{x.mine ? ' (담당)' : ''}</option>)}
+            <option value="none">반 없음</option>
+          </select>
+        )}
         <span style={{ flex: 1 }} />
+        {list && <span style={{ fontSize: 14, color: C.sub }}>{key || cf ? '조건에 맞는' : '전체'} <b style={{ color: C.ink }}>{hit.length}명</b></span>}
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {msg && !err && <Notice>{msg}</Notice>}
       {list === null ? <Loading /> : (
         <div role="table" aria-label="학생 명단" style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: 'hidden' }}>
           <div role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 40, padding: '0 14px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: C.sub }}>
-            <span>아이디</span><span>이름</span><span />
+            <span>아이디</span><span>이름</span>{classes.length > 0 && <span>반</span>}<span />
           </div>
           {shown.map((u, i) => (
             <div key={u.id} role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 48, padding: '0 14px', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14 }}>
               <span style={{ fontFamily: mono }}>{u.serial}</span>
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name}</span>
+              {classes.length > 0 && <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: u.className ? C.ink : C.sub }}>{u.className || '—'}</span>}
               <button type="button" onClick={async () => { if (await ask(`${u.serial} ${u.name}\n비밀번호를 초기화할까요?`, { ok: '초기화' })) run(() => api.put(`/students/${u.id}`, { resetPassword: true }), (r) => `${u.serial} 비밀번호 초기화, 초기 비밀번호 ${r.initPw}`); }} style={{ ...smallBtn(false), justifySelf: 'end', height: 40 }}>비밀번호 초기화</button>
             </div>
           ))}
-          {!shown.length && <div style={{ padding: 16, color: C.sub, fontSize: 14 }}>{key ? '찾는 학생 없음' : '학생 없음'}</div>}
+          {!shown.length && <div style={{ padding: 16, color: C.sub, fontSize: 14 }}>{key || cf ? '조건에 맞는 학생 없음' : '학생 없음'}</div>}
         </div>
       )}
       {hit.length > PAGE && (

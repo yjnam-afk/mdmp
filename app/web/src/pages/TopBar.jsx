@@ -3,6 +3,7 @@
 //   왼쪽 로고 · 화면 제목 / 오른쪽 도구 단추 (TopBtn) · 내 이름 단추 (Profile: 첫 글자 · 이름 · 역할 ▾ → 메뉴: 이름 · 아이디 / 항목 / 로그아웃)
 import { useEffect, useRef, useState } from 'react';
 import { font, mono } from './ui.jsx';
+import { MyInfo } from './MyInfo.jsx';
 
 export const ghost = { height: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 12, border: 'none', background: 'transparent', color: '#333D4B', fontSize: 15, fontWeight: 600, fontFamily: font, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' };
 const item = { width: '100%', height: 48, padding: '0 16px', boxSizing: 'border-box', border: 'none', background: 'transparent', color: '#191F28', fontSize: 15, fontFamily: font, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 };
@@ -15,6 +16,7 @@ export const ICON = {
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
   layers: <><path d="M12 3 21 8 12 13 3 8z" /><path d="M3 12l9 5 9-5" /><path d="M3 16l9 5 9-5" /></>,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.5 3.6 5.4" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   logout: <><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></>
 };
 
@@ -42,8 +44,10 @@ export function TopBtn({ icon, label, count = 0, onClick, ...rest }) {
 }
 
 // 내 이름 단추 + 드롭다운 — items: [{ label, icon, onClick, extra }] · 맨 아래 로그아웃 (빨강). 바깥을 누르거나 Esc 로 닫힌다
+// 맨 위 「내 정보」 (학생 · 교관 공통 — pages/MyInfo.jsx: 보기 · 비밀번호 변경)
 export function Profile({ user, role, items = [], dot = false, onLogout }) {
   const [open, setOpen] = useState(false);
+  const [info, setInfo] = useState(false);
   const box = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -67,13 +71,15 @@ export function Profile({ user, role, items = [], dot = false, onLogout }) {
             <b style={{ display: 'block', fontSize: 16 }}>{user.name} {role}</b>
             <span style={{ fontSize: 13, color: '#8B95A1', fontFamily: mono }}>{user.serial}</span>
           </div>
+          <button type="button" role="menuitem" onClick={pick(() => setInfo(true))} style={item} className="hdr-item">{ic(ICON.user)}<span style={{ flex: 1 }}>내 정보</span></button>
           {items.map((it) => (
             <button key={it.label} type="button" role="menuitem" onClick={pick(it.onClick)} style={item} className="hdr-item">{ic(it.icon)}<span style={{ flex: 1 }}>{it.label}</span>{it.extra}</button>
           ))}
-          {items.length > 0 && <div style={{ height: 1, background: '#F2F4F6' }} />}
+          <div style={{ height: 1, background: '#F2F4F6' }} />
           <button type="button" role="menuitem" onClick={pick(onLogout)} style={{ ...item, color: '#E5484D' }} className="hdr-item">{ic(ICON.logout)}로그아웃</button>
         </div>
       )}
+      {info && <MyInfo user={user} onClose={() => setInfo(false)} />}
     </div>
   );
 }

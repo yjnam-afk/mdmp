@@ -16,7 +16,7 @@ import { gradeOf, gradeRow, KEY_MIN, keyHave } from './model.js';
 import { drawingItems } from './drawText.js';
 
 export const ai = express.Router();
-const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']); for (const o of overlays) if (o.coa !== 'common') set.add(String(o.coa)); return [...set].sort(); };
+export const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']); for (const o of overlays) if (o.coa !== 'common') set.add(String(o.coa)); return [...set].sort(); };
 // 문제지 글 (AI 비교 · 치명적 오류 확인이 함께 본다): 상황 · 상급부대 명령 · 적 상황 · 우리 부대 과업
 export const problemText = (t) => {
   const br = P(t.brief, {});

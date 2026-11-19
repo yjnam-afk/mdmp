@@ -6,7 +6,8 @@ import { LAYERS, STUDENT_LAYERS, latestOverlays, mainCoaOf } from '../../../shar
 // 경위도 → MGRS (52S, 100 m — 4 + 4 자리) — web/src/geo/lib/utm.ts latLonToMgrs 와 같은 식 (WGS84 · UTM 52 존 · 중앙 경도 129°)
 const A = 6378137, K0 = 0.9996, E2 = 0.00669438, EP2 = E2 / (1 - E2);
 const COL = 'ABCDEFGH', ROW = 'ABCDEFGHJKLMNPQRSTUV';
-export function toMgrs(lng, lat) {
+// digits = 칸마다 자릿수 (3 = 100 m · 5 = 1 m) · full = 존 · 위도대 (52S) 를 앞에 — 도식 레이어 내보내기는 5 자리 full
+export function toMgrs(lng, lat, digits = 3, full = false) {
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return '';
   const phi = lat * Math.PI / 180, lam = (lng - 129) * Math.PI / 180;
   const N = A / Math.sqrt(1 - E2 * Math.sin(phi) ** 2), T = Math.tan(phi) ** 2, C = EP2 * Math.cos(phi) ** 2, Aa = Math.cos(phi) * lam;
@@ -16,8 +17,9 @@ export function toMgrs(lng, lat) {
   const n = K0 * (M + N * Math.tan(phi) * (Aa ** 2 / 2 + (5 - T + 9 * C + 4 * C ** 2) * Aa ** 4 / 24 + (61 - 58 * T + T ** 2 + 600 * C - 330 * EP2) * Aa ** 6 / 720));
   if (e < 100000 || e >= 900000 || n < 0) return '';
   const sq = COL[Math.floor(e / 100000) - 1] + ROW[(Math.floor(n / 100000) + 5) % 20];
-  const d = (v) => String(Math.floor((v % 100000) / 100)).padStart(3, '0');
-  return `${sq} ${d(e)} ${d(n)}`;
+  const d = (v) => String(Math.floor((v % 100000) / 10 ** (5 - digits))).padStart(digits, '0');
+  const band = 'CDEFGHJKLMNPQRSTUVWX'[Math.min(19, Math.max(0, Math.floor((lat + 80) / 8)))];
+  return `${full ? `52${band} ` : ''}${sq} ${d(e)} ${d(n)}`;
 }
 
 // 도형 종류 (편집기 preset_id · type) → 이름

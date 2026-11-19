@@ -595,10 +595,10 @@ const sel = (attr, k, opts, cur) =>`<select class="in" ${attr}="${k}">${opts.map
 PAGES.learn = {
   async load() { DATA = await api('GET', '/data' + lfQs()); },
   html() {
-    const T = DATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + t.withAi, 0);
+    const T = DATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + (t.rows ?? t.withAi), 0);
     const { R, pages, rows } = lpage(T), allOn = R.length && R.every(t => LSEL.has(t.task)), any = Object.values(LF).some(Boolean);
     return `<div class="page"><div class="ptitle"><h1>채점 학습 데이터</h1><span class="sp flex1"></span><button class="btn" id="fbx" ${DATA.feedback ? '' : 'disabled'} title="답안 평가에서 교관이 AI 항목 판정에 동의하지 않은 기록 (누적 · 학생 비공개)">AI 판정 이견 내보내기${DATA.feedback ? ` (${DATA.feedback}건)` : ''}</button><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
-    ${critLine('채점이 확정되고 AI 판정이 있는 학생 답안 (개인정보 제외)', DATA.rules)}
+    ${critLine('채점이 확정된 학생 답안: 입력(답안 글) · 교관 평가 전부 · AI 판정 · 과제별 문제지와 모범답안 (개인정보 제외)', DATA.rules)}
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
       <label class="fi"><span>과제</span>${sel('data-lf', 'released', [['', '전체'], ['1', '결과 공개된 과제']], LF.released)}</label>
@@ -607,8 +607,8 @@ PAGES.learn = {
       ${any || LQ ? '<button class="btn sm" id="lfreset">초기화</button>' : ''}${lcount(R, T)}
     </div>
     <div class="wtbl"><table class="t"><thead><tr><th class="ck"><input type="checkbox" id="lall" ${allOn ? 'checked' : ''} ${R.length ? '' : 'disabled'}></th><th>과제</th><th class="center" style="width:100px">상태</th><th class="center" style="width:110px">채점 확정</th><th class="center" style="width:110px">학습 대상</th><th class="center" style="width:110px" title="비교한 평가 영역 중 AI 등급과 교관 확정 등급이 같은 비율">등급 일치</th></tr></thead>
-      <tbody>${rows.map(t => `<tr class="${LSEL.has(t.task) ? 'sel' : ''}"><td class="ck"><input type="checkbox" data-lt="${esc(t.task)}" ${LSEL.has(t.task) ? 'checked' : ''}></td><td><b>${esc(t.task)}</b> ${esc(t.title)} <span class="muted">· ${t.op === 'def' ? '방어' : '공격'}</span></td><td class="center"><span class="muted">${TASK_ST[t.status] || t.status}</span></td><td class="center">${t.final}</td><td class="center">${t.withAi || '<span class="muted">0</span>'}</td><td class="center">${pct(t.agree, t.compared)}</td></tr>`).join('') || `<tr><td colspan="6" class="center muted" style="padding:28px">${any || LQ ? '조건에 맞는 과제가 없습니다.' : '제출된 답안이 없습니다.'}</td></tr>`}</tbody></table></div>${pagerHtml(LPG, pages)}
-    ${T.length && !n ? '<p class="fhint" style="margin:10px 2px 0">조건에 맞는 학습 대상이 없습니다. AI 판정이 있는 답안의 채점을 확정하면 표시됩니다.</p>' : ''}</div>`;
+      <tbody>${rows.map(t => `<tr class="${LSEL.has(t.task) ? 'sel' : ''}"><td class="ck"><input type="checkbox" data-lt="${esc(t.task)}" ${LSEL.has(t.task) ? 'checked' : ''}></td><td><b>${esc(t.task)}</b> ${esc(t.title)} <span class="muted">· ${t.op === 'def' ? '방어' : '공격'}</span></td><td class="center"><span class="muted">${TASK_ST[t.status] || t.status}</span></td><td class="center">${t.final}</td><td class="center">${(t.rows ?? t.withAi) || '<span class="muted">0</span>'}${t.withAi ? ` <span class="muted">(AI ${t.withAi})</span>` : ''}</td><td class="center">${pct(t.agree, t.compared)}</td></tr>`).join('') || `<tr><td colspan="6" class="center muted" style="padding:28px">${any || LQ ? '조건에 맞는 과제가 없습니다.' : '제출된 답안이 없습니다.'}</td></tr>`}</tbody></table></div>${pagerHtml(LPG, pages)}
+    ${T.length && !n ? '<p class="fhint" style="margin:10px 2px 0">조건에 맞는 학습 대상이 없습니다. 답안 채점을 확정하면 표시됩니다.</p>' : ''}</div>`;
   },
   bind() {
     bindCrit();

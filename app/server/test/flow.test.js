@@ -232,3 +232,34 @@ test('반: 관리자가 반 · 학생 · 담당 교관 (여럿) 을 정하고, �
   assert.equal((await call('DELETE', `/admin/classes/${c.id}`, A)).status, 200);
   assert.deepEqual((await call('GET', `/tasks/${t.id}`, I)).body.targetClasses, []);
 });
+
+// 내 정보 (사용자 2026-11-19 「내 정보를 보는 곳이 없네」 · 「비번 수정」): 보기 (반 포함) · 비밀번호 변경은 현재 비밀번호 확인
+test('내 정보: 학생은 소속 반 · 교관은 담당 반 · 비밀번호 변경', async () => {
+  const S = await demo('stu20'), I = await demo('inst02');
+  const si = (await call('GET', '/me/info', S)).body, ii = (await call('GET', '/me/info', I)).body;
+  assert.deepEqual([si.serial, si.classes], ['stu20', ['고군반 2반']]);
+  assert.deepEqual(ii.classes.filter((x) => x.startsWith('고군반')), ['고군반 1반', '고군반 2반']);
+  assert.equal((await call('POST', '/password', S, { current: 'wrong', next: 'abcd1234', confirm: 'abcd1234' })).status, 400, '현재 비밀번호가 틀리면');
+  assert.equal((await call('POST', '/password', S, { current: '1234', next: 'abcd1234', confirm: 'abcd1235' })).status, 400, '확인이 다르면');
+  assert.equal((await call('POST', '/password', S, { current: '1234', next: 'abcd1234', confirm: 'abcd1234' })).status, 200);
+  assert.equal((await call('POST', '/login', null, { serial: 'stu20', password: 'abcd1234' })).status, 200, '새 비밀번호로 로그인');
+});
+
+// AI 학습 데이터 (사용자 2026-11-19 「교관의 평가도 다 데이터로 · 왜 지금은 점수만 내보내냐」): 입력 · 교관 평가 전부 · 과제 문맥
+test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · 치명적 오류 · 공통 지표 · 종합) · 문제지 · 모범답안', async () => {
+  const A = (await call('POST', '/admin/login', null, { serial: 'inst01', password: '1234' })).body.token;
+  const L = (await call('GET', '/admin/data/learn', A)).body;
+  assert.equal(L.schema, 'mdmp-grading-train/3');
+  assert.ok(L.count > 0);
+  const r = L.rows[0];
+  assert.ok(r.input.items.length > 0 && r.input.items.every((x) => x.label && x.text), '학생 답안 글');
+  assert.ok(r.first.areas.length > 0 && 'comment' in r.first.areas[0], '영역 등급 · 단계 코멘트');
+  for (const k of ['fatal', 'common', 'comment', 'learnCandidate', 'annotations']) assert.ok(k in r.first, k);
+  assert.ok(L.rows.some((x) => x.ai === null) || L.rows.every((x) => x.ai), 'AI 없는 답안도 넣을 수 있다');
+  const T = L.tasks[r.task];
+  assert.ok(T.problem && T.rubric.areas.length === r.first.areas.length, '과제 문제지 · 채점 기준');
+  assert.ok(!JSON.stringify(L).includes('"student"') && !/stu\d\d/.test(JSON.stringify(L.rows)), '학생 아이디 · 이름 없음');
+  const G = (await call('GET', '/admin/data/layers/export', A)).body;
+  assert.equal(G.schema, 'mdmp-layers/geojson-2');
+  if (G.count) { const g = G.rows[0]; assert.ok('annotation' in g && 'aiDrawing' in g && 'comment' in g.grades[0]); assert.ok(g.task in G.keys); assert.match(g.layers[0].geojson.features[0].properties.mgrs[0], /^52[ST] [A-H][A-V] \d{5} \d{5}$/, '도형마다 MGRS (1 m)'); }
+});
