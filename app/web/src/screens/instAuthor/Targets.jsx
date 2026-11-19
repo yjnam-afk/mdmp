@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
+import { api } from '../../data/api.js';
 
 // 대상 학생 — task.targets: [] = 전체 학생 · ids = 그 학생만. 전체일 때는 명단을 펼치지 않는다 (40장 체크 카드는 군더더기 — 2026-10-28).
 // 사용자 2026-11-12 「학생 지정은 여전히 ui가 이상한데」 → 「학생 지정에서 스크롤이 너무 짧은데」 (기본 정보 카드 남는 자리에 3줄만 보였다):
 //   · 고르는 방식 = 한 덩어리 전환 단추 (작전 유형과 같은 모양): 전체 학생 n명 | 학생 지정
 //   · 학생 지정 = 카드에는 요약 한 줄 (선택 n명 · 이름 몇 · 「학생 고르기」) · 고르기는 큰 창 (찾기 · 선택 n / 전체 · 모두 선택 · 해제 →
 //     네모 체크 목록 → 완료) — 창은 「학생 고르기」 단추로만 연다
+// 반 지정 (사용자 2026-11-19 「어드민에서 반 이름을 설정 · 학생들 반을 넣어주고 · 반 담당 교관」): task.targetClasses = 반 id — 그 반 학생 모두
+//   (나중에 반에 들어온 학생도). 반이 하나도 없으면 「반 지정」 칸을 보이지 않는다. 내 담당 반이 앞에 · 「담당」 표시
 const FONT = 'inherit';
 export function Targets({ task, students, editable, edit }) {
-  const ids = task.targets || [];
-  const [pick, setPick] = useState(ids.length > 0);
+  const ids = task.targets || [], cids = task.targetClasses || [];
+  const [mode, setMode] = useState(cids.length ? 'cls' : ids.length ? 'pick' : 'all');
+  const pick = mode === 'pick';
+  const [classes, setClasses] = useState([]);
+  useEffect(() => { api.get('/classes').then((r) => setClasses([...r].sort((a, b) => Number(b.mine) - Number(a.mine)))).catch(() => setClasses([])); }, []);
+  const [cf, setCf] = useState(''); // 학생 고르기 창의 반 거르기
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   // 전체로 바꾸면 명단은 비우되 (서버: [] = 전체) 기억해 두었다가 학생 지정으로 돌아오면 되살린다 — 이 단말에 과제별로
@@ -19,7 +26,10 @@ export function Targets({ task, students, editable, edit }) {
   const on = new Set(ids);
   const toggle = (id) => edit({ targets: on.has(id) ? ids.filter((x) => x !== id) : [...ids, id] }, true);
   const needle = q.trim().toLowerCase();
-  const shown = needle ? students.filter((x) => `${x.name} ${x.serial || ''}`.toLowerCase().includes(needle)) : students;
+  const shown = students.filter((x) => (!needle || `${x.name} ${x.serial || ''}`.toLowerCase().includes(needle)) && (!cf || String(x.classId ?? '') === cf || (cf === 'none' && x.classId == null)));
+  const con = new Set(cids);
+  const toggleCls = (id) => edit({ targetClasses: con.has(id) ? cids.filter((x) => x !== id) : [...cids, id] }, true);
+  const nCls = classes.filter((c) => con.has(c.id)).reduce((n, c) => n + c.students, 0);
   const names = students.filter((x) => on.has(x.id)).map((x) => x.name);
   useEffect(() => { if (!open) return undefined; const esc = (e) => { if (e.key === 'Escape') setOpen(false); }; document.addEventListener('keydown', esc); return () => document.removeEventListener('keydown', esc); }, [open]);
   const seg = (sel) => ({ flex: 1, height: 40, border: 'none', borderRadius: 9, fontSize: 15, fontWeight: sel ? 700 : 500, fontFamily: FONT, cursor: editable ? 'pointer' : 'default',
@@ -28,9 +38,23 @@ export function Targets({ task, students, editable, edit }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div role="group" aria-label="대상 학생" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, background: '#F2F4F6', maxWidth: 420 }}>
-        <button type="button" disabled={!editable} aria-pressed={!pick} onClick={() => { setPick(false); if (ids.length) { keep(ids); edit({ targets: [] }, true); } }} style={seg(!pick)}>전체 학생 {students.length}명</button>
-        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => { setPick(true); const k = !ids.length ? kept() : []; if (k.length) edit({ targets: k }, true); }} style={seg(pick)}>학생 지정</button>{/* 창은 「학생 고르기」 로만 (사용자 2026-11-12 「학생 지정 누르면 무조건 팝업이 뜨네?」) */}
+        <button type="button" disabled={!editable} aria-pressed={mode === 'all'} onClick={() => { setMode('all'); if (ids.length) keep(ids); if (ids.length || cids.length) edit({ targets: [], targetClasses: [] }, true); }} style={seg(mode === 'all')}>전체 학생 {students.length}명</button>
+        {classes.length > 0 && <button type="button" disabled={!editable} aria-pressed={mode === 'cls'} onClick={() => { setMode('cls'); if (ids.length) { keep(ids); edit({ targets: [] }, true); } }} style={seg(mode === 'cls')}>반 지정</button>}
+        <button type="button" disabled={!editable} aria-pressed={pick} onClick={() => { setMode('pick'); const k = !ids.length ? kept() : []; edit({ ...(k.length ? { targets: k } : {}), ...(cids.length ? { targetClasses: [] } : {}) }, true); }} style={seg(pick)}>학생 지정</button>{/* 창은 「학생 고르기」 로만 (사용자 2026-11-12 「학생 지정 누르면 무조건 팝업이 뜨네?」) */}
       </div>
+      {mode === 'cls' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div role="group" aria-label="대상 반" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {classes.map((c) => { const sel = con.has(c.id); return (
+              <button key={c.id} type="button" role="checkbox" aria-checked={sel} disabled={!editable} onClick={() => toggleCls(c.id)}
+                style={{ height: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${sel ? '#3182F6' : '#D1D6DB'}`, background: sel ? '#E8F3FF' : '#FFFFFF', color: '#191F28', display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: sel ? 700 : 500, fontFamily: FONT, cursor: editable ? 'pointer' : 'default' }}>
+                <span aria-hidden="true" style={{ width: 18, height: 18, boxSizing: 'border-box', borderRadius: 5, border: `2px solid ${sel ? '#3182F6' : '#B0B8C1'}`, background: sel ? '#3182F6' : '#FFFFFF', color: '#FFFFFF', fontSize: 12, lineHeight: '14px', textAlign: 'center' }}>{sel ? '✓' : ''}</span>
+                {c.name}<span style={{ fontSize: 13, color: '#8B95A1', fontWeight: 500 }}>{c.students}명</span>{c.mine && <span style={{ fontSize: 12, padding: '1px 6px', borderRadius: 6, background: '#F2F4F6', color: '#4E5968', fontWeight: 600 }}>담당</span>}
+              </button>); })}
+          </div>
+          <span style={{ fontSize: 14, color: '#4E5968' }}>{cids.length ? <>선택 <b style={{ color: '#1B64DA' }}>{cids.length}</b>개 반 · 학생 {nCls}명 (나중에 반에 들어온 학생도 포함)</> : '반을 고르지 않으면 전체 학생에게 공개'}</span>
+        </div>
+      )}
       {pick && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '6px 6px 6px 14px', border: '1px solid #E5E8EB', borderRadius: 12, background: '#FFFFFF' }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: '#4E5968', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -49,6 +73,12 @@ export function Targets({ task, students, editable, edit }) {
               <b style={{ fontSize: 18, flex: 'none', marginRight: 6 }}>학생 고르기</b>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 · 아이디 찾기" aria-label="학생 찾기" autoFocus
                 style={{ flex: 1, minWidth: 0, maxWidth: 280, height: 38, boxSizing: 'border-box', padding: '0 12px', borderRadius: 10, border: '1px solid #D1D6DB', fontSize: 15, fontFamily: FONT }} />
+              {classes.length > 0 && (
+                <select value={cf} onChange={(e) => setCf(e.target.value)} aria-label="반으로 거르기" style={{ height: 38, padding: '0 8px', borderRadius: 10, border: '1px solid #D1D6DB', fontSize: 14, fontFamily: FONT, background: '#FFFFFF' }}>
+                  <option value="">모든 반</option>{classes.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}<option value="none">반 없음</option>
+                </select>
+              )}
+              {cf && <button type="button" onClick={() => edit({ targets: [...new Set([...ids, ...shown.map((x) => x.id)])] }, true)} style={small}>이 반 모두 선택</button>}
               <span style={{ flex: 1 }} />
               <span style={{ fontSize: 14, color: '#4E5968', whiteSpace: 'nowrap' }}>선택 <b style={{ color: ids.length ? '#1B64DA' : '#191F28' }}>{ids.length}</b> / {students.length}명</span>
               <button type="button" onClick={() => edit({ targets: students.map((x) => x.id) }, true)} style={small}>모두 선택</button>
@@ -65,7 +95,7 @@ export function Targets({ task, students, editable, edit }) {
                       {sel && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
                     </span>
                     <span style={{ fontSize: 15, fontWeight: sel ? 700 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</span>
-                    <span style={{ fontSize: 13, color: '#8B95A1', whiteSpace: 'nowrap' }}>{x.serial}</span>
+                    <span style={{ fontSize: 13, color: '#8B95A1', whiteSpace: 'nowrap' }}>{x.serial}{x.className ? ` · ${x.className}` : ''}</span>
                   </button>
                 );
               })}

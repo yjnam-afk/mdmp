@@ -86,7 +86,8 @@ async function aiTick() {
   aiRunning = true;
   setAiJob(s.id, 'running', { tries: j.tries });
   try {
-    const grader = one('SELECT grader_id AS id FROM grades WHERE submission_id = ? AND kind = ?', s.id, 'first') || one("SELECT id FROM users WHERE role = 'instructor' ORDER BY id LIMIT 1");
+    // 1차 채점 줄의 주인 = 출제 교관 (사용자 2026-11-19 「출제한 교관만」 — 전에는 첫 교관 계정이라 다른 교관이 출제한 답안의 1차 채점관처럼 보였다)
+    const grader = one('SELECT grader_id AS id FROM grades WHERE submission_id = ? AND kind = ?', s.id, 'first') || one('SELECT created_by AS id FROM tasks WHERE id = ?', s.task_id) || one("SELECT id FROM users WHERE role = 'instructor' ORDER BY id LIMIT 1");
     const r = await runCompare(s, grader.id);
     // 단계 일부가 시간 초과 · 해석 실패면 결과는 두고 다시 시도 (전에는 「완료」 로 굳어 그 영역 AI 등급이 이유 없이 비었다)
     const tries = j.tries + 1;

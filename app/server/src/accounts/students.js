@@ -13,7 +13,12 @@ import { resetToInitPw } from './users.js';
 export const students = express.Router();
 // 비활성 학생은 새 과제 대상에 넣지 않는다 (관리자 웹 ADM-02)
 // pwRequestAt: 비밀번호 찾기 요청 (열린 것) — 설정 › 학생 명단이 표시 · 초기화하면 닫힌다
-students.get('/students', need('instructor'), (_req, res) => res.json(all(`SELECT u.id, u.serial, u.name, (SELECT max(r.created_at) FROM account_requests r WHERE r.user_id = u.id AND r.kind = 'pw' AND r.status = 'open') AS pwRequestAt
+// 반 (classId · className — 출제 대상의 학생 고르기에서 반으로 거르기) · 반 목록 (출제 대상 「반 지정」 · 담당 반 = mine)
+students.get('/classes', need('instructor'), (req, res) => res.json(all('SELECT * FROM classes ORDER BY name, id').map((c) => ({ id: c.id, name: c.name,
+  students: one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1 AND class_id = ?", c.id).n,
+  instructors: all('SELECT u.id, u.name FROM class_instructors ci JOIN users u ON u.id = ci.user_id WHERE ci.class_id = ? ORDER BY u.name', c.id),
+  mine: !!one('SELECT 1 x FROM class_instructors WHERE class_id = ? AND user_id = ?', c.id, req.user.id) }))));
+students.get('/students', need('instructor'), (_req, res) => res.json(all(`SELECT u.id, u.serial, u.name, u.class_id AS classId, (SELECT c.name FROM classes c WHERE c.id = u.class_id) AS className, (SELECT max(r.created_at) FROM account_requests r WHERE r.user_id = u.id AND r.kind = 'pw' AND r.status = 'open') AS pwRequestAt
   FROM users u WHERE u.role = 'student' AND u.active = 1 ORDER BY u.serial`)));
 students.get('/students/requests', need('instructor'), (_req, res) => res.json({ count: one("SELECT count(*) AS n FROM account_requests r JOIN users u ON u.id = r.user_id WHERE r.kind = 'pw' AND r.status = 'open' AND u.role = 'student' AND u.active = 1").n }));
 students.put('/students/:id', need('instructor'), (req, res) => {

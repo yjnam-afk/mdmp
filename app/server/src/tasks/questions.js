@@ -22,7 +22,8 @@ questions.get('/tasks/:id/questions', need(), (req, res) => {
   res.json(rows);
 });
 // 교관 · 모든 과제의 질문 한곳에 (사용자 2026-11-11 「질문 한번에 보는 곳 필요」): 답변 대기 먼저 · 최신 순
-questions.get('/questions', need('instructor'), (_req, res) => res.json(all('SELECT * FROM questions ORDER BY (answer IS NOT NULL), id DESC').map((q) => qRow(q, true))));
+//   내가 출제한 과제의 질문만 (사용자 2026-11-19 「출제한 교관만 봐야」 — 교관 모두의 과제 질문이 다 보였다)
+questions.get('/questions', need('instructor'), (req, res) => res.json(all('SELECT q.* FROM questions q JOIN tasks t ON t.id = q.task_id WHERE t.created_by = ? ORDER BY (q.answer IS NOT NULL), q.id DESC', req.user.id).map((q) => qRow(q, true))));
 questions.post('/tasks/:id/questions', need('student'), (req, res) => {
   const t = taskOf(req.params.id);
   if (!STUDENT_VISIBLE.includes(t.status)) throw new HttpError(404, '과제가 없습니다');
@@ -35,6 +36,7 @@ questions.post('/tasks/:id/questions', need('student'), (req, res) => {
 questions.put('/questions/:id', need('instructor'), (req, res) => {
   const q = one('SELECT * FROM questions WHERE id = ?', req.params.id);
   if (!q) throw new HttpError(404, '질문이 없습니다');
+  taskOf(q.task_id); // 출제 교관만 답한다 (다른 교관의 과제면 404)
   if (q.answer && q.answer_seen_at) throw new HttpError(409, '학생이 이미 읽은 답변은 고칠 수 없습니다');
   const answer = String(req.body?.answer ?? '').trim();
   if (answer.length > 4000) throw new HttpError(400, '답변이 너무 깁니다');
@@ -49,6 +51,7 @@ questions.post('/questions/:id/seen', need(), (req, res) => {
   const q = one('SELECT * FROM questions WHERE id = ?', req.params.id);
   if (!q) throw new HttpError(404, '질문이 없습니다');
   if (req.user.role === 'instructor') {
+    taskOf(q.task_id); // 출제 교관만
     if (!q.seen_at) { run('UPDATE questions SET seen_at = ? WHERE id = ?', now(), q.id); emit('question-seen', { taskId: q.task_id, questionId: q.id }, { user: q.student_id }); }
   } else {
     if (q.student_id !== req.user.id) throw new HttpError(404, '질문이 없습니다');

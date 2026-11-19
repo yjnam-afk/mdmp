@@ -21,9 +21,10 @@ export async function load(self) {
     const d = await api.get(`/submissions/${id}`);
     if (self.dead) return;
     if (d.submission.taskId !== ctx.task.id) { self.setState({ err: '이 과제의 답안이 아닙니다' }); return; }
-    const kind = d.grade && d.grade.secondReq && d.grade.graderId !== ctx.user?.id ? 'second' : 'first';
+    // 2차 = 출제 교관이 이 답안의 2차를 내게 맡겼을 때만 (서버 accounts/scope.js · 사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게」)
+    const kind = d.grade && d.grade.secondReq && d.grade.secondTo != null && d.grade.secondTo === ctx.user?.id ? 'second' : 'first';
     const g0 = (kind === 'second' ? d.second : d.grade) || {};
-    let g = { scores: g0.scores || {}, common: g0.common || {}, tags: g0.tags || [], comment: g0.comment || '', areaNotes: g0.areaNotes || {}, itemNotes: g0.itemNotes || {}, annotations: renumber(g0.annotations || {}), candidate: !!g0.candidate, secondReq: !!g0.secondReq, done: !!g0.done };
+    let g = { scores: g0.scores || {}, common: g0.common || {}, tags: g0.tags || [], comment: g0.comment || '', areaNotes: g0.areaNotes || {}, itemNotes: g0.itemNotes || {}, annotations: renumber(g0.annotations || {}), candidate: !!g0.candidate, secondReq: !!g0.secondReq, done: !!g0.done, ...(kind === 'first' ? { secondTo: g0.secondTo ?? null } : {}) }; // secondTo = 2차 채점을 맡긴 교관
     // an unsent change kept on this device (saved after the server's copy) wins
     const bk = readJSON(backupKey(d.submission.id, kind));
     let pending = false;

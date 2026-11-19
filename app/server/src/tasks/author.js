@@ -40,6 +40,11 @@ function taskFields(b, t) {
     const ok = new Set(all("SELECT id FROM users WHERE role = 'student' AND active = 1").map((u) => u.id));
     out.targets = J(b.targets.filter((x) => ok.has(x)));
   }
+  if (b.targetClasses !== undefined) {
+    if (!Array.isArray(b.targetClasses) || b.targetClasses.some((x) => !Number.isInteger(x))) throw new HttpError(400, '대상 반이 올바르지 않습니다');
+    const ok = new Set(all('SELECT id FROM classes').map((c) => c.id));
+    out.target_classes = J([...new Set(b.targetClasses)].filter((x) => ok.has(x)));
+  }
   return out;
 }
 const CODE_PREFIX = { def: 'D-', atk: 'A-' };
@@ -64,7 +69,7 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
   const b = req.body || {};
   // once students write, the scenario is fixed; only the deadline / limit / targets can change
   const live = !isBeforeOpen(t);
-  const f = taskFields(live ? { minutes: b.minutes, targets: b.targets } : b, t);
+  const f = taskFields(live ? { minutes: b.minutes, targets: b.targets, targetClasses: b.targetClasses } : b, t);
   // 교관 전용 메모 and the 출제 settings — instructor-only, editable at any time
   if (b.note !== undefined) f.inst_note = String(b.note ?? '').slice(0, 5000);
   // 문제지 핵심 항목 — students read them, so they are fixed once the task is open like the rest of the scenario

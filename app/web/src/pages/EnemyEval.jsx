@@ -19,9 +19,10 @@ import { C } from './ui.jsx';
 
 const cell = { padding: '8px 10px', borderBottom: `1px solid ${C.line}`, fontSize: 13, verticalAlign: 'top', textAlign: 'left' };
 const head = { ...cell, fontSize: 12, fontWeight: 600, color: C.sub, background: '#F2F4F6', position: 'sticky', top: 0, zIndex: 1 };
-const ECH = ['군단', '사단', '여단', '연대', '대대', '중대', '소대'];
+const ECH = ['군단', '사단', '여단', '연대', '대대', '중대', '소대', '분대'];
 // 부호 번호 (2525D 20자리): 적 '6' · 지상부대 '10' · 제대 (8-9) · 병과 entity (10-15) — 이름에서 병과 (geo api/labels 코드)
-const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대대: '16', 중대: '15', 소대: '14' };
+const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대대: '16', 중대: '15', 소대: '14', 분대: '12' };
+const rankOf = (e) => { const k = ECH.indexOf(e); return k < 0 ? ECH.length : k; };
 const ENTITY = [[/방사포/, '992300'], [/자주포/, '130301'], [/박격포|유탄/, '130800'], [/포병|포대|사포|곡사/, '130300'], [/대전차|무반동|AT-3/, '120400'], [/전차|기갑/, '120500'],
   [/기계화|기보/, '121102'], [/정찰/, '121300'], [/공병/, '140700'], [/통신/, '111000'], [/방공|대공|고사/, '130100'], [/화학|화생방/, '140100'], [/경보병/, '992100'],
   [/저격|특수/, '121700'], [/의무/, '161300'], [/정비/, '161100'], [/보급|군수/, '163400']];
@@ -124,7 +125,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
     setEu(list);
     const out = [];
     // 위치가 비면 미배치 (lnglat null) — 잘못 적은 MGRS 만 막는다
-    for (const u of list) { const m = String(u.mgrs || '').trim(); const ll = m ? mgrsToLngLat(m) : null; if (m && !ll) { setBad(true); return; } out.push({ id: u.id, unit: u.unit, echelon: u.echelon, lnglat: ll, estimated: !!u.estimated, ...(u.id && !/^pend-/.test(u.id) ? {} : { sidc: u.sidc || sidcOf(u) }) }); }
+    for (const u of list) { const m = String(u.mgrs || '').trim(); const ll = m ? mgrsToLngLat(m) : null; if (m && !ll) { setBad(true); return; } out.push({ id: u.id, unit: u.unit, echelon: u.echelon, lnglat: ll, estimated: !!u.estimated, parent: u.parent || null, ...(u.id && !/^pend-/.test(u.id) ? {} : { sidc: u.sidc || sidcOf(u) }) }); }
     setBad(false);
     onUnits?.(out);
   };
@@ -133,6 +134,37 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
   const listedOf = (u) => eu.filter((x) => nameOf(x.unit) === nameOf(u.unit)).length;
   const toList = (u) => { saveUnits([...eu, { unit: u.unit, echelon: u.echelon, sidc: sidcOf(u), mgrs: '', estimated: true }]); wantSel.current = eu.length; setAt('units'); };
   const moveTo = (i) => onPick?.(eu[i].unit, (ll) => saveUnits(eu.map((x, k) => (k === i ? { ...x, mgrs: mgrsOf(ll) } : x))));
+  // 적 부대 나무 (사용자 2026-11-19 「적 부대, 트리 구조로 하이라키 보이도록」): u.parent = 상위 적 부대 id — 부호에는 없어 교관이 고른다.
+  //   상위가 없으면 맨 위 · 형제는 제대 큰 것부터 (같으면 원래 순서) · 고리 (A→B→A) 는 끊어 맨 위로
+  const [uFold, setUFold] = useState(() => new Set());
+  const uTree = useMemo(() => {
+    const byId = new Map(eu.map((u, i) => [u.id, i]).filter(([k]) => k));
+    const okPar = (u) => (u.parent && u.parent !== u.id && byId.has(u.parent) ? u.parent : '');
+    const par = eu.map((u) => {
+      let p = okPar(u), n = 0;
+      while (p && n++ < 60) { if (p === u.id) return ''; p = okPar(eu[byId.get(p)]); }
+      return okPar(u);
+    });
+    const kids = new Map();
+    eu.forEach((u, i) => { const p = par[i]; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(i); });
+    for (const l of kids.values()) l.sort((a, b) => rankOf(eu[a].echelon) - rankOf(eu[b].echelon) || a - b);
+    const rows = [];
+    const walk = (p, d, guides) => {
+      const l = kids.get(p) || [];
+      l.forEach((i, k) => {
+        const u = eu[i], last = k === l.length - 1, has = !!(u.id && (kids.get(u.id) || []).length), c = has && uFold.has(u.id);
+        rows.push({ u, i, d, guides, last, kids: has, c });
+        if (has && !c) walk(u.id, d + 1, d > 0 ? [...guides, !last] : guides);
+      });
+    };
+    walk('', 0, []);
+    // 아래 부대 (상위 부대로 고를 수 없는 줄 — 고리 방지)
+    const below = (i) => { const out = new Set(), st = [eu[i].id]; while (st.length) { const id = st.pop(); for (const j of kids.get(id) || []) if (!out.has(j)) { out.add(j); if (eu[j].id) st.push(eu[j].id); } } return out; };
+    return { rows, below, any: rows.some((r) => r.kids) };
+  }, [eu, uFold]);
+  const flipU = (id) => setUFold((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  // 지우면 아래 부대는 지운 부대의 상위로 (적 편제와 같이)
+  const removeUnit = (i) => { const gone = eu[i]; setSel(null); saveUnits(eu.filter((_, k) => k !== i).map((x) => (gone.id && x.parent === gone.id ? { ...x, parent: gone.parent || null } : x))); };
   const addEnemy = () => { const l = [...eu, { unit: '적 부대', echelon: '중대', mgrs: '', estimated: true }]; setEu(l); setSel(l.length - 1); };
   const echSel = (v, set) => (
     <select value={v || ''} onChange={(e) => set(e.target.value)} style={{ ...inp, width: 84 }} aria-label="제대">
@@ -178,17 +210,40 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
         {/* 적 부대 배치 — 적 작전예상도의 적 부호 */}
         {at === 'units' && !eu.length && none('적 부대 없음')}
         {at === 'units' && eu.length > 0 && (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={{ ...head, width: 40 }} aria-label="부호" /><th style={head}>부대</th><th style={{ ...head, width: 56 }}>제대</th><th style={head}>위치</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
-            <tbody>{eu.map((u, i) => (
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <thead><tr><th style={head}>부대 · 제대</th><th style={{ ...head, width: editable && onPick ? 100 : 70 }}>위치</th>{editable && <th style={{ ...head, width: 40, padding: 0 }} />}</tr></thead>
+            <tbody>{uTree.rows.map(({ u, i, d, guides, last, kids, c }) => (
               <tr key={u.id || 'n' + i} onClick={editable ? () => setSel(sel === i ? null : i) : undefined} style={{ cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : undefined }}>
-                <td style={{ ...cell, padding: '2px 4px', verticalAlign: 'middle' }}><Sym sidc={sidcOf(u)} dashed={!!u.estimated} size={32} /></td>
-                <td style={{ ...cell, fontWeight: 600, verticalAlign: 'middle' }}>{u.unit}</td><td style={{ ...cell, verticalAlign: 'middle' }}>{u.echelon || '—'}</td>
-                <td style={{ ...cell, fontFamily: 'ui-monospace, monospace', fontSize: 12, verticalAlign: 'middle' }}>
-                  {/* aetem 상황판 위치 칸: MGRS · 미배치 · 📍 (누른 뒤 지도를 누르면 그 자리) */}
-                  {editable && onPick && <button type="button" aria-label={`${u.unit} 위치 찍기`} onClick={(e) => { e.stopPropagation(); setSel(i); moveTo(i); }} style={{ ...xBtn, width: 32, height: 32, color: '#1957c2', fontSize: 16, marginRight: 4 }}>📍</button>}
-                  {u.mgrs || <span style={{ color: '#C24700', fontFamily: 'inherit' }}>미배치</span>}{u.estimated ? <span style={{ color: C.sub, fontFamily: 'inherit' }}> · 추정</span> : ''}</td>
-                {editable && <td style={{ ...cell, padding: 2 }}><button type="button" aria-label={`${u.unit} 지우기`} onClick={(e) => { e.stopPropagation(); setSel(null); saveUnits(eu.filter((_, k) => k !== i)); }} style={xBtn}>✕</button></td>}
+                {/* 부대 칸 = 나무 (적 편제처럼 연결선 ├ └ · ▼/▶ 접기) + 부호 + 이름 */}
+                <td style={{ ...cell, padding: '0 6px', verticalAlign: 'middle' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}>
+                    {guides.map((g, k) => <Guide key={k} on={g} />)}
+                    {d > 0 && <Elbow cont={!last} />}
+                    {kids
+                      ? <button type="button" aria-label={c ? '펼치기' : '접기'} aria-expanded={!c} onClick={(e) => { e.stopPropagation(); flipU(u.id); }}
+                          style={{ width: 24, height: 36, flex: 'none', border: 'none', background: 'transparent', color: C.sub, fontSize: 11, cursor: 'pointer', padding: 0 }}>{c ? '▶' : '▼'}</button>
+                      : uTree.any && <span style={{ width: 24, flex: 'none' }} />}
+                    <span style={{ display: 'flex', flex: 'none', marginRight: 6 }}><Sym sidc={sidcOf(u)} dashed={!!u.estimated} size={28} /></span>
+                    {/* 제대는 이름 옆 작은 글씨 (적 편제 나무처럼) — 따로 칸을 두면 깊은 줄의 이름이 세 줄로 꺾였다 */}
+                    <span style={{ minWidth: 0, wordBreak: 'keep-all', padding: '6px 0' }}>
+                      <span style={{ fontWeight: d === 0 ? 700 : 600 }}>{u.unit}</span>
+                      {u.echelon && <span style={{ marginLeft: 6, fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>{u.echelon}</span>}
+                    </span>
+                  </div>
+                </td>
+                {/* 위치: 본문 글꼴 (고정폭 글꼴은 한글 · 숫자 모양이 달라 깨져 보였다 — 사용자 2026-11-19) · 숫자 폭 맞춤 · 한 줄 */}
+                <td style={{ ...cell, padding: '4px 6px', fontSize: 12, verticalAlign: 'middle', fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    {/* aetem 상황판 위치 칸: MGRS · 미배치 · 📍 (누른 뒤 지도를 누르면 그 자리) */}
+                    {editable && onPick && <button type="button" aria-label={`${u.unit} 위치 찍기`} onClick={(e) => { e.stopPropagation(); setSel(i); moveTo(i); }} style={{ ...xBtn, width: 28, height: 32, color: '#1957c2', fontSize: 15 }}>📍</button>}
+                    {/* MGRS 는 「52S DG」 · 「42365 61440」 두 덩어리 — 칸이 좁으면 둘째 줄로 (부대 이름 칸을 덜 뺏게) */}
+                    <span>{u.mgrs
+                      ? (() => { const m = String(u.mgrs).match(/^(\S+\s+\S+)\s+(.+)$/); return m ? <><span style={{ whiteSpace: 'nowrap' }}>{m[1]}</span> <span style={{ whiteSpace: 'nowrap' }}>{m[2]}</span></> : u.mgrs; })()
+                      : <span style={{ color: '#C24700', whiteSpace: 'nowrap' }}>미배치</span>}
+                      {u.estimated ? <span style={{ color: C.sub, whiteSpace: 'nowrap' }}> · 추정</span> : ''}</span>
+                  </div>
+                </td>
+                {editable && <td style={{ ...cell, padding: 2, verticalAlign: 'middle' }}><button type="button" aria-label={`${u.unit} 지우기`} onClick={(e) => { e.stopPropagation(); removeUnit(i); }} style={xBtn}>✕</button></td>}
               </tr>
             ))}</tbody>
           </table>
@@ -228,6 +283,13 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
                 style={{ ...inp, width: 72, cursor: 'pointer', fontWeight: 600, background: sv.estimated ? '#F2F4F6' : '#FFFFFF' }}>{sv.estimated ? '추정' : '확인'}</button>
             </Field>
           </div>
+          <div style={{ display: 'flex' }}><Field label="상위 부대" grow>
+            {/* 나무의 윗 부대 — 자기 · 자기 아래 부대는 고를 수 없다 (고리 방지) · 저장 전 새 부대 (id 없음) 는 저장 뒤에 고를 수 있다 */}
+            <select value={sv.parent || ''} onChange={(e) => saveUnits(eu.map((x, k) => (k === sel ? { ...x, parent: e.target.value || null } : x)))} style={inp} aria-label="상위 부대">
+              <option value="">없음 (맨 위)</option>
+              {(() => { const no = uTree.below(sel); return eu.map((x, k) => (x.id && k !== sel && !no.has(k) ? <option key={x.id} value={x.id}>{x.unit}{x.echelon ? ` (${x.echelon})` : ''}</option> : null)); })()}
+            </select>
+          </Field></div>
           <div style={{ display: 'flex' }}><Field label="MGRS 위치" grow>
             <input value={sv.mgrs} placeholder="52S DG 41547 60674" onChange={(e) => setEu(eu.map((x, k) => (k === sel ? { ...x, mgrs: e.target.value } : x)))} onBlur={() => saveUnits(eu)}
               style={{ ...inp, fontFamily: 'ui-monospace, monospace', borderColor: bad ? '#BC1B2A' : C.input }} />

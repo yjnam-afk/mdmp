@@ -111,6 +111,13 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const [doc, setDoc] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // 적 상황 AI 초안 (서버 enemyDraft — 명령서 글 없이 적 부대 표 · 적 편제로): 'busy' | 알림 글
+  const [enDraft, setEnDraft] = useState('');
+  const draftEnemy = async () => {
+    setEnDraft('busy');
+    try { const r = await api.post(`/tasks/${task.id}/hq/enemy-draft`); edit({ enemyInfo: r.text }, true); setEnDraft(''); }
+    catch (e) { setEnDraft(e.message); }
+  };
   // the editor is mounted once per document: a new one (가져오기 · 보관함 · 빼기) bumps epoch; its own saves don't remount it
   const [epoch, setEpoch] = useState(0);
   const [menu, setMenu] = useState(false);
@@ -387,7 +394,14 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               </> : <>
                 <div style={{ ...panel, flex: 1, minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
-                  <b style={{ fontSize: 15 }}>적 상황</b>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
+                    <b style={{ flex: 1, fontSize: 15 }}>적 상황</b>
+                    {/* AI 초안: 빈 칸이면 바로 · 글이 있으면 바꿀지 묻는다 (사용자 2026-11-19 「ai로 적상황을 더 채울 수 있는 방안」 → 「예상행동까지」) */}
+                    {editable && (filled(task.enemyInfo)
+                      ? <ConfirmButton danger={false} style={{ ...btn(false), height: 36, fontSize: 13 }} disabled={enDraft === 'busy'} ask="지금 쓴 적 상황을 지우고 새로 채울까요?" onConfirm={draftEnemy}>{enDraft === 'busy' ? '채우는 중…' : '자동 작성'}</ConfirmButton>
+                      : <button type="button" style={{ ...btn(false), height: 36, fontSize: 13 }} disabled={enDraft === 'busy'} onClick={draftEnemy}>{enDraft === 'busy' ? '채우는 중…' : '자동 작성'}</button>)}
+                  </div>
+                  {editable && enDraft && enDraft !== 'busy' && <span role="alert" style={{ fontSize: 12, color: '#BC1B2A' }}>{enDraft}</span>}
                   {/* 적 상황 글 (task.enemyInfo) — 교관이 직접 쓴다. 명령서에서 채우지 않는다 (사용자 2026-11-19 「적 상황은 빈 칸으로 놔둬야 할 것 같다.
                       AI나 파싱으로 해결 못함」 → 「적 상황 텍스트 필드만」) · 비면 배포 점검 미입력. 학생이 적 방책을 그릴 재료 (원본 「가. 적 [적 상황 본문]」) */}
                   {editable ? (

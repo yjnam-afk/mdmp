@@ -8,15 +8,14 @@ import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf, sampledOf, secondOf, statusOf } from '../grading/model.js';
-import { taskRow, taskOf, changed, forStudent } from './model.js';
+import { taskRow, taskOf, changed, forStudent, targetStudents } from './model.js';
 import { liveBook, studentHasLearn, myAnswerOf } from '../grading/learn.js';
 
 export const release = express.Router();
 const ITEMS = ['grade', 'areas', 'common', 'comment', 'ann', 'learn'];
 function releaseState(t) {
   const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
-  const targets = P(t.targets, []);
-  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
+  const total = targetStudents(t).length; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   // 2차 채점: 교관이 직접 요청한 것만 「2차 필요」 로 센다 — 표본 2차는 남은 수 (sampleLeft) · 차이가 큰 답안 (review) 을 안내만 (grading/model.js 규칙)
   const sampled = sampledOf(t.id), areas = P(t.rubric, RUBRIC_DEFAULT[t.type]).areas;
   // 상태는 답안 목록 · 홈 카드와 같은 statusOf 로 센다 — 따로 셌더니 AI 결과만 있는 답안 (교관이 손대지 않음) 이 여기서만 「채점 중」 이었다
@@ -36,8 +35,7 @@ function releaseState(t) {
 // 아직 안 낸 학생 (진행 중 — 작성 마감 화면, 사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
 //   대상 학생 (지정이 없으면 사용 중인 학생 전원) 중 제출 안 한 사람 — 작성 중 (산출물 n/m · 마지막 저장) · 시작 안 함
 function pendingOf(t) {
-  const targets = P(t.targets, []);
-  const users = all("SELECT id, serial, name FROM users WHERE role = 'student' AND active = 1 ORDER BY serial").filter((u) => !targets.length || targets.includes(u.id));
+  const users = targetStudents(t);
   const subs = new Map(all('SELECT * FROM submissions WHERE task_id = ? AND is_key = 0', t.id).map((s) => [s.student_id, s]));
   return users.filter((u) => subs.get(u.id)?.status !== 'submitted').map((u) => {
     const s = subs.get(u.id);
@@ -91,6 +89,9 @@ release.get('/tasks/:id/result', need('student'), (req, res) => {
     tags: graded && items.grade ? P(g.tags, []) : null,
     common: graded && items.common ? P(g.common, {}) : null,
     comment: graded && items.comment ? g.comment : null,
+    // 단계별 교관 코멘트 (채점 화면의 필수 칸 — 사용자 2026-11-19 「학생 평가 결과에 교관 코멘트 들어가야 하는거 아냐?」 → 학생에게도) ·
+    //   공개 항목 「교관 코멘트」 를 따른다. AI 판정 이견 (item_notes) 은 보내지 않는다 (데이터 수집용)
+    areaNotes: graded && items.comment ? rubric.areas.map((a, i) => ({ name: a.name, note: String(P(g.area_notes, {})[i] || '').trim() })).filter((x) => x.note) : null,
     annotations: graded && items.ann ? P(g.annotations, {}) : null,
     stats: items.grade && totals.length ? { n: totals.length, avg: Math.round(totals.reduce((a, x) => a + x, 0) / totals.length), bins: [0, 60, 70, 80, 90].map((lo, i, arr) => totals.filter((x) => x >= lo && x < (arr[i + 1] ?? 101)).length) } : null,
     submission: { id: s.id, code: s.code, submittedAt: s.submitted_at, steps: P(s.steps, {}), overlays: overlaysOf(s.id), orgs: orgsOf(s.id) },

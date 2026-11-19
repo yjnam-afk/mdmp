@@ -115,7 +115,20 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   assert.equal(smp.status, '완료', '표본은 1차만 마치면 완료');
   assert.equal(smp.second, 'wait', '표본 2차는 남은 일');
   assert.deepEqual([q.counts.second, q.counts.sampleLeft], [0, 1]);
-  await call('PUT', `/submissions/${smp.id}/grade`, I, { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true });
+  // 2차 = 출제 교관이 맡긴 다른 교관 (사용자 2026-11-19): 1차 채점관은 2차 불가 · 맡기기 전 다른 교관은 과제가 보이지 않음 · 맡기면 그 답안만
+  const two = { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true };
+  assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I, two)).status, 403, '1차 채점관은 2차를 할 수 없다');
+  const I2 = await demo('inst02'), me2 = (await call('GET', '/me', I2)).body;
+  assert.equal((await call('GET', `/tasks/${t.id}/queue`, I2)).status, 404, '맡기기 전');
+  assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I, { secondTo: (await call('GET', '/me', I)).body.id })).status, 400, '나에게는 못 맡김');
+  assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I, { secondTo: me2.id })).status, 200);
+  const q2 = (await call('GET', `/tasks/${t.id}/queue`, I2)).body;
+  assert.deepEqual(q2.rows.map((r) => r.id), [smp.id], '2차 교관은 맡은 답안만');
+  assert.equal(q2.secondOnly, true);
+  assert.ok((await call('GET', '/tasks', I2)).body.find((x) => x.id === t.id)?.secondOnly, '2차 교관 목록에 「2차 채점 요청」 으로');
+  assert.equal((await call('GET', `/tasks/${t.id}/stats`, I2)).status, 404, '2차 교관은 통계 · 출제 화면 불가');
+  assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I2, { scores: {} })).status, 403, '2차 교관은 1차 불가');
+  assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I2, two)).status, 200);
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.ok(q.rows.every((r) => r.status === '완료'), '모두 완료');
   const smp2 = q.rows.find((r) => r.id === smp.id);
@@ -125,10 +138,10 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   assert.deepEqual([st2.n, st2.areaAgree], [1, 86], '1차 · 2차 일치도: 영역 7개 중 6개 같음');
   // 교관이 직접 켠 2차 채점 요청은 2차가 끝날 때까지 「2차 필요」 · 차이가 크면 (총점 10점 이상 · 합격이 갈림) 협의 필요
   const other = q.rows.find((r) => r.id !== smp.id);
-  await call('PUT', `/submissions/${other.id}/grade`, I, { secondReq: true });
+  await call('PUT', `/submissions/${other.id}/grade`, I, { secondReq: true, secondTo: me2.id });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.counts.second], ['2차 필요', 1]);
-  await call('PUT', `/submissions/${other.id}/grade`, I, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6, 6: 6 }, done: true });
+  await call('PUT', `/submissions/${other.id}/grade`, I2, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6, 6: 6 }, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.rows.find((r) => r.id === other.id).review, q.counts.review], ['완료', true, 1]);
   assert.equal(q.rows.filter((r) => r.topPick).length, 1, '학습자료 후보 = 상위 10% (적어도 1건)');
@@ -151,6 +164,7 @@ test('채점 상태 수: 결과 공개 화면 = 답안 목록 · 홈 카드 (AI 
   const tasks = (await call('GET', '/tasks', I)).body.filter((t) => !['draft', 'scheduled'].includes(t.status));
   assert.ok(tasks.length > 3);
   for (const t of tasks) {
+    if (t.secondOnly) continue; // 2차만 맡은 과제 (다른 교관 출제) — 결과 공개 · 홈 카드 수는 출제 교관 몫
     const q = (await call('GET', `/tasks/${t.id}/queue`, I)).body, r = (await call('GET', `/tasks/${t.id}/release`, I)).body.state;
     const by = (st) => q.rows.filter((x) => x.status === st).length;
     assert.deepEqual([r.done, r.grading, r.second, r.ungraded], [by('완료'), by('채점 중'), by('2차 필요'), by('미채점')], `${t.code} 결과 공개 vs 답안 목록`);
@@ -159,7 +173,7 @@ test('채점 상태 수: 결과 공개 화면 = 답안 목록 · 홈 카드 (AI 
 });
 
 test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 끝나면 보임', async () => {
-  const I = await demo('inst01'), U = await demo('stu25'); // D-02 (마감) — stu25 답안은 미채점
+  const I = await demo('inst02'), U = await demo('stu25'); // D-02 (마감 · 출제 inst02) — stu25 답안은 미채점
   await call('POST', '/tasks/4/release', I, { missing: 'exclude' });
   let r = (await call('GET', '/tasks/4/result', U)).body;
   assert.equal(r.graded, false); assert.equal(r.excluded, true);
@@ -192,4 +206,29 @@ test('결과 공개된 과제: 학생 결과 · 학습 자료집', async () => {
   const L = (await call('GET', '/tasks/8/learn/public', S)).body;
   assert.ok(L.book.length >= 1);
   assert.equal((await call('GET', '/tasks/2/learn/public', S)).status, 403);
+});
+
+// 반 (사용자 2026-11-19 「어드민에서 반 이름을 설정 · 학생들 반을 넣어주고 · 반 담당 교관을 넣으면」 · 「교관이 무조건 한명이다..는 아니지?」)
+test('반: 관리자가 반 · 학생 · 담당 교관 (여럿) 을 정하고, 반 지정 과제는 그 반 학생에게만', async () => {
+  const A = (await call('POST', '/admin/login', null, { serial: 'inst01', password: '1234' })).body.token;
+  const I = await demo('inst01'), I2 = await demo('inst02');
+  const me1 = (await call('GET', '/me', I)).body.id, me2 = (await call('GET', '/me', I2)).body.id;
+  const c = (await call('POST', '/admin/classes', A, { name: '시험 1반', instructors: [me1, me2] })).body;
+  assert.equal(c.instructors.length, 2, '반 하나에 교관 둘');
+  assert.equal((await call('POST', '/admin/classes', A, { name: '시험 1반' })).status, 409, '같은 이름');
+  const stu = (await call('GET', '/admin/users?role=student', A)).body.users;
+  const inC = stu.filter((u) => u.sn === 'stu02' || u.sn === 'stu03').map((u) => u.id);
+  assert.equal((await call('POST', '/admin/classes/assign', A, { ids: inC, classId: c.id })).body.done, 2);
+  assert.ok((await call('GET', '/classes', I)).body.find((x) => x.id === c.id).mine, '담당 반 표시');
+  // 반 지정 과제: 그 반 학생만 · 대상 수 = 반 학생 수
+  const t = (await call('POST', '/tasks', I, { type: 'atk', title: '반 과제' })).body;
+  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { targetClasses: [c.id] })).body.targetClasses[0], c.id);
+  const row = (await call('GET', '/tasks', I)).body.find((x) => x.id === t.id);
+  assert.deepEqual([row.counts.total, row.targetClassNames], [2, ['시험 1반']]);
+  // 2차 교관 목록: 같은 반 담당 교관이 위
+  const L = (await call('GET', `/instructors?task=${t.id}`, I)).body;
+  assert.deepEqual([L[0].id, L[0].same], [me2, true]);
+  // 반을 지우면 학생은 반 없음 · 과제 대상에서 빠짐
+  assert.equal((await call('DELETE', `/admin/classes/${c.id}`, A)).status, 200);
+  assert.deepEqual((await call('GET', `/tasks/${t.id}`, I)).body.targetClasses, []);
 });

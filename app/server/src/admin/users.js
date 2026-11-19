@@ -30,7 +30,10 @@ const userOut = (u) => ({
   id: String(u.id), sn: u.serial, name: u.name, role: u.role, admin: !!u.admin, active: !!u.active, pwTemp: !!u.pw_temp,
   createdAt: ms(u.created_at), updatedAt: ms(u.updated_at), delLock: delLock(u), actLock: actLock(u),
   lockedUntil: isLocked(u) ? ms(u.locked_until) : null, // 로그인 정책: 비밀번호를 5번 틀려 잠긴 동안
-  pwRequestAt: ms(REQ?.get(u.id)) // 비밀번호 찾기 요청 (열린 것)
+  pwRequestAt: ms(REQ?.get(u.id)), // 비밀번호 찾기 요청 (열린 것)
+  // 반 (admin/classes.js): 학생 = 한 반 · 교관 = 담당 반 여럿
+  ...(u.role === 'student' ? { classId: u.class_id ? String(u.class_id) : null, className: u.class_id ? one('SELECT name FROM classes WHERE id = ?', u.class_id)?.name || null : null }
+    : { classes: all('SELECT c.id, c.name FROM class_instructors ci JOIN classes c ON c.id = ci.class_id WHERE ci.user_id = ? ORDER BY c.name', u.id).map((c) => ({ id: String(c.id), name: c.name })) })
 });
 const userOf = (id) => one('SELECT * FROM users WHERE id = ?', Number(id));
 
@@ -105,6 +108,7 @@ adminUsers.post('/users/action', needAdmin(), (req, res) => {
         run('UPDATE learn SET registered_by = NULL WHERE registered_by = ?', u.id);
         run('UPDATE questions SET answered_by = NULL WHERE answered_by = ?', u.id);
         run('UPDATE rubric_templates SET created_by = NULL WHERE created_by = ?', u.id);
+        run('DELETE FROM class_instructors WHERE user_id = ?', u.id);
         run('DELETE FROM users WHERE id = ?', u.id); done++;
         if (u.id === req.user.id) self = true;
       }

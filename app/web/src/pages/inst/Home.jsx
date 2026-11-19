@@ -78,7 +78,7 @@ function NowCard({ t, nav, onDeleted }) {
   const [err, setErr] = useState('');
   const [stat, setStat] = useState(null); // 결과 공개 카드: 평균 · 합격 (GET /tasks/:id/stats)
   useEffect(() => { if (st === 'released') api.get(`/tasks/${t.id}/stats`).then(setStat).catch(() => {}); }, [t.id, st]);
-  const target = fig('대상', t.targets?.length ? `${t.targets.length}명` : '전체 학생');
+  const target = fig('대상', t.targetClassNames?.length ? t.targetClassNames.join(', ') : t.targets?.length ? `${t.targets.length}명` : '전체 학생');
   const limit = fig('제한시간', t.minutes ? `${t.minutes / 60}시간` : '—');
   const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
   const primary = stageAction(t);
@@ -228,7 +228,7 @@ export function InstTasks() {
     <Frame title="전체 과제" right={<button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {err && <Notice kind="error">{err}</Notice>}
-        {tasks === null ? <Loading /> : <TaskList tasks={tasks} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
+        {tasks === null ? <Loading /> : <TaskList tasks={tasks.filter((t) => !t.secondOnly)} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
       </div>
     </Frame>
   );
@@ -270,7 +270,8 @@ export function InstructorHome({ user, onLogout }) {
   useEffect(() => { load(); }, []);
   // 실시간: 제출 · 채점 · 상태 변경 · 질문 · 답변이 오면 목록을 다시 받음
   useLive(() => { clearTimeout(InstructorHome.t); InstructorHome.t = setTimeout(load, 300); });
-  const all = tasks || [];
+  // 내가 출제한 과제 · 다른 교관이 2차 채점을 맡긴 과제 (서버가 출제 교관에게만 과제를 준다 — 사용자 2026-11-19 「출제한 교관만 봐야」)
+  const all = (tasks || []).filter((t) => !t.secondOnly), seconds = (tasks || []).filter((t) => t.secondOnly);
   const needs = (t) => { const c = t.counts || {}; return t.status === 'draft' || t.status === 'closed' || (t.questions?.open || 0) > 0 || (t.status === 'open' && (c.ungraded || 0) + (c.grading || 0) + (c.second || 0) > 0); };
   const nowList = all.filter(needs);
   const shown = nowList.sort((a, b) => stageOf(a) - stageOf(b) || within(a) - within(b) || b.id - a.id);
@@ -286,6 +287,21 @@ export function InstructorHome({ user, onLogout }) {
         </div>
         {tasks === null && <Loading />}
         {err && <Notice kind="error">{err}</Notice>}
+        {/* 2차 채점 요청 (다른 교관이 맡긴 답안) — 출제 · 질문 · 결과 공개는 출제 교관 몫이라 맡은 답안 수 · 남은 수와 「2차 채점」 만 */}
+        {seconds.length > 0 && (
+          <section style={{ ...S2.card, gap: 0, padding: '6px 22px' }} aria-label="2차 채점 요청">
+            <h3 style={{ margin: '12px 0 6px', fontSize: 16, fontWeight: 700 }}>2차 채점 요청 <span style={{ color: S2.sub, fontWeight: 500 }}>{seconds.reduce((n, t) => n + t.secondOnly.left, 0)}</span></h3>
+            {seconds.map((t) => (
+              <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: `1px solid ${S2.line || '#E5E8EB'}` }}>
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <b style={{ fontSize: 15 }}>[{t.code}] {t.title}</b>
+                  <span style={{ fontSize: 13, color: S2.sub }}>출제 {t.instructor || '—'} · 맡은 답안 {t.secondOnly.n} · 남음 {t.secondOnly.left}</span>
+                </span>
+                <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav(`/i/${t.id}/InstQueue`)}>{t.secondOnly.left ? '2차 채점' : '2차 채점 보기'}</button>
+              </div>
+            ))}
+          </section>
+        )}
         {tasks && (shown.length
           ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
           : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'할 일 없음'}</span></section>)}

@@ -57,7 +57,7 @@ function KeyNotice({ taskId, waiting }) {
 }
 
 // 2차 채점 안내: 차이가 크면 협의 필요 · 마쳤으면 2차 점수 · 남았으면 표본 / 요청 (req) — 답안 줄 · 고른 답안 머리가 같이 쓴다
-const secondNote = (r, req = '2차 채점 요청') => (r.review ? `협의 필요, 2차 ${r.score2}점` : r.second === 'done' ? (r.score2 != null ? `2차 ${r.score2}점` : '2차 채점 마침') : r.second === 'wait' ? (r.sample ? '2차 표본 남음' : req) : '');
+const secondNote = (r, req = '2차 채점 요청') => (r.review ? `협의 필요, 2차 ${r.score2}점` : r.second === 'done' ? (r.score2 != null ? `2차 ${r.score2}점` : '2차 채점 마침') : r.second === 'wait' ? `${r.sample ? '2차 표본 남음' : req}${r.secondName ? ` · ${r.secondName}` : r.secondTo == null ? ' · 교관 미지정' : ''}` : ''); // 맡긴 교관 (사용자 2026-11-19 「2차 채점 요청을 다른 교관이」)
 // 거르기: 원본 일곱 (전체 · 미채점 · 채점 중 · 2차 필요 · 완료 · 학습자료 후보 · 단계 부실) 은 0건이어도 늘 보인다 (사용자 2026-11-16 「다 들어가야 하나 봐」)
 const ALWAYS = new Set(['전체', '미채점', '채점 중', '2차 필요', '완료', '학습자료 후보', '단계 부실']);
 const FILTERS = [
@@ -104,7 +104,7 @@ function Queue() {
   if (!ctx || ctx.role !== 'instructor' || !task) return null;
   // 머리줄 한 줄: 답안 채점 | 타입 · [번호] 과제명 (Frame task) — 제목은 첫 화면 단추 「답안 채점」 과 같은 말
   // 화면 이름 (사용자 2026-11-15 「채점 / 평가 이름 혼용」): 목록 = 답안 목록 · 답안 하나 = 답안 평가 — 「응시 현황」 「평가하기」 어느 단추로 와도 같은 이름
-  const head = { title: view ? '답안 확인' : '답안 목록', task };
+  const head = { title: view ? '답안 확인' : q?.secondOnly ? '2차 채점' : '답안 목록', task };
   if (!q) return <Frame {...head}>{err ? <Notice kind="error">{err}</Notice> : <Loading />}</Frame>;
 
   const rows = q.rows, c = q.counts;
@@ -133,8 +133,9 @@ function Queue() {
     <Frame {...head} right={<>
       {/* 질문 답변 단추 없음 (사용자 2026-11-12 「답안 채점하는데 상단에 질문 답변 버튼이 있어야 해?」) — 질문은 첫 화면 과제 카드 · 상단 「질문 답변」 에서 */}
       {/* 마감은 제출 현황을 보면서 정한다 — 진행 중: 「지금 마감하기」 (마감 시각 전에 끝낼 때) · 마감 뒤: 「결과 공개」 */}
-      {!view && q.task?.status === 'open' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>지금 마감하기</button>}
-      {!view && q.task?.status === 'closed' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>결과 공개</button>}
+      {/* 2차만 맡은 교관 (q.secondOnly): 마감 · 결과 공개는 출제 교관 몫이라 단추 없음 */}
+      {!view && !q.secondOnly && q.task?.status === 'open' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>지금 마감하기</button>}
+      {!view && !q.secondOnly && q.task?.status === 'closed' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => ctx.nav('Release')}>결과 공개</button>}
     </>}>
       {/* 한 덩어리 — Frame 본문은 가로에서 두 단으로 흐른다 (styles.css .l2f > main), 첫 자식은 전체 폭 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

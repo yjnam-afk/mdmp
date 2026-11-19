@@ -70,7 +70,7 @@ test('student answer: steps saved, progress counted, 도/서식 and 전투편성
 });
 
 test('grading: fatal tag caps the grade at B-, rubric validated, queue status follows', async () => {
-  const t = await login('inst01');
+  const t = await login('inst02'); // 과제 2 의 출제 교관 (시드: 짝수 과제 = inst02)
   const q = (await call('GET', '/tasks/2/queue', t)).body;
   const row = q.rows.find((x) => x.status === '미채점');
   const all = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
@@ -87,7 +87,7 @@ test('grading: fatal tag caps the grade at B-, rubric validated, queue status fo
 });
 
 test('학습자료: candidates from graded answers, curation saved and registered', async () => {
-  const t = await login('inst01');
+  const t = await login('inst02');
   const L = (await call('GET', '/tasks/2/learn', t)).body;
   assert.ok(L.candidates.length > 0);
   const r = await call('PUT', '/tasks/2/learn', t, { data: { a: L.candidates[0].id, scope: 1 }, register: true });
@@ -153,4 +153,21 @@ test('브라우저 포트 나눔: 학생 포트의 /inst 는 교관 포트로 ·
   assert.equal(r2.status, 302); assert.equal(r2.headers.get('location'), `${P2}/inst/`);
   assert.equal((await fetch(P2 + '/api/public')).status, 200);
   assert.notEqual((await fetch(P1 + '/', { redirect: 'manual' })).status, 302, '학생 주소는 그대로');
+});
+
+// 교관은 출제한 과제만 (사용자 2026-11-19 「출제한 교관만 봐야하잖아 원래는」) — 다른 교관의 과제 · 답안 · 질문은 없는 것으로
+test('교관 범위: 다른 교관의 과제는 목록에 없고 열면 404', async () => {
+  const a = await login('inst01'), b = await login('inst02');
+  const mine = (await call('GET', '/tasks', a)).body;
+  assert.ok(mine.length > 0 && !mine.some((t) => [2, 4, 6, 8].includes(t.id) && !t.secondOnly), 'inst01 에게 inst02 과제 (짝수) 가 보이지 않음');
+  assert.ok(!mine.some((t) => t.id === 4), '2차도 맡지 않은 과제는 목록에 없음');
+  // 과제 4 (inst02 출제 · inst01 에게 맡긴 2차 없음) — 과제 2 는 시드에서 inst01 이 2차를 맡은 답안이 있어 그 답안만 보인다
+  for (const p of ['/tasks/4', '/tasks/4/queue', '/tasks/4/stats', '/tasks/4/release', '/tasks/4/learn', '/tasks/4/questions']) assert.equal((await call('GET', p, a)).status, 404, p);
+  const sub = (await call('GET', '/tasks/4/queue', b)).body.rows[0];
+  const q2 = (await call('GET', '/tasks/2/queue', a)).body;
+  assert.ok(q2.secondOnly && q2.rows.length > 0 && q2.rows.every((r) => r.secondTo != null), '과제 2: 맡은 2차 답안만');
+  assert.equal((await call('GET', '/tasks/2/stats', a)).status, 404, '2차 교관은 통계 불가');
+  assert.equal((await call('GET', `/submissions/${sub.id}`, a)).status, 404, '다른 교관 과제의 답안');
+  assert.equal((await call('PUT', `/submissions/${sub.id}/grade`, a, { scores: {} })).status, 404);
+  assert.ok(!(await call('GET', '/questions', a)).body.some((q) => [2, 4, 6, 8].includes(q.taskId)), '질문도 내 과제만');
 });

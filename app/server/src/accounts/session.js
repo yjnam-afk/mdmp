@@ -2,6 +2,7 @@
 import { one, run } from '../db.js';
 import { HttpError } from '../http.js';
 import { logLogin, expiredWhy, touch } from './policy.js';
+import { scope } from './scope.js';
 
 // 관리자 웹 세션 (surface 'web') 은 태블릿 API 를 쓸 수 없고, 태블릿 세션은 관리자 API 를 쓸 수 없다 · 비활성 계정은 바로 끊긴다
 export function auth(req, surface = 'app') {
@@ -20,4 +21,6 @@ export function auth(req, surface = 'app') {
 const PW_FREE = new Set(['GET /me', 'POST /password', 'POST /logout']);
 export const need = (role) => (req, _res, next) => { try { req.user = auth(req);
   if (req.user.pw_temp && !PW_FREE.has(req.method + ' ' + req.path)) throw Object.assign(new HttpError(403, '새 비밀번호를 먼저 정하세요'), { role: 'pwTemp' });
-  if (role && req.user.role !== role) throw new HttpError(403, role === 'instructor' ? '교관만 사용할 수 있습니다' : '학생장교만 사용할 수 있습니다'); next(); } catch (e) { next(e); } };
+  if (role && req.user.role !== role) throw new HttpError(403, role === 'instructor' ? '교관만 사용할 수 있습니다' : '학생장교만 사용할 수 있습니다'); } catch (e) { return next(e); }
+  // 이 요청의 사람 (accounts/scope.js — 교관은 출제한 과제 · 맡은 2차 채점만)
+  scope.run({ user: req.user }, next); };

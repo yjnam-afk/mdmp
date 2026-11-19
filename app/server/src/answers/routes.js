@@ -6,6 +6,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { DRAW_LAYERS, isEnemyLayer, coaAddSteps, coaDeleteSteps, pubOpt } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
+import { allowSecond } from '../accounts/scope.js';
 import { taskRow, taskOf, forStudent } from '../tasks/model.js';
 import { overlayRow, orgRow, overlaysOf, orgsOf, subRow, ownSub, writable, editable, checkGeo, autoSubmit } from './model.js';
 import { startKeyFill, keyFillJobs, keyStale } from '../grading/keyFill.js';
@@ -29,11 +30,12 @@ answers.get('/tasks/:id/mine', need('student'), (req, res) => {
   res.json({ task: taskRow(t), submission: subRow(s, { full: true }) });
 });
 // instructor: the task's 답안지 in the student answer form (created on first open) — the AI compares answers with it
-answers.get('/tasks/:id/keysub', need('instructor'), (req, res) => {
+answers.get('/tasks/:id/keysub', need('instructor'), allowSecond, (req, res) => {
   const t = taskOf(req.params.id);
   let s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
   // ?peek=1: 조회만 (답안 목록의 「모범답안 없음」 안내) — 없으면 만들지 않는다. 열어서 쓸 때만 만든다 (빈 답안지가 생겨 AI 가 그것과 비교했다)
   if (req.query.peek === '1' && !s) return res.json({ submission: null, stale: false });
+  if (!s && t.created_by !== req.user.id) return res.json({ submission: null, stale: false }); // 2차 채점관은 답안지를 만들지 않는다 (읽기만)
   if (!s) {
     run("INSERT INTO submissions (task_id, student_id, code, started_at, updated_at, is_key) VALUES (?, ?, '답안지', ?, ?, 1)", t.id, req.user.id, now(), now());
     s = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', t.id);
@@ -130,7 +132,7 @@ answers.post('/submissions/:id/coa/delete', need(), (req, res) => {
 });
 
 // 도/서식: list, save a new version (geo 모양은 model.js checkGeo)
-answers.get('/submissions/:id/overlays', need(), (req, res) => { const s = ownSub(req); res.json(overlaysOf(s.id)); });
+answers.get('/submissions/:id/overlays', need(), allowSecond, (req, res) => { const s = ownSub(req); res.json(overlaysOf(s.id)); });
 answers.post('/submissions/:id/overlays', need(), (req, res) => {
   const s = writable(req);
   const { layer, coa = 'common', name = '', strokes = [], format = 'svg', shapes = [], layers = [], auto = false } = req.body || {};
@@ -205,7 +207,7 @@ answers.post('/me/overlays/:id/hide', need(), (req, res) => {
   res.json({ ok: true });
 });
 // 전투편성: list, save a new version — auto (자동 저장) rewrites the current auto version in place; a fixing save (auto:false) closes it
-answers.get('/submissions/:id/orgs', need(), (req, res) => { const s = ownSub(req); res.json(orgsOf(s.id)); });
+answers.get('/submissions/:id/orgs', need(), allowSecond, (req, res) => { const s = ownSub(req); res.json(orgsOf(s.id)); });
 answers.post('/submissions/:id/orgs', need(), (req, res) => {
   const s = writable(req);
   const { coa = '1', units = [], auto = false } = req.body || {};

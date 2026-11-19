@@ -4,6 +4,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { progress, stepOutputs } from '../../../shared/mdmp.js';
 import { needOf, taskOf } from '../tasks/model.js';
+import { ownsTask, secondFor } from '../accounts/scope.js';
 
 export const overlayRow = (o) => ({ id: o.id, layer: o.layer, coa: o.coa, version: o.version, name: o.name, format: o.format || 'svg', strokes: P(o.strokes, []), shapes: P(o.shapes, []), layers: P(o.layers, []), auto: !!o.auto, createdAt: o.created_at });
 export const orgRow = (o) => ({ id: o.id, coa: o.coa, version: o.version, units: P(o.units, []), auto: !!o.auto, createdAt: o.created_at });
@@ -29,6 +30,11 @@ export function ownSub(req) {
   const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
   if (!s) throw new HttpError(404, '답안이 없습니다');
   if (req.user.role === 'student' && (s.student_id !== req.user.id || s.is_key)) throw new HttpError(403, '본인 답안만 볼 수 있습니다');
+  // 교관: 출제한 과제의 답안 · 2차 채점을 맡은 답안만 (accounts/scope.js) — 모범답안 (답안지) 은 맡은 과제면 읽기만
+  if (req.user.role === 'instructor') {
+    const t = taskOf(s.task_id);
+    if (!ownsTask(t, req.user) && !(s.is_key ? req.method === 'GET' : secondFor(s.id, req.user.id))) throw new HttpError(404, '답안이 없습니다');
+  }
   return s;
 }
 // 모범답안이 바뀌면 그 과제의 제출 답안 AI 판정을 다시 (AI 점검 2026-11-18: 덜 된 모범답안으로 한 번 돈 판정이 「완료」 로 굳어 다시 돌지 않았다)

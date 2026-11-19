@@ -1788,3 +1788,8 @@ html[data-surface=web] .modal .f>span,html[data-surface=web] .modal label.f{font
 .seg{background:#F2F4F6;border:0;padding:3px;gap:2px}
 .seg button{border-right:0;border-radius:8px;height:36px}
 .seg button.on{background:#FFFFFF;color:#191F28;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* 반 관리: 담당 교관 · 담당 반 고르기 (여러 개) */
+.clsck{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 10px;max-height:240px;overflow-y:auto;padding:8px 10px;border:1px solid #E2E6ED;border-radius:10px}
+.clsck label{display:flex;align-items:center;gap:6px;min-height:32px;font-size:14px;cursor:pointer}
+.clsck input{width:16px;height:16px;accent-color:var(--ok)}
+.clsck small{color:var(--sub);font-size:12px}

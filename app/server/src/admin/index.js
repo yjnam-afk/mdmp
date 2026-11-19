@@ -14,6 +14,7 @@ import { checkPwAsync, INIT_PW, changePassword } from '../accounts/password.js';
 import { userBySerial } from '../accounts/users.js';
 import { isAdmin, endSessions, needAdmin } from './guard.js';
 import { adminUsers } from './users.js';
+import { adminClasses } from './classes.js';
 import { adminData } from './data.js';
 import { adminBackup } from './backup.js';
 
@@ -60,4 +61,4 @@ admin.get('/me', needAdmin(), (req, res) => res.json({ ...meOut(req.user), initP
 // 비밀번호 변경 (상단 바 「비밀번호 변경」 창 — 현재 비밀번호 확인). 태블릿 계정과 같은 비밀번호
 admin.post('/password', needAdmin(), (req, res) => { changePassword(req.user, req.body, tokenOf(req)); res.json({ ok: true }); });
 
-admin.use(adminUsers, adminData, adminBackup);
+admin.use(adminUsers, adminClasses, adminData, adminBackup);

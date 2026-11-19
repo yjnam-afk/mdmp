@@ -166,6 +166,14 @@ db.exec(`CREATE TABLE IF NOT EXISTS library_hidden (user_id INTEGER NOT NULL REF
 //   item_notes = { '영역|항목': { v: 교관 판정, note } } — AI 항목 판정 (일치 · 부분 …) 에 동의하지 않을 때 (선택). 학생에게 보이지 않는다 (데이터 수집)
 addCol('grades', 'area_notes', "TEXT NOT NULL DEFAULT '{}'");
 addCol('grades', 'item_notes', "TEXT NOT NULL DEFAULT '{}'");
+// 2차 채점을 맡은 교관 (1차 채점 줄에 — 출제 교관이 「2차 채점 요청」 때 고른다, 사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게」)
+addCol('grades', 'second_to', 'INTEGER');
+// 반 (사용자 2026-11-19 「어드민에서 반 이름을 설정하게 · 학생들 반을 넣어주고 · 반 담당 교관을 넣으면」): 반 이름은 관리자가 정한다 (현장 편성을 우리가 모른다)
+//   학생은 한 반 (users.class_id) · 교관은 여러 반 · 반 하나에 여러 교관 (class_instructors) · 과제 대상을 반으로 (tasks.target_classes)
+db.exec(`CREATE TABLE IF NOT EXISTS classes (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS class_instructors (class_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (class_id, user_id));`);
+addCol('users', 'class_id', 'INTEGER');
+addCol('tasks', 'target_classes', "TEXT NOT NULL DEFAULT '[]'");
 // AI 판정 이견 누적 (관리자 — 「나중에 어드민에서도 누적으로 쌓여야」): 채점을 저장할 때마다 그 답안 · 차수의 이견을 지금 것으로 바꾼다.
 //   AI 판정 · 근거는 그때의 것을 함께 적어 둔다 (AI 를 다시 돌려도 그때 무엇에 이견을 냈는지 남게). 답안이 지워져도 남는다 (참조 없음) · 교관 성명은 적지 않는다 (채점 학습 데이터 규칙)
 db.exec(`CREATE TABLE IF NOT EXISTS ai_feedback (

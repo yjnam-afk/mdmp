@@ -278,5 +278,6 @@ export function enemyFromDrawing(drawing, sheetIds) {
   };
   return kept
     .slice(0, 200).map((x) => ({ id: x.id, unit: nameOf(x).slice(0, 120) + (x.note ? ` · ${x.note}` : ''),
-      echelon: ECHELON_NAME[String(x.sidc || '').slice(8, 10)] || '', lnglat: x.points[0].map(Number), estimated: String(x.sidc || '')[6] === '1', sidc: String(x.sidc || '') }));
+      echelon: ECHELON_NAME[String(x.sidc || '').slice(8, 10)] || '', lnglat: x.points[0].map(Number), estimated: String(x.sidc || '')[6] === '1', sidc: String(x.sidc || ''),
+      parent: x.parent_unit ? String(x.parent_unit) : null }));   // 상위 적 부대 (적 부대 나무 — 교관이 고른 것)
 }

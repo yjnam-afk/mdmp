@@ -1,10 +1,11 @@
 // 채점 (grades 줄) 공통: 1차 · 2차 채점 읽기 · 화면으로 보내는 모양 · 답안 목록의 채점 상태 · 모범답안을 충분히 썼는가
 import { one, all, run, now, J, P } from '../db.js';
 import { progress, pubSample, secondCompare, RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
+import { targetStudents } from '../tasks/model.js';
 
 export const gradeOf = (sid, kind = 'first') => one('SELECT * FROM grades WHERE submission_id = ? AND kind = ?', sid, kind);
 // ai = the AI 비교 result (grading/ai.js POST /submissions/:id/compare) — instructor screens only; students get their results through tasks/release.js's own picked fields
-export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, areaNotes: P(g.area_notes, {}), itemNotes: P(g.item_notes, {}), annotations: P(g.annotations, {}), candidate: !!g.candidate, learnPoints: P(g.learn_points, null), secondReq: !!g.second_req, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
+export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, areaNotes: P(g.area_notes, {}), itemNotes: P(g.item_notes, {}), annotations: P(g.annotations, {}), candidate: !!g.candidate, learnPoints: P(g.learn_points, null), secondReq: !!g.second_req, secondTo: g.second_to || null, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
 // 2차 채점 규칙 (사용자 2026-11-15 — 원본 「2차 채점 표본 · 평가자 간 일치도 계산에 사용」 대로 일치도 확인용):
 //   · 학생 점수 · 통계 · 내보내기의 최종 등급은 늘 1차 채점 (2차는 비교용으로 따로)
 //   · 교관이 직접 켠 「2차 채점 요청」 은 2차가 끝날 때까지 「2차 필요」 (결과 공개 전에 끝낼 일)
@@ -31,7 +32,7 @@ export function secondOf(s, sampled, areas, g = gradeOf(s.id), g2 = gradeOf(s.id
 }
 export function queueCounts(taskId) {
   const subs = all('SELECT * FROM submissions WHERE task_id = ? AND is_key = 0', taskId);
-  const tk = one('SELECT type, rubric, config, targets FROM tasks WHERE id = ?', taskId) || {};
+  const tk = one('SELECT type, rubric, config, targets, target_classes FROM tasks WHERE id = ?', taskId) || {};
   const sampled = sampledSet(tk.config), areas = P(tk.rubric, RUBRIC_DEFAULT[tk.type] || RUBRIC_DEFAULT.atk).areas;
   // 채점 줄은 과제 하나에 한 번 읽는다 (답안마다 1차 · 2차를 여러 번 읽었다 — 과제 목록 · 채점 목록이 자주 부른다)
   const gs = { first: new Map(), second: new Map() };
@@ -40,8 +41,7 @@ export function queueCounts(taskId) {
   const st = subs.map((s) => statusOf(s, sampled, g1(s), g2(s)));
   const sec = subs.filter((s) => s.status === 'submitted').map((s) => secondOf(s, sampled, areas, g1(s), g2(s)));
   // the task's 대상 학생 (none chosen = every student)
-  const targets = P(tk.targets, []);
-  const total = targets.length || one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND active = 1").n; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
+  const total = targetStudents(tk).length; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length,
     // 표본 2차가 남은 수 (막지 않음 — 안내만) · 1차 · 2차 차이가 커 협의가 필요한 수
     sampleLeft: subs.filter((s, i) => s.status === 'submitted' && sampled.has(s.id) && st[i] === '완료' && !g2(s)?.done).length, review: sec.filter((x) => x.cmp?.review).length };

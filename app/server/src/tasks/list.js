@@ -4,6 +4,7 @@ import { one, all, P } from '../db.js';
 import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
+import { allowSecond, ownsTask, secondInTask } from '../accounts/scope.js';
 import { publishMissing } from './author.js';
 import { taskRow, studentTaskRow, syncStatus, taskOf, forStudent } from './model.js';
 import { subRow, autoSubmit } from '../answers/model.js';
@@ -14,6 +15,9 @@ export const taskList = express.Router();
 taskList.get('/tasks', need(), (req, res) => {
   let rows = all('SELECT * FROM tasks ORDER BY id').map(syncStatus);
   if (req.user.role === 'student') rows = rows.filter((t) => forStudent(t, req.user.id));
+  // 교관: 내가 출제한 과제 + 2차 채점을 맡은 과제 (사용자 2026-11-19 「출제한 교관만 봐야하잖아 원래는」 — 교관 모두가 모든 과제를 봤다)
+  const secondOnly = new Set();
+  if (req.user.role === 'instructor') rows = rows.filter((t) => ownsTask(t, req.user) || (secondInTask(t.id, req.user.id) && secondOnly.add(t.id)));
   // 교관: 출제 중 카드는 서버 출제 점검 그대로 (빠진 필수 항목 — 다 됐으면 「배포」 단추) · 이미 읽은 과제 줄로 (다시 조회하지 않음)
   rows = rows.map((t) => (req.user.role === 'instructor' ? { ...taskRow(t, true), ...(t.status === 'draft' ? { missing: publishMissing(t) } : {}) } : { ...studentTaskRow(t), learn: studentHasLearn(t) })); // 학생: 공개 예정 과제는 사전 열람일 때만 문제지 내용
   for (const t of rows) if (req.user.role === 'student') { t.questions = one("SELECT COUNT(*) total, SUM(answer IS NOT NULL) answered, SUM(answer IS NOT NULL AND answer_seen_at IS NULL) unread, MIN(CASE WHEN answer IS NOT NULL AND answer_seen_at IS NULL THEN id END) unreadId, MAX(answered_at) lastAnsweredAt FROM questions WHERE task_id = ? AND student_id = ?", t.id, req.user.id); t.questions.answered = t.questions.answered || 0; t.questions.unread = t.questions.unread || 0; } // 알림: 아직 안 읽은 답변
@@ -25,11 +29,15 @@ taskList.get('/tasks', need(), (req, res) => {
       if (t.status === 'released' && t.mine?.status === 'submitted' && t.release?.items?.grade && !(t.release.excluded || []).includes(t.mine.id)) { const g = gradeOf(t.mine.id); if (g && g.done) { const r = computeGrade(P(g.scores, {}), P(g.tags, []), (t.rubric || RUBRIC_DEFAULT[t.type]).areas); t.grade = { total: r.total, grade: r.grade, pass: r.pass }; } }
     }
   } else {
-    for (const t of rows) { t.counts = queueCounts(t.id); t.questions = one("SELECT COUNT(*) total, SUM(answer IS NULL) open FROM questions WHERE task_id = ?", t.id); t.questions.open = t.questions.open || 0; }
+    for (const t of rows) {
+      // 2차 채점만 맡은 과제: 출제 · 질문 · 결과 공개는 출제 교관 몫 — 맡은 답안 수 · 남은 수만
+      if (secondOnly.has(t.id)) { const n = one("SELECT COUNT(*) n, SUM(COALESCE(g2.done, 0) = 0) pending FROM grades g JOIN submissions s ON s.id = g.submission_id LEFT JOIN grades g2 ON g2.submission_id = s.id AND g2.kind = 'second' WHERE s.task_id = ? AND g.kind = 'first' AND g.second_req = 1 AND g.second_to = ?", t.id, req.user.id); t.secondOnly = { n: n.n, left: n.pending || 0 }; t.instructor = one('SELECT u.name FROM tasks t JOIN users u ON u.id = t.created_by WHERE t.id = ?', t.id)?.name || null; continue; }
+      t.counts = queueCounts(t.id); t.questions = one("SELECT COUNT(*) total, SUM(answer IS NULL) open FROM questions WHERE task_id = ?", t.id); t.questions.open = t.questions.open || 0;
+    }
   }
   res.json(rows);
 });
-taskList.get('/tasks/:id', need(), (req, res) => {
+taskList.get('/tasks/:id', need(), allowSecond, (req, res) => {
   const t = taskOf(req.params.id);
   if (req.user.role === 'student' && !forStudent(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   // 학생: 공개 예정 과제는 사전 열람 (배포 설정) 일 때만 문제지 내용 · preview 표시

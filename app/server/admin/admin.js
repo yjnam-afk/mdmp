@@ -121,7 +121,7 @@ function showTempPw(title, users, extra) {
 /* ---------- 화면 틀 · 이동 ---------- */
 /* 메뉴 두 단계 (사용자 2026-11-11): 계정 관리 › 학생 · 교관 계정 관리 · 접속 기록 / 데이터 관리 › 채점 학습 데이터 · 전체 백업 · 도식 레이어 */
 const WNAV = [
-  ['계정 관리', [['students', '학생 계정 관리'], ['instructors', '교관 계정 관리'], ['logins', '접속 기록']]],
+  ['계정 관리', [['students', '학생 계정 관리'], ['instructors', '교관 계정 관리'], ['classes', '반 관리'], ['logins', '접속 기록']]],
   ['데이터 관리', [['learn', '채점 학습 데이터'], ['layers', '도식 레이어'], ['backup', '전체 백업']]]
 ];
 function webShell(page, body) {
@@ -249,7 +249,7 @@ function bindLogin() {
 }
 
 /* ===== ADM-02 학생 관리 · ADM-05 교관 관리 ===== */
-let USERS = [], ME_ID = '';
+let USERS = [], ME_ID = '', CLASSES = []; /* CLASSES = 반 (admin/classes.js) — 계정 화면의 반 칸 · 거르기 · 반 지정 */
 let ac = { role: '', q: '', page: 0, sel: new Set(), sort: 'createdAt', dir: -1, f: {} };
 const AC_PER = 20;
 const SORTK = { sn: u => normSn(u.sn), name: u => u.name || '', createdAt: u => u.createdAt || 0, updatedAt: u => u.updatedAt || 0 };
@@ -260,7 +260,8 @@ const FILTERS = [
   ['pw', '비밀번호', [['temp', '초기 비밀번호'], ['set', '설정됨']], (u, v) => (v === 'temp' ? u.pwTemp : !u.pwTemp)],
   ['adm', '권한', [['admin', '관리자'], ['none', '일반']], (u, v) => (v === 'admin' ? u.admin : !u.admin), 'instructor']
 ];
-const filtersOf = role => FILTERS.filter(F => !F[4] || F[4] === role);
+const filtersOf = role => [...FILTERS.filter(F => !F[4] || F[4] === role),
+  ...(CLASSES.length ? [['cls', role === 'student' ? '반' : '담당 반', [['none', '반 없음'], ...CLASSES.map(x => [x.id, x.name])], (u, v) => (role === 'student' ? (v === 'none' ? !u.classId : u.classId === v) : (v === 'none' ? !(u.classes || []).length : (u.classes || []).some(x => x.id === v)))]] : [])];
 function acBase(skip) {
   const q = ac.q.trim().toLowerCase();
   return USERS.filter(u => u.role === ac.role && (!q || [u.sn, normSn(u.sn), u.name].join(' ').toLowerCase().includes(q))
@@ -284,15 +285,15 @@ async function act(action, ids) {
 function acctPage(role) {
   const stu = role === 'student', inst = role === 'instructor';
   return {
-    async load() { const d = await api('GET', '/users?role=' + role); USERS = d.users; ME_ID = d.me; if (d.initPw) INIT_PW = d.initPw; },
+    async load() { const [d, cl] = await Promise.all([api('GET', '/users?role=' + role), api('GET', '/classes')]); USERS = d.users; ME_ID = d.me; CLASSES = cl.map(x => ({ ...x, id: String(x.id) })); if (d.initPw) INIT_PW = d.initPw; },
     html() {
       if (ac.role !== role) ac = { role, q: '', page: 0, sel: new Set(), sort: 'createdAt', dir: -1, f: {} };
       const list = acList(); const pages = Math.max(1, Math.ceil(list.length / AC_PER)); ac.page = Math.min(ac.page, pages - 1);
       const rows = list.slice(ac.page * AC_PER, ac.page * AC_PER + AC_PER);
       const allOn = rows.length && rows.every(u => ac.sel.has(u.id));
       const sh = (k, n, w) => `<th class="sortable${ac.sort === k ? ' on' : ''}" data-sort="${k}"${w ? ` style="width:${w}px"` : ''}>${n}<i>${ac.sort === k ? (ac.dir > 0 ? '▲' : '▼') : ''}</i></th>`;
-      const head = `<th class="ck"><input type="checkbox" id="uall" ${allOn ? 'checked' : ''}></th>${sh('sn', '아이디', 130)}${sh('name', '성명', 120)}${inst ? '<th class="center" style="width:90px">관리자 권한</th>' : ''}<th class="center" style="width:80px">상태</th>${sh('createdAt', '등록일시', 140)}${sh('updatedAt', '수정일시', 140)}<th></th>`;
-      const cols = stu ? 7 : 8;
+      const head = `<th class="ck"><input type="checkbox" id="uall" ${allOn ? 'checked' : ''}></th>${sh('sn', '아이디', 130)}${sh('name', '성명', 120)}<th style="width:${stu ? 120 : 180}px">${stu ? '반' : '담당 반'}</th>${inst ? '<th class="center" style="width:90px">관리자 권한</th>' : ''}<th class="center" style="width:80px">상태</th>${sh('createdAt', '등록일시', 140)}${sh('updatedAt', '수정일시', 140)}<th></th>`;
+      const cols = stu ? 8 : 9;
       /* 줄 단추는 「⋯」 하나 — 정보 수정 · 비밀번호 초기화 · 비활성화 · 삭제 모두 그 안 (사용자 2026-11-11 「왜 수정 버튼만 따로 나와있지?」) · 줄을 누르면 정보 수정 */
       const acts = u => `<button class="lk more" data-umore="${esc(u.id)}" aria-label="${esc(u.name)} 더보기" title="정보 수정 · ${u.lockedUntil ? '잠금 해제 · ' : ''}비밀번호 초기화 · 비활성화 · 삭제">⋯</button>`;
       return `<div class="page"><div class="ptitle"><h1>${ACC_N[role]} 계정 관리</h1><span class="sp flex1"></span>
@@ -301,9 +302,9 @@ function acctPage(role) {
         ${filtersOf(role).map(([k, n, opts]) => `<label class="fi"><span>${n}</span><select class="in" data-fk="${k}"><option value="">전체</option>${opts.map(([v, t]) => `<option value="${v}" ${ac.f[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
         ${acFiltered() ? '<button class="btn sm" id="freset">초기화</button>' : ''}<span class="sp flex1"></span><span class="tcount">${acFiltered() ? '조건에 맞는' : '전체'} <b id="ucount">${list.length}명</b></span></div>
       ${ac.sel.size ? `<div class="bulk"><b>${ac.sel.size}명 선택</b><span class="sp flex1"></span>
-        <button class="btn sm" id="bpw">비밀번호 초기화</button><button class="btn sm" id="boff">비활성화</button><button class="btn sm" id="bon">활성화</button><button class="btn sm" id="bdel">삭제</button><button class="btn sm" id="bclr">선택 해제</button></div>` : ''}
+        ${stu && CLASSES.length ? '<button class="btn sm" id="bcls">반 지정</button>' : ''}<button class="btn sm" id="bpw">비밀번호 초기화</button><button class="btn sm" id="boff">비활성화</button><button class="btn sm" id="bon">활성화</button><button class="btn sm" id="bdel">삭제</button><button class="btn sm" id="bclr">선택 해제</button></div>` : ''}
       <div class="wtbl"><table class="t"><thead><tr>${head}</tr></thead><tbody>
-        ${rows.map(u => `<tr class="rowlink ${ac.sel.has(u.id) ? 'sel' : ''}${u.active ? '' : ' off'}" data-urow="${esc(u.id)}" title="눌러서 정보 수정"><td class="ck"><input type="checkbox" data-uck="${esc(u.id)}" ${ac.sel.has(u.id) ? 'checked' : ''}></td><td>${esc(u.sn || '—')}</td><td>${esc(u.name)}${u.id === ME_ID ? ' <span class="muted">(나)</span>' : ''}</td>${inst ? `<td class="center">${u.admin ? '<span class="pill ok">관리자</span>' : '—'}</td>` : ''}<td class="center">${u.active ? '' : '<span class="pill gray">비활성</span>'}${u.lockedUntil ? `<span class="pill bad" title="비밀번호를 5번 틀려 ${fmtYMDHM(u.lockedUntil).slice(11)}까지 잠김">잠김</span>` : ''}${u.pwRequestAt ? `<span class="pill warn" title="${fmtYMDHM(u.pwRequestAt)} 태블릿에서 비밀번호 찾기 요청 (⋯ › 비밀번호 초기화에서 처리)">비밀번호 찾기</span>` : ''}</td><td class="dt">${fmtYMDHM(u.createdAt)}</td><td class="dt">${fmtYMDHM(u.updatedAt)}</td><td class="right uacts">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="${cols}" class="center muted" style="padding:28px">${acFiltered() ? '조건에 맞는 계정이 없습니다.' : `등록된 ${ACC_N[role]}이 없습니다.`}</td></tr>`}
+        ${rows.map(u => `<tr class="rowlink ${ac.sel.has(u.id) ? 'sel' : ''}${u.active ? '' : ' off'}" data-urow="${esc(u.id)}" title="눌러서 정보 수정"><td class="ck"><input type="checkbox" data-uck="${esc(u.id)}" ${ac.sel.has(u.id) ? 'checked' : ''}></td><td>${esc(u.sn || '—')}</td><td>${esc(u.name)}${u.id === ME_ID ? ' <span class="muted">(나)</span>' : ''}</td><td>${stu ? (u.className ? esc(u.className) : '<span class="muted">—</span>') : ((u.classes || []).map(x => esc(x.name)).join(', ') || '<span class="muted">—</span>')}</td>${inst ? `<td class="center">${u.admin ? '<span class="pill ok">관리자</span>' : '—'}</td>` : ''}<td class="center">${u.active ? '' : '<span class="pill gray">비활성</span>'}${u.lockedUntil ? `<span class="pill bad" title="비밀번호를 5번 틀려 ${fmtYMDHM(u.lockedUntil).slice(11)}까지 잠김">잠김</span>` : ''}${u.pwRequestAt ? `<span class="pill warn" title="${fmtYMDHM(u.pwRequestAt)} 태블릿에서 비밀번호 찾기 요청 (⋯ › 비밀번호 초기화에서 처리)">비밀번호 찾기</span>` : ''}</td><td class="dt">${fmtYMDHM(u.createdAt)}</td><td class="dt">${fmtYMDHM(u.updatedAt)}</td><td class="right uacts">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="${cols}" class="center muted" style="padding:28px">${acFiltered() ? '조건에 맞는 계정이 없습니다.' : `등록된 ${ACC_N[role]}이 없습니다.`}</td></tr>`}
       </tbody></table></div>
       ${pagerHtml(ac.page, pages)}</div>`;
     },
@@ -321,6 +322,7 @@ function acctPage(role) {
       const PW_MSG = () => `해당 계정의 비밀번호를 초기화합니다.<br>태블릿 앱에서 다음에 로그인할 때 새 비밀번호를 정해야 합니다.<span class="tpw-lbl">초기화 비밀번호</span>${pwBox()}`;
       if ($('#bclr')) {
         $('#bclr').onclick = () => { ac.sel.clear(); rerender(); };
+        if ($('#bcls')) $('#bcls').onclick = () => openAssign(ids(sel()));
         $('#bpw').onclick = () => confirmBox('비밀번호 초기화', PW_MSG(), async () => { const r = await act('reset', ids(sel())); if (r) toast(`${r.done}명의 비밀번호를 초기화했습니다`); }, '초기화');
         $('#boff').onclick = () => confirmBox('비활성화', `선택한 ${ac.sel.size}명을 비활성화합니다. 바로 로그아웃되고 로그인할 수 없습니다.${stu ? ' 작성 중인 답안은 남습니다.' : ''}${ac.sel.has(ME_ID) ? '<br><b style="color:var(--bad)">본인 계정이 포함돼 있습니다. 비활성화하면 바로 로그아웃됩니다.</b>' : ''}`, async () => {
           const r = await act('deactivate', ids(sel().filter(u => u.active))); if (r) toast(`${r.done}명 비활성화${r.skipped ? ` · ${r.skipped}명 제외(마지막 관리자)` : ''}`); }, '비활성화');
@@ -370,6 +372,55 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRowMenu
 addEventListener('scroll', closeRowMenu, true);
 addEventListener('hashchange', closeRowMenu);
 addEventListener('hashchange', () => { LQ = ''; LPG = 0; }); // 과제 표 검색 · 쪽은 화면마다 처음부터
+/* ===== 반 관리 (사용자 2026-11-19 「어드민에서 반 이름을 설정하게 · 학생들 반을 넣어주고 · 반 담당 교관을 넣으면」 · 「교관이 무조건 한명이다..는 아니지?」)
+   반 = 이름 (현장 편성을 관리자가 정함) · 학생 수 · 담당 교관 (여러 명) — 줄을 누르면 수정 창 · 학생 반은 학생 계정 관리에서 (일괄 「반 지정」 · 수정 창) ===== */
+let INSTS = [];
+PAGES.classes = {
+  async load() { const [cl, d] = await Promise.all([api('GET', '/classes'), api('GET', '/users?role=instructor')]); CLASSES = cl.map(x => ({ ...x, id: String(x.id) })); INSTS = d.users; },
+  html() {
+    const rows = CLASSES.map(x => `<tr class="rowlink" data-crow="${esc(x.id)}" title="눌러서 수정"><td><b>${esc(x.name)}</b></td><td class="center">${x.students}명</td><td>${x.instructors.map(i => esc(i.name) + (i.active ? '' : ' <span class="pill gray">비활성</span>')).join(', ') || '<span class="pill warn">담당 교관 없음</span>'}</td><td class="dt">${fmtYMDHM(Date.parse(x.updatedAt || x.createdAt))}</td><td class="right uacts"><button class="lk more" data-cmore="${esc(x.id)}" aria-label="${esc(x.name)} 더보기">⋯</button></td></tr>`).join('');
+    return `<div class="page"><div class="ptitle"><h1>반 관리</h1><span class="sp flex1"></span><button class="btn pri" id="cadd">반 만들기</button></div>
+      <p class="muted" style="margin:0 0 12px">반 이름과 담당 교관을 정합니다. 반 하나에 교관 여러 명, 교관 한 명이 여러 반을 맡을 수 있습니다. 학생의 반은 <a href="#/a/students">학생 계정 관리</a>에서 넣습니다.</p>
+      <div class="wtbl"><table class="t"><thead><tr><th style="width:200px">반 이름</th><th class="center" style="width:90px">학생</th><th>담당 교관</th><th style="width:140px">수정일시</th><th></th></tr></thead><tbody>
+      ${rows || '<tr><td colspan="5" class="center muted" style="padding:28px">만든 반이 없습니다. 「반 만들기」로 시작하세요.</td></tr>'}
+      </tbody></table></div></div>`;
+  },
+  bind() {
+    $('#cadd').onclick = () => openClass(null);
+    $$('[data-crow]').forEach(tr => tr.onclick = e => { if (e.target.closest('.uacts')) return; openClass(tr.dataset.crow); });
+    $$('[data-cmore]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); const x = CLASSES.find(y => y.id === b.dataset.cmore);
+      const del = () => confirmBox('반 삭제', `「${esc(x.name)}」 반을 삭제합니다. 이 반 학생 ${x.students}명은 「반 없음」이 되고, 과제 대상에서 이 반이 빠집니다. 과제 · 답안은 그대로입니다.`,
+        async () => { try { await api('DELETE', '/classes/' + x.id); await reload(); toast('삭제했습니다'); } catch (e2) { fail(e2); } }, '삭제');
+      rowMenu(b, [['수정', () => openClass(x.id)], ['삭제', del, '', 'bad']]);
+    });
+  }
+};
+function openClass(id) {
+  const x = id ? CLASSES.find(y => y.id === id) : { name: '', instructors: [] };
+  const on = new Set(x.instructors.map(i => String(i.id)));
+  const list = INSTS.map(u => `<label class="${u.active ? '' : 'muted'}"><input type="checkbox" data-dci="${esc(u.id)}" ${on.has(String(u.id)) ? 'checked' : ''}> ${esc(u.name)} <small>${esc(u.sn)}${u.active ? '' : ' · 비활성'}</small></label>`).join('');
+  modal(id ? '반 수정' : '반 만들기', `<div class="fm">
+    <label class="f"><span>반 이름<i class="rqm">*</i></span><input class="in" id="dc_nm" value="${esc(x.name)}" maxlength="30" placeholder="예: 고군반 1반"></label>
+    <div class="f"><span>담당 교관 <small class="muted">여러 명 가능</small></span><div class="clsck">${list || '<span class="muted">교관 계정이 없습니다</span>'}</div></div>
+    <div id="dc_err" class="ferr"></div></div>`,
+    `<button class="btn" data-x>취소</button><button class="btn pri" id="dc_ok">${id ? '저장' : '만들기'}</button>`);
+  $('#dc_ok').onclick = async () => {
+    const body = { name: $('#dc_nm').value.trim(), instructors: $$('[data-dci]').filter(c => c.checked).map(c => c.dataset.dci) };
+    try { await api(id ? 'PUT' : 'POST', id ? '/classes/' + id : '/classes', body); closeModal(); await reload(); toast(id ? '저장했습니다' : '반을 만들었습니다'); }
+    catch (e) { if (e.status !== 401) $('#dc_err').textContent = e.message; }
+  };
+  $('#dc_nm').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('#dc_ok').click(); });
+  $('#dc_nm').focus();
+}
+/* 학생 일괄 「반 지정」 */
+function openAssign(ids) {
+  modal('반 지정', `<div class="fm"><p style="margin:0">선택한 학생 ${ids.length}명의 반을 바꿉니다.</p>
+    <label class="f"><span>반</span><select class="in" id="da_cls"><option value="">반 없음</option>${CLASSES.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label></div>`,
+    '<button class="btn" data-x>취소</button><button class="btn pri" id="da_ok">지정</button>');
+  $('#da_ok').onclick = async () => { try { const r = await api('POST', '/classes/assign', { ids, classId: $('#da_cls').value || null }); closeModal(); ac.sel.clear(); await reload(); toast(`${r.done}명의 반을 바꿨습니다`); } catch (e) { fail(e); } };
+}
+
 PAGES.students = acctPage('student');
 PAGES.instructors = acctPage('instructor');
 /* 페이지 번호: 페이지가 많으면 1 … (현재 ±2) … 마지막 */
@@ -390,6 +441,8 @@ function openUser(id, role) {
   modal(`${ACC_N[role]} ${id ? '정보 수정' : '등록'}`, `<div class="fm">
     <label class="f"><span>아이디${rq}</span><input class="in" id="du_sn" value="${esc(u.sn || '')}" placeholder="${SN_PH}"></label>
     <label class="f"><span>성명${rq}</span><input class="in" id="du_nm" value="${esc(u.name)}" maxlength="${NAME_MAX}"></label>
+    ${!inst && CLASSES.length ? `<label class="f"><span>반</span><select class="in" id="du_cls"><option value="">반 없음</option>${CLASSES.map(x => `<option value="${esc(x.id)}" ${u.classId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+    ${inst && CLASSES.length ? `<div class="f"><span>담당 반 <small class="muted">여러 반 가능</small></span><div class="clsck">${CLASSES.map(x => `<label><input type="checkbox" data-dcls="${esc(x.id)}" ${(u.classes || []).some(y => y.id === x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('')}</div></div>` : ''}
     ${inst ? `<label class="ckrow"><input type="checkbox" id="du_adm" ${u.admin ? 'checked' : ''} ${admLock ? 'disabled' : ''}><span><b>관리자 권한</b><small>같은 아이디 · 비밀번호로 웹 관리자 콘솔에 접근할 수 있습니다.${admLock ? ' ' + admLock : ''}</small></span></label>` : ''}
     <div id="du_err" class="ferr"></div></div>`,
     `<button class="btn" data-x>취소</button><button class="btn pri" id="du_ok">${id ? '저장' : '등록'}</button>`);
@@ -404,8 +457,11 @@ function openUser(id, role) {
     const save = async () => {
       busy = true; err('');
       try {
-        if (!id) { const r = await api('POST', '/users', { ...body, role }); if (r.initPw) INIT_PW = r.initPw; closeModal(); await reload(); showTempPw(`${ACC_N[role]} 등록`, [r.user]); return; }
-        const r = await api('PUT', '/users/' + id, body); closeModal();
+        /* 반 · 담당 반은 계정 저장 뒤 따로 (admin/classes.js) */
+        const cls = $('#du_cls') ? $('#du_cls').value : undefined, icls = $$('[data-dcls]').filter(x => x.checked).map(x => x.dataset.dcls);
+        const saveCls = async (uid) => { if (cls !== undefined && cls !== (u.classId || '')) await api('POST', '/classes/assign', { ids: [uid], classId: cls || null }); if (inst && CLASSES.length) await api('PUT', `/instructors/${uid}/classes`, { classes: icls }); };
+        if (!id) { const r = await api('POST', '/users', { ...body, role }); if (r.initPw) INIT_PW = r.initPw; await saveCls(r.user.id); closeModal(); await reload(); showTempPw(`${ACC_N[role]} 등록`, [r.user]); return; }
+        const r = await api('PUT', '/users/' + id, body); await saveCls(id); closeModal();
         if (r.loggedOut) { signOut(); setTimeout(() => toast('관리자 권한을 해제해 로그아웃되었습니다'), 50); return; }
         await reload(); toast('저장했습니다');
       } catch (e) { if (e.status !== 401) { if ($('#du_err')) err(e.message); else toast(e.message); } }

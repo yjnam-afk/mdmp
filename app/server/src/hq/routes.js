@@ -5,9 +5,10 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { all, run, J, P } from '../db.js';
-import { HttpError } from '../http.js';
+import { HttpError, asyncRoute } from '../http.js';
 import { need } from '../accounts/session.js';
-import { taskRow, taskOf, syncStatus, canReadOrder, changedTask } from '../tasks/model.js';
+import { allowSecond } from '../accounts/scope.js';
+import { taskRow, taskOf, taskRaw, syncStatus, canReadOrder, changedTask } from '../tasks/model.js';
 import { enemySheetsOf } from './orderGeo.js';
 import { figureEnabled } from './figureRead.js';
 import { okLL, geoOne, mergeBrief } from './bundle.js';
@@ -15,6 +16,7 @@ import { hqEditable, imgDir, saveSheetImages, saveHq } from './store.js';
 import { drawArea } from './area.js';
 import { readOrderGeo, DOC_EXT, parseDoc, gatherPart, importReport } from './importDoc.js';
 import { figJobs, figureJob } from './figures.js';
+import { enemyDraft } from './enemyDraft.js';
 
 export const hq = express.Router();
 hq.put('/tasks/:id/hq', need('instructor'), (req, res) => {
@@ -80,13 +82,13 @@ hq.put('/tasks/:id/hq/show', need('instructor'), (req, res) => {
   res.json(taskRow(taskOf(t.id), true));
 });
 // ── 시나리오 보관함: the 상급부대 계획 · 명령 already put in tasks (the same order in several tasks = one entry, used by …)
-hq.get('/scenarios', need('instructor'), (_req, res) => {
+hq.get('/scenarios', need('instructor'), (req, res) => {
   const map = new Map();
-  for (const t of all('SELECT id, code, title, type, unit, scenario, area, hq_order_no, hq_bundle, hq_meta, hq_show, status FROM tasks WHERE hq_bundle IS NOT NULL ORDER BY id DESC')) {
+  for (const t of all('SELECT id, code, title, type, unit, scenario, area, hq_order_no, hq_bundle, hq_meta, hq_show, status, created_by FROM tasks WHERE hq_bundle IS NOT NULL ORDER BY id DESC')) {
     const k = t.hq_bundle;
     const m = P(t.hq_meta, {});
     if (!map.has(k)) map.set(k, { from: t.id, name: m.name, type: t.type, unit: t.unit, scenario: t.scenario, area: t.area, hqOrderNo: t.hq_order_no, header: m.header || null, sheets: m.layers.filter((l) => l.count).map((l) => l.name), usedBy: [] });
-    map.get(k).usedBy.push({ id: t.id, code: t.code, status: t.status });
+    if (t.created_by === req.user.id) map.get(k).usedBy.push({ id: t.id, code: t.code, status: t.status }); // 쓰는 과제는 내 과제만 (다른 교관 과제 번호 · 상태는 보이지 않게)
   }
   res.json([...map.values()]);
 });
@@ -94,7 +96,7 @@ hq.get('/scenarios', need('instructor'), (_req, res) => {
 hq.post('/tasks/:id/hq/from/:src', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);
-  const s = taskOf(req.params.src);
+  const s = taskRaw(req.params.src); // 시나리오 보관함은 교관끼리 같이 쓴다 (다른 교관 과제의 상급부대 명령도 가져온다 — 학생 답안 · 채점은 아님)
   if (!s.hq_bundle) throw new HttpError(404, '상급부대 계획이 없습니다');
   // the 별지 그림 come along (their own copy — the source task may change its document later)
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
@@ -128,7 +130,9 @@ hq.get('/tasks/:id/hq/report', need('instructor'), (req, res) => {
 // 부호 (u.sidc — 병과, 없으면 적 보병 중대) on the first 적 sheet. 적 부대 배치 is read back from the drawing (saveHq).
 // 위치가 없는 부대 (lnglat null — aetem 상황판의 「미배치」: 적 편제에서 「＋ 적 부대 목록에 추가」한 부대) 는 부호 없이 brief.enemyUnplaced
 // 에 남고 (id pend-…), 위치를 찍으면 부호가 된다.
-const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대대: '16', 중대: '15', 소대: '14' };
+const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대대: '16', 중대: '15', 소대: '14', 분대: '12' };
+// 적 상황 자동 작성 (enemyDraft.js — 명령서 글 없이 적 부대 표 · 적 편제로) · 저장하지 않고 글만 돌려준다
+hq.post('/tasks/:id/hq/enemy-draft', need('instructor'), asyncRoute(async (req, res) => res.json(await enemyDraft(req.params.id))));
 hq.put('/tasks/:id/hq/enemy', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);
@@ -155,19 +159,27 @@ hq.put('/tasks/:id/hq/enemy', need('instructor'), (req, res) => {
   // 새 부대의 부호 (적 편제에서 배치한 부대 — 병과를 담은 2525D 20자리, 적으로 고정) · 없으면 적 보병 중대
   const redSidc = (x) => (/^\d{20}$/.test(String(x || '')) ? String(x).slice(0, 3) + '6' + String(x).slice(4) : '10061000151211000000');
   const sidcWith = (sidc, est, ech) => { const s = String(sidc || '10061000151211000000').padEnd(20, '0'); return s.slice(0, 6) + (est ? '1' : '0') + s[7] + (ech || s.slice(8, 10)) + s.slice(10); };
+  // 저장 뒤 id: 그대로 · 위치를 찍은 미배치 / 새 부대는 새 부호 id · 새 미배치는 새 pend id
+  const stamp = Date.now().toString(36);
+  let nNew = 0, nPend = 0;
+  const finalId = list.map((u) => (u.lnglat != null ? (u.id && !isPend(u) ? String(u.id) : `enemy-edit-${stamp}-${nNew++}`) : isPend(u) ? String(u.id).slice(0, 40) : `pend-${stamp}-${nPend++}`));
+  // 상위 부대 (적 부대 나무 — 사용자 2026-11-19): 바뀐 id 로 옮기고, 없는 부대 · 고리 (A→B→A) 는 끊는다
+  const moved = new Map(list.map((u, i) => [String(u.id || ''), finalId[i]]).filter(([k]) => k));
+  const parent = new Map(list.map((u, i) => { const p = moved.get(String(u.parent || '')) || ''; return [finalId[i], p && p !== finalId[i] ? p : ''] }));
+  for (const id of parent.keys()) { let p = parent.get(id), n = 0; while (p && n++ < 200) { if (p === id) { parent.set(id, ''); break; } p = parent.get(p); } }
+  const parentOf = (id) => parent.get(id) || undefined;
   const shapes = [];
   for (const x of b.drawing?.shapes || []) {
     if (!isRed(x)) { shapes.push(x); continue; }
     const u = byId.get(x.id);
     if (!u) continue;   // 표에서 지운 부대
-    shapes.push({ ...x, designation: String(u.unit || '').split(' · ')[0].slice(0, 40), note: undefined, points: [u.lnglat.map(Number)], sidc: sidcWith(x.sidc, !!u.estimated, ECH_CODE[u.echelon]) });
+    shapes.push({ ...x, designation: String(u.unit || '').split(' · ')[0].slice(0, 40), note: undefined, points: [u.lnglat.map(Number)], sidc: sidcWith(x.sidc, !!u.estimated, ECH_CODE[u.echelon]), parent_unit: parentOf(x.id) });
   }
-  const stamp = Date.now().toString(36);
-  placed.filter((u) => !u.id || isPend(u)).forEach((u, i) => shapes.push({ id: `enemy-edit-${stamp}-${i}`, type: 'unit', side: 'red', layer: sheets[0], points: [u.lnglat.map(Number)],
-    designation: String(u.unit || '적 부대').slice(0, 40), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]) }));
+  list.forEach((u, i) => { if (u.lnglat != null && (!u.id || isPend(u))) shapes.push({ id: finalId[i], type: 'unit', side: 'red', layer: sheets[0], points: [u.lnglat.map(Number)],
+    designation: String(u.unit || '적 부대').slice(0, 40), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]), parent_unit: parentOf(finalId[i]) }); });
   const br = P(t.brief, {});
-  br.enemyUnplaced = list.filter((u) => u.lnglat == null).slice(0, 60).map((u, i) => ({ id: isPend(u) ? String(u.id).slice(0, 40) : `pend-${stamp}-${i}`, unit: String(u.unit || '적 부대').slice(0, 60),
-    echelon: String(u.echelon || '').slice(0, 6), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]), estimated: !!u.estimated, lnglat: null }));
+  br.enemyUnplaced = list.map((u, i) => [u, finalId[i]]).filter(([u]) => u.lnglat == null).slice(0, 60).map(([u, id]) => ({ id, unit: String(u.unit || '적 부대').slice(0, 60),
+    echelon: String(u.echelon || '').slice(0, 6), sidc: sidcWith(redSidc(u.sidc), !!u.estimated, ECH_CODE[u.echelon]), estimated: !!u.estimated, lnglat: null, parent: parentOf(id) || null }));
   run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), t.id);
   saveHq(taskOf(t.id), { ...b, drawing: { ...b.drawing, shapes } }, null, false);
   res.json(taskRow(taskOf(t.id), true));
@@ -190,7 +202,7 @@ hq.put('/tasks/:id/hq/geo', need('instructor'), (req, res) => {
   res.json(taskRow(taskOf(t.id), true));
 });
 // a 별지 그림 — the same readers as the order below
-hq.get('/tasks/:id/hq/img/:sheet', need(), (req, res) => {
+hq.get('/tasks/:id/hq/img/:sheet', need(), allowSecond, (req, res) => {
   const t = syncStatus(taskOf(req.params.id));
   if (req.user.role !== 'instructor' && !canReadOrder(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');
   const f = path.join(imgDir(t.id), String(req.params.sheet).replace(/[^\w-]/g, '') + '.jpg');
@@ -199,7 +211,7 @@ hq.get('/tasks/:id/hq/img/:sheet', need(), (req, res) => {
   res.sendFile(f);
 });
 // instructor: the whole bundle · student (task visible and open to read): the order and only the shown 투명도 sheets
-hq.get('/tasks/:id/hq', need(), (req, res) => {
+hq.get('/tasks/:id/hq', need(), allowSecond, (req, res) => {
   const t = syncStatus(taskOf(req.params.id));
   if (!t.hq_bundle) throw new HttpError(404, '상급부대 계획이 없습니다');
   const b = P(t.hq_bundle, null);

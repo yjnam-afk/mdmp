@@ -120,6 +120,7 @@ export default function Page() {
               const step = m ? m[1] : '', name = m ? m[2] : a.name;
               const desc = String(a.desc || '').split(/\s*·\s*/).filter(Boolean).join(', ');
               const got = a.points != null ? Math.round(a.w * a.points / 10) / 10 : null;
+              const note = (d.areaNotes || []).find((x) => x.name === a.name)?.note;
               return (
                 <div key={a.name} style={{ display: 'grid', gridTemplateColumns: '1fr 96px 56px', gap: 12, alignItems: 'center', padding: '12px 0', borderBottom: i < d.areas.length - 1 ? `1px solid ${C.line}` : 'none' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
@@ -131,6 +132,13 @@ export default function Page() {
                   </div>
                   <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{got != null ? <><b style={{ fontSize: 17 }}>{got}</b><span style={{ fontSize: 13, color: C.sub }}> / {a.w}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
                   <span style={{ display: 'flex', justifyContent: 'center' }}><span style={{ ...gradeChip(a.grade), fontFamily: mono, fontSize: 13 }}>{a.grade || '—'}</span></span>
+                  {/* 이 단계 교관 코멘트 (채점 화면의 단계 코멘트) — 줄 전체 폭 */}
+                  {note && (
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, fontSize: 14, lineHeight: 1.6, background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '8px 12px' }}>
+                      <b style={{ flex: 'none', fontSize: 12, color: '#4E5968', paddingTop: 2 }}>교관 코멘트</b>
+                      <span style={{ minWidth: 0, whiteSpace: 'pre-wrap', wordBreak: 'keep-all' }}>{note}</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -169,10 +177,17 @@ export default function Page() {
       )}
 
       {/* 교관 종합 코멘트 */}
-      {d.comment != null && (
+      {/* 종합 코멘트가 비어도 단계 코멘트가 있으면 「코멘트 없음」 대신 「단계별 코멘트 참고」 · 영역별 등급을 공개하지 않았으면 단계 코멘트를 여기에 */}
+      {d.comment != null && (d.comment.trim() || !(d.areaNotes || []).length || !d.areas) && (
         <section style={card}>
           <h2 style={h2}>교관 종합 코멘트</h2>
-          <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '10px 14px' }}>{d.comment.trim() || '코멘트 없음'}</div>
+          {(d.comment.trim() || !(d.areaNotes || []).length) && <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#F7F8FA', border: '1px solid #E5E8EB', borderRadius: 10, padding: '10px 14px' }}>{d.comment.trim() || '코멘트 없음'}</div>}
+          {!d.areas && (d.areaNotes || []).map((x) => (
+            <div key={x.name} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, lineHeight: 1.6 }}>
+              <b style={{ fontSize: 13, color: '#4E5968' }}>{x.name}</b>
+              <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'keep-all' }}>{x.note}</span>
+            </div>
+          ))}
         </section>
       )}
 

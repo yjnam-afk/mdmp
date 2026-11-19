@@ -167,6 +167,14 @@ function instructorOf(Gen, def) {
                   {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
                   {/* 학습자료 후보 · 2차 채점 요청 (사용자 2026-11-16 「전체 평가에만 숨어 있네?」): 켜고 끄기 = 단추 + 확인란 · 맨 위 띠 오른쪽 */}
                   {loaded && [[cand, '학습자료 후보', toggleCand], [sec, '2차 채점 요청', toggleSec]].map(([on, label, fn]) => <button key={label} type="button" aria-pressed={!!on} onClick={fn} style={{ marginLeft: label === '학습자료 후보' ? 'auto' : 0, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#333D4B', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}><span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 12, lineHeight: '14px', textAlign: 'center' }}>{on ? '✓' : ''}</span>{label}</button>)}
+                  {loaded && sec && !second && (
+                    <select aria-label="2차 채점 교관" value={g.secondTo ?? ''} onChange={(e) => change(self, { secondTo: e.target.value ? Number(e.target.value) : null })}
+                      style={{ height: 36, padding: '0 8px', borderRadius: 10, border: `1px solid ${g.secondTo ? '#D1D6DB' : '#BC1B2A'}`, background: '#FFFFFF', color: g.secondTo ? '#191F28' : '#8A1420', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+                      <option value="">2차 교관 선택</option>
+                      {/* 같은 반 담당 교관이 위 (과제 대상 반 · 없으면 내 담당 반) — 이름 옆에 담당 반 */}
+                      {(st.insts || []).map((u) => <option key={u.id} value={u.id}>{u.name}{u.classes?.length ? ` · ${u.classes.join(', ')}` : ''}{u.same ? ' (같은 반)' : ''}</option>)}
+                    </select>
+                  )}
                   {LEVELS.some(([k]) => areas[tab]?.levels?.[k]) && <button key="lvt" type="button" aria-expanded={!!st.lvOpen} onClick={() => self.setState({ lvOpen: !st.lvOpen })} style={{ ...SEC, background: '#FFFFFF' }}>루브릭 수준 {st.lvOpen ? '▴' : '▾'}</button>}
                 </div>
               ); })() : null,
@@ -181,7 +189,7 @@ function instructorOf(Gen, def) {
                     <b style={{ flex: 'none', paddingTop: 9, fontSize: 12, color: miss ? '#BC1B2A' : '#333D4B' }}>교관 코멘트<span style={{ marginLeft: 4, fontWeight: 500, color: miss ? '#BC1B2A' : '#8B95A1' }}>필수</span></b>
                     <textarea rows={2} value={mine} disabled={sub.status !== 'submitted'} aria-label={`${curStep.name} 교관 코멘트`} aria-invalid={miss || undefined}
                       onChange={(e) => change(self, { areaNotes: { ...(g.areaNotes || {}), [tab]: e.target.value } })}
-                      placeholder={`${curStep.name} 평가 코멘트`}
+                      placeholder={`${curStep.name} 평가 코멘트 — 학생 평가 결과에 보입니다`}
                       style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', minHeight: 44, padding: '8px 10px', borderRadius: 10, border: `1px solid ${miss ? '#BC1B2A' : '#D1D6DB'}`, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', resize: 'vertical' }} />
                   </label>
                 </div>
@@ -230,7 +238,9 @@ function instructorOf(Gen, def) {
     const TAG = (bg, fg) => ({ flex: 'none', padding: '2px 8px', borderRadius: 6, fontSize: 12, fontWeight: 700, background: bg, color: fg, whiteSpace: 'nowrap' });
     // 학습자료 후보 · 2차 채점 요청 (서랍의 확인란 · 루브릭 칸이 같이 쓴다) — 2차 채점관은 바꾸지 못한다
     const toggleCand = () => (second ? note('학습자료 후보는 1차 채점관만 지정') : change(self, { candidate: !g.candidate }));
-    const toggleSec = () => (second ? note('1차 채점관 요청으로 2차 채점 중') : change(self, { secondReq: !g.secondReq }));
+    const toggleSec = () => (second ? note('1차 채점관 요청으로 2차 채점 중') : change(self, { secondReq: !g.secondReq, ...(g.secondReq ? { secondTo: null } : {}) }));
+    // 2차 채점을 맡길 교관 (사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게 해야하고」): 요청 · 표본이 켜지면 고른다 — 고른 교관만 이 답안을 2차로 연다
+    if (sec && !second && !st.insts && !self.instsLoading) { self.instsLoading = true; api.get(`/instructors?task=${ctx.task.id}`).then((r) => { if (!self.dead) self.setState({ insts: r }); }).catch(() => { self.instsLoading = false; }); }
 
     // map (3 방책수립)
     const coas = coasAll(sub);
@@ -540,7 +550,7 @@ function instructorOf(Gen, def) {
               {cmp.review && <><br /><b>협의 필요</b> {cmp.passDiff ? '최종 등급이 B- 경계에서 갈림' : `총점 차이 ${SECOND_GAP}점 이상`}, 학생 점수는 1차 기준</>}
             </>);
             if (second) return box('#E8F3FF', '#194AA6', <><b>2차 채점</b> 1차 등급은 저장 후 표시</>);
-            if (g.secondReq || sub.sample) return box('#F2F4F6', '#333D4B', <>{sub.sample ? '2차 채점 표본' : '2차 채점 요청'}, 2차 채점 대기</>);
+            if (g.secondReq || sub.sample) { const who = (st.insts || []).find((u) => u.id === g.secondTo)?.name; return box(g.secondTo ? '#F2F4F6' : '#FFF3E0', g.secondTo ? '#333D4B' : '#C24700', <>{sub.sample ? '2차 채점 표본' : '2차 채점 요청'}, {g.secondTo ? <>{who || '맡긴 교관'} 2차 채점 대기</> : <b>2차 교관을 고르세요 (맨 위 띠)</b>}</>); }
             return null;
           }
           // 7단계: 학생이 제출한 작전명령을 학생 「전체 미리보기」 와 같은 모양으로 (본문 · 부록 투명도 그림 · 전투편성표) — 교관 2026-10-30 「교관이 확인하게 만들어」

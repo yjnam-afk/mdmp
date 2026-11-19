@@ -24,10 +24,18 @@ export function dropUser(id) {
   for (const c of clients) if (c.user.id === id) { try { c.res.end(); } catch { /* closed */ } clients.delete(c); }
 }
 
+// 교관에게 가는 알림이 과제를 말하면 (data.taskId) 그 과제의 교관에게만 — 출제 교관 · 2차 채점을 맡은 교관
+//   (사용자 2026-11-19 「출제한 교관만 봐야하잖아」: 제출 · 채점 · 질문 · AI 알림이 교관 모두에게 갔다). 지운 과제 (줄 없음) 는 교관 모두
+const taskInstructor = (taskId) => {
+  const t = one('SELECT created_by FROM tasks WHERE id = ?', taskId);
+  if (!t) return () => true;
+  return (u) => Number(t.created_by) === Number(u.id) || !!one("SELECT 1 x FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ? AND g.kind = 'first' AND g.second_req = 1 AND g.second_to = ? LIMIT 1", taskId, u.id);
+};
 export function emit(type, data, to = 'all') {
   const msg = `event: change\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+  const mine = to === 'instructor' && data?.taskId != null ? taskInstructor(data.taskId) : null;
   for (const c of clients) {
-    const ok = to === 'all' || (typeof to === 'function' ? to(c.user) : typeof to === 'string' ? c.user.role === to : c.user.id === to.user);
+    const ok = to === 'all' || (typeof to === 'function' ? to(c.user) : typeof to === 'string' ? c.user.role === to && (!mine || mine(c.user)) : c.user.id === to.user);
     if (ok) { try { c.res.write(msg); } catch { clients.delete(c); } }
   }
 }

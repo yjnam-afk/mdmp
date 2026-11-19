@@ -323,13 +323,15 @@ export function seedDemo(opts = {}) {
           const done = p.grade !== 'progress';
           const second = p.grade === 'second' || (P0.status === 'released' && k % 9 === 2);
           const ann = k % 3 === 0 ? { geo: (() => { const g = toGeo([{ t: 'ellipse', pts: [[420, 170], [500, 220]], c: '#C62828', w: 3 }, { t: 'text', pts: [[520, 240]], c: '#1E4A78', w: 2, label: '예비대 투입 시점 근거?' }], 'ann'); g.shapes[1].pin = 1; return g; })() } : {};
-          run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, ai) VALUES (?, ?, \'first\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            sid, k % 2 ? 101 : 102, J(scores), J({ 0: 1, 1: k % 3 ? 1 : 2, 2: 1 }), J(tags),
+          // 1차 = 출제 교관 · 2차 = 다른 교관 (second_to — 사용자 2026-11-19 「출제한 교관만」 · 「2차 채점 요청을 다른 교관이」)
+          const owner = tid % 2 ? 101 : 102, other = owner === 101 ? 102 : 101;
+          run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, ai, second_to) VALUES (?, ?, \'first\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            sid, owner, J(scores), J({ 0: 1, 1: k % 3 ? 1 : 2, 2: 1 }), J(tags),
             done ? commentFrom(rubric, scores, ai) : '', // 그 답안의 등급 · AI 판정에서 (answerVary commentFrom — 모든 답안이 같은 문장이었다)
-            J(ann), done && k % 5 === 1 ? 1 : 0, second ? 1 : 0, done ? 1 : 0, iso(end + 60), ai ? J(ai) : null);
+            J(ann), done && k % 5 === 1 ? 1 : 0, second ? 1 : 0, done ? 1 : 0, iso(end + 60), ai ? J(ai) : null, second ? other : null);
           if (second && P0.status === 'released') {
             const s2 = Object.fromEntries(Object.entries(scores).map(([a, g]) => [a, Math.min(7, Math.max(0, g + (rnd() < 0.7 ? 0 : 1)))]));
-            run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, done, updated_at) VALUES (?, 102, \'second\', ?, \'{}\', ?, \'2차 채점: 1차와 대체로 같음\', \'{}\', 1, ?)', sid, J(s2), J(tags), iso(end + 120));
+            run('INSERT INTO grades (submission_id, grader_id, kind, scores, common, tags, comment, annotations, done, updated_at) VALUES (?, ?, \'second\', ?, \'{}\', ?, \'2차 채점: 1차와 대체로 같음\', \'{}\', 1, ?)', sid, other, J(s2), J(tags), iso(end + 120));
           }
         } else if (ai) {
           run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, 101, 'first', ?, ?)", sid, iso(end + 10), J(ai));
