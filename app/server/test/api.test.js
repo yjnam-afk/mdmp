@@ -82,8 +82,12 @@ test('grading: fatal tag caps the grade at B-, rubric validated, queue status fo
   assert.equal((await call('PUT', `/submissions/${row.id}/grade`, t, { scores: { 9: 1 } })).status, 400);
   const q2 = (await call('GET', '/tasks/2/queue', t)).body;
   assert.equal(q2.rows.find((x) => x.id === row.id).status, '완료');
-  assert.equal((await call('PUT', '/tasks/2/rubric', t, { areas: q.task.rubric.areas.map((a) => ({ ...a, w: 10 })), fatal: [] })).status, 400);
-  assert.equal((await call('PUT', '/tasks/2/rubric', t, { areas: q.task.rubric.areas, fatal: q.task.rubric.fatal })).status, 200);
+  // 루브릭 검사 (가중치 합계) 는 채점 전 과제에서 — 채점이 시작된 과제 2 는 기준 자체를 잠근다 (F1 2026-11-20)
+  const nd = (await call('POST', '/tasks', t, { type: 'atk' })).body;
+  assert.equal((await call('PUT', `/tasks/${nd.id}/rubric`, t, { areas: nd.rubric.areas.map((a) => ({ ...a, w: 10 })), fatal: [] })).status, 400);
+  assert.equal((await call('PUT', `/tasks/${nd.id}/rubric`, t, { areas: nd.rubric.areas, fatal: nd.rubric.fatal })).status, 200);
+  await call('DELETE', `/tasks/${nd.id}`, t);
+  assert.equal((await call('PUT', '/tasks/2/rubric', t, { areas: q.task.rubric.areas, fatal: q.task.rubric.fatal })).status, 409, '채점이 시작된 과제');
 });
 
 test('학습자료: candidates from graded answers, curation saved and registered', async () => {
@@ -204,7 +208,7 @@ test('결과 공개 알림은 답안을 낸 학생에게만', async () => {
   const a = await listen(sent), b = await listen(unsent);
   await new Promise((r) => setTimeout(r, 200));
   await call('POST', '/tasks/1/unrelease', I);
-  await call('POST', '/tasks/1/release', I, {});
+  await call('POST', '/tasks/1/release', I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true } });
   await new Promise((r) => setTimeout(r, 600));
   a.stop(); b.stop();
   const pub = (L) => L.filter((d) => d.type === 'task' && d.taskId === 1 && d.status === 'released');
@@ -228,8 +232,8 @@ test('결과 공개 뒤 학생이 본 채점 · 루브릭 잠금 (공개 보류 
   assert.equal(r.status, 409);
   assert.equal((await call('POST', `/submissions/${sub.id}/compare`, I)).status, 409, 'AI 다시 비교도 잠금 (재검수 2026-11-20)');
   await call('POST', '/tasks/1/unrelease', I);
-  assert.equal((await call('PUT', '/tasks/1/rubric', I, rub)).status, 200);
-  await call('POST', '/tasks/1/release', I, {});
+  assert.equal((await call('PUT', '/tasks/1/rubric', I, rub)).status, 409, '공개를 취소해도 채점이 시작된 과제는 기준 잠금 (F1)');
+  await call('POST', '/tasks/1/release', I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true } });
   assert.equal((await call('GET', '/tasks/1', I)).body.status, 'released');
 });
 
@@ -244,4 +248,28 @@ test('비밀번호 초기화 기록: 교관이 초기화하면 접속 기록에 
   const row = log.rows.find((r) => r.serial === stu.serial);
   assert.ok(row, '대상 학생 줄');
   assert.match(row.reason, /홍길동 \(inst01\) 교관이 초기화/);
+});
+
+// F1 · F2 · F5 (검수 명세 2026-11-20)
+test('F1 채점이 시작된 과제는 채점 기준 409 · F2 진행 중 잠긴 항목 409 · F5 공개 항목 빠지면 400', async () => {
+  const t = await login('inst01');
+  // F1: 새 과제 (채점 0건) 는 바꿀 수 있다 · 채점이 있는 과제 (D-01 = 3, 출제 inst01) 는 409
+  const d = (await call('POST', '/tasks', t, { type: 'def' })).body;
+  const rb = d.rubric;
+  assert.equal((await call('PUT', `/tasks/${d.id}/rubric`, t, { areas: rb.areas, fatal: rb.fatal })).status, 200, '채점 0건');
+  assert.equal((await call('GET', `/tasks/${d.id}`, t)).body.gradingStarted, false);
+  await call('DELETE', `/tasks/${d.id}`, t);
+  const q3 = (await call('GET', '/tasks/3/queue', t)).body;
+  const r3 = await call('PUT', '/tasks/3/rubric', t, { areas: q3.task.rubric.areas, fatal: q3.task.rubric.fatal });
+  assert.equal(r3.status, 409); assert.match(r3.body.error, /채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다/);
+  // F2: 진행 중 과제 (2 · 출제 inst02) — 제목 409 · 같은 값은 그대로 200 · 제한시간 늘리기 200
+  const u = await login('inst02');
+  const t2 = (await call('GET', '/tasks/2', u)).body;
+  const r2 = await call('PUT', '/tasks/2', u, { title: t2.title + ' 고침' });
+  assert.equal(r2.status, 409); assert.match(r2.body.error, /진행 중인 과제는 이 항목을 고칠 수 없습니다: 과제명/);
+  assert.equal((await call('PUT', '/tasks/2', u, { title: t2.title })).status, 200, '바꾸지 않은 값은 막지 않는다');
+  assert.equal((await call('PUT', '/tasks/2', u, { minutes: t2.minutes + 30 })).status, 200, '제한시간 늘리기');
+  // F5: 공개 항목 하나라도 빠지면 400 (마감된 과제 4 · 출제 inst02)
+  const r5 = await call('POST', '/tasks/4/release', u, { items: { grade: true, areas: true, common: true, comment: true, ann: true } });
+  assert.equal(r5.status, 400); assert.match(r5.body.error, /공개 항목을 모두 정해 주세요/);
 });

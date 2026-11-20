@@ -49,7 +49,9 @@ release.post('/tasks/:id/release', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (!['closed', 'released'].includes(t.status)) throw new HttpError(409, '작성을 마감한 뒤에 결과를 공개합니다');
   const b = req.body || {};
-  const items = Object.fromEntries(ITEMS.map((k) => [k, b.items?.[k] !== false]));
+  // 공개 항목은 모두 공개 · 비공개 중 하나로 (F5 — 검수 2026-11-20: 빠진 항목을 「공개」 로 보았다)
+  if (!b.items || typeof b.items !== 'object' || ITEMS.some((k) => typeof b.items[k] !== 'boolean')) throw new HttpError(400, '공개 항목을 모두 정해 주세요');
+  const items = Object.fromEntries(ITEMS.map((k) => [k, b.items[k]]));
   const missing = b.missing === 'wait' ? 'wait' : 'exclude';
   // 공개에서 제외: 지금 1차 채점을 마치지 않은 답안을 적어 둔다 — 그 학생은 「평가 결과 없음」 (나중에 채점해도, 공개 설정을 다시 저장할 때까지)
   //   공개 보류 (wait): 적지 않는다 — 채점을 마치는 대로 결과가 보인다 (사용자 2026-11-12 「공개항목은 학생과 연동 잘 되어 있는거 맞지?」 — 둘이 같게 동작했다)

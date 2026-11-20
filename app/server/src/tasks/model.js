@@ -10,6 +10,10 @@ export const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (�
   // 적 방책 (0번): 예전 출제 화면은 끌 수만 있었다 (교관 제공이라 늘 false 로 저장) — 교관이 새로 고른 적 (enemyLayer) 이 없으면 요구로 본다
   layers: Array.isArray(c.layers) ? c.layers.map((x, i) => (i === 0 && !c.enemyLayer ? true : x !== false)) : null });
 // full = instructor view: adds 교관 전용 메모 · 출제 설정 · 답안지 정보 (never sent to students)
+// 채점이 시작된 과제 (F1 — 검수 2026-11-20): 1차 채점에 교관이 무엇이든 남겼으면 (점수 · 마침 · 코멘트 · 단계 코멘트) — 채점 기준을 잠근다.
+//   AI 비교만 저장된 줄 (grades.ai — 교관이 손대기 전) 은 채점으로 보지 않는다
+export const gradingStarted = (taskId) => !!one(`SELECT 1 x FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ? AND s.is_key = 0 AND g.kind = 'first'
+  AND (g.done = 1 OR COALESCE(g.scores, '{}') NOT IN ('{}', 'null', '') OR TRIM(COALESCE(g.comment, '')) != '' OR COALESCE(g.area_notes, '{}') NOT IN ('{}', 'null', '')) LIMIT 1`, taskId);
 export const taskRow = (t, full = false) => t && ({
   id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,
   scenario: t.scenario, hqOrderNo: t.hq_order_no, area: t.area, hqOrder: t.hq_order, enemyInfo: t.enemy_info, currentEval: t.current_eval,
@@ -19,7 +23,7 @@ export const taskRow = (t, full = false) => t && ({
   brief: P(t.brief, {}),
   // 요구 산출물 · 요구 도/서식 (what the steps count) — the one part of the 출제 설정 students get
   need: needOf(P(t.config, {})),
-  ...(full ? { targetClassNames: P(t.target_classes, []).map((id) => one('SELECT name FROM classes WHERE id = ?', id)?.name).filter(Boolean), key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
+  ...(full ? { gradingStarted: gradingStarted(t.id), targetClassNames: P(t.target_classes, []).map((id) => one('SELECT name FROM classes WHERE id = ?', id)?.name).filter(Boolean), key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
 });
 // 학생에게 보내는 과제 줄: 공개 예정이면서 사전 열람이 아니면 문제지 내용 (상급부대 명령 · 적 상황 · 작전지역 · 핵심 항목) 은 빼고 · preview = 미리 볼 수 있음
 export const studentTaskRow = (t) => {

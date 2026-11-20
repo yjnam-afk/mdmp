@@ -67,6 +67,12 @@ const FILTERS = [
   ['2차 남음', (r) => r.second === 'wait' && r.status !== '2차 필요'], ['협의 필요', (r) => r.review], ['AI 미완료', (r) => !!AI_NOTE[r.ai]]
 ];
 
+// 2차만 맡은 교관 (q.secondOnly — 다른 교관이 맡긴 2차): 상태 · 거르기 · 단추를 2차 기준으로 (사용자 2026-11-20 「2차 채점 안 보이는데」 —
+//   표본 2차는 1차만으로 「완료」 라 상태 「완료」 · 「2차 필요 0」 · 단추 「평가 결과 보기」 로 보여 2차를 할 곳을 몰랐다)
+const ST2_COLOR = { '2차 채점 전': S2.orange, '2차 완료': S2.green };
+const FILTERS2 = [['전체', () => true], ['2차 남음', (r) => r.second !== 'done'], ['2차 완료', (r) => r.second === 'done'], ['협의 필요', (r) => r.review]];
+const ALWAYS2 = new Set(['전체', '2차 남음', '2차 완료']);
+
 function Queue() {
   const ctx = useContext(ScreenCtx);
   const navTo = useNavigate();
@@ -108,9 +114,12 @@ function Queue() {
   if (!q) return <Frame {...head}>{err ? <Notice kind="error">{err}</Notice> : <Loading />}</Frame>;
 
   const rows = q.rows, c = q.counts;
-  const match = (FILTERS.find(([n]) => n === f) || FILTERS[0])[1];
+  const sec2 = !!q.secondOnly, FL = sec2 ? FILTERS2 : FILTERS, AL = sec2 ? ALWAYS2 : ALWAYS;
+  const stOf = (r) => (sec2 ? (r.second === 'done' ? '2차 완료' : '2차 채점 전') : r.status); // 줄 · 미리보기의 상태 글
+  const colOf = (r) => (sec2 ? ST2_COLOR[stOf(r)] : ST_COLOR[r.status]) || S2.sub;
+  const match = (FL.find(([n]) => n === f) || FL[0])[1];
   const shown = rows.filter(match);
-  if (sort) { const key = SORTS[sort.k]; shown.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }); }
+  if (sort) { const key = sort.k === 'status' && sec2 ? (r) => (r.second === 'done' ? 1 : 0) : SORTS[sort.k]; shown.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }); }
   const sortBy = (k) => setSort((s) => (s?.k === k ? (s.dir === 1 ? { k, dir: -1 } : null) : { k, dir: k === 'score' ? -1 : 1 }));
   // 머리 칸 정렬 단추 — 함수로 부른다 (안에서 만든 컴포넌트는 매번 새로 붙어 누른 단추의 포커스를 잃었다)
   const th = (k, children, right) => (
@@ -144,7 +153,7 @@ function Queue() {
         {/* 거르기 단추가 많으면 그 안에서 줄을 바꾼다 — 오른쪽 제출 · 평균 · 이름 보기는 첫 줄에 그대로 */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span role="group" aria-label="채점 상태" style={S2.segBox()}>{FILTERS.map(([n, ok]) => { const k = rows.filter(ok).length; if (!ALWAYS.has(n) && !k && f !== n) return null;
+          <span role="group" aria-label="채점 상태" style={S2.segBox()}>{FL.map(([n, ok]) => { const k = rows.filter(ok).length; if (!AL.has(n) && !k && f !== n) return null;
             return <button key={n} type="button" aria-pressed={f === n} style={S2.seg(f === n)} onClick={() => { setF(n); const top = rows.filter(ok); if (top.length && !top.some((x) => x.id === selId)) pick(top[0]); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{k}</span></button>; })}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, flex: 'none' }}>
@@ -163,7 +172,7 @@ function Queue() {
           <aside className="q-prev" aria-label="선택 답안 미리보기" style={{ ...S2.card, padding: 18, gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <b style={{ flex: 1, fontSize: 17, fontFamily: blind ? mono : 'inherit' }}>{nameOf(sel)}</b>
-              <span style={{ fontSize: 14, fontWeight: 700, color: ST_COLOR[sel.status] || S2.sub }}>{sel.status}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: colOf(sel) }}>{stOf(sel)}</span>
             </div>
             {/* 제출 · 소요 (사용자 2026-11-12 「제출일/소요시간 왜 빠졌지」 — 11-11 목록 칸에서 뺐던 것을 미리보기 한 줄로) */}
             <span style={{ fontSize: 13, color: S2.sub, marginTop: -8 }}>제출 <b style={{ color: S2.ink, fontWeight: 600 }}>{sel.submittedAt ? mdhm(sel.submittedAt) : '—'}</b> · 소요 <b style={{ color: S2.ink, fontWeight: 600 }}>{sel.minutes != null ? `${sel.minutes}분` : '—'}</b></span>
@@ -178,7 +187,7 @@ function Queue() {
               return (
                 <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'end' }}>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <span style={label}>교관 채점</span>
+                    <span style={label}>{sec2 ? '1차 채점' : '교관 채점'}</span>
                     {sel.score !== null
                       ? <ScoreLine total={sel.score} grade={sel.grade} pass={sel.score >= CUTS[PASS_INDEX][0]} size={28} />
                       : <b style={{ fontSize: 17, lineHeight: '28px', color: ST_COLOR[sel.status] || S2.sub }}>{sel.status === '채점 중' ? '채점 중' : '미채점'}</b>}
@@ -216,7 +225,9 @@ function Queue() {
               ? <button type="button" style={S2.soft({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => navTo(`/v/${task.id}/${sel.id}/Main`)}>답안 보기</button>
               // 단추 이름 = 답안 채점 상태 (사용자 2026-11-15 「완료된거 선택해도 왜 평가하기 버튼이 나오냐」): 완료 = 평가 결과 보기 (회색 — 할 일이 아님 ·
               //   같은 평가 화면이라 거기서 고칠 수는 있다) · 채점 중 = 이어서 평가하기 · 2차 필요 = 2차 평가하기 · 미채점 = 이 답안 평가하기
-              : <button type="button" style={(sel.status === '완료' ? S2.soft : S2.tint)({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>
+              : sec2 // 2차 교관: 2차를 마쳤으면 결과 보기 (회색) · 아니면 2차 채점하기 (파랑) — 같은 평가 화면이 2차로 열린다
+                ? <button type="button" style={(sel.second === 'done' ? S2.soft : S2.tint)({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>{sel.second === 'done' ? '2차 결과 보기' : '2차 채점하기'}</button>
+                : <button type="button" style={(sel.status === '완료' ? S2.soft : S2.tint)({ height: 48, fontSize: 16, fontWeight: 700 })} onClick={() => ctx.nav('Instructor', { sub: sel.id })}>
                 {sel.status === '완료' ? '평가 결과 보기' : sel.status === '채점 중' ? '이어서 평가하기' : sel.status === '2차 필요' ? '2차 평가하기' : '이 답안 평가하기'}</button>}
           </aside>
         )}
@@ -233,7 +244,7 @@ function Queue() {
               const [note, noteColor] = r.review ? [sec2, S2.red] : aiN && r.ai === 'failed' ? aiN : sec2 ? [sec2, S2.blue] : aiN || (r.topPick ? ['학습자료 후보', S2.blue] : ['', S2.sub]);
               return (
                 // 줄을 누르면 오른쪽 미리보기 → 그 아래 「이 답안 평가하기」 (줄마다 단추를 두지 않는다 — 사용자 「오른쪽에서 버튼 하나로」)
-                <div key={r.id} role="row" tabIndex={0} aria-selected={r.id === selId} onClick={() => pick(r)} onKeyDown={(e) => { if (e.key === 'Enter') pick(r); }} aria-label={`${nameOf(r)} · ${r.status}`}
+                <div key={r.id} role="row" tabIndex={0} aria-selected={r.id === selId} onClick={() => pick(r)} onKeyDown={(e) => { if (e.key === 'Enter') pick(r); }} aria-label={`${nameOf(r)} · ${stOf(r)}`}
                   style={{ width: '100%', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', minHeight: 60, padding: '8px 20px', border: 'none', borderTop: i ? `1px solid ${C.line}` : 'none', background: r.id === selId ? '#EEF5FF' : '#FFFFFF', boxShadow: r.id === selId ? `inset 3px 0 0 ${S2.blue}` : 'none', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: S2.ink }}>
                   <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <b style={{ fontSize: 15, fontWeight: 600, fontFamily: blind ? mono : 'inherit' }}>{nameOf(r)}</b>
@@ -243,7 +254,7 @@ function Queue() {
                   <span style={{ display: 'flex', gap: 3 }} aria-label={`빠진 단계 ${r.progress.filter((p) => p.have < p.req).map((p) => p.n).join(', ') || '없음'}`}>
                     {r.progress.map((p) => { const bad = p.have < p.req; return <span key={p.n} title={`${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}`} style={{ width: 19, height: 19, boxSizing: 'border-box', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, background: bad ? '#FFFFFF' : S2.blue, color: bad ? S2.orange : '#FFFFFF', border: `2px solid ${bad ? S2.orange : S2.blue}` }}>{p.n}</span>; })}
                   </span>
-                  <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: ST_COLOR[r.status] || S2.sub }}>{r.status}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: colOf(r) }}>{stOf(r)}</span>
                   <span style={{ fontFamily: mono, fontSize: 14, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <><b>{r.score}</b><span style={{ color: S2.sub }}> / 100</span></>}</span>
                   <span style={{ display: 'flex', justifyContent: 'center' }} title={r.grade?.includes('(상한)') ? '치명적 오류 — 등급 상한 B- 적용' : undefined}>{r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <span style={gradeChip((r.grade || '').replace('(상한)', ''), r.grade?.includes('(상한)'))}>{(r.grade || '').replace('(상한)', '')}</span>}</span>
                 </div>

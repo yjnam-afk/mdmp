@@ -6,7 +6,7 @@ import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES, cleanRubric, pubOpt, pubSample, topTenth } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { allowSecond, ownsTask, secondFor } from '../accounts/scope.js';
-import { taskRow, taskOf, needOf } from '../tasks/model.js';
+import { taskRow, taskOf, needOf, gradingStarted } from '../tasks/model.js';
 import { subRow, ownSub } from '../answers/model.js';
 import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf, shownToStudent, RELEASED_LOCK } from './model.js';
 
@@ -126,6 +126,8 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
 grading.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (t.status === 'released') throw new HttpError(409, RELEASED_LOCK);
+  // 채점을 시작한 뒤 기준을 바꾸면 이미 매긴 점수가 알림 없이 다시 계산된다 (F1 — 검수 2026-11-20)
+  if (gradingStarted(t.id)) throw new HttpError(409, '채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다');
   const { rubric, error } = cleanRubric(req.body || {});
   if (error) throw new HttpError(400, error);
   run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rubric), t.id);

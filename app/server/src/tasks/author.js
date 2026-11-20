@@ -69,6 +69,19 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
   const b = req.body || {};
   // once students write, the scenario is fixed; only the deadline / limit / targets can change
   const live = !isBeforeOpen(t);
+  // 공개 뒤 (진행 중 · 마감 · 공개) 고칠 수 있는 것: 제한시간 늘리기 · 대상 · 마감 시각 · 메모 · 출제 설정 (요구 산출물 · 도/서식 빼고) 뿐.
+  //   그 밖의 항목을 지금 값과 다르게 보내면 409 (F2 — 검수 2026-11-20: 200 을 주고 조용히 버려 화면은 「저장됨」 이었다)
+  if (live) {
+    const LOCK_N = { title: '과제명', scenario: '시나리오명', unit: '작전 부대', hqOrderNo: '상급부대 명령 번호', area: '작전 지역', hqOrder: '상급부대 명령', enemyInfo: '적 상황', currentEval: '현행작전평가' };
+    const bad = Object.entries(LOCK_N).filter(([k]) => b[k] !== undefined && String(b[k] ?? '').trim() !== String(t[COLS[k]] ?? '')).map(([, n]) => n);
+    if (b.type !== undefined && b.type !== t.type) bad.push('작전 유형');
+    if (b.brief !== undefined) {
+      const cur = P(t.brief, {});
+      const same = (k) => (typeof b.brief?.[k] === 'string' ? String(b.brief[k]).slice(0, 8000) === String(cur[k] ?? '') : JSON.stringify(b.brief?.[k] ?? null) === JSON.stringify(cur[k] ?? null));
+      if (!b.brief || typeof b.brief !== 'object' || Object.keys(b.brief).some((k) => !same(k))) bad.push('문제지');
+    }
+    if (bad.length) throw new HttpError(409, `진행 중인 과제는 이 항목을 고칠 수 없습니다: ${bad.join(', ')}`);
+  }
   const f = taskFields(live ? { minutes: b.minutes, targets: b.targets, targetClasses: b.targetClasses } : b, t);
   // 진행 중 제한시간: 늘리기만 (줄이면 이미 시간을 넘긴 학생이 지난 시각으로 곧바로 자동 제출된다 — 점검 2026-11-20 Q-26).
   //   늘리면 마감 (close_at) 도 같은 만큼 뒤로 — 아니면 늘린 시간을 마감에서 잘린다

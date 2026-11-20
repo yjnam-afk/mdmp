@@ -16,19 +16,21 @@ const ITEMS = [
   ['ann', '교관 주석', '학생 도/서식 위 교관 주석'],
   ['learn', '학습자료', '우수 사례와 전형적 오류']
 ];
-const DEFAULT_ITEMS = Object.fromEntries(ITEMS.map(([k]) => [k, true]));
+// 처음 공개할 때는 아무것도 고르지 않은 채 (F5 — 검수 2026-11-20: 빠진 항목은 「공개」 로 처리됐다) · 한 번 공개한 뒤에는 저장된 값
+const NO_ITEMS = {};
+const DEFAULT_ITEMS = Object.fromEntries(ITEMS.map(([k]) => [k, true])); // 예전 공개 기록에 없는 항목 (보이는 값 · 비교용)
+const allPicked = (items) => ITEMS.every(([k]) => typeof items[k] === 'boolean');
 
-function Toggle({ on, onClick, title, desc }) {
+function Toggle({ on, onPick, title, desc }) {
+  const seg = (v, label) => <button type="button" aria-pressed={on === v} onClick={() => onPick(v)} style={{ height: 36, padding: '0 12px', border: 'none', borderRadius: 8, background: on === v ? '#FFFFFF' : 'transparent', boxShadow: on === v ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: on === v ? (v ? '#1B64DA' : C.ink) : C.sub, fontSize: 14, fontWeight: on === v ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{label}</button>;
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onClick}
-      style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, border: `1px solid ${C.input}`, background: '#FFFFFF', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: C.ink, boxSizing: 'border-box' }}>
-      {/* 켜고 끄기 = 단추 + 확인란 · 흰 바탕 (단추 규칙 ② · 사용자 2026-11-16 「현황보다 공개 항목이 먼저 눈에 띄는 이유는 컬러」 — 연두 바탕 · 굵은 초록 테두리였다) */}
-      <span aria-hidden style={{ flex: 'none', width: 22, height: 22, borderRadius: 6, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 14, lineHeight: '18px', textAlign: 'center' }}>{on ? '✓' : ''}</span>
-      <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{title} <span style={{ fontSize: 12, color: C.sub, fontWeight: 500 }}>{on ? '공개' : '비공개'}</span></span>
+    <div role="group" aria-label={`${title} 공개 여부`} style={{ minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 12, border: `1px solid ${on === undefined ? C.warn : C.input}`, background: '#FFFFFF', boxSizing: 'border-box' }}>
+      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <span style={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{title}{on === undefined && <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: C.warn }}>고르기 전</span>}</span>
         <span style={{ fontSize: 12, color: C.sub }}>{desc}</span>
       </span>
-    </button>
+      <span style={{ flex: 'none', display: 'inline-flex', gap: 2, padding: 3, borderRadius: 10, background: '#F2F4F6' }}>{seg(true, '공개')}{seg(false, '비공개')}</span>
+    </div>
   );
 }
 
@@ -46,13 +48,13 @@ export default function Page() {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [items, setItems] = useState(DEFAULT_ITEMS);
+  const [items, setItems] = useState(NO_ITEMS);
   const [missing, setMissing] = useState('exclude');
 
   const take = useCallback((d) => {
     setData(d);
     const rel = d.task.release || {};
-    setItems({ ...DEFAULT_ITEMS, ...(rel.items || {}) });
+    setItems(d.task.status === 'released' ? { ...DEFAULT_ITEMS, ...(rel.items || {}) } : { ...(rel.items || {}) }); // 공개 전 = 고른 것만 (처음엔 비어 있음)
     setMissing(rel.missing === 'wait' ? 'wait' : 'exclude');
   }, []);
   const load = useCallback(() => api.get(`/tasks/${taskId}/release`).then(take).catch((e) => setErr(e.message)), [taskId, take]);
@@ -75,7 +77,7 @@ export default function Page() {
     catch (e) { setMsg(['error', e.message]); } finally { setBusy(false); }
   };
   const close = () => act(() => api.post(`/tasks/${id}/close`), '작성 마감');
-  const release = () => act(() => api.post(`/tasks/${id}/release`, { items, missing }), st === 'released' ? '공개 항목 저장' : '결과 공개');
+  const release = () => (allPicked(items) ? act(() => api.post(`/tasks/${id}/release`, { items, missing }), st === 'released' ? '공개 항목 저장' : '결과 공개') : setMsg(['warn', '공개 항목을 모두 정해 주세요']));
   const unrelease = () => act(() => api.post(`/tasks/${id}/unrelease`), '결과 공개 취소');
 
   const tiles = [
@@ -207,12 +209,13 @@ export default function Page() {
               {/* 학습자료는 이 칸 하나 (사용자 2026-11-16 「결과 공개 학습자료는 끝까지 해결 안 해 주네」 — 현황 · 공개 전 확인 · 공개 항목 세 곳에 있었다): 공개 여부 + 등록 상태 + 학습자료 화면 */}
               {ITEMS.map(([k, t, d]) => k === 'learn'
                 ? <div key={k} style={{ display: 'flex', alignItems: 'stretch', gap: 6 }}>
-                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={!!items[k]} title={t} desc={learnDesc(s)} onClick={() => setItems({ ...items, [k]: !items[k] })} /></div>
+                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={items[k]} title={t} desc={learnDesc(s)} onPick={(v) => setItems({ ...items, [k]: v })} /></div>
                     <button type="button" onClick={() => nav(`/i/${id}/InstLearn`)} style={{ flex: 'none', padding: '0 14px', border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학습자료</button>
                   </div>
-                : <Toggle key={k} on={!!items[k]} title={t} desc={d} onClick={() => setItems({ ...items, [k]: !items[k] })} />)}
+                : <Toggle key={k} on={items[k]} title={t} desc={d} onPick={(v) => setItems({ ...items, [k]: v })} />)}
             </div>
-            {!ITEMS.some(([k]) => items[k]) && <Notice kind="warn">공개 항목 없음</Notice>}
+            {!allPicked(items) ? <Notice kind="warn">항목마다 공개 · 비공개를 골라 주세요 ({ITEMS.filter(([k]) => typeof items[k] !== 'boolean').length}개 남음)</Notice>
+              : !ITEMS.some(([k]) => items[k]) && <Notice kind="warn">공개 항목 없음</Notice>}
           </section>
 
 

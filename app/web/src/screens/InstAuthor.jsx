@@ -222,7 +222,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
         s.askNext ? <NextStageAsk key="ask" missing={probMiss} names={probMissNames} onNo={() => self.setState({ askNext: false })} onYes={() => { self.setState({ askNext: false }); openKey(); }} /> : null
       ];
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
-      if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} />;
+      if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} locked={t.status === 'released' ? '결과를 공개한 과제는 채점 기준을 바꿀 수 없습니다' : t.gradingStarted ? '채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다' : ''} />;
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
       // 머리 줄 맨 오른쪽 (시각 · 저장 상태 뒤): 닫기 — 결과 공개 전이면 「유지하고 닫기 · 과제 삭제」를 묻는다 (모두 자동 저장되어 있다)
@@ -312,7 +312,11 @@ export default function InstAuthorPage({ user }) {
     pending.current = {};
     setSave('saving');
     try { const t = await api.put(`/tasks/${id}`, patch); setTask(t); setSave(''); setSavedAt(new Date().toISOString()); loadChecks(id); }
-    catch (e) { setSave('error'); setMsg(e.message); pending.current = { ...patch, ...pending.current }; }
+    catch (e) {
+      setSave('error'); setMsg(e.message);
+      // 잠긴 항목 (진행 중 과제 — F2 2026-11-20) 은 다시 보내도 409 — 버리고 서버 값으로 되돌린다 · 그 밖 (연결 끊김 등) 은 다음에 다시 보낸다
+      if (e.status === 409) api.get(`/tasks/${id}`).then(setTask).catch(() => {}); else pending.current = { ...patch, ...pending.current };
+    }
   }, [id]);
   useEffect(() => () => {
     // 화면을 떠날 때 남은 입력 저장

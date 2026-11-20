@@ -42,17 +42,20 @@ test('출제: draft hidden from students, checks block publish, publish → open
   // 마감 = 공개 + 제한시간 (배포 화면의 「배포 후 n시간」) — 비어 있으면 교관이 마감할 때까지 학생이 계속 썼다
   assert.ok(p.closeAt, '배포하면 마감 시각이 정해진다');
   assert.ok(Math.abs(Date.parse(p.closeAt) - Date.now() - (p.minutes || 0) * 60000) < 120000, '마감 = 공개 + 제한시간');
-  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { scenario: '바꿈' })).body.scenario, '시험 시나리오', 'scenario is fixed once open');
+  // 공개 뒤 시나리오는 고칠 수 없다 — 예전에는 200 을 주고 조용히 버렸다 · 지금은 409 와 항목 이름 (F2 2026-11-20)
+  const sc = await call('PUT', `/tasks/${t.id}`, I, { scenario: '바꿈' });
+  assert.equal(sc.status, 409, 'scenario is fixed once open'); assert.match(sc.body.error, /시나리오명/);
+  assert.equal((await call('GET', `/tasks/${t.id}`, I)).body.scenario, '시험 시나리오');
   const mine = (await call('GET', `/tasks/${t.id}/mine`, S)).body.submission;
   assert.equal((await call('PUT', `/submissions/${mine.id}/steps`, S, { key: 'rcv', data: { guide: 'x' } })).status, 200);
-  assert.equal((await call('POST', `/tasks/${t.id}/release`, I, {})).status, 409, 'cannot release before closing');
+  assert.equal((await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true } })).status, 409, 'cannot release before closing');
   await call('POST', `/submissions/${mine.id}/submit`, S);
   assert.equal((await call('POST', `/tasks/${t.id}/close`, I)).body.status, 'closed');
   const S2 = await demo('stu03');
   assert.equal((await call('GET', `/tasks/${t.id}/mine`, S2)).status, 409, 'no new answers after closing');
   assert.equal((await call('GET', `/tasks/${t.id}/result`, S)).status, 403, 'no result before release');
   await call('PUT', `/submissions/${mine.id}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, comment: '잘함', done: true });
-  const rel = (await call('POST', `/tasks/${t.id}/release`, I, { items: { comment: false } })).body;
+  const rel = (await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: true, areas: true, common: true, comment: false, ann: true, learn: true } })).body;
   assert.equal(rel.task.status, 'released');
   const r = (await call('GET', `/tasks/${t.id}/result`, S)).body;
   assert.equal(r.result.grade, 'B+');
@@ -60,7 +63,7 @@ test('출제: draft hidden from students, checks block publish, publish → open
   assert.equal(r.areas.length, 7);
   assert.equal((await call('POST', `/tasks/${t.id}/unrelease`, I)).body.task.status, 'closed');
   // 공개 항목을 끄면 학생에게 그 항목이 오지 않는다
-  await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: false, areas: false, common: false, ann: false, learn: false } });
+  await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: false, areas: false, common: false, comment: true, ann: false, learn: false } });
   const r2 = (await call('GET', `/tasks/${t.id}/result`, S)).body;
   for (const k of ['result', 'areas', 'common', 'annotations', 'stats', 'tags']) assert.equal(r2[k], null, `${k} not released`);
   assert.equal(r2.learn, false);
@@ -148,7 +151,7 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   // 다시 열어도 표본은 그대로 (한 번만 고름)
   assert.deepEqual((await call('GET', `/tasks/${t.id}/queue`, I)).body.rows.filter((r) => r.sample).map((r) => r.id), [smp.id]);
   // 완료: 결과 공개
-  assert.equal((await call('POST', `/tasks/${t.id}/release`, I, {})).body.task.status, 'released');
+  assert.equal((await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true } })).body.task.status, 'released');
   assert.equal((await row(t.id)).status, 'released');
   // 공개 예정 되돌리기: 다시 출제 중으로
   const t2 = (await call('POST', '/tasks', I, { type: 'def' })).body;
@@ -174,13 +177,13 @@ test('채점 상태 수: 결과 공개 화면 = 답안 목록 · 홈 카드 (AI 
 
 test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공개 보류 = 채점 끝나면 보임', async () => {
   const I = await demo('inst02'), U = await demo('stu25'); // D-02 (마감 · 출제 inst02) — stu25 답안은 미채점
-  await call('POST', '/tasks/4/release', I, { missing: 'exclude' });
+  await call('POST', '/tasks/4/release', I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true }, missing: 'exclude' });
   let r = (await call('GET', '/tasks/4/result', U)).body;
   assert.equal(r.graded, false); assert.equal(r.excluded, true);
   const sid = r.submission.id;
   await call('PUT', `/submissions/${sid}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true });
   assert.equal((await call('GET', '/tasks/4/result', U)).body.graded, false, '제외는 나중에 채점해도 그대로');
-  await call('POST', '/tasks/4/release', I, { missing: 'wait' });
+  await call('POST', '/tasks/4/release', I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true }, missing: 'wait' });
   r = (await call('GET', '/tasks/4/result', U)).body;
   assert.equal(r.excluded, false); assert.equal(r.graded, true);
   await call('POST', '/tasks/4/unrelease', I);

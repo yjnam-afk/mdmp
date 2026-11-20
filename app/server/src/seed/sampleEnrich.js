@@ -158,6 +158,43 @@ export function enrichSample({ force = false } = {}) {
     run('UPDATE grades SET second_to = ? WHERE id = ? AND (second_to IS NULL OR second_to = ?)', other, g2.g1id, g2.first);
     out.secondFix++;
   }
+  // 7-1) 교관마다 남은 2차 채점 요청 (사용자 2026-11-20 「왜 샘플 데이터로 안 넣었지」 → 「ㅇㅇ」): 할 일의 「2차 채점 요청」 카드 · 과제 목록 맨 위 줄을 두 교관 모두 볼 수 있게.
+  //   남은 요청이 하나도 없는 교관에게만, 상대 교관이 출제한 마감 (결과 공개 전) 샘플 과제 하나에서:
+  //   ① 맡은 교관이 빈 2차 요청 (표본 · 2차 교관 지정 기능 전 DB) 이 있으면 그것을 이 교관에게 (출제 교관이 고른 것처럼)
+  //   ② 없으면 1차를 마친 답안 2~3개를 「2차 요청 · 이 교관 · 미채점」 으로. 결과를 공개한 과제 · 이미 2차가 있는 답안은 건드리지 않는다
+  out.secondPending = 0;
+  const insts = all("SELECT id FROM users WHERE role = 'instructor' AND active = 1 AND id IN (SELECT DISTINCT created_by FROM tasks) ORDER BY id").map((x) => x.id);
+  for (const me of insts) {
+    const has = one(`SELECT 1 x FROM grades g JOIN submissions s ON s.id = g.submission_id JOIN tasks t ON t.id = s.task_id
+      WHERE g.kind = 'first' AND g.second_req = 1 AND g.second_to = ? AND t.status IN ('open', 'closed', 'released')
+      AND NOT EXISTS (SELECT 1 FROM grades g2 WHERE g2.submission_id = g.submission_id AND g2.kind = 'second' AND g2.done = 1)`, me);
+    if (has) continue;
+    for (const t of all("SELECT id, config FROM tasks WHERE status = 'closed' AND created_by != ? ORDER BY id", me)) {
+      if (!isSample(t.id)) continue;
+      const open = all(`SELECT g.id FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ? AND s.is_key = 0 AND s.status = 'submitted'
+        AND g.kind = 'first' AND g.second_req = 1 AND g.second_to IS NULL AND COALESCE(g.grader_id, 0) != ?`, t.id, me);
+      if (open.length) { for (const x of open) { run('UPDATE grades SET second_to = ? WHERE id = ?', me, x.id); out.secondPending++; } break; }
+      const sampled = new Set(P(t.config, {}).sampled || []);
+      const ids = all(`SELECT g.id, g.submission_id AS sid FROM grades g JOIN submissions s ON s.id = g.submission_id
+        WHERE s.task_id = ? AND s.is_key = 0 AND s.status = 'submitted' AND g.kind = 'first' AND g.done = 1 AND COALESCE(g.second_req, 0) = 0
+        AND NOT EXISTS (SELECT 1 FROM grades g2 WHERE g2.submission_id = g.submission_id AND g2.kind = 'second') ORDER BY s.code`, t.id).filter((x) => !sampled.has(x.sid));
+      if (ids.length < 2) continue;
+      for (const x of ids.slice(0, 2 + (hash(t.id + me) % 2))) { run('UPDATE grades SET second_req = 1, second_to = ? WHERE id = ?', me, x.id); out.secondPending++; }
+      break;
+    }
+  }
+  // 7-2) 2차를 맡겼는데 1차가 안 끝난 시연 답안 (사용자 2026-11-20 「2차 채점 안 보이는데」 — 2차 교관 화면에 「미채점」 으로만 나오고 「2차 필요」 가 0 이었다):
+  //   마감 (결과 공개 전) 시연 과제에서 1차를 AI 예상 등급으로 마친다 (출제 교관이 1차를 마친 것처럼). 코멘트 · 학습 포인트는 sampleEnrichOnce 의 둘째 차례가 채운다
+  out.firstDone = 0;
+  for (const g of all(`SELECT g.id, g.ai, s.task_id FROM grades g JOIN submissions s ON s.id = g.submission_id JOIN tasks t ON t.id = s.task_id
+    WHERE g.kind = 'first' AND COALESCE(g.done, 0) = 0 AND g.second_req = 1 AND g.second_to IS NOT NULL AND t.status = 'closed' AND s.status = 'submitted'`)) {
+    if (!isSample(g.task_id)) continue;
+    const ai = P(g.ai, null), sc = {};
+    (ai?.areas ? Object.entries(ai.areas) : []).forEach(([i, a]) => { if (Number.isInteger(a?.gradeIndex) && a.gradeIndex >= 0) sc[i] = a.gradeIndex; });
+    if (!Object.keys(sc).length) continue; // AI 예상도 없으면 그대로 (지어낸 점수를 넣지 않는다)
+    run('UPDATE grades SET scores = ?, done = 1, updated_at = ? WHERE id = ?', J(sc), now(), g.id);
+    out.firstDone++;
+  }
   // 8) 치명적 오류 상한 확인용 (재검수 「상한이 걸린 경우가 한 건도 없음」): 점수는 높은데 (B+ 이상) 치명적 오류를 짚은 답안 몇 건 — 등급은 B- 로 묶인다
   // 이미 상한이 걸린 답안 (치명적 오류 + 점수 B+ 이상) 이 있으면 두 번 넣지 않는다
   const cappedNow = subs.some((s) => { const g = one("SELECT scores, tags FROM grades WHERE submission_id = ? AND kind = 'first' AND done = 1", s.id); return !!g && P(g.tags, []).length > 0 && computeGrade(P(g.scores, {}), P(g.tags, []), P(s.rubric, {}).areas || []).capped; });
@@ -179,11 +216,12 @@ export function enrichSample({ force = false } = {}) {
 
 // 서버가 켜질 때 한 번 (시연 데이터에만)
 export function sampleEnrichOnce(dataDir) {
-  const mark = path.join(dataDir, '.sample-enrich-3'); // 3: 1차 = 출제 교관 · 2: 2차 채점자 바로잡기 · 상한 확인 답안 (재검수 2026-11-20) — 1 을 거친 DB 도 다시 (앞 단계는 빈 칸만 채워 두 번 돌아도 같다)
+  const mark = path.join(dataDir, '.sample-enrich-5'); // 5: 2차를 맡긴 답안의 1차 마침 · 4: 교관마다 남은 2차 요청 · 3: 1차 = 출제 교관 · 2: 2차 채점자 바로잡기 · 상한 확인 답안 (재검수 2026-11-20) — 1 을 거친 DB 도 다시 (앞 단계는 빈 칸만 채워 두 번 돌아도 같다)
   if (fs.existsSync(mark)) return;
   // 시연 DB 만 (sampleSync 와 같은 판별 — 시드 교관 홍길동 inst01) · 실제 운용 DB 는 건드리지 않는다
   if (!one("SELECT 1 x FROM users WHERE id = 101 AND serial = 'inst01' AND name = '홍길동'")) return;
-  try { const r = enrichSample(); console.log('샘플 채점 보강', JSON.stringify(r)); } catch (e) { console.error('샘플 채점 보강 실패', e.message); return; }
+  // 두 번: 둘째 차례가 첫째 차례에서 1차를 마친 답안 (7-2) 의 코멘트 · 학습 포인트를 채운다 (앞 단계는 빈 칸만 채워 두 번 돌아도 같다)
+  try { const r = enrichSample(); const r2 = enrichSample(); console.log('샘플 채점 보강', JSON.stringify(r), '· 둘째', JSON.stringify(r2)); } catch (e) { console.error('샘플 채점 보강 실패', e.message); return; }
   fs.writeFileSync(mark, now());
 }
 
