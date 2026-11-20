@@ -23,7 +23,7 @@ import { CloseAsk } from './instAuthor/CloseAsk.jsx';
 import { PubChecks } from './instAuthor/PubChecks.jsx';
 import { AuthorStages, NextStageAsk } from './instAuthor/AuthorStages.jsx';
 import { Loading } from '../app/shared.jsx';
-import { FrameTitle, HDR } from './common.jsx';
+import { FrameTitle, HDR, fmtDur } from './common.jsx';
 import { notify } from '../pages/LiveNotice.jsx';
 
 const UNITS = ['중대', '보병대대(증강)', '연대'];
@@ -99,11 +99,15 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const openAt = s.openEdit ?? (t.openAt ? mdhm(t.openAt) : '');
   const openIso = openAt.trim() ? fromMDHM(openAt) : new Date().toISOString();
   // 마감 = 공개 + 제한시간 · 「2026년 11월 13일 (금) 12:00」 (사용자 2026-11-13 「마감 시간도 제대로 써줘」 — 「11-13 01:28」 이었다) · 공개를 비우면 배포한 때부터
-  const hrs = t.minutes % 60 ? (t.minutes / 60).toFixed(1) : String(t.minutes / 60);
-  const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포 후 ${hrs}시간`;
+  // 시간 표기는 다른 화면과 같게 「4시간 30분」 (검수 2026-11-20 — 출제 화면만 「4.5시간」 이었다)
+  const hrs = fmtDur(t.minutes);
+  const closeAt = !editable && t.closeAt ? fullDT(t.closeAt) : openAt.trim() && openIso ? fullDT(new Date(Date.parse(openIso) + t.minutes * 60000).toISOString()) : `배포 후 ${hrs}`;
   const stu = c.students?.length ?? 0;
   const readyTextV = !editable ? `${{ open: '진행 중', closed: '마감', released: '결과 공개' }[t.status] || '배포 완료'}, 공개 ${t.openAt ? fullDT(t.openAt) : '—'}` : ready ? `${openAt.trim() ? fullDT(openIso) : '배포 즉시'} 학생 ${stu}명에게 공개` : '미입력 항목 있음';
-  const statusText = c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
+  // 배포한 과제 (진행 중 · 마감 · 공개) 는 저장 시각이 아니라 상태를 늘 — 진행 중에 제한시간을 늘려도 「진행 중 · 읽기 전용」 유지 (검수 2026-11-20)
+  const liveText = { open: '진행 중 · 읽기 전용', closed: '마감 · 읽기 전용', released: '결과 공개 · 읽기 전용' }[t.status];
+  const statusText = !editable && liveText ? (c.save === 'saving' ? `${liveText} · 저장 중…` : c.save === 'error' ? `${liveText} · 저장 실패` : liveText)
+    : c.save === 'saving' ? '저장 중…' : c.save === 'error' ? '저장 실패' : c.savedAt ? `자동 저장 ${hhmm(c.savedAt)}` : editable ? '초안 자동 저장' : liveText;
 
   return {
     code: t.code, title: t.title, setTitle: () => {},
@@ -120,8 +124,11 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#191F28' : '#6B7684' })), // 하나 고르기: 회색 묶음 · 고른 칸 흰색 (빨강 · 남색 채움 — 화면 검수 2026-11-18)
     units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#FFFFFF' : '#F2F4F6', fg: t.unit === u ? '#191F28' : '#6B7684', bd: t.unit === u ? '#191F28' : '#F2F4F6' })),
     hours: hrs,
-    // 「진행 중 · 읽기 전용」 인데 이 단추만 눌렸다 (점검 2026-11-20 Q-26) — 다른 칸처럼 editable 일 때만
-    hrDown: () => editable && c.edit({ minutes: Math.max(60, t.minutes - 30) }), hrUp: () => editable && c.edit({ minutes: Math.min(1440, t.minutes + 30) }),
+    // 제한시간 (점검 2026-11-20 Q-26 · 검수 「+ 는 쓸 수 있게 (마감 연장), − 는 회색 비활성」): 출제 중 · 공개 예정은 둘 다,
+    //   진행 중은 늘리기만 — 서버가 줄이기는 409 로 막고 늘리면 마감도 같은 만큼 늦춘다 (tasks/author.js). 바로 저장해 학생 화면에도 곧 반영
+    hrDown: () => editable && c.edit({ minutes: Math.max(60, t.minutes - 30) }),
+    hrUp: () => (editable ? c.edit({ minutes: Math.min(1440, t.minutes + 30) })
+      : t.status === 'open' && t.minutes < 1440 ? (c.edit({ minutes: Math.min(1440, t.minutes + 30) }, true), notify('제한시간 30분 연장 · 마감도 30분 늦춤')) : undefined),
     classes: [], classCount: 1, studentCount: (t.targets || []).length || stu,
     scenario: t.scenario, setScenario: () => {},
     attCount: 0, atts: [], maps: [], enemy: '', setEnemy: () => {},
@@ -164,6 +171,9 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 제목 두 줄 (「교관 모드 · 과제 출제 · 초안 [D-03]」 + 과제명) 대신 한 줄: 과제 출제 | 타입 · [번호] 과제명 (아래 $after div#3 —
       //   사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」. 첫 화면 「출제 계속」 · 「공개 설정」 · 「+ 새 과제 출제」 가 여는 화면)
       'header#2': { style: HDR }, 'div#3': { hidden: true },
+      // 제한시간 −/+ : 못 쓰는 단추는 회색 비활성 (진행 중 = − 만 · 마감 · 공개 = 둘 다) — 시안 style 을 다시 적고 흐리게
+      'button:제한시간 줄이기': editable ? undefined : { disabled: true, title: t.status === 'open' ? '진행 중에는 줄일 수 없습니다' : '진행이 끝난 과제', style: { width: '48px', height: '100%', border: 'none', background: '#F2F4F6', fontSize: '18px', opacity: 0.4, cursor: 'not-allowed' } },
+      'button:제한시간 늘리기': editable || t.status === 'open' ? (editable ? undefined : { title: '제한시간 30분 연장 (마감도 같이 늦춤)' }) : { disabled: true, title: '진행이 끝난 과제', style: { width: '48px', height: '100%', border: 'none', background: '#F2F4F6', fontSize: '18px', opacity: 0.4, cursor: 'not-allowed' } },
       'a:과제 출제': { hidden: true }, // 시안의 머리줄 메뉴 「과제 출제」 — 숨김: 위 주석 (머리줄 정리 2026-11-12)
       'a:답안 평가': { hidden: true }, // 시안의 머리줄 메뉴 「답안 평가」 — 숨김: 위와 같음
       // 단계 (과제 · 문제지 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
@@ -178,6 +188,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 공개 시각: 글칸 (MM-DD HH:MM) 대신 날짜 · 시각 고르기 (사용자 2026-11-12 「공개 시각 입력 방식은 텍스트필드 말고」) — 저장 형식은 그대로, 비우면 즉시 공개
       // 브라우저 날짜칸은 숨기고 (아래 $after 의 글 칸이 대신 — 누르면 날짜 · 시각 고르기) · 마감 이름표도 우리 글로
       'input#120': { hidden: true }, 'span#122': { hidden: true },
+      'span#30': { hidden: true }, // 시안의 「{시간}시간」 — 「4시간 30분」 으로 다시 쓴다 ($after)
       // 공개 · 마감 두 칸은 같은 폭 (공개 칸의 「지우기」 때문에 넓어지지 않게)
       'label#119': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } }, 'div#121': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
@@ -201,6 +212,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'a#145': { href: '#', onClick: async (e) => { e.preventDefault(); if (ready && openIso) await c.publish(openAt.trim() ? openIso : null); } },
     }),
     $after: (key, idx) => {
+      if (key === 'span#30') return <span key="hrs" style={{ flex: '1', textAlign: 'center', fontSize: '16px', fontWeight: '700', color: '#191F28' }}>{hrs}</span>;
       // 머리 줄 아래: 단계 1 과제 · 2 문제지 · 3 채점 기준 · 4 배포
       // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
       // 단계 바 하나: ① 문제 만들기 (과제 · 문제지 · 채점 기준) › ② 모범답안 › 배포 (instAuthor/AuthorStages — 모범답안 화면도 같은 바)
