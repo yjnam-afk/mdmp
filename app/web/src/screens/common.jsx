@@ -45,6 +45,8 @@ export const pressed = (on) => (on ? { background: '#FFFFFF', border: `1.5px sol
 export function HomeLink({ to = '/', up = '과제 현황' }) { const nav = useNavigate(); return <a key="home" href={to} onClick={(e) => { e.preventDefault(); nav(closeTarget(null, to)); }} aria-label={`닫기 · ${up}`} style={{ order: 99, height: 44, minWidth: 44, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 6, flex: 'none', fontSize: 14, fontWeight: 500, textDecoration: 'none', color: '#191F28', background: 'transparent', border: '1px solid #D1D6DB' }}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</a>; }
 // 시안 화면 머리줄을 Frame 머리줄과 같게 (사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」):
 //   높이 64 · 좌우 24 · 흰 바탕 · 아래 줄 #E5E8EB — 제목은 FrameTitle 한 줄, 이동 단추는 S2.soft (44)
+// 읽는 답안 머리 · 상태 글 (재검수 2026-11-20 「마감 뒤 미제출 답안이 「제출한 답안」 으로 나옴」): 모범답안 · 제출한 답안 · 마감 뒤 미제출
+export const roText = (ctx) => (ctx?.keyMode ? '모범답안' : ctx?.sub?.status === 'submitted' ? '제출한 답안' : '작성 마감 · 제출하지 않은 답안');
 export const HDR = { borderBottom: '1px solid #E5E8EB', height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', color: '#191F28' };
 export const HDR_BTN = S2.soft({ height: 44, display: 'flex', alignItems: 'center', flex: 'none', textDecoration: 'none' });
 export { FrameTitle };

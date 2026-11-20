@@ -29,7 +29,11 @@ export async function load(self) {
     const bk = readJSON(backupKey(d.submission.id, kind));
     let pending = false;
     if (bk && bk.g && (!g0.updatedAt || bk.at > Date.parse(g0.updatedAt))) { g = { ...g, ...bk.g }; pending = true; } else if (bk) writeJSON(backupKey(d.submission.id, kind), null);
-    self.setState({ d, kind, g, coa: mainCoa(d.submission), statusLabel: d.submission.statusLabel, savedAt: g0.updatedAt || null, save: g0.updatedAt ? 'saved' : '' }, () => { if (pending) save(self); });
+    // 학생이 이미 본 점수 (결과 공개 · 1차 채점 마침 · 공개에서 제외 안 됨) 는 잠금 — 서버 grading/routes.js shownToStudent 와 같은 규칙 (Q-17)
+    const rel = ctx.task?.status === 'released' ? ctx.task.release || {} : null;
+    const shown = !!rel && kind === 'first' && !!g0.done && !(rel.excluded || []).includes(d.submission.id);
+    if (shown && pending) { writeJSON(backupKey(d.submission.id, kind), null); pending = false; }
+    self.setState({ shown, d, kind, g, coa: mainCoa(d.submission), statusLabel: d.submission.statusLabel, savedAt: g0.updatedAt || null, save: g0.updatedAt ? 'saved' : '' }, () => { if (pending) save(self); });
     // 모범답안 (답안지 — is_key 제출): 항목마다 학생 답안 아래에 함께 (교관 2026-10-30 「답안평가 화면 말이 되니 · 답안지가 보이나」)
     if (!self.state.key || self.state.keyTask !== ctx.task.id) api.get(`/tasks/${ctx.task.id}/keysub?peek=1`).then((r) => { if (!self.dead) self.setState({ key: r.submission || null, keyTask: ctx.task.id }); }).catch(() => {});
   } catch (e) {
@@ -37,9 +41,12 @@ export async function load(self) {
   }
 }
 export const DRAFT_MSG = '제출 전 답안은 채점할 수 없습니다.';
+// 결과를 공개한 과제는 서버가 채점 저장을 막는다 (Q-17) — 고치기 전에 알려 주고, 「저장 실패 · 단말에 보관됨」 으로 계속 다시 보내지 않게
+export const RELEASED_MSG = '결과를 공개한 과제입니다. 고치려면 결과 공개를 취소하세요.';
 export function change(self, patch) {
   if (!self.state.d) return;
   if (self.state.d.submission.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true, draft: null, tdraft: null }); return; }
+  if (self.state.shown) { self.setState({ msg: RELEASED_MSG, msgWarn: true, draft: null, tdraft: null }); return; }
   self.setState((st) => ({ g: { ...st.g, ...patch }, msg: '', msgWarn: false }), () => schedule(self));
 }
 function schedule(self) {
@@ -62,7 +69,8 @@ export async function save(self, extra) {
     if (!self.dead && seq === self.seq) self.setState({ save: 'saved', savedAt: r.grade.updatedAt, statusLabel: r.statusLabel });
     return r;
   } catch (e) {
-    if (!self.dead) self.setState({ save: 'error', msg: e.message });
+    if (e.status === 409) writeJSON(backupKey(st.d.submission.id, st.kind), null); // 잠긴 답안 (공개 · 미제출) — 단말 보관본으로 다시 보내지 않는다
+    if (!self.dead) self.setState({ save: 'error', msg: e.message, msgWarn: e.status === 409 });
     return null;
   }
 }

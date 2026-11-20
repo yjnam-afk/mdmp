@@ -70,6 +70,12 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
   // once students write, the scenario is fixed; only the deadline / limit / targets can change
   const live = !isBeforeOpen(t);
   const f = taskFields(live ? { minutes: b.minutes, targets: b.targets, targetClasses: b.targetClasses } : b, t);
+  // 진행 중 제한시간: 늘리기만 (줄이면 이미 시간을 넘긴 학생이 지난 시각으로 곧바로 자동 제출된다 — 점검 2026-11-20 Q-26).
+  //   늘리면 마감 (close_at) 도 같은 만큼 뒤로 — 아니면 늘린 시간을 마감에서 잘린다
+  if (live && f.minutes !== undefined && f.minutes !== t.minutes) {
+    if (f.minutes < t.minutes) throw new HttpError(409, '진행 중인 과제는 제한시간을 줄일 수 없습니다');
+    if (t.close_at && b.closeAt === undefined) f.close_at = new Date(Date.parse(t.close_at) + (f.minutes - t.minutes) * 60000).toISOString();
+  }
   // 교관 전용 메모 and the 출제 settings — instructor-only, editable at any time
   if (b.note !== undefined) f.inst_note = String(b.note ?? '').slice(0, 5000);
   // 문제지 핵심 항목 — students read them, so they are fixed once the task is open like the rest of the scenario

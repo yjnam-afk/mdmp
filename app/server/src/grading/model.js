@@ -4,6 +4,9 @@ import { progress, pubSample, secondCompare, RUBRIC_DEFAULT } from '../../../sha
 import { targetStudents } from '../tasks/model.js';
 
 export const gradeOf = (sid, kind = 'first') => one('SELECT * FROM grades WHERE submission_id = ? AND kind = ?', sid, kind);
+// 학생이 이미 본 점수 = 결과 공개 · 1차 채점 마침 · 공개에서 제외 안 됨 — 채점 · AI 다시 비교를 잠근다 (점검 2026-11-20 Q-17 · 재검수 「AI 다시 비교」)
+export const shownToStudent = (t, sid) => t.status === 'released' && !!gradeOf(sid)?.done && !(P(t.release, {}).excluded || []).includes(sid);
+export const RELEASED_LOCK = '결과를 공개한 과제입니다. 고치려면 결과 공개를 취소하세요';
 // ai = the AI 비교 result (grading/ai.js POST /submissions/:id/compare) — instructor screens only; students get their results through tasks/release.js's own picked fields
 export const gradeRow = (g) => g && ({ id: g.id, kind: g.kind, graderId: g.grader_id, scores: P(g.scores, {}), common: P(g.common, {}), tags: P(g.tags, []), comment: g.comment, areaNotes: P(g.area_notes, {}), itemNotes: P(g.item_notes, {}), annotations: P(g.annotations, {}), candidate: !!g.candidate, learnPoints: P(g.learn_points, null), secondReq: !!g.second_req, secondTo: g.second_to || null, done: !!g.done, updatedAt: g.updated_at, ai: P(g.ai, null) });
 // 2차 채점 규칙 (사용자 2026-11-15 — 원본 「2차 채점 표본 · 평가자 간 일치도 계산에 사용」 대로 일치도 확인용):

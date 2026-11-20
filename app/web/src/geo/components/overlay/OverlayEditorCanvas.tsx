@@ -38,6 +38,7 @@ import { collectGroups, expandGroups } from '@geo/lib/overlay/groups'
 import { resolveUnitLinks } from '@geo/lib/overlay/unitLink'
 import { buildBaseMapStyle } from '@geo/lib/maplibre/baseMapStyle'
 import { loadMapConfig, hybridTileUrl, NO_TILE_NOTE, type MdmpMapConfig } from '@geo/lib/maplibre/mapConfig'
+import { watchTiles, useTileFail, TILE_FAIL_NOTE } from '@geo/lib/maplibre/tileHealth'
 import { referenceGroups } from '@geo/lib/overlay/referenceGroups'
 import { latLonToMgrs } from '@geo/lib/utm'
 import { drawUtmGrid, RULER_MINI_PX, RULER_PX } from '@geo/lib/utmGridCanvas'
@@ -940,6 +941,7 @@ export default function OverlayEditorCanvas({
     staleTime: 5 * 60 * 1000,
   })
   const noTiles = !!mapCfg?.noTiles
+  const tileFail = useTileFail() // 설정은 됐는데 실제로 못 불러옴 (Q-13)
   const hybridUrl = hybridTileUrl(mapCfg)
   // MDMP: 지명 = VWorld Hybrid raster with internet maps (registered on first need, right above the base layers so the
   // drawing stays on top). Same 'styledata' retry as the road layer below.
@@ -1727,6 +1729,7 @@ export default function OverlayEditorCanvas({
       // MapLibre 5 부터 WebGL 컨텍스트 옵션은 canvasContextAttributes 아래에 있다.
       canvasContextAttributes: { preserveDrawingBuffer: true },
     })
+    watchTiles(map)
     map.doubleClickZoom.disable()
     // Shift+드래그는 박스 선택(마퀴)에 쓴다 — MapLibre 기본 박스 줌과 충돌하므로 끔.
     map.boxZoom.disable()
@@ -3395,9 +3398,9 @@ export default function OverlayEditorCanvas({
           )}
           <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none' }} />
           {/* MDMP port: no-tile mode — plain background + UTM grid; say why there is no base map. */}
-          {noTiles && (() => {
+          {(noTiles || tileFail) && (() => {
             const inset = (showGrid ? (chromeless ? RULER_MINI_PX : RULER_PX) : 0) + 8
-            return <span className="ov-notile" style={{ right: inset, bottom: inset }}>{NO_TILE_NOTE}</span> // 오른쪽 아래 — 왼쪽 아래는 배율 표시 (MapTools ed-readout) 와 겹쳤다
+            return <span className="ov-notile" style={{ right: inset, bottom: inset }}>{noTiles ? NO_TILE_NOTE : TILE_FAIL_NOTE}</span> // 오른쪽 아래 — 왼쪽 아래는 배율 표시 (MapTools ed-readout) 와 겹쳤다
           })()}
           {/* 회전 조종기 — 우상단, 눈금자 띠 안쪽. 회전 상태의 작도·격자·도면 캡처(북위 강제)는 이미 대응돼 있다. */}
           {showCompass && loadedMap && (() => {

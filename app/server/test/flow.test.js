@@ -249,9 +249,26 @@ test('내 정보: 학생은 소속 반 · 교관은 담당 반 · 비밀번호 �
 test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · 치명적 오류 · 공통 지표 · 종합) · 문제지 · 모범답안', async () => {
   const A = (await call('POST', '/admin/login', null, { serial: 'inst01', password: '1234' })).body.token;
   const L = (await call('GET', '/admin/data/learn', A)).body;
-  assert.equal(L.schema, 'mdmp-grading-train/3');
+  assert.equal(L.schema, 'mdmp-grading-train/4');
   assert.ok(L.count > 0);
   const r = L.rows[0];
+  // train/4 (학습용 검수 2026-11-20): 시연 표시 · 총점 · 최종 등급 · 익명 교관 · 미평가 null · 등급 차이
+  assert.ok(r.synthetic && 'task' in r.synthetic && 'ai' in r.synthetic, '시연용 표시');
+  assert.ok(Number.isInteger(r.first.total) && r.first.grade && 'capped' in r.first, '1차 총점 · 최종 등급');
+  assert.match(r.first.grader, /^교관[0-9]+$/, '채점 교관 익명 번호');
+  assert.ok(Object.values(r.first.common).every((v) => v === null || v === '양호' || v === '보완'), '공통 지표 미평가 = null');
+  const withAi = L.rows.find((x) => x.agreement); if (withAi) assert.ok(withAi.agreement.every((x) => !x.compared || Number.isInteger(x.diff)), '등급 차이');
+  assert.ok(L.tasks[r.task].rubric.hash, '루브릭 지문');
+  // 재검수 2026-11-20: 2차는 1차와 다른 교관 · 치명적 오류 상한이 걸린 답안이 있다 · 이견 파일도 같은 익명 번호
+  assert.ok(L.rows.filter((x) => x.second).every((x) => x.second.grader !== x.first.grader), '2차 채점자는 1차와 다르다');
+  const byTask = {}; for (const x of L.rows) (byTask[x.task] ||= new Set()).add(x.first.grader);
+  assert.ok(Object.values(byTask).every((g) => g.size === 1), '과제마다 1차 채점자는 출제 교관 한 명');
+  assert.ok(L.rows.some((x) => x.first.capped), '상한 확인용 답안');
+  const FB = (await call('GET', '/admin/data/ai-feedback', A)).body;
+  assert.equal(FB.schema, 'mdmp-ai-feedback/2');
+  assert.ok(FB.rows.every((x) => x.instructor.grader === null || /^교관[0-9]+$/.test(x.instructor.grader)), '이견 파일 교관도 익명 번호');
+  const real = (await call('GET', '/admin/data/learn?real=1', A)).body;
+  assert.ok(real.rows.every((x) => !x.synthetic.task && !x.synthetic.ai), '실제 데이터만');
   assert.ok(r.input.items.length > 0 && r.input.items.every((x) => x.label && x.text), '학생 답안 글');
   assert.ok(r.first.areas.length > 0 && 'comment' in r.first.areas[0], '영역 등급 · 단계 코멘트');
   for (const k of ['fatal', 'common', 'comment', 'learnCandidate', 'annotations']) assert.ok(k in r.first, k);
@@ -260,6 +277,7 @@ test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · �
   assert.ok(T.problem && T.rubric.areas.length === r.first.areas.length, '과제 문제지 · 채점 기준');
   assert.ok(!JSON.stringify(L).includes('"student"') && !/stu\d\d/.test(JSON.stringify(L.rows)), '학생 아이디 · 이름 없음');
   const G = (await call('GET', '/admin/data/layers/export', A)).body;
-  assert.equal(G.schema, 'mdmp-layers/geojson-2');
+  assert.equal(G.schema, 'mdmp-layers/geojson-3');
+  if (G.count) assert.ok('synthetic' in G.rows[0], '도식 레이어 시연용 표시');
   if (G.count) { const g = G.rows[0]; assert.ok('annotation' in g && 'aiDrawing' in g && 'comment' in g.grades[0]); assert.ok(g.task in G.keys); assert.match(g.layers[0].geojson.features[0].properties.mgrs[0], /^52[ST] [A-H][A-V] \d{5} \d{5}$/, '도형마다 MGRS (1 m)'); }
 });

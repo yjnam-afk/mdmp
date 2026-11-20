@@ -6,7 +6,7 @@ import { HttpError } from '../http.js';
 import { emit, dropUser } from '../live.js';
 import { idKey, idOk, ID_ERR, NAME_MAX } from '../../../shared/account.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
-import { unlock, isLocked } from '../accounts/policy.js';
+import { unlock, isLocked, logPwReset } from '../accounts/policy.js';
 import { openPwRequests, closePwRequests, insertUser, resetToInitPw } from '../accounts/users.js';
 import { isAdmin, lastAdmin, endSessions, needAdmin } from './guard.js';
 
@@ -93,7 +93,7 @@ adminUsers.post('/users/action', needAdmin(), (req, res) => {
     let done = 0, skipped = 0, self = false;
     for (const id of ids) {
       const u = userOf(id); if (!u) { skipped++; continue; }
-      if (act === 'reset') { resetToInitPw(u.id, req.user.id); done++; } // 로그인 정책: 모든 기기 로그아웃 · 잠금도 풂 · 비밀번호 찾기 요청 닫힘
+      if (act === 'reset') { resetToInitPw(u.id, req.user.id); logPwReset(req, u, 'web'); done++; } // 로그인 정책: 모든 기기 로그아웃 · 잠금도 풂 · 비밀번호 찾기 요청 닫힘
       else if (act === 'unlock') { if (isLocked(u)) { unlock(u.id); done++; } }
       else if (act === 'closeRequest') { closePwRequests(u.id, req.user.id); done++; }
       else if (act === 'activate') { if (!u.active) { run('UPDATE users SET active = 1, updated_at = ? WHERE id = ?', now(), u.id); done++; } }

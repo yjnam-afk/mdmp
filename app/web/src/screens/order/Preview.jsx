@@ -41,7 +41,7 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
   // 문서가 있으면 항목은 늘 문서에서 다시 뽑는다 (예전에 저장된 항목에 골격 기본 글자가 남아 있어도 바르게)
   const o0 = sub.steps?.ord || {};
   const o = o0.doc ? { ...o0, ...fieldsOfDoc(o0.doc) } : o0;
-  const msn = sub.steps?.msn || {}, dec = sub.steps?.dec || {}, cs = sub.steps?.coa || {}, rcv = sub.steps?.rcv || {};
+  const msn = sub.steps?.msn || {}, dec = sub.steps?.dec || {}, cs = sub.steps?.coa || {};
   const coas = Array.isArray(cs.coas) && cs.coas.length ? cs.coas.map(String) : ['1', '2', '3'];
   const FWS = FW[def ? 'def' : 'atk'];
   const appr = approvedCoa(dec, coas);
@@ -53,13 +53,24 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
   const lo = latestOverlays(sub.overlays || [], appr || undefined);
   const annexDoc = ANNEXES.map(([, kind]) => (kind === 'org' ? org : lo[kind]) || null);
   const annexOn = ANNEXES.map((_, i) => !!annexDoc[i] && (o.annex?.[i] ?? true) !== false);
-  const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '미기재'} · ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '미기재'}` : '';
-  const P = ({ t, children }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}><div style={{ fontSize: 15, fontWeight: 700 }}>{t}</div>{children}</div>;
+  // 표제 (명령서 편집기 OpordHost 의 bundle.header — pages/OrderDoc HeadingBlock 과 같은 자리): 실제 작전명령서처럼 맨 위.
+  //   비어 있어도 자리를 보이고 「미작성」 (검수 Q-33 2026-11-20 「표제는 입력했을 때만 표시 · 출처 줄 · 준비명령이 맨 위」)
+  const H = o0.doc?.header || {};
+  const hv = (k) => String(H[k] || '').trim();
+  const miss = (label) => <span style={{ fontSize: 13, fontWeight: 400, color: C.warn }}>{label} 미작성</span>;
+  const P =({ t, children }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}><div style={{ fontSize: 15, fontWeight: 700 }}>{t}</div>{children}</div>;
   const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '미작성'}</div>;
   return (
     <>
-        <div style={{ fontSize: 12, color: C.sub, marginBottom: 10 }}>[{task.code}] {task.title} · 근거: {task.hqOrderNo} · 지도: {task.area}</div>
-        <P t="준비명령">{body(wnoText)}</P>
+        {/* 순서 = 작전명령서: 표제 → 1~5항 → 부록 · 출처 줄은 맨 아래 · 준비명령은 1단계 산출물이라 뺐다 (사용자 2026-11-20 「빼」) */}
+        <section aria-label="표제" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 0 12px', borderBottom: `1px solid ${C.line}`, marginBottom: 12 }}>
+          <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{hv('classification') || miss('비밀 등급')}</div>
+          <div style={{ alignSelf: 'flex-end', textAlign: 'right', fontSize: 14, lineHeight: 1.6 }}>
+            {[['issuing_unit', '발령 부대'], ['location', '발령 위치'], ['dtg', '발령 일시']].map(([k, n]) => <div key={k}>{hv(k) || miss(n)}</div>)}
+          </div>
+          <div style={{ textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{hv('order_number') || miss('명령 번호')} {hv('operation_name') ? `(${hv('operation_name')})` : miss('작전명')}</div>
+          <div style={{ fontSize: 14 }}>참조: {hv('map_ref') || miss('참조 지도')}</div>
+        </section>
         <P t="1. 상황">{body(situationText(o))}</P>
         <P t="2. 임무">{body(mission)}</P>
         <P t="3. 실시">
@@ -88,6 +99,7 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
             return <div key={n} style={{ padding: '6px 0 10px 14px', borderBottom: '1px solid #F2F4F6', display: 'flex', flexDirection: 'column', gap: 6 }}>{head}<div style={{ height: 320, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap static overlays={[{ key: kind, shapes: d.shapes || [], layers: d.layers || [] }]} height={320} label={`부록 ${i + 1} ${n}`} /></div></div>;
           })}
         </P>
+        <div style={{ fontSize: 12, color: C.sub, marginTop: 4 }}>[{task.code}] {task.title} · 근거: {task.hqOrderNo} · 지도: {task.area}</div>
     </>
   );
 }

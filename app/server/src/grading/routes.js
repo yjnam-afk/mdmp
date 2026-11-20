@@ -8,7 +8,7 @@ import { need } from '../accounts/session.js';
 import { allowSecond, ownsTask, secondFor } from '../accounts/scope.js';
 import { taskRow, taskOf, needOf } from '../tasks/model.js';
 import { subRow, ownSub } from '../answers/model.js';
-import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf } from './model.js';
+import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf, shownToStudent, RELEASED_LOCK } from './model.js';
 
 // 블라인드 채점 (출제 배포 설정) 은 결과 공개 전까지만 이름을 가린다 (사용자 2026-11-16 「나중에 보고 싶으면 어캄?」)
 const blindOf = (t, cfg) => pubOpt(cfg, 0) && t.status !== 'released';
@@ -78,6 +78,11 @@ function logFeedback(t, s, kind, items, g, rubric, user) {
       a?.verdict || '', a?.note || '', ai?.model || '', x.v, x.note, x.s, x.k, user.id, at);
   }
 }
+// 결과를 공개한 과제: 채점 · 루브릭은 잠근다 — 고치면 학생이 이미 본 점수가 소리 없이 바뀌었다 (점검 2026-11-20 Q-17 · 사용자 「ㅇㅇ」).
+//   고치려면 「결과 공개 취소」 → 고침 → 다시 공개. 학습자료는 공개 뒤에도 고쳐 「보내기」 하는 기능이라 열어 둔다 (grading/learn.js)
+//   채점은 학생이 이미 본 점수만 잠근다 = 1차 채점을 마쳤고 공개에서 제외되지 않은 답안. 「공개 보류」 로 남긴 미채점 답안은
+//   공개 뒤에 채점을 마치는 기능 (사용자 2026-11-12) 이라 열어 두고, 2차는 학생 결과에 쓰이지 않아 연다
+//   (판단 shownToStudent · 문구 RELEASED_LOCK 은 grading/model.js — AI 다시 비교 (ai.js) 도 같은 규칙)
 grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res) => {
   const s = ownSub(req);
   if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 채점합니다');
@@ -88,6 +93,7 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
   // 1차 = 출제 교관 · 2차 = 출제 교관이 맡긴 다른 교관 (사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게 해야하고」 — 원본 「평가자 간 일치도」)
   const owner = ownsTask(t, req.user);
   if (kind === 'first' && !owner) throw new HttpError(403, '1차 채점은 출제 교관이 합니다');
+  if (kind === 'first' && shownToStudent(t, s.id)) throw new HttpError(409, RELEASED_LOCK);
   if (kind === 'second' && !secondFor(s.id, req.user.id)) throw new HttpError(403, owner ? '1차 채점관은 2차를 할 수 없습니다 · 맡긴 교관이 채점합니다' : '이 답안의 2차 채점을 맡지 않았습니다');
   // 2차 채점을 맡길 교관 (secondTo): 출제 교관이 아닌, 쓰고 있는 교관 · 요청을 끄면 지운다
   if (kind === 'first' && b.secondTo !== undefined && b.secondTo !== null) {
@@ -119,6 +125,7 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
 // rubric (과제 출제 › 채점 기준 · 답안 목록 › 루브릭 편집): 과제의 루브릭 (템플릿에서 복사한 것 · 이 과제에서 고친 것)
 grading.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
+  if (t.status === 'released') throw new HttpError(409, RELEASED_LOCK);
   const { rubric, error } = cleanRubric(req.body || {});
   if (error) throw new HttpError(400, error);
   run('UPDATE tasks SET rubric = ? WHERE id = ?', J(rubric), t.id);

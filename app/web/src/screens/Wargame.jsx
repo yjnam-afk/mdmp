@@ -318,7 +318,7 @@ function wargameOf(Gen, def) {
           case 'section#52': return secStyle(key, { ...SEC, padding: '10px 14px 12px', flexDirection: 'column', gap: '8px' });
           case 'div#53': return { style: { display: 'flex', flexDirection: 'column', gap: '2px' } };
           case 'h2#54': return { style: { margin: 0, fontSize: '16px' } };
-          case 'div#21': return { style: { display: 'none' } };
+          case 'div#21': return { style: { display: 'none' } }; // 시안의 방책 카드의 작은 지도 그림 (110×56) — 숨김: 카드는 글만
           case 'dc-import#22': return { data: {}, still: true, lite: true };
           case 'a:지도 열기': return { onClick: (e) => { e.preventDefault(); toLayer('friendly'); } };
           // 기록표: 사건마다 한 묶음 (사용자 2026-11-13 「아군행동 적대응은 아직 별로」 — 좁은 칸 넷이 가로로 서서 글이 다섯 줄씩 접혔다)
@@ -333,7 +333,7 @@ function wargameOf(Gen, def) {
           case 'label#37': return { style: { gridColumn: 2, gridRow: 1, justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: '6px', height: '34px', padding: '0 10px', boxSizing: 'border-box', border: `1px solid ${row(i).key ? C.green : '#D1D6DB'}`, borderRadius: '10px', background: row(i).key ? C.greenL : '#FFFFFF', fontSize: '13px', color: C.ink, cursor: readOnly ? 'default' : 'pointer' } };
           case 'input:결정적 지점': return { checked: !!row(i).key, readOnly, onChange: () => setRow(i, { key: !row(i).key }), disabled: readOnly, 'aria-label': '결정적 사건' };
           case 'button:+ 사건 추가': return { onClick: addRow, disabled: readOnly, style: { height: '40px', borderRadius: '10px', border: '1px dashed #B0B8C1', background: 'transparent', fontSize: '14px', color: '#4E5968', opacity: readOnly ? 0.5 : 1 } };
-          case 'span#41': return { style: { display: 'none' }, 'aria-hidden': true };
+          case 'span#41': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 「워게임 결과물」 제목 글 — 숨김: 아래 카드 제목으로
           case 'div#44': case 'div#50': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 국면 4열 — 사건 열 표로
           case 'a#42': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 칩 없음 — 도표를 카드에 그대로 (교관 「입력은 다 팝업을 여나」)
           case 'a#42_': {

@@ -6,6 +6,7 @@ import { ask } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
+import { useLive } from '../../data/live.js';
 import { C, mono, card, btn, chip, textarea, h2, STAGE_NAMES, Frame, Notice, Loading, S2 } from '../ui.jsx';
 
 const MAX = 2000;
@@ -44,6 +45,11 @@ export default function Page() {
     api.get(`/tasks/${id}`).then(setTask).catch((e) => setErr(e.message));
     api.get(`/tasks/${id}/questions`).then((l) => { setFresh(new Set(l.filter((q) => q.answer && !q.answerSeenAt).map((q) => q.id))); setList(l); }).catch((e) => { setErr(e.message); setList([]); });
   }, [id]);
+  // 답변이 오면 목록을 다시 읽는다 — 새 답변은 「새 답변」 으로 위에 (처음 연 때 한 번만 읽었다 — 점검 2026-11-20 Q-06)
+  useLive((d) => {
+    if (!['answer', 'question-seen'].includes(d?.type) || String(d.taskId) !== String(id)) return;
+    api.get(`/tasks/${id}/questions`).then((l) => { setFresh((f) => new Set([...f, ...l.filter((q) => q.answer && !q.answerSeenAt).map((q) => q.id)])); setList(l); }).catch(() => {});
+  });
   useEffect(() => { if (focus && list?.length) document.getElementById(`q-${focus}`)?.scrollIntoView({ block: 'center' }); }, [focus, !!list?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {

@@ -8,7 +8,7 @@ import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf, sampledOf, secondOf, statusOf } from '../grading/model.js';
-import { taskRow, taskOf, changed, forStudent, targetStudents } from './model.js';
+import { taskRow, taskOf, changed, forStudent, targetStudents, toTask } from './model.js';
 import { liveBook, studentHasLearn, myAnswerOf } from '../grading/learn.js';
 
 export const release = express.Router();
@@ -30,7 +30,7 @@ function releaseState(t) {
     if (g2?.done && secondOf(s, sampled, areas, g, g2).cmp?.review) review++;
   }
   // 학습자료 = 지금 체크한 답안 수 (등록 단계 없음)
-  return { total, submitted: subs.length, notSubmitted: total - subs.length, done: n['완료'], grading: n['채점 중'], second: n['2차 필요'], ungraded: n['미채점'], sampleLeft, review, learnCount: liveBook(t).book.length };
+  return { total, submitted: subs.length, notSubmitted: total - subs.length, done: n['완료'], grading: n['채점 중'], second: n['2차 필요'], ungraded: n['미채점'], sampleLeft, review, learnCount: liveBook(t).book.length, learnSent: liveBook(t, true).book.length /* 고른 것 (초안) · 학생에게 보낸 것 — 「6건」 인데 학생은 「없음」 이었다 (재검수 2026-11-20) */ };
 }
 // 아직 안 낸 학생 (진행 중 — 작성 마감 화면, 사용자 2026-11-12 「지금 마감하기 화면은 왜 이렇게 비어 있냐」):
 //   대상 학생 (지정이 없으면 사용 중인 학생 전원) 중 제출 안 한 사람 — 작성 중 (산출물 n/m · 마지막 저장) · 시작 안 함
@@ -55,7 +55,12 @@ release.post('/tasks/:id/release', need('instructor'), (req, res) => {
   //   공개 보류 (wait): 적지 않는다 — 채점을 마치는 대로 결과가 보인다 (사용자 2026-11-12 「공개항목은 학생과 연동 잘 되어 있는거 맞지?」 — 둘이 같게 동작했다)
   const excluded = missing === 'exclude' ? all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id).filter((x) => !gradeOf(x.id)?.done).map((x) => x.id) : [];
   run("UPDATE tasks SET status = 'released', release = ?, released_at = COALESCE(released_at, ?) WHERE id = ?", J({ items, missing, excluded }), now(), t.id);
-  changed(t.id, undefined, t.status !== 'released'); // 공개 설정만 다시 저장하면 알림 없음
+  // 「평가 결과 공개」 알림은 낸 학생에게만 — 안 낸 학생은 목록만 새로 읽는다 (알림을 누르면 「제출한 답안 없음」 이었다 — 점검 2026-11-20 Q-31)
+  //   공개 설정만 다시 저장하면 알림 없음
+  const moved = t.status !== 'released', tt = one('SELECT id, status, targets, target_classes, created_by FROM tasks WHERE id = ?', t.id);
+  const sent = new Set(all("SELECT student_id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id).map((x) => x.student_id));
+  changed(t.id, (u) => toTask(tt)(u) && (u.role !== 'student' || sent.has(u.id)), moved);
+  if (moved) changed(t.id, (u) => u.role === 'student' && toTask(tt)(u) && !sent.has(u.id), false);
   res.json({ task: taskRow(taskOf(t.id), true), state: releaseState(t) });
 });
 release.post('/tasks/:id/unrelease', need('instructor'), (req, res) => {

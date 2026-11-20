@@ -8,6 +8,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { INIT_PW } from './password.js';
 import { need } from './session.js';
+import { logPwReset } from './policy.js';
 import { resetToInitPw } from './users.js';
 
 export const students = express.Router();
@@ -26,6 +27,7 @@ students.put('/students/:id', need('instructor'), (req, res) => {
   if (!u) throw new HttpError(404, '없는 학생입니다');
   if (req.body?.resetPassword) {
     resetToInitPw(u.id, req.user.id); // 로그인 정책: 초기화는 모든 기기 로그아웃 · 잠금도 풂
+    logPwReset(req, u, 'app'); // 누가 · 언제 — 관리자 웹 접속 기록
     emit('account', { userId: u.id, why: '교관이 비밀번호를 초기화해 로그아웃되었습니다. 초기 비밀번호로 다시 로그인하세요.' }, { user: u.id });
   }
   res.json({ ...one('SELECT id, serial, name FROM users WHERE id = ?', u.id), initPw: INIT_PW });

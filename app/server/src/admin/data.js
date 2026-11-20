@@ -5,13 +5,20 @@ import { one, all, now, P } from '../db.js';
 import { needAdmin } from './guard.js';
 import { backupInfo, dayOf } from './backup.js';
 import { secondBlocks } from '../grading/model.js';
-import { mainCoaOf, answerItems, COMMON } from '../../../shared/mdmp.js';
+import { mainCoaOf, answerItems, COMMON, computeGrade } from '../../../shared/mdmp.js';
 import { drawingItems, toMgrs } from '../grading/drawText.js';
-import { problemText, coasOf } from '../grading/ai.js';
+import { problemText, coasOf, rubricHash } from '../grading/ai.js';
+import { isSample as isSampleTask } from '../seed/sampleSync.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
 
 export const adminData = express.Router();
+// 채점 교관 익명 번호 (학습용 검수 2026-11-20 「교관마다 다른 채점 경향」 · 재검수 「이견 파일만 계정 번호 그대로」): 채점한 교관 id 순으로 교관1 · 교관2 …
+//   학습 데이터와 AI 판정 이견 내보내기가 같은 번호를 쓴다 — 두 파일을 이어 볼 수 있게. 이름 · 아이디 · 계정 번호는 넣지 않는다
+function graderAnon() {
+  const ids = [...new Set([...all('SELECT grader_id AS id FROM grades WHERE grader_id IS NOT NULL ORDER BY grader_id'), ...all('SELECT grader_id AS id FROM ai_feedback WHERE grader_id IS NOT NULL ORDER BY grader_id')].map((x) => x.id))].sort((a, b) => a - b);
+  return (id) => (id == null || !ids.includes(id) ? null : `교관${ids.indexOf(id) + 1}`);
+}
 //   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (교관이 2차를 요청했으면 2차 확정까지 · 표본 2차는 기다리지 않음),
 //   최종 등급 = 1차 (학생 결과 · 통계와 같다 — 2026-11-15, 예전에는 2차가 있으면 2차) · 2차 등급은 비교용으로 따로 (second), AI 판정이 있는 답안만 학습 대상, 비교는 AI · 교관 등급이 둘 다 있는 평가 영역만,
 //   학생 · 교관 아이디 · 이름은 넣지 않는다 (답안 번호만)
@@ -22,14 +29,18 @@ export const LEARN_RULES = [
   '답안마다 입력(학생 답안 글, 도/서식을 글로 옮긴 것)과 교관 평가 전부(영역 등급, 단계 코멘트, 치명적 오류, 공통 지표, 종합 코멘트, 학습자료 후보와 학습 포인트, 교관 주석)를 함께 기록합니다.',
   '과제마다 문제지, 채점 기준(루브릭), 모범답안을 한 번 기록합니다. 입력 글은 AI 채점이 읽는 글과 같습니다.',
   'AI 판정이 없는 답안도 포함합니다(교관 평가만). AI 판정이 있으면 영역 등급과 근거, 항목 판정, 교관 이견을 함께 기록합니다.',
-  '평가 영역별로 AI 등급과 교관 등급이 모두 있는 경우만 비교하며, 두 등급이 같으면 일치로 봅니다.',
-  '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록합니다.'
+  '평가 영역별로 AI 등급과 교관 등급이 모두 있는 경우만 비교합니다. 일치 여부와 함께 등급 차이(diff = AI 등급 순번 − 교관 등급 순번, 양수면 AI가 낮게 줌)를 기록합니다.',
+  '1차·2차 채점마다 총점, 최종 등급, 치명적 오류 상한 적용 여부를 기록합니다. 학생이 받은 점수는 1차의 총점·등급입니다.',
+  'AI 판정에는 모델, 프롬프트 판, 루브릭 지문, 설정값(run)을 함께 기록합니다. 이 기록이 생기기 전의 판정은 run 이 비어 있습니다.',
+  '시연용 데이터에는 표시(synthetic)를 붙입니다. 샘플 과제의 답안(task)과 시연용으로 만든 AI 판정(ai, 모델 「seed」)을 따로 표시하며, 「실제 데이터만」 조건으로 빼고 내보낼 수 있습니다. 시연 과제의 교관 코멘트·학습 포인트·AI 판정 이견은 AI 항목 판정에서 만든 것이라 학습에 쓰지 않습니다.',
+  '공통 지표에서 평가하지 않은 항목은 빈 값(null)입니다. 「양호」·「보완」만 값으로 기록합니다.',
+  '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록하고, 채점 교관은 파일 안에서만 쓰는 익명 번호(교관1, 교관2 …)로 구분합니다.'
 ];
 const GRADE_N = ['A+', 'A', 'B+', 'B', 'B-', 'C', 'D', 'F'];
 // 내보내기 조건 (사용자 2026-11-11 「필터 없이 그냥 쭈욱?」): 유형 · 결과 공개된 과제만 · AI · 교관 일치 여부 · 채점일 기간 · 과제 선택
 //   표의 건수와 내보내는 파일이 같은 조건 — 파일에 조건 (filter) 을 같이 적는다
 const learnFilter = (q = {}) => ({
-  op: ['atk', 'def'].includes(q.op) ? q.op : '', released: q.released === '1' ? '1' : '', agree: ['diff', 'same'].includes(q.agree) ? q.agree : '',
+  op: ['atk', 'def'].includes(q.op) ? q.op : '', released: q.released === '1' ? '1' : '', real: q.real === '1' ? '1' : '', agree: ['diff', 'same'].includes(q.agree) ? q.agree : '',
   from: /^\d{4}-\d{2}-\d{2}$/.test(q.from || '') ? q.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(q.to || '') ? q.to : '',
   tasks: String(q.tasks || '').split(',').map((x) => x.trim()).filter(Boolean)
 });
@@ -48,6 +59,7 @@ function learnSet(F = learnFilter()) {
   const subs = submittedAnswers();
   const [g1, g2] = gradeMaps();
   const tasks = new Map(), rows = [];
+  const anon = graderAnon(); // 채점 교관 익명 번호 (위 graderAnon)
   for (const s of subs) {
     if ((F.op && s.type !== F.op) || (F.released && s.task_status !== 'released')) continue;
     const T = tasks.get(s.task_id) || { task: s.task_code, title: s.title, op: s.type, status: s.task_status, submitted: 0, final: 0, rows: 0, withAi: 0, compared: 0, agree: 0 };
@@ -58,6 +70,9 @@ function learnSet(F = learnFilter()) {
     if ((F.from && day < F.from) || (F.to && day > F.to)) continue; // 채점일 기간 밖
     T.final++;
     const ai0 = P(a.ai, null), ai = ai0 && ai0.areas ? ai0 : null; // AI 판정 없음 — 교관 평가만으로 (사용자 2026-11-19 「교관의 평가도 다 데이터로」)
+    // 시연용 표시 (학습용 검수 2026-11-20 「776건 중 720건이 seed」): 샘플 과제의 답안 · 시연용으로 만든 AI 판정 (모델 seed)
+    const synthetic = { task: isSampleTask(s.task_id), ai: !!ai && ai.model === 'seed' };
+    if (F.real && (synthetic.task || synthetic.ai)) continue; // 실제 데이터만
     const scores = P(fin.scores, {}), areas = P(s.rubric, {}).areas || [];
     // 교관 단계 코멘트 · AI 항목 판정 이견 (2026-11-19 — 이견은 학생에게 보이지 않는 데이터 수집용)
     const areaNotes = P(fin.area_notes, {}), itemNotes = P(fin.item_notes, {});
@@ -66,21 +81,21 @@ function learnSet(F = learnFilter()) {
       const aiIdx = ag && Number.isInteger(ag.gradeIndex) && ag.gradeIndex >= 0 ? ag.gradeIndex : null;
       const instIdx = Number.isInteger(inst) ? inst : null;
       const both = aiIdx !== null && instIdx !== null;
-      return { area: i, name: ar.name, weight: ar.w, comment: areaNotes[i] || null, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null };
+      return { area: i, name: ar.name, weight: ar.w, comment: areaNotes[i] || null, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null, diff: both ? aiIdx - instIdx : null };
     });
     const cmp = out.filter((x) => x.compared), diff = cmp.some((x) => !x.agree);
     if ((F.agree === 'diff' && !diff) || (F.agree === 'same' && (!cmp.length || diff))) continue; // 일치 조건
     T.rows++; // 학습 대상 (AI 판정이 없어도 — 교관 평가만으로)
     if (ai) { T.withAi++; T.compared += cmp.length; T.agree += cmp.filter((x) => x.agree).length; }
     if (F.tasks.length && !F.tasks.includes(s.task_code)) continue; // 내보낼 과제만 (표의 건수는 그대로)
-    rows.push({ task: s.task_code, taskId: s.task_id, op: s.type, answer: s.code,
+    rows.push({ task: s.task_code, taskId: s.task_id, op: s.type, answer: s.code, synthetic,
       // 입력 = AI 채점이 읽는 글 (shared answerItems + 도/서식 drawingItems) · 승인 방책
       input: inputOf(s),
       // 정답 = 교관 평가 전부 (1차 = 학생 결과 · 2차 = 비교용)
-      first: evalOf(fin, areas), second: evalOf(g2.get(s.id), areas),
-      ai: ai ? { model: ai.model || null, at: ai.at || null, areas: out.map((x) => ({ area: x.area, grade: x.ai, reason: x.aiReason })), fatal: ai.fatal || [],
+      first: evalOf(fin, areas, anon), second: evalOf(g2.get(s.id), areas, anon),
+      ai: ai ? { model: ai.model || null, at: ai.at || null, run: ai.run || null, areas: out.map((x) => ({ area: x.area, grade: x.ai, reason: x.aiReason })), fatal: ai.fatal || [],
         items: (ai.items || []).map((it) => { const x = itemNotes[`${it.tab}|${it.item}`]; return { tab: it.tab, item: it.item, verdict: it.verdict, note: it.note, ...(x ? { instructor: { verdict: x.v || null, note: x.note || null } } : {}) }; }) } : null,
-      agreement: ai ? out.map((x) => ({ area: x.area, compared: x.compared, agree: x.agree })) : null });
+      agreement: ai ? out.map((x) => ({ area: x.area, compared: x.compared, agree: x.agree, diff: x.diff })) : null });
   }
   return { tasks: [...tasks.values()], rows };
 }
@@ -89,11 +104,13 @@ const itemsOf = (steps, ov, og, def) => [...answerItems(steps, coasOf(steps, ov)
 function inputOf(s) { const steps = P(s.steps, {}); return { approvedCoa: String(mainCoaOf(steps) || '1'), items: itemsOf(steps, overlaysOf(s.id), orgsOf(s.id), s.type === 'def') }; }
 // 교관 평가 한 벌 (마친 것만): 영역 등급 · 단계 코멘트 · 치명적 오류 · 공통 지표 · 종합 코멘트 · 학습자료 후보 · 학습 포인트 · 주석 (지도 · 글)
 const COMMON_V = ['미평가', '양호', '보완'];
-function evalOf(g, areas) {
+function evalOf(g, areas, anon = () => null) {
   if (!g || !g.done) return null;
   const sc = P(g.scores, {}), notes = P(g.area_notes, {}), cm = P(g.common, {});
-  return { gradedAt: g.updated_at, areas: areas.map((ar, i) => ({ area: i, name: ar.name, grade: Number.isInteger(sc[i]) ? GRADE_N[sc[i]] : null, comment: notes[i] || null })),
-    fatal: P(g.tags, []), common: Object.fromEntries(COMMON.map((n, i) => [n, COMMON_V[Number(cm[i]) || 0] || '미평가'])), comment: String(g.comment || '').trim() || null,
+  // 총점 · 최종 등급 (학생 결과와 같은 계산 — 치명적 오류면 상한) · 채점 교관 익명 번호 · 공통 지표의 미평가는 null (값으로 배우지 않게)
+  const r = computeGrade(sc, P(g.tags, []), areas);
+  return { grader: anon(g.grader_id), gradedAt: g.updated_at, total: r.done ? r.total : null, grade: r.grade, capped: r.capped, pass: r.pass, areas: areas.map((ar, i) => ({ area: i, name: ar.name, grade: Number.isInteger(sc[i]) ? GRADE_N[sc[i]] : null, comment: notes[i] || null })),
+    fatal: P(g.tags, []), common: Object.fromEntries(COMMON.map((n, i) => [n, Number(cm[i]) ? COMMON_V[Number(cm[i])] || null : null])), comment: String(g.comment || '').trim() || null,
     learnCandidate: !!g.candidate, learnPoints: P(g.learn_points, null), annotations: P(g.annotations, {}) };
 }
 // 과제마다 한 번: 문제지 · 채점 기준 · 모범답안 (답안지 글 + 문서)
@@ -101,7 +118,7 @@ function taskCtx(id) {
   const t = one('SELECT * FROM tasks WHERE id = ?', id); if (!t) return null;
   const rb = P(t.rubric, {}), key = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', id), kb = P(t.key_bundle, null);
   return { title: t.title, op: t.type, unit: t.unit, problem: problemText(t),
-    rubric: { areas: (rb.areas || []).map((a) => ({ name: a.name, weight: a.w, desc: a.desc || '', levels: a.levels || null })), fatal: rb.fatal || [] },
+    rubric: { hash: rubricHash(rb), areas: (rb.areas || []).map((a) => ({ name: a.name, weight: a.w, desc: a.desc || '', levels: a.levels || null })), fatal: rb.fatal || [] }, // hash = AI 판정 run.rubric 과 견준다
     key: key ? { approvedCoa: String(mainCoaOf(P(key.steps, {})) || '1'), items: itemsOf(P(key.steps, {}), overlaysOf(key.id), orgsOf(key.id), t.type === 'def') } : null,
     keyOrder: kb?.manual_opord?.nodes?.length ? orderText(kb) : null };
 }
@@ -112,17 +129,18 @@ adminData.get('/data', needAdmin(), (req, res) => {
 // AI 판정 이견 누적 (ai_feedback — 답안 평가에서 교관이 AI 항목 판정에 동의하지 않은 것 · 사용자 2026-11-19 「어드민에서도 누적으로 쌓여야」):
 //   과제 · 답안이 지워져도 남는다. 필터 없이 전부 (쌓인 순). 교관은 번호만 (성명 없음)
 adminData.get('/data/ai-feedback', needAdmin(), (req, res) => {
-  const rows = all('SELECT * FROM ai_feedback ORDER BY at, id').map((r) => ({ task: r.task_code, op: r.task_type, answer: r.sub_code, kind: r.kind === 'second' ? '2차' : '1차',
+  const anon = graderAnon();
+  const rows = all('SELECT * FROM ai_feedback ORDER BY at, id').map((r) => ({ task: r.task_code, synthetic: isSampleTask(r.task_id), op: r.task_type, answer: r.sub_code, kind: r.kind === 'second' ? '2차' : '1차',
     area: r.area, areaName: r.area_name, item: r.item, ai: { verdict: r.ai_verdict || null, note: r.ai_note || null, model: r.ai_model || null },
-    instructor: { verdict: r.verdict || null, note: r.note || null, grader: r.grader_id }, studentText: r.student_text || null, keyText: r.key_text || null, at: r.at }));
-  res.json({ schema: 'mdmp-ai-feedback/1', exportedAt: now(), note: '교관이 AI 항목 판정에 이견을 낸 기록 (학생 비공개 · 데이터 수집용)', count: rows.length, rows });
+    instructor: { verdict: r.verdict || null, note: r.note || null, grader: anon(r.grader_id) }, studentText: r.student_text || null, keyText: r.key_text || null, at: r.at }));
+  res.json({ schema: 'mdmp-ai-feedback/2', exportedAt: now(), note: '교관이 AI 항목 판정에 이견을 낸 기록 (학생 비공개 · 데이터 수집용). 교관은 학습 데이터와 같은 익명 번호(교관1 …), 시연 과제는 synthetic', count: rows.length, rows });
 });
 // AI 학습 데이터 (사용자 2026-11-19 「교관의 평가도 다 데이터로 · 왜 지금은 점수만 내보내냐」 · 「ai학습을 위한 데이터가 학습데이터」):
 //   tasks = 과제마다 문제지 · 채점 기준 · 모범답안 (한 번) · rows = 답안마다 입력 · 교관 평가 (1차 · 2차) · AI 판정 · 일치
 adminData.get('/data/learn', needAdmin(), (req, res) => {
   const F = learnFilter(req.query), { rows } = learnSet(F);
   const ctx = {}; for (const r of rows) if (!ctx[r.task]) ctx[r.task] = taskCtx(r.taskId);
-  res.json({ schema: 'mdmp-grading-train/3', exportedAt: now(), rules: LEARN_RULES, filter: F, grades: GRADE_N, common: COMMON, count: rows.length, tasks: ctx, rows: rows.map(({ taskId, ...r }) => r) });
+  res.json({ schema: 'mdmp-grading-train/4', exportedAt: now(), rules: LEARN_RULES, filter: F, grades: GRADE_N, common: COMMON, count: rows.length, tasks: ctx, rows: rows.map(({ taskId, ...r }) => r) });
 });
 
 
@@ -136,6 +154,7 @@ export const LAYER_RULES = [
   '도형 좌표는 GeoJSON 표준(경위도 WGS84)으로 변환 없이 그대로 내보내고, 도형마다 MGRS(1m, 예: 52S DG 44460 61454)를 함께 기록합니다.',
   '답안별로 레이어, 교관 확정 등급, AI 등급, 단계 코멘트, 교관 주석(지도 위에 그린 것), AI의 도/서식 항목 판정을 함께 기록합니다.',
   '과제마다 모범답안의 같은 레이어(승인 방책)를 한 번 기록합니다. 학생 도식과 견줄 기준입니다.',
+  '시연용 데이터(샘플 과제의 답안)에는 표시(synthetic)를 붙이며, 「실제 데이터만」 조건으로 빼고 내보낼 수 있습니다.',
   '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록합니다.',
   'PNG 이미지는 지도 배경이 필요하여 포함하지 않습니다.'
 ];
@@ -166,6 +185,8 @@ function layerSet(F = learnFilter()) {
     const day = localDay(fin.updated_at); // 학습 데이터와 같은 날짜 기준 (서버 시각) — 예전에는 UTC 날짜라 아침 9시 전 채점이 전날로 들어갔다
     if ((F.from && day < F.from) || (F.to && day > F.to)) continue;
     T.final++;
+    const synthetic = { task: isSampleTask(s.task_id), ai: false }; // 시연용 표시 · 실제 데이터만 (학습 데이터와 같은 기준)
+    if (F.real && synthetic.task) continue;
     const steps = P(s.steps, {}), coa = String(mainCoaOf(steps) || '1'); // 결심 글 · 건의까지 보는 같은 규칙 (QA 2026-11-18 — dec.approved 만 보았다)
     // 레이어마다 마지막 버전 (승인 방책 · 공통)
     const last = {};
@@ -176,7 +197,7 @@ function layerSet(F = learnFilter()) {
     if (F.tasks.length && !F.tasks.includes(s.task_code)) continue;
     const areas = P(s.rubric, {}).areas || [], sc = P(fin.scores, {}), ai = P(a.ai, null);
     const notes = P(fin.area_notes, {}), ann = P(fin.annotations, {});
-    rows.push({ task: s.task_code, taskId: s.task_id, op: s.type, answer: s.code, coa, finalBy: '1차', second: secondGrades(g2.get(s.id), areas),
+    rows.push({ task: s.task_code, taskId: s.task_id, op: s.type, answer: s.code, synthetic, coa, finalBy: '1차', second: secondGrades(g2.get(s.id), areas),
       grades: areas.map((ar, i) => ({ area: ar.name, instructor: Number.isInteger(sc[i]) ? GRADE_N[sc[i]] : null, ai: ai?.areas?.[i]?.grade ?? null, comment: notes[i] || null })), layers,
       // 교관 주석 (지도 위 표시 — 편집기 도형과 같은 모양) · AI 의 도/서식 항목 판정 (그림 → 글 비교)
       annotation: { type: 'FeatureCollection', features: (Array.isArray(ann.geo?.shapes) ? ann.geo.shapes : []).map(feature).filter(Boolean) },
@@ -197,5 +218,5 @@ adminData.get('/data/layers', needAdmin(), (req, res) => { const { tasks } = lay
 adminData.get('/data/layers/export', needAdmin(), (req, res) => {
   const F = learnFilter(req.query), { rows } = layerSet(F);
   const keys = {}; for (const r of rows) if (!(r.task in keys)) keys[r.task] = keyLayers(r.taskId);
-  res.json({ schema: 'mdmp-layers/geojson-2', exportedAt: now(), rules: LAYER_RULES, filter: F, crs: 'EPSG:4326 (경위도)', count: rows.length, keys, rows: rows.map(({ taskId, ...r }) => r) });
+  res.json({ schema: 'mdmp-layers/geojson-3', exportedAt: now(), rules: LAYER_RULES, filter: F, crs: 'EPSG:4326 (경위도)', count: rows.length, keys, rows: rows.map(({ taskId, ...r }) => r) });
 });

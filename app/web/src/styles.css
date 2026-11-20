@@ -46,31 +46,14 @@ input, textarea, button, select { font-family: inherit; }
   .pb-head > .pb-tabs { order: -1; flex: 1 1 560px; }
   .pb-head > .pb-scn { flex: 0 1 260px; }
 }
-/* 작전지역 지도 row: portrait has the height — the chips get the whole width, 도엽 · buttons go under */
-@media (orientation: portrait) {
-  .pb-ao-row { flex-wrap: wrap; }
-  .pb-ao-row > .pb-ao-chips { flex: 1 0 100%; }
-  .pb-ao-row > .pb-ao-area { flex: 1 1 170px !important; }
-}
 /* 문제지 maps are previews: no toolbar · tool rail (지도 크게 보기 has them) — the map gets the height */
 .pb-mini .ov-bar, .pb-mini .rail { display: none !important; }
 /* 학생 지도 (pages/inst/TacMap student): 부호를 골라도 세부 속성 창 (ov-pane) 은 안 뜬다 — 교관 2026-10-29 「지도 상의 세부 속성 정보는 안 나와도 돼」 */
 .pb-student .ov-pane.at-right { display: none !important; }
 .pb-split { display: flex; gap: 10px; }
 @media (orientation: portrait) { .pb-split { flex-direction: column; } }
-/* 문제지 › 상급부대 계획 · 명령: 목록-상세 — 가로: items 32 % | the picked one · 세로: items as chips on top | the picked one below */
-.pb-md { flex: 1; min-height: 0; display: flex; gap: 12px; }
-.pb-md-list { flex: 0 0 32%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-.pb-md-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.pb-md-it { min-height: 56px; padding: 8px 12px; border-radius: 12px; text-align: left; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 3px; }
-.pb-md-sub { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-enemy-txt { flex: 1; }
 @media (orientation: portrait) {
-  .pb-md { flex-direction: column; }
-  .pb-md-list { flex: none; flex-direction: row; flex-wrap: wrap; overflow: visible; }
-  .pb-md-list > div:first-child { flex: 1 0 100%; }
-  .pb-md-it { min-height: 44px; flex: 1 1 30%; justify-content: center; }
-  .pb-md-sub { display: none; }
   .pb-enemy-txt { flex: 0.67; }
 }
 /* 과제 출제 › 기본 정보: the 대상 학생 block takes the rest of the section */
@@ -219,11 +202,6 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-main main > div:first-child h1 { font-size: 17px !important; }
 .screen.split .split-main footer { height: 54px !important; padding: 0 12px !important; }
 .screen.split .split-main footer button, .screen.split .split-main footer a { height: 40px !important; }
-/* 1단계 과제 요약 카드: 한 줄 (제목) + 한 줄 (네 값 · 이름 ∘ 값) */
-.screen.split .task-card { padding: 6px 14px 8px !important; gap: 3px !important; }
-.screen.split .task-card h2 { font-size: 15px !important; }
-.screen.split .task-card > div:last-child { display: flex !important; flex-wrap: wrap; gap: 4px 18px !important; font-size: 13px !important; }
-.screen.split .task-card > div:last-child > div { flex-direction: row !important; align-items: baseline; gap: 5px !important; }
 /* 문제지 반쪽: 탭 줄 · 교관 문제지 (ProblemSheet student) 는 좁으니 지도 | 패널을 위 · 아래로, 탭은 한 줄 */
 .screen.split .pp > .pp-head { padding: 5px 8px !important; }
 .screen.split .pp > .pp-head button { height: 34px !important; padding: 0 8px !important; }
@@ -264,18 +242,6 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: landscape) and (min-width: 1100px) {
   .home-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
-/* 내 과제 가로: 위쪽(요약 타일 · 과제 진행 흐름)이 화면 절반을 먹지 않게 낮춘다 — 타일은 이름·값 한 줄, 흐름 단계는 번호·이름·담당
-   한 줄. 세로(태블릿)는 시안 그대로 */
-@media (orientation: landscape) and (min-width: 1100px) {
-  .home-tiles > div { flex-direction: row !important; align-items: baseline; justify-content: space-between; gap: 8px !important; padding: 7px 12px !important; }
-  .home-tiles > div > span:last-child { font-size: 18px !important; }
-  .home-flow { padding: 6px 14px 7px !important; gap: 3px !important; }
-  .home-flow > div:last-child > div { flex-direction: row !important; justify-content: center; gap: 7px !important; padding: 4px 6px !important; }
-  .home-flow > div:last-child > div > span:first-child { width: 20px !important; height: 20px !important; font-size: 11px !important; }
-  .home-flow > div:last-child > div > span:last-child { font-size: 11px !important; }
-}
-/* 내 과제 › 교관 공지 · 알림: 상자가 낮을 때 (가로) 잘리지 않고 안에서 스크롤 */
-.home-notices { overflow-y: auto !important; }
 /* the same two-column flow for the pages built on Frame (평가 결과 · 학습자료 · 결과 공개 · 질문 …) */
 @media (orientation: landscape) and (min-width: 1100px) {
   .l2f { overflow-y: auto !important; }
@@ -293,7 +259,7 @@ input, textarea, button, select { font-family: inherit; }
 /* 작전명령 편집기 (OpordHost): the editor fills the column under the 표제 so its 목차 stays and only the document scrolls */
 .oed-col > .oed-work { flex: 1 1 auto; min-height: 320px; }
 @media (orientation: portrait) { .ia-steps button { padding: 0 9px !important; font-size: 13px !important; } }
-@media (orientation: portrait) { .ia-clock { display: none !important; } .ia-steps button { padding: 0 7px !important; } }
+@media (orientation: portrait) { .ia-steps button { padding: 0 7px !important; } }
 /* 모범답안 화면의 출제 단계 바: 세로 태블릿은 「문제 만들기」 · 「모범답안」 · 「배포」 글자를 숨기고 번호 · 표시만 — 1~7단계에 폭을 준다 (AuthorStages keyBar) */
 @media (orientation: portrait), (max-width: 900px) { .ia-steps .ia-k-name { display: none !important; } }
 /* 전투편성 편집기 (TaskOrg · DefTaskOrg): 도/서식 편집기처럼 전체 화면 — 단계 바 없음 (꼬리줄 「방책수립으로」), 제목 줄 · 꼬리줄 얇게 */

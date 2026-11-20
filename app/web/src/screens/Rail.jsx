@@ -69,17 +69,17 @@ function railOf(Gen, title) {
       $el: els({
         // 머리 줄: 다른 화면 상단 바와 같은 64px · 좌우 24px (styles.css 반 가르기도 같은 값) — 시안 제목 두 칸 (div#2) 대신 아래 $after 의 FrameTitle
         'div#1': { style: { height: '64px', flex: 'none', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '12px', padding: '0 24px', borderBottom: '1px solid #E5E8EB' } },
-        'div#2': { hidden: true },
+        'div#2': { hidden: true }, // 시안의 제목 두 칸 — 숨김: 위 주석 ($after 가 한 줄 제목)
         // 남은 시간 · 저장 상태를 한 줄로 나란히 (시안은 위아래 두 줄 — 2026-11-11)
         'div#10': { style: { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px', flex: 'none' } },
-        'span#11': timing ? { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '15px' } } : { hidden: true },
+        'span#11': timing ? { style: { fontFamily: "'IBM Plex Mono', monospace", fontSize: '15px' } } : { hidden: true }, // 남은 시간 — 제한시간이 없는 화면 (모범답안 · 읽는 답안) 에서는 숨김
         'span#12': { style: { fontSize: '12px', color: '#6B7684', display: 'flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' } },
         'span#13': { style: { width: '7px', height: '7px', borderRadius: '50%', background: save[1] } },
         // 도/서식 보관함 단추 (원본 머리줄 자리 — 사용자 2026-11-16 「학생 보관함 어디갔어」 · 2026-10-29 교관 「여기엔 왜 있니」 로 뺐던 것을 되살림):
         //   학생이 답안을 쓰거나 읽을 때 · 보관함 화면이면 눌린 모양 · 교관이 보는 학생 답안 · 학습자료 답안에는 없음
         // 답안 머리줄에는 두지 않는다 — 보관함은 첫 화면 이름 메뉴에서 따로 (사용자 2026-11-16 「그거는 따로 메뉴를 만들어서, 설정 처럼 들어가야」)
         'a#5': { hidden: true },
-        'svg#6': { hidden: true },
+        'svg#6': { hidden: true }, // 시안의 「도/서식 보관함」 단추 아이콘 — a#5 와 함께 숨김 (위 주석)
         // 답안 평가 칸 안 (bare): 제목 줄 없이 단계 바만
         ...(ctx.bare ? { 'div#1': { hidden: true } } : {}),
         ...(ctx.bare ? { 'nav:MDMP 단계': { hidden: true } } : {}), // 답안 평가 칸 안: 단계는 답안 평가의 단계 탭이 고른다

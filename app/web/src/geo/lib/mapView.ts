@@ -13,6 +13,7 @@ import mlcontour from 'maplibre-contour'
 import { buildBaseMapStyle, NO_TILE_BG } from './maplibre/baseMapStyle'
 import { AREAS, DEFAULT_AREA, type AreaId } from './maplibre/areas'
 import type { MdmpMapConfig } from './maplibre/mapConfig'
+import { watchTiles } from './maplibre/tileHealth'
 import { renderOverlay, attackAxisCapScale, symbolZoomScale } from './overlay/render'
 import { referenceGroups } from './overlay/referenceGroups'
 import { drawUtmGrid, RULER_MINI_PX, RULER_PX } from './utmGridCanvas'
@@ -200,7 +201,8 @@ function sharedMap(cfg: MdmpMapConfig): Shared {
       res()
     })
   })
-  map.on('error', () => { /* tile errors (502/404) are expected on a closed network — the base just stays blank there */ })
+  map.on('error', () => { /* tile errors (502/404) are expected on a closed network — 실패가 이어지면 tileHealth 가 안내 (Q-13) */ })
+  watchTiles(map)
   shared = { map, el, cfgKey: key, loaded }
   return shared
 }

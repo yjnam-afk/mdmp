@@ -11,7 +11,7 @@ import { register, AtkMap, DefMap } from './registry.jsx';
 import GenMain from './gen/Main.jsx';
 import GenDefMain from './gen/DefMain.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C, Panel, Pre, parseDT, fmtDur, pressed, savedKinds } from './common.jsx';
+import { C, Panel, Pre, parseDT, fmtDur, pressed, savedKinds, roText } from './common.jsx';
 import { LAYERS, needLayers } from '../../../shared/mdmp.js';
 import { hqBundle, enemySheets, aoSheets, hqImages, enemyImageSheets } from '../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../map/geo.jsx';
@@ -184,15 +184,15 @@ function mainOf(Gen, def) {
         '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '' : '모든 전투수행기능의 도/서식을 작성합니다.',
-        '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? '제출한 답안' : undefined
+        '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? roText(ctx) : undefined
       }),
       $el: (key, idx) => {
         switch (key) {
           // 반 가르기 (ctx.split): 문제지는 옆 반쪽 (pages/student/ProblemPane) 에 늘 있다 — 여기 참고 단추 · 펼침 · 진행 칸은 숨긴다
           case `button:${REF[0]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(0); // 답안 평가 칸 안 (bare) 도 문제지 참고 · 진행 칸 없이 답안만
-          case `button:${REF[1]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(1);
-          case `button:${REF[2]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(2);
-          case 'div#48': return { hidden: true };
+          case `button:${REF[1]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(1); // 위 줄과 같음 (반 가르기 · 답안 평가 칸에서는 문제지 쪽에 있다)
+          case `button:${REF[2]}`: return ctx.split || ctx.bare ? { hidden: true } : refBtn(2); // 위 줄과 같음
+          case 'div#48': return { hidden: true }; // 시안의 「단계별 산출물 · 작성할 도/서식」 칸 — 숨김 (운용자 2026-10-30 「3개만」 · mainOf 첫 주석)
           // 과제 요약 카드 (작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간): 작전명령서 내용 — 반 가르기에서는 문제지 쪽에 있으니 뺀다
           // (교관 2026-10-29 「우측 부분은 작전명령서 내에 포함되는거」) · 제한시간은 단계 바의 시계
           case 'section#7': return ctx.split || ctx.bare ? { hidden: true } : undefined;

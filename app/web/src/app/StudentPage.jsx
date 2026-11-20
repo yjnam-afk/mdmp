@@ -145,6 +145,13 @@ export function StudentPage({ user, keyMode = false, viewMode = false, learnView
   // 반 가르기의 단계 바: 화면 전체 폭 위에 한 번 (교관 2026-10-29 「탑바가 이런식이 맞나」 — 답안지 반쪽에만 붙어 있었다);
   // 단계 화면 안의 제 단계 바는 screens/Rail.jsx 가 숨긴다 (full 이 아닌 것)
   const TopRail = SCREENS[protoName('Rail', A.task.type)];
+  // 읽는 답안 (학생: 제출했거나 마감 뒤) 은 단계 바 아래에 한 줄로 알린다 — 입력칸은 회색이지만 왜 못 쓰는지 표시가 없었다 (재검수 2026-11-20 「마감 뒤 미제출 답안이 입력 가능한 모양」)
+  const roNote = reading && !viewMode && !keyMode ? (
+    <div role="note" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: '#F2F4F6', borderBottom: '1px solid #E5E8EB', fontSize: 14, color: '#333D4B' }}>
+      <b style={{ flex: 'none' }}>읽기 전용</b>
+      <span>{A.sub.status === 'submitted' ? '제출한 답안입니다.' : '작성이 마감되어 더 쓸 수 없습니다. 제출하지 않은 답안입니다.'}</span>
+    </div>
+  ) : null;
   if (bare) return (
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen bare scr-' + screen}>
@@ -158,6 +165,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false, learnView
     <ScreenCtx.Provider value={ctx}>
       <div className={'screen scr-' + screen + l2 + (split ? ' split split-' + screen : '') + (reading ? ' ro' : '')}>{/* ro = 읽는 답안: 입력칸을 회색 글 상자로 (styles.css) */}
         {split ? <><TopRail active={RAIL_STEP[screen]} full />
+          {roNote}
           {/* 모범답안 (출제 2단계): 출제 화면과 같은 단계 바 — ① 문제 만들기 › ② 모범답안 › 배포 (screens/instAuthor/AuthorStages) */}
           {ctx.authorBar && <AuthorStages at="key" taskId={taskId} probDone
             keySteps={Object.entries(RAIL_STEP).map(([scr, n]) => { const p = (A.sub?.progress || []).find((x) => String(x.n) === n) || {}; return { n, name: p.name || scr, on: scr === screen, done: p.req > 0 && p.have >= p.req, go: () => ctx.nav(scr) }; })} />}
@@ -172,7 +180,7 @@ export function StudentPage({ user, keyMode = false, viewMode = false, learnView
           {/* 7단계 명령완성은 문제지 없이 명령서 칸만 (원본 시안대로 — 사용자 2026-11-13 「명령 완성 탭에도 문제지가 필요해?」 → 「빼」) */}
           </> : noPane ? null : <ProblemPane task={A.task} size={pp} onFold={foldPp} />}
           {hasMap || (!noPane && !pp.fold) ? <PaneLine onSize={setPpSize} /> : null}
-          <div className="split-main">{page}</div></div>{mobileUi}</> : page}
+          <div className="split-main">{page}</div></div>{mobileUi}</> : <>{roNote}{page}</>}
       </div>
     </ScreenCtx.Provider>
   );

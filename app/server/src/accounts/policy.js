@@ -84,7 +84,9 @@ export const endOtherSessions = (uid, keep = '') => run('DELETE FROM sessions WH
 export const tokenOf = (req) => (req.headers.authorization || '').replace(/^Bearer /, '');
 
 // ── 관리자 웹 「접속 기록」 조회 (서버에서 쪽 나눔 — 기록은 계속 쌓인다)
-export const RESULT_N = { ok: '로그인', fail: '실패', locked: '잠김', logout: '로그아웃', expired: '자동 로그아웃' };
+export const RESULT_N = { ok: '로그인', fail: '실패', locked: '잠김', logout: '로그아웃', expired: '자동 로그아웃', pwreset: '비밀번호 초기화' };
+// 비밀번호 초기화 기록 (재검수 결정 2026-11-20 「초기화 기록 (누가 · 언제) 을 관리자 웹에」 → 접속 기록 화면): 대상 계정 줄 · 내용 = 누가 했나
+export const logPwReset = (req, target, surface) => logLogin(req, { user: target, surface, result: 'pwreset', reason: `${req.user?.name || '—'} (${req.user?.serial || '—'}) ${surface === 'web' ? '관리자가' : '교관이'} 초기화` });
 export function loginLog(q = {}) {
   const W = [], A = [];
   if (q.result && RESULT_N[q.result]) { W.push('result = ?'); A.push(q.result); }

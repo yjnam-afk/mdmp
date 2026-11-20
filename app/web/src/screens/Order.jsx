@@ -387,7 +387,7 @@ function orderOf(Gen, def) {
           case 'button:가. 작전개념': return subBtn(0);
           case 'button:나. 예하부대 과업': return subBtn(1);
           case 'button:다. 협조지시': return subBtn(2);
-          case 'section#11': return item === 2 && part === 0 ? undefined : { style: { display: 'none' } };
+          case 'section#11': return item === 2 && part === 0 ? undefined : { style: { display: 'none' } }; // 시안의 「2단계 임무진술 · 3~6단계 … 연결됨」 상자 — 3. 실시 › 가. 작전개념에서만 보이고 다른 항목에서는 숨김
           // 시안의 「n / 7 첨부」 는 글자에 7 이 박혀 있다 — 숨기고 $after 가 부록 수 (8) 로 다시 쓴다
           case (def ? 'span#33' : 'span#32'): return { hidden: true };
           case (def ? 'section#30' : 'section#29'): return { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '2px', flex: '1 0 auto' } };

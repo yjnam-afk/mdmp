@@ -10,7 +10,7 @@ import { register } from './registry.jsx';
 import GenMission from './gen/Mission.jsx';
 import GenDefMission from './gen/DefMission.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C } from './common.jsx';
+import { C, roText } from './common.jsx';
 import { missionSentence } from '../../../shared/mdmp.js';
 
 // ── 상급부대 명령 원문 → 항(1. 상황 …) → 세부항(가. 나. …) → 문장 단위
@@ -96,11 +96,25 @@ function missionOf(Gen, def) {
       self.setState({ sel: sel === null ? null : sel > i ? sel - 1 : sel === i ? null : sel, focus: null });
     };
     const select = (i) => { if (st.sel !== i || st.note) self.setState({ sel: i, note: null }); };
+    // 복사해 붙여 넣기 (재검수 결정 2026-11-20 「누르면 옮기기 · 복사해 붙여 넣기 모두 허용」): 여러 줄을 과업 칸에 붙이면 줄마다 과업 하나 —
+    //   첫 줄은 이 칸 (비어 있을 때), 나머지는 같은 종류의 새 카드로. 한 줄이거나 칸에 글이 있으면 보통 붙여 넣기
+    const pasteTasks = (i) => (e) => {
+      if (ro) return;
+      const lines = String(e.clipboardData?.getData('text') || '').split(/\r?\n/).map((x) => x.replace(/^\s*(?:[-•·∙▪]|\d+[.)]|[가-힣][.)])\s*/, '').trim()).filter(Boolean);
+      const t = tasks[i];
+      if (lines.length < 2 || !t || String(t.text || '').trim()) return;
+      e.preventDefault();
+      const add = lines.slice(1).map((text) => ({ kind: t.kind, text, essential: false, tmt: null, purpose: '' }));
+      save({ tasks: [...tasks.slice(0, i), { ...t, text: lines[0] }, ...add, ...tasks.slice(i + 1)] });
+      self.setState({ note: `과업 ${lines.length}개를 붙여 넣었습니다`, focus: null });
+    };
 
     // ── 원문 문장 (탭 → 명시과업 추가 / 해제)
     const markedBy = (u) => { const c = cleanUnit(u); return tasks.findIndex((t) => t.src === u || (!t.src && t.kind === '명시' && (t.text || '').trim() === c)); };
     const tapUnit = (u) => {
       if (ro) return;
+      // 글을 끌어 고르는 중 (복사하려고) 이면 누름으로 보지 않는다 — 고르고 손을 떼면 그 문장이 과업으로 들어가 버렸다
+      if (String(window.getSelection?.() || '').trim()) return;
       const i = markedBy(u);
       if (i >= 0) { save({ tasks: tasks.filter((_, j) => j !== i) }); self.setState({ sel: null }); }
       else addTask('명시', cleanUnit(u), u);
@@ -165,7 +179,7 @@ function missionOf(Gen, def) {
         <span aria-label="필수과업 칸으로 끌기" title="필수과업 칸으로 끌어 지정" {...grip(i)}
           style={{ flex: 'none', width: 22, alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 14, touchAction: 'none', cursor: ro ? 'default' : 'grab', userSelect: 'none' }}>⠿</span>
         <textarea aria-label={`${t.kind}과업`} placeholder="무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 10)))} autoFocus={st.focus === i} onFocus={() => select(i)} onBlur={() => { if (self.state.focus !== null && self.state.focus !== undefined) self.setState({ focus: null }); }}
-          {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
+          onPaste={pasteTasks(i)} {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
           style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '10px 0', border: 'none', background: 'transparent', fontSize: 13, lineHeight: 1.4, color: C.ink, outline: 'none', resize: 'none', fontFamily: 'inherit', overflow: 'hidden' }} />
         <button aria-pressed={!!t.essential} title={t.essential ? '필수과업 해제' : '필수과업으로 지정'} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { essential: !t.essential }); }}
           style={{ ...smallBtn, ...(t.essential ? { background: C.green, color: '#FFFFFF', border: `1px solid ${C.green}`, fontWeight: 700 } : {}) }}>필수</button>
@@ -207,7 +221,7 @@ function missionOf(Gen, def) {
           <button type="button" title={t.kind === '명시' ? '추정과업으로 옮기기' : '명시과업으로 옮기기'} disabled={ro} onClick={(e) => { e.stopPropagation(); select(i); updateTask(i, { kind: t.kind === '명시' ? '추정' : '명시' }); }}
             style={{ height: 36, padding: '0 8px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: t.kind === '명시' ? C.ink : C.sub, fontSize: 12, fontWeight: 700, fontFamily: 'inherit', flex: 'none', cursor: ro ? 'default' : 'pointer' }}>{t.kind}</button>
           <textarea aria-label={`${t.kind}과업`} placeholder="무엇을 · 어디서 · 언제" rows={Math.min(4, Math.max(1, Math.ceil((t.text || '').length / 60)))} autoFocus={st.focus === i} onFocus={() => select(i)}
-            {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
+            onPaste={pasteTasks(i)} {...field(t.text, (x) => updateTask(i, { text: x }), ro)}
             style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '8px 10px', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF', fontSize: 14, lineHeight: 1.4, color: C.ink, resize: 'none', fontFamily: 'inherit' }} />
           {tbtn(!!t.essential, t.essential ? '★ 필수' : '☆ 필수', () => updateTask(i, { essential: !t.essential }))}
           {!ro && <button type="button" aria-label="과업 삭제" title="과업 삭제" onClick={(e) => { e.stopPropagation(); delTask(i); }} style={{ flex: 'none', width: 36, height: 36, borderRadius: 10, border: 'none', background: 'transparent', fontSize: 20, color: '#8B95A1', padding: 0, cursor: 'pointer' }}>×</button>}
@@ -299,7 +313,7 @@ function missionOf(Gen, def) {
         '[연대 임무 진술]': s2 ? parts(subsOf(s2.body)) : '',
         '가. 작전개념': conceptSub ? conceptSub.label : '',
         '[연대장 의도 — 목적 · 핵심과업 · 최종상태]': conceptSub ? units(conceptSub.units) : '',
-        '펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.': ro ? '제출한 답안' : '문장 선택 → 명시과업',
+        '펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.': ro ? roText(ctx) : '문장 선택 → 명시과업',
         '과업 카드를 끌어와 지정': '「필수」로 지정',
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
         '문제규정 (Problem Statement)': '문제규정', '1) 준수사항': '준수사항', '2) 금지사항': '금지사항', '3) 사실 및 가정': '사실 및 가정', // 카드 제목 번호 없음 (교관 2026-10-30)

@@ -14,7 +14,7 @@ import { register } from './registry.jsx';
 import GenTaskOrg from './gen/TaskOrg.jsx';
 import GenDefTaskOrg from './gen/DefTaskOrg.jsx';
 import { wire, texts } from '../dc/wire.js';
-import { C } from './common.jsx';
+import { C, roText } from './common.jsx';
 import { when } from '../data/api.js';
 import { ECHS, BRS, ECH_NAME, BR_NAME, symOf, sidcOf, REL, ROLES, DEFAULT, isAtt, PERS, persTotal, sameUnits, latestOrg, readDraft, PALM, readPalm, isBelow } from './taskOrg/units.js';
 import { Sym } from './taskOrg/Sym.jsx';
@@ -60,7 +60,7 @@ function orgOf(Gen, def) {
     const roles = ROLES[def ? 'def' : 'atk'];
     const roleList = cur && cur.role && !roles.includes(cur.role) ? [...roles, cur.role] : roles;
     const coas = (() => { const c = sub.steps?.coa?.coas; const l = Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; return l.includes(coa) ? l : [...l, coa]; })();
-    const hint = readOnly ? '제출한 답안' : ''; // 조작 안내 문장 없음 (모바일 검수 2026-10-30)
+    const hint = readOnly ? roText(ctx) : ''; // 조작 안내 문장 없음 (모바일 검수 2026-10-30)
     const canUndo = !readOnly && E.past.length > 0, canRedo = !readOnly && E.future.length > 0;
     const sy = cur ? symOf(cur) : null;
     const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
@@ -72,7 +72,7 @@ function orgOf(Gen, def) {
     // ✕ 닫기 → 자동 저장 버전을 이 방책의 전투편성으로 고정하고 3단계로 (저장 단추 없음 — 도/서식 편집기와 같은 규칙, 교관 2026-10-29 「닫기 버튼 위치 통일성」)
     const closeNow = async () => { if (canSave) { self.setState({ saving: true }); await E.autoSave(true); self.setState({ saving: false }); } close(); };
     const save = closeNow;
-    const status = readOnly ? '제출한 답안' : s.saving || E.saving ? '저장 중…' : !saved && isDefault ? '기본 편성' : dirty ? '저장 대기' : `자동 저장됨 ${when(saved.createdAt)}`;
+    const status = readOnly ? roText(ctx) : s.saving || E.saving ? '저장 중…' : !saved && isDefault ? '기본 편성' : dirty ? '저장 대기' : `자동 저장됨 ${when(saved.createdAt)}`;
     // 창의 머리줄 (과제 상단 바 · 도/서식 편집기와 같은 규칙): 제목 왼쪽 · 상태 · ✕ 닫기 오른쪽
     const bar = (
       <div key="bar" className="ed-bar">
@@ -110,13 +110,13 @@ function orgOf(Gen, def) {
         switch (key) {
           // 펜 도구 없음 (태블릿: 끌기 · 그리기 대신 트리 단추) · 확대 줄은 편성도 보기에서만
           case 'section:펜 도구': return { style: { display: 'none' }, 'aria-hidden': true };
-          case 'div#30': return { style: { display: 'none' }, 'aria-hidden': true };
+          case 'div#30': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 확대 · 축소 줄 — 숨김 (위 주석: 편성도 보기에서만)
           case 'footer#67': return { style: { display: 'none' }, 'aria-hidden': true }; // 꼬리줄 없음 — 닫기는 머리줄, 저장은 자동
           case 'section:편성도': return { className: 'to-tree' };
           case 'section:부대 정보': return { className: 'to-info' };
           case 'div#4': return { className: 'to-head', style: { display: 'none' }, 'aria-hidden': true }; // 시안의 제목 줄 — 머리줄 (bar) 로
           case 'h2#55': case 'div#56': case 'div#62': case 'label#66': return { style: { display: 'none' }, 'aria-hidden': true };
-          case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true };
+          case 'div#33': return { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 편성도 확대 · 상급부대 표시 줄 — 숨김: 트리 편집에서는 쓰지 않는다
           case 'button:새 버전으로 저장': return { disabled: !canSave, style: { height: '48px', padding: '0 22px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600', opacity: canSave || s.saving ? 1 : 0.5 }, title: readOnly ? '제출한 답안은 저장할 수 없습니다' : !dirty ? '바뀐 내용 없음' : undefined };
           default: return undefined;
         }

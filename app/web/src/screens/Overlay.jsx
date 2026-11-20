@@ -12,7 +12,7 @@ import { register } from './registry.jsx';
 import GenOverlay from './gen/Overlay.jsx';
 import GenDefOverlay from './gen/DefOverlay.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C } from './common.jsx';
+import { C, roText } from './common.jsx';
 import { MapBigButton, S2 } from '../pages/ui.jsx';
 import { layerData, DEFAULT_AREA } from './maps.jsx';
 import { hqBundle, enemySheets, aoSheets } from '../data/hq.js';
@@ -86,7 +86,7 @@ function startDrag(self, e, i, name) {
 }
 
 const pill = { padding: '6px 12px', borderRadius: '999px', background: 'rgba(25,31,40,0.92)', color: '#FFFFFF', fontSize: '12px' };
-const HIDE = { style: { display: 'none' } };
+const HIDE = { style: { display: 'none' } }; // 시안 요소를 지우지 않고 숨길 때 쓰는 값
 
 function overlayOf(Gen, def) {
   return wire(Gen, (self, v) => {
@@ -113,7 +113,10 @@ function overlayOf(Gen, def) {
     const latest = versions[0] || null;
     const [lo, hi] = LAYER_COUNTS[lay] || [0, 99];
     const n = s.count || 0;
-    const off = !given && (n > hi || n < lo);
+    // 권장 도형 수는 학생에게 보이지 않는다 (재검수 결정 2026-11-20 「권장 도형 수 → 학생에게 보여 주지 않음」) — 모범답안 (교관) · 교관이 보는 학생 답안에만
+    const showRec = !!(ctx.keyMode || ctx.viewMode);
+    const off = showRec && !given && (n > hi || n < lo);
+    const recText = showRec ? `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' 과다' : n < lo ? ' 부족' : ''}` : `도형 ${n}개`;
     const pal = PALETTE[def ? 'def' : 'atk'][isEnemy ? 'enemy' : s.type] || []; // 최위험 판도 적 방책 부호
     // 시안의 펜 필기 (mode 'pen') 는 기본이 아니다 — 펜 층이 지도 위에 깔려 편집기 도구 (기동경로 · 통제선 …) 의 누름을 가로채 도형이 안 올라갔다
     // (교관 2026-10-30 「편집기에 오브젝트 안 올라간다」); 그리기는 편집기 자체 도구로, 편제 배치만 mark
@@ -212,7 +215,7 @@ function overlayOf(Gen, def) {
     const sheets = MAP_LAYERS;
     const hasOf = (k) => (embedded && k === 'enemy' && hasEnemyHq) || (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0)
       : k === 'enemy' ? (embedded ? !!refAll[enemyRef]?.shapes?.length : (isEnemy && n > 0) || ENEMY_BOARDS.some(([b]) => b !== s.type && refAll[b]?.shapes?.length)) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
-    const status = given ? '교관 제공' : ctx.readOnly ? '제출한 답안'
+    const status = given ? '교관 제공' : ctx.readOnly ? roText(ctx)
       : s.saving ? '저장 중…' : s.pending ? '서버 저장 대기' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '자동 저장';
     // 이름 메뉴 › 도/서식 보관함에서 열었으면 (back=lib) 닫기 = 보관함으로
     const closeNow = async () => { if (!ro && (s.pending || ed.changed || !!latest?.auto)) await saveNow(self, true); if ((ctx.params || {}).back === 'lib') ctx.home(); else nav(backTo, s.coa && s.coa !== 'common' ? { coa: s.coa } : undefined); };
@@ -265,7 +268,7 @@ function overlayOf(Gen, def) {
         <span className="ed-bar-sp" />
         {/* 도형 수 | 저장 상태 — 따로 (사용자 2026-11-16 「n개 부족 어쩌고 저쩌고 텍스트 뭐야?」: 「6개 부족 · 권장 8–16 · 자동 저장됨」 이 한 줄로 붙어
             「6개가 부족」 으로 읽혔다). 권장 범위를 벗어나면 도형 수만 주황 */}
-        {!given && <span className="ed-bar-st" title={`이 도/서식에 그린 도형 ${n}개 · 권장 ${lo}~${hi}개`} style={{ color: off ? '#C24700' : undefined, fontWeight: off ? 600 : undefined }}>도형 {n} / 권장 {lo}~{hi}</span>}
+        {!given && <span className="ed-bar-st" title={showRec ? `이 도/서식에 그린 도형 ${n}개 · 권장 ${lo}~${hi}개` : `이 도/서식에 그린 도형 ${n}개`} style={{ color: off ? '#C24700' : undefined, fontWeight: off ? 600 : undefined }}>{showRec ? `도형 ${n} / 권장 ${lo}~${hi}` : `도형 ${n}`}</span>}
         <span className="ed-bar-st">{status}</span>
         {orgBtn}{libBtn}{closeBtn}
       </div>
@@ -274,7 +277,7 @@ function overlayOf(Gen, def) {
     return {
       layerName: given ? TITLE.enemy : String(s.name || '').trim() || defaultName(lay, s.coa),
       nameHint: defaultName(lay, s.coa),
-      cntText: given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' 과다' : n < lo ? ' 부족' : ''}`,
+      cntText: given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : recText,
       cntBg: off ? '#FFE0B0' : '#DFF5EA',
       cntFg: off ? '#C24700' : '#027648',
       chipText: chip[0], chipBg: chip[1], chipFg: chip[2],
@@ -349,7 +352,7 @@ function overlayOf(Gen, def) {
           case 'dc-import#54': return embedded ? <MapBigButton key="big" label={ctx.readOnly ? '크게 보기' : '크게 · 그리기'} onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} /> : null;
           // 꼬리줄 알림 (제목 줄에서 옮김): 도형 수 · 저장 상태
           case 'span#84': return [
-            <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#FFE0B0' : '#DFF5EA', color: off ? '#C24700' : '#027648', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : `권장 ${lo}–${hi} · 현재 ${n}${n > hi ? ' 과다' : n < lo ? ' 부족' : ''}`}</span>,
+            <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#FFE0B0' : '#DFF5EA', color: off ? '#C24700' : '#027648', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : recText}</span>,
             <span key="save" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: chip[1], color: chip[2], whiteSpace: 'nowrap', flex: 'none' }}>{chip[0]}</span>
           ];
           case 'div#52': return hint ? <div style={{ fontSize: 12, color: C.sub, padding: '2px 4px' }}>{hint}{s.penSeen ? ` · 펜 연결됨 · 필압 ${s.pressure ? '켬' : '끔'}` : ''}</div> : null;

@@ -52,6 +52,8 @@ export default function Stats() {
   const weakest = areas.filter((a) => a.avg != null).sort((a, b) => a.avg - b.avg)[0];
   const right = <>
     {task.status === 'closed' && !left && <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => go('Release')}>결과 공개</button>}
+    {/* 공개한 뒤 공개 항목을 고치러 돌아갈 길이 없었다 (점검 2026-11-20 Q-32) */}
+    {task.status === 'released' && <button type="button" style={S2.soft({ height: 44 })} onClick={() => go('Release')}>공개 설정</button>}
     {/* 통계에서는 답안 확인만 (읽기 전용) — 채점은 첫 화면 카드 · 답안 채점 화면에서 */}
     <button type="button" style={S2.soft({ height: 44 })} onClick={() => go('InstQueue', { view: '1' })}>답안 확인</button>
   </>;

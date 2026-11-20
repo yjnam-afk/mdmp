@@ -70,7 +70,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { ...((options?.headers as Record<string, string>) ?? {}) }
   if (token && !headers['Authorization']) headers['Authorization'] = `Bearer ${token}`
   const t0 = performance.now()
-  const res = await fetch(url, { ...options, headers })
+  const res = await fetch(url, { ...options, headers }).catch((e) => { if (e?.name === 'AbortError') throw e; throw new TypeError('서버에 연결할 수 없습니다. 네트워크를 확인하세요.') }) // 영문 「Failed to fetch」 대신 (Q-04)
   const ms = Math.round(performance.now() - t0)
   _logCallback?.({ method, url, status: res.status, ms })
 

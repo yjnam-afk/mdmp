@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mdhm } from '../../data/api.js';
 import { readBlind } from '../../data/blind.js';
+import { useLive } from '../../data/live.js';
 import { C, mono, textarea, STAGE_NAMES, Frame, Notice, Loading, S2 } from '../ui.jsx';
 
 function Row({ q, blind, subId, onSaved, nav, taskId, expanded, onToggle, first, showTask }) {
@@ -99,6 +100,11 @@ export default function Page() {
     api.get(`/tasks/${taskId}`).then(setTask).catch((e) => setErr(e.message));
     api.get(`/tasks/${taskId}/questions`).then(setQs).catch((e) => { setErr(e.message); setQs([]); });
   }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 새 질문 · 고친 질문 · 학생이 답변을 읽음 → 목록만 조용히 다시 읽는다 (펼친 칸 · 쓰던 답변은 질문 번호로 그대로) — 처음 연 때 한 번만 읽었다 (점검 2026-11-20 Q-06)
+  useLive((d) => {
+    if (!['question', 'answer', 'question-seen'].includes(d?.type) || (!every && String(d.taskId) !== String(taskId))) return;
+    clearTimeout(Page.t); Page.t = setTimeout(() => api.get(every ? '/questions' : `/tasks/${taskId}/questions`).then(setQs).catch(() => {}), 300);
+  });
 
   if (err && !every && !task) return <Frame title="질문 답변"><Notice kind="error">{err}</Notice></Frame>;
   if ((!every && !task) || !qs) return <Loading />;

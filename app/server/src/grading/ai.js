@@ -11,8 +11,11 @@ import { need } from '../accounts/session.js';
 import { taskOf } from '../tasks/model.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
-import { compareAnswer, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
-import { gradeOf, gradeRow, KEY_MIN, keyHave } from './model.js';
+import crypto from 'node:crypto';
+import { compareAnswer, compareEnabled, llmUp, LLM_DOWN, aiMsg, PROMPT_VERSION, RUN_SETTINGS } from './compare.js';
+// 루브릭 지문 (영역 · 가중치 · 등급 기준 · 치명적 오류) — 같은 루브릭이면 같은 값 (admin/data.js 도 같은 함수)
+export const rubricHash = (rb) => crypto.createHash('sha1').update(JSON.stringify({ a: (rb?.areas || []).map((x) => [x.name, x.w, x.desc || '', x.levels || null]), f: rb?.fatal || [] })).digest('hex').slice(0, 12);
+import { gradeOf, gradeRow, KEY_MIN, keyHave, shownToStudent, RELEASED_LOCK } from './model.js';
 import { drawingItems } from './drawText.js';
 
 export const ai = express.Router();
@@ -47,7 +50,7 @@ async function runCompare(s, graderId) {
   const steps = P(s.steps, {});
   const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
     draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
-  const ai = { at: now(), model: r.model, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
+  const ai = { at: now(), model: r.model, run: { prompt: PROMPT_VERSION, rubric: rubricHash(rubric), ...RUN_SETTINGS }, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
   const cur = gradeOf(s.id);
   if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
   else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, graderId, now(), J(ai));
@@ -57,10 +60,11 @@ ai.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor')
   try {
     const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
     if (!s || s.is_key) throw new HttpError(404, '답안이 없습니다');
+    if (shownToStudent(one('SELECT * FROM tasks WHERE id = ?', s.task_id), s.id)) throw new HttpError(409, RELEASED_LOCK); // 학생이 본 답안은 AI 결과도 그대로
     const ai = await runCompare(s, req.user.id);
     run("UPDATE ai_jobs SET state = 'done', error = NULL, next_at = NULL, updated_at = ? WHERE submission_id = ?", now(), s.id);
     res.json({ ai, grade: gradeRow(gradeOf(s.id)) });
-  } catch (e) { next(e.status ? e : new HttpError(424, e.message)); }
+  } catch (e) { next(e.status ? e : new HttpError(424, aiMsg(e))); }
 });
 
 // ── 자동 AI 채점 (사용자 2026-11-10 「교관이 모범답안과 루브릭을 가지고 자동 ai 채점」): 제출되면 ai_jobs 에 한 줄 (answers/routes.js) → 한 번에 한 답안씩 사내 AI 로 비교.
@@ -80,6 +84,7 @@ async function aiTick() {
   if (!j) return;
   const s = one('SELECT * FROM submissions WHERE id = ?', j.submission_id);
   if (!s || s.status !== 'submitted') { run('DELETE FROM ai_jobs WHERE submission_id = ?', j.submission_id); return; }
+  if (shownToStudent(one('SELECT * FROM tasks WHERE id = ?', s.task_id), s.id)) { setAiJob(s.id, 'done'); return; } // 학생이 본 답안은 자동 AI 도 다시 돌리지 않는다
   const prev = gradeOf(s.id)?.ai;
   if (prev && String(prev.at || '') >= String(j.updated_at || j.created_at || '')) { setAiJob(s.id, 'done'); return; } // 교관이 대기열 뒤에 「AI 비교」 를 먼저 눌렀다 (모범답안이 바뀌어 다시 넣은 줄은 다시 돈다)
   const tell = (state) => emit('ai', { taskId: s.task_id, submissionId: s.id, state }, 'instructor');
@@ -99,8 +104,8 @@ async function aiTick() {
       if (j.state !== 'wait_key') tell('wait_key');
     } else {
       const tries = j.tries + 1;
-      if (tries > AI_RETRY.length) { setAiJob(s.id, 'failed', { tries, error: String(e.message).slice(0, 300) }); tell('failed'); }
-      else { setAiJob(s.id, 'queued', { tries, error: String(e.message).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
+      if (tries > AI_RETRY.length) { setAiJob(s.id, 'failed', { tries, error: aiMsg(e).slice(0, 300) }); tell('failed'); }
+      else { setAiJob(s.id, 'queued', { tries, error: aiMsg(e).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
     }
   } finally { aiRunning = false; }
 }

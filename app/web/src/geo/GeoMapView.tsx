@@ -17,6 +17,7 @@ import mlcontour from 'maplibre-contour'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { buildBaseMapStyle, NO_TILE_BG } from './lib/maplibre/baseMapStyle'
 import { loadMapConfig, NO_TILE_NOTE, type MdmpMapConfig } from './lib/maplibre/mapConfig'
+import { watchTiles, useTileFail, TILE_FAIL_NOTE } from './lib/maplibre/tileHealth'
 import { cameraFor, drawScene, projector, renderStaticMap, type StaticMapImage, type ViewArea, type ViewOverlay } from './lib/mapView'
 
 export type { ViewOverlay as GeoMapOverlay, ViewArea as GeoMapArea } from './lib/mapView'
@@ -106,7 +107,8 @@ export function GeoMapView(props: GeoMapViewProps) {
   const sig = useMemo(() => JSON.stringify(overlays.map((o) => [o.key ?? '', o.opacity ?? 1, o.tint ?? '', o.layers ?? [], o.shapes])), [overlays])
   const grid = props.grid ?? (size ? size.h >= 140 : false)
   // no-tile chip only where there is room for it (not on thumbnails); hidden in print (styles.css)
-  const showChip = !!cfg?.noTiles && !!size && size.h >= 160 && size.w >= 240
+  const tileFail = useTileFail() // 설정은 됐는데 실제로 못 불러옴 (Q-13)
+  const showChip = (!!cfg?.noTiles || tileFail) && !!size && size.h >= 160 && size.w >= 240
   const inset = grid ? 14 + 6 : 8
   return (
     <div ref={boxRef} className={'geo-mapview' + (className ? ' ' + className : '')} role={props.interactive && !isStatic ? 'region' : 'img'} aria-label={label ?? '작전지역 지도'}
@@ -114,7 +116,7 @@ export function GeoMapView(props: GeoMapViewProps) {
       {cfg && size && (isStatic
         ? <StaticLayer {...props} cfg={cfg} size={size} overlays={overlays} sig={sig} grid={grid} />
         : <LiveLayer {...props} cfg={cfg} size={size} overlays={overlays} sig={sig} grid={grid} />)}
-      {showChip && <span className="geo-notile" style={{ ...chipStyle, left: inset, bottom: inset }}>{NO_TILE_NOTE}</span>}
+      {showChip && <span className="geo-notile" style={{ ...chipStyle, left: inset, bottom: inset }}>{cfg?.noTiles ? NO_TILE_NOTE : TILE_FAIL_NOTE}</span>}
       {children}
     </div>
   )
@@ -225,7 +227,8 @@ function LiveLayer({ cfg, size, overlays, grid, area, interactive = false, onRea
     map.on('load', () => {
       if (cfg.contour === false) for (const id of ['contour-lines', 'contour-labels']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
     })
-    map.on('error', () => { /* tile errors are expected without a tile server */ })
+    map.on('error', () => { /* 콘솔에 쌓지 않는다 — 바탕 타일 실패는 tileHealth 가 세어 안내 (Q-13) */ })
+    watchTiles(map)
     map.on('render', () => paintRef.current())
     mapRef.current = map
     onReady?.({

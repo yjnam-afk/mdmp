@@ -7,7 +7,7 @@ import { register } from './registry.jsx';
 import GenDecision from './gen/Decision.jsx';
 import GenDefDecision from './gen/DefDecision.jsx';
 import { wire, field, texts } from '../dc/wire.js';
-import { C } from './common.jsx';
+import { C, roText } from './common.jsx';
 import { S2 } from '../pages/ui.jsx'; // 하나 고르기 = 회색 묶음 (단추 규칙 ① — 화면 검수 2026-11-18)
 import { decRank, approvedCoa } from '../../../shared/mdmp.js';
 
@@ -150,7 +150,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         100: fmt(wsum),
         0: any[0] ? fmt(totals[0]) : '0', '0~2': any[1] ? fmt(totals[1]) : '0', '0~3': any[2] ? fmt(totals[2]) : '0',
         '-': prio[0] ? `${prio[0]}순위` : '-', '-~2': prio[1] ? `${prio[1]}순위` : '-', '-~3': prio[2] ? `${prio[2]}순위` : '-',
-        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? '제출한 답안' : approveMode || keyOne ? undefined : '',
+        '조정 · 보완된 방책 사항은 7단계 명령에 반영됩니다': readOnly ? roText(ctx) : approveMode || keyOne ? undefined : '',
         // 두 화면: 비교 (1 · 2) → 승인 (3 → 1)
         '1. 방책별 장점 · 단점': '방책별 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치 비교표', '3. 방책승인': '방책승인', // 카드 제목 번호 없음 (교관 2026-10-30)
         ...(approveMode ? { '이전 · 방책분석': '이전 · 방책비교' } : keyOne ? { '1. 방책별 장점 · 단점': '승인 방책 장점 · 단점', '2. 평가요소 · 가중치 비교표': '평가요소 · 가중치', '3. 방책승인': '승인 근거 · 결심' } : { '다음 · 명령 완성': '다음 · 방책승인' })
@@ -162,14 +162,14 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
         if (keyOne && KEY_ONE_HIDE.has(key)) return { hidden: true };
         switch (key) {
           case 'main#3': return { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' } };
-          case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
+          case 'section#9': case 'section#16': return approveMode ? { style: { display: 'none' }, 'aria-hidden': true } : undefined; // 시안의 「1. 장점 · 단점」 · 「2. 평가요소 비교표」 — 6단계 (방책승인) 에서는 숨김: 5 · 6단계가 이 화면을 나눠 쓴다
           // 장점 · 단점: 방책마다 한 줄 「방책 n | 장점 | 단점」 (반 가르기 칸에서 카드가 세로로만 쌓여 가로가 비었다 — 교관 2026-10-30 「반응형 전혀 고려 안 된」)
           case 'div#11': return { style: { display: 'flex', flexDirection: 'column', gap: '0' } };
           case 'div#12': return { style: { display: 'grid', gridTemplateColumns: '60px 40px minmax(0, 1fr)', gap: '8px', alignItems: 'stretch', padding: '8px 0', borderTop: i === 0 ? 'none' : '1px solid #F2F4F6' } };
           case 'span#13': return { style: { fontSize: '14px', fontWeight: '700', alignSelf: 'center', gridColumn: '1', gridRow: '1 / 3' } }; // 장점 · 단점 칸은 위아래 한 줄씩 「장점 | 칸」 (사용자 2026-11-13) · 칸 모양은 그대로
           case 'a:이전 · 방책분석': return approveMode ? { href: 'Decision.dc.html' } : undefined;
           case 'a:다음 · 명령 완성': return approveMode || keyOne ? undefined : { href: 'Approve.dc.html' };
-          case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true };
+          case 'section#42': return approveMode || keyOne ? { style: { background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', display: 'flex', flexDirection: 'column', padding: '10px 18px 12px', gap: '6px', flex: '1 0 auto', minHeight: '240px' } } : { style: { display: 'none' }, 'aria-hidden': true }; // 시안의 「3. 방책승인」 — 5단계 (방책비교) 에서는 숨김: 6단계 · 방책 하나인 모범답안에서만
           // 승인 칩 줄은 제 키만 (auto) · 세 글칸이 남은 높이 — 줄 키를 안 정하면 넓은 화면에서 칩 줄이 남는 높이를 나눠 가져 위가 텅 빈다 (2026-11-11)
           case 'div#44': return approveMode ? { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'auto', gridAutoRows: 'minmax(0, 1fr)', gap: '10px', flex: '1', minHeight: '0' } } : undefined;
           case 'button#8': return { 'aria-pressed': (i === 1) === score, title: i ? '점수법: 총계 높을수록 유리' : '순위법: 총계 낮을수록 유리' };
@@ -185,7 +185,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'input:가중치': return { ...field(crit[i]?.w === undefined ? '' : String(crit[i].w), (x) => setRow(i, { w: clean(x) }), readOnly), style: { ...NUM, ...(wsum !== 100 ? { border: '1px solid #FFBD51', background: '#F9FAFB' } : {}) } };
           case 'input:방책 1': case 'input:방책 2': case 'input:방책 3': {
             const j = Number(key.slice(-1)) - 1, k = cols[j];
-            if (k === undefined) return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
+            if (k === undefined) return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 방책이 셋보다 적으면 남는 「방책 n」 입력칸 숨김
             const x = crit[i]?.vals?.[k];
             return { ...field(x === undefined ? '' : String(x), (y) => setVal(i, k, y), readOnly), 'aria-label': `${crit[i]?.name || `평가요소 ${i + 1}`} · 방책 ${k} ${score ? '점수' : '순위'}`, style: { ...NUM, ...(bad.has(i) ? { border: `1px solid ${C.red}`, background: '#F2F4F6' } : {}) } };
           }
@@ -197,10 +197,10 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           case 'span#19': return { hidden: true };
           case 'span#41': return { hidden: true }; // 순위법 · 점수법 설명은 아래 「계산」 줄로 ($after)
           case 'h2#18': return { style: { margin: '0', fontSize: '16px', flex: '1', minWidth: 0, whiteSpace: 'nowrap' } };
-          case 'span#27': case 'span#34': return cols[2] === undefined ? { style: { display: 'none' }, 'aria-hidden': true } : undefined;
+          case 'span#27': case 'span#34': return cols[2] === undefined ? { style: { display: 'none' }, 'aria-hidden': true } : undefined; // 시안의 「방책 3」 머리칸 — 방책이 둘이면 숨김
           case 'span#38': case 'span#39': case 'span#40': {
             const j = Number(key.slice(-1)) - 8;
-            if (cols[j] === undefined) return { style: { display: 'none' }, 'aria-hidden': true };
+            if (cols[j] === undefined) return { style: { display: 'none' }, 'aria-hidden': true }; // 없는 방책 칸 숨김 (방책이 셋보다 적을 때)
             const top = prio[j] === 1;
             return { style: { textAlign: 'center', fontSize: '14px', color: top ? '#FFFFFF' : '#4E5968', fontWeight: top ? 700 : 400, background: top ? C.green : 'transparent', borderRadius: 8, padding: '2px 0' } };
           }

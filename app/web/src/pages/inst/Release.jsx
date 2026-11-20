@@ -32,6 +32,13 @@ function Toggle({ on, onClick, title, desc }) {
   );
 }
 
+// 학습자료 칸 설명: 학생이 받는 것은 「학생에게 보내기」 로 보낸 것뿐 (grading/learn.js liveBook sent) — 고른 건수만 보여 주면 학생은 「없음」 인데 「6건」 이었다 (재검수 2026-11-20)
+const learnDesc = (s) => {
+  const pick = s.learnCount || 0, sent = s.learnSent || 0;
+  if (!pick && !sent) return '고른 학습자료 없음';
+  if (!sent) return `${pick}건 골랐음 · 학생에게 아직 안 보냄`;
+  return sent === pick ? `학생에게 보낸 학습자료 ${sent}건` : `학생에게 보낸 ${sent}건 · 고친 뒤 다시 보내야 반영 (지금 ${pick}건)`;
+};
 export default function Page() {
   const { taskId } = useParams();
   const nav = useNavigate();
@@ -200,7 +207,7 @@ export default function Page() {
               {/* 학습자료는 이 칸 하나 (사용자 2026-11-16 「결과 공개 학습자료는 끝까지 해결 안 해 주네」 — 현황 · 공개 전 확인 · 공개 항목 세 곳에 있었다): 공개 여부 + 등록 상태 + 학습자료 화면 */}
               {ITEMS.map(([k, t, d]) => k === 'learn'
                 ? <div key={k} style={{ display: 'flex', alignItems: 'stretch', gap: 6 }}>
-                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={!!items[k]} title={t} desc={s.learnCount ? `학습자료 ${s.learnCount}건` : '체크한 학습자료 없음'} onClick={() => setItems({ ...items, [k]: !items[k] })} /></div>
+                    <div style={{ flex: 1, minWidth: 0, display: 'grid' }}><Toggle on={!!items[k]} title={t} desc={learnDesc(s)} onClick={() => setItems({ ...items, [k]: !items[k] })} /></div>
                     <button type="button" onClick={() => nav(`/i/${id}/InstLearn`)} style={{ flex: 'none', padding: '0 14px', border: 'none', borderRadius: 12, background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>학습자료</button>
                   </div>
                 : <Toggle key={k} on={!!items[k]} title={t} desc={d} onClick={() => setItems({ ...items, [k]: !items[k] })} />)}

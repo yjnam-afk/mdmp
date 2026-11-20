@@ -12,7 +12,7 @@
 import { ask, DialogHost } from './pages/Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { onRoute } from './data/backstack.js';
+import { onRoute, closeTarget } from './data/backstack.js';
 import { GEN } from './screens/registry.jsx';
 import './screens/index.js';
 import { dropAnswers, totalPending } from './data/answer.js';
@@ -51,6 +51,22 @@ export default function App() {
   useEffect(() => { if (user === null) clearReminders(); }, [user]); // undefined = 아직 읽는 중 (앱을 켤 때마다 지우면 오프라인에서 예약이 사라진다) · 로그아웃 → 예약 알림 (마감 · 공개) 지움 — 같은 태블릿을 다른 사람이 쓸 수 있다
   // 닫기가 갈 곳 — 연 화면을 쌓는다 (data/backstack)
   useEffect(() => { onRoute(loc.pathname + loc.search, loc.state); }, [loc.key]);
+  // 안드로이드 뒤로가기 (재검수 결정 2026-11-20 — 처리가 없어 앱이 그냥 꺼졌다): 앱 (MainActivity) 이 먼저 이것을 부른다.
+  //   열린 팝업 → Esc 로 닫기 · 첫 화면 → 'exit' (앱이 「한 번 더 누르면 닫습니다」) · 그 밖 → 「닫기」 와 같은 곳 (backstack)
+  useEffect(() => {
+    window.mdmpBack = () => {
+      const dl = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].pop(); // 맨 위 (마지막에 연) 팝업
+      if (dl) {
+        const x = dl.querySelector('button[aria-label="닫기"], button[aria-label*="접기"], button[aria-label="취소"]');
+        if (x) x.click(); else (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        return 'ok';
+      }
+      if (loc.pathname === '/') return 'exit';
+      nav(closeTarget(loc.pathname + loc.search));
+      return 'ok';
+    };
+    return () => { delete window.mdmpBack; };
+  }, [loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [fresh, setFresh] = useState(0);
   const refresh = () => { dropAnswers(); setFresh((n) => n + 1); };
   if (user === undefined) return <Loading />;

@@ -69,3 +69,14 @@ test('깨진 AI 응답: 글 안 따옴표 · 글 안 줄바꿈 · 끝 쉼표를 
   assert.deepEqual(parseJSON('{"a":"정상","b":[1,2]}'), { a: '정상', b: [1, 2] });
   assert.throws(() => parseJSON('응답 없음'));
 });
+
+// 재검수 2026-11-20: AI 오류는 연결이 꺼졌을 때만 한국어였다 — 시간 초과 · 연결 실패 · 영문 원문도 한국어로
+test('AI 오류 문구는 한국어', async () => {
+  const { aiMsg, LLM_DOWN } = await import('../src/grading/compare.js');
+  const timeout = new Error('The operation was aborted due to timeout'); timeout.name = 'TimeoutError';
+  assert.match(aiMsg(timeout), /2분/);
+  assert.equal(aiMsg(new TypeError('fetch failed')), LLM_DOWN);
+  assert.equal(aiMsg(new Error('사내 AI 응답 오류 (500)')), '사내 AI 응답 오류 (500)');
+  const orig = console.error; console.error = () => {};
+  try { assert.match(aiMsg(new SyntaxError('Unexpected token < in JSON at position 0')), /^AI 처리 중 오류/); } finally { console.error = orig; }
+});

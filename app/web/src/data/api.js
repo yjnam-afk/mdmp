@@ -6,8 +6,12 @@ export const getToken = () => { try { return localStorage.getItem(TOKEN) || ''; 
 export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN, t) : localStorage.removeItem(TOKEN); } catch { /* storage blocked */ } };
 
 export class ApiError extends Error { constructor(status, message, body) { super(message); this.status = status; this.body = body; } }
+// 서버에 닿지 못함: 브라우저의 영문 「Failed to fetch」 대신 한국어 — 종류는 TypeError 그대로 (오프라인 대기열 isNetError · 오류 화면 errorKind 가 이것으로 가른다)
+//   (점검 2026-11-20 Q-04 — 로그인 · 홈 · 질문 · 공개 · 통계 화면이 원문을 그대로 찍었다)
+export const NET_MSG = '서버에 연결할 수 없습니다. 네트워크를 확인하세요.';
+export const netFetch = (...a) => fetch(...a).catch((e) => { if (e?.name === 'AbortError') throw e; throw new TypeError(NET_MSG); });
 async function req(method, url, body) {
-  const r = await fetch('/api' + url, { method, headers: { 'content-type': 'application/json', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await netFetch('/api' + url, { method, headers: { 'content-type': 'application/json', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     // 로그아웃된 까닭 (시간이 지남 · 비밀번호 변경 · 사용 중지 …) 은 로그인 화면이 한 번 보여 준다 (로그인 정책 2026-11-11)
@@ -32,7 +36,7 @@ async function upload(url, file) {
   return upload1(url, file);
 }
 async function upload1(url, file) {
-  const r = await fetch('/api' + url, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: file });
+  const r = await netFetch('/api' + url, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(getToken() ? { authorization: 'Bearer ' + getToken() } : {}) }, body: file });
   const text = await r.text().catch(() => '');
   let j = {};
   try { j = text ? JSON.parse(text) : {}; } catch { /* JSON 이 아닌 응답 (프록시 · 서버 꺼짐) */ }

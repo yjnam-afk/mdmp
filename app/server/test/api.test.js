@@ -171,3 +171,77 @@ test('교관 범위: 다른 교관의 과제는 목록에 없고 열면 404', as
   assert.equal((await call('PUT', `/submissions/${sub.id}/grade`, a, { scores: {} })).status, 404);
   assert.ok(!(await call('GET', '/questions', a)).body.some((q) => [2, 4, 6, 8].includes(q.taskId)), '질문도 내 과제만');
 });
+
+// 점검 2026-11-20 Q-26: 진행 중 과제의 제한시간은 늘리기만 — 줄이면 이미 시간을 넘긴 학생이 지난 시각으로 자동 제출됐다. 늘리면 마감도 같이 뒤로
+test('진행 중 제한시간: 줄이기는 409 · 늘리면 마감도 같은 만큼', async () => {
+  const t = await login('inst02'); // 과제 2 (진행 중) 의 출제 교관
+  const before = (await call('GET', '/tasks/2', t)).body;
+  assert.equal((await call('PUT', '/tasks/2', t, { minutes: before.minutes - 30 })).status, 409);
+  const after = (await call('PUT', '/tasks/2', t, { minutes: before.minutes + 30 })).body;
+  assert.equal(after.minutes, before.minutes + 30);
+  if (before.closeAt) assert.equal(Date.parse(after.closeAt) - Date.parse(before.closeAt), 30 * 60000);
+});
+
+// 점검 2026-11-20 Q-31: 「평가 결과 공개」 알림 (live task · moved) 은 낸 학생에게만 — 안 낸 학생이 누르면 「제출한 답안 없음」 이었다
+test('결과 공개 알림은 답안을 낸 학생에게만', async () => {
+  const I = await login('inst01'); // 과제 1 (결과 공개) 의 출제 교관
+  let sent = null, unsent = null;
+  for (let i = 1; i <= 30 && !(sent && unsent); i++) {
+    const tok = await login('stu' + String(i).padStart(2, '0'));
+    if (!tok) continue;
+    const r = await call('GET', '/tasks/1/result', tok);
+    if (r.status === 200 && !sent) sent = tok;
+    else if (r.status === 404 && /제출/.test(r.body.error || '') && !unsent) unsent = tok;
+  }
+  assert.ok(sent && unsent, '시드에 낸 학생 · 안 낸 대상 학생이 있어야 한다');
+  const listen = async (tok) => {
+    const ctl = new AbortController(), got = [];
+    const r = await fetch(`${B}/live?token=${tok}`, { signal: ctl.signal });
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    (async () => { let buf = ''; try { for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value); let k; while ((k = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, k).match(/^data: (.*)$/m); buf = buf.slice(k + 2); if (m) got.push(JSON.parse(m[1])); } } } catch { /* aborted */ } })();
+    return { got, stop: () => ctl.abort() };
+  };
+  const a = await listen(sent), b = await listen(unsent);
+  await new Promise((r) => setTimeout(r, 200));
+  await call('POST', '/tasks/1/unrelease', I);
+  await call('POST', '/tasks/1/release', I, {});
+  await new Promise((r) => setTimeout(r, 600));
+  a.stop(); b.stop();
+  const pub = (L) => L.filter((d) => d.type === 'task' && d.taskId === 1 && d.status === 'released');
+  assert.ok(pub(a.got).some((d) => d.moved), '낸 학생은 공개 알림');
+  assert.ok(!pub(b.got).some((d) => d.moved), '안 낸 학생은 알림 없이');
+  assert.ok(pub(b.got).length > 0, '안 낸 학생도 목록은 다시 읽게 (moved: false)');
+});
+
+// 점검 2026-11-20 Q-17: 결과를 공개한 과제는 채점 · 루브릭 잠금 (공개 취소 뒤에는 다시 열린다) · 학습자료는 공개 뒤에도 고친다
+test('결과 공개 뒤 학생이 본 채점 · 루브릭 잠금 (공개 보류 미채점은 열림), 공개 취소하면 다시 열림', async () => {
+  const I = await login('inst01'); // 과제 1 (결과 공개) 의 출제 교관
+  const q = (await call('GET', '/tasks/1/queue', I)).body;
+  assert.equal(q.task.status, 'released');
+  const ex = q.task.release?.excluded || [];
+  const sub = q.rows.find((r) => r.score != null && !ex.includes(r.id)); // 학생이 본 점수 (채점 마침 · 제외 안 됨)
+  assert.ok(sub, '시드에 채점을 마친 공개 답안이 있어야 한다');
+  const rub = { areas: q.task.rubric.areas, fatal: q.task.rubric.fatal };
+  let r = await call('PUT', '/tasks/1/rubric', I, rub);
+  assert.equal(r.status, 409); assert.match(r.body.error, /공개를 취소/);
+  r = await call('PUT', `/submissions/${sub.id}/grade`, I, { kind: 'first', comment: '공개 뒤 고침' });
+  assert.equal(r.status, 409);
+  assert.equal((await call('POST', `/submissions/${sub.id}/compare`, I)).status, 409, 'AI 다시 비교도 잠금 (재검수 2026-11-20)');
+  await call('POST', '/tasks/1/unrelease', I);
+  assert.equal((await call('PUT', '/tasks/1/rubric', I, rub)).status, 200);
+  await call('POST', '/tasks/1/release', I, {});
+  assert.equal((await call('GET', '/tasks/1', I)).body.status, 'released');
+});
+
+// 재검수 결정 2026-11-20: 교관이 학생 비밀번호를 초기화하면 누가 · 언제가 관리자 웹 접속 기록에 남는다
+test('비밀번호 초기화 기록: 교관이 초기화하면 접속 기록에 「비밀번호 초기화」 · 누가', async () => {
+  const I = await login('inst01');
+  const list = (await call('GET', '/students', I)).body, stu = list[list.length - 1]; // 다른 시험이 쓰지 않는 맨 끝 학생
+  assert.ok(stu, '시드에 학생');
+  assert.equal((await call('PUT', `/students/${stu.id}`, I, { resetPassword: true })).status, 200);
+  const A = (await call('POST', '/admin/login', null, { serial: 'inst01', password: '1234' })).body.token;
+  const log = (await call('GET', '/admin/logins?result=pwreset', A)).body;
+  const row = log.rows.find((r) => r.serial === stu.serial);
+  assert.ok(row, '대상 학생 줄');
+  assert.match(row.reason, /홍길동 \(inst01\) 교관이 초기화/);
+});

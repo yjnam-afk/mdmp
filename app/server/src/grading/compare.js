@@ -13,6 +13,11 @@ import { drawingItems } from './drawText.js';
 const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
 const MODEL = process.env.MDMP_LLM_MODEL || 'gemma-4-26b';
 export const compareEnabled = !!LLM;
+// AI 비교 실행 조건 (학습용 검수 2026-11-20 「프롬프트 버전 · 루브릭 버전 · 설정값이 없어 같은 조건으로 다시 돌릴 수 없다」):
+//   프롬프트 (아래 질문 글) 를 바꾸면 PROMPT_VERSION 을 올린다 — 결과 (grades.ai.run) 에 함께 남는다
+export const PROMPT_VERSION = 'compare/2026-11-20';
+export const RUN_SETTINGS = { temperature: 0, maxTokens: 2500, timeoutSec: 120 };
+export const MODEL_NAME = MODEL;
 // 사내 AI 서버에 닿는지 먼저 본다 (4초 · 30초 동안 기억) — 닿지 않으면 요청마다 긴 시간을 기다린 뒤 「fetch failed」 라는 뜻 모를 말로 끝났다
 //   (전체 검수 2026-11-17: 사내망 밖에서 자동 AI 채점 20건이 그렇게 실패로 남았다). force = 기억한 값을 쓰지 않고 다시 묻는다
 export const LLM_DOWN = '사내 AI 서버에 연결할 수 없습니다. 사내망에 연결된 뒤 다시 시도하세요.';
@@ -54,11 +59,25 @@ function userPrompt(ctx, tab, items) {
     + `출력 형식 (JSON만):\n{"items":[{"item":"항목 이름(위 [ ] 안 그대로)","verdict":"일치|부분|누락|상이","note":"빠진 것 · 다른 것 (120자 이내, 일치면 \\"\\")"}],`
     + `"summary":"이 영역 답안의 잘된 점 · 부족한 점 한 줄 (80자 이내)"}\n항목 ${items.length}개 모두 포함한다.`;
 }
+// AI 오류 문구는 한국어로 (재검수 2026-11-20 「AI 연결이 꺼졌을 때만 한글 · 다른 오류는 원래 메시지 그대로」): 시간 초과 · 연결 실패 ·
+//   그 밖에 한글이 없는 원문 (fetch failed · Unexpected token …) 은 화면에 맞는 말로. 원문은 서버 기록 (console) 에만
+export function aiMsg(e) {
+  const m = String(e?.message || e || '');
+  if (e?.name === 'TimeoutError' || e?.name === 'AbortError' || /timeout|timed out|aborted/i.test(m)) return 'AI 응답이 2분 안에 오지 않아 멈췄습니다. 잠시 뒤 다시 시도하세요.';
+  if (/fetch failed|ECONNREFUSED|ECONNRESET|ENOTFOUND|EHOSTUNREACH|socket/i.test(m)) return LLM_DOWN;
+  if (/[가-힣]/.test(m)) return m;
+  console.error('AI 오류 (원문)', m);
+  return 'AI 처리 중 오류가 났습니다. 잠시 뒤 다시 시도하세요.';
+}
 export async function chat(system, user, maxTokens = 2500) {
-  const r = await fetch(LLM + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
-    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+  let r;
+  try {
+    r = await fetch(LLM + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
+      body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+  } catch (e) { throw new Error(aiMsg(e)); }
   if (!r.ok) throw new Error('사내 AI 응답 오류 (' + r.status + ')');
-  return (await r.json()).choices?.[0]?.message?.content || '';
+  const j = await r.json().catch(() => { throw new Error('AI 응답을 읽을 수 없습니다'); });
+  return j.choices?.[0]?.message?.content || '';
 }
 // the model's text → the JSON object in it (code fences · leading prose tolerated)
 // AI 응답 JSON 을 읽는다 — 깨진 꼴은 한 번 바로잡아 다시 (사용자 2026-11-19 「ai 채우기 실패」: 문제지의 「"가"접근로」 처럼 글 안 따옴표를
@@ -82,7 +101,7 @@ export function parseJSON(t) {
   if (a < 0 || b <= a) throw new Error('AI 응답을 읽을 수 없습니다');
   const body = s.slice(a, b + 1);
   try { return JSON.parse(body); } catch (e) {
-    try { return JSON.parse(repairJSON(body)); } catch { throw new Error(`AI 응답 형식이 깨졌습니다 (${e.message.slice(0, 80)})`); }
+    try { return JSON.parse(repairJSON(body)); } catch { console.error('AI 응답 JSON', e.message); throw new Error('AI 응답 형식이 깨졌습니다'); } // 영문 파서 문구는 기록에만
   }
 }
 const norm = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
@@ -140,7 +159,7 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
       fatal = (Array.isArray(j.fatal) ? j.fatal : []).map((f) => ({ name: String(f?.name || '').trim(), note: clip(f?.note, 120) }))
         .map((f) => ({ ...f, name: fatalList.find((n) => norm(n) === norm(f.name)) || '' }))
         .filter((f) => f.name && !seen.has(f.name) && seen.add(f.name));
-    } catch (e) { errors.push(`치명적 오류 확인: ${e.message}`); }
+    } catch (e) { errors.push(`치명적 오류 확인: ${aiMsg(e)}`); }
   };
   await Promise.all([fatalCall(), ...tabs.map(async (tab) => {
     // 학생 · 답안지 둘 다 비어 있는 항목 (쓰지 않은 방책 3 · 기타 결과물 …) 은 묻지도 세지도 않는다
@@ -175,7 +194,7 @@ export async function compareAnswer({ task, rubric, steps, coas, keySteps, keyCo
         areas[tab] = { grade: GRADES[g.gradeIndex][0], gradeIndex: g.gradeIndex, pct: g.pct, counts: c,
           reason: `가중 득점 ${g.pct}% (일치 ${c['일치']} · 부분 ${c['부분']} · 누락 ${c['누락']} · 상이 ${c['상이']})${j.summary ? ' — ' + clip(j.summary, 80) : ''}` };
       }
-    } catch (e) { errors.push(`${TAB_NAME[tab]}: ${e.message}`); }
+    } catch (e) { errors.push(`${TAB_NAME[tab]}: ${aiMsg(e)}`); }
   })]);
   if (!items.length && errors.length) throw new Error(errors[0]);
   items.sort((a, b) => a.tab - b.tab);

@@ -8,7 +8,7 @@
     "dev": "node --watch src/index.js",
     "seed": "node src/seed/seed.js",
     "qa": "node ../qa/qa.mjs",
-    "test": "node --test test/api.test.js test/flow.test.js test/auth.test.js test/rules.test.js test/consistency.test.js test/ai.test.js test/overlap.test.js test/doctrine.test.js"
+    "test": "node --test test/api.test.js test/flow.test.js test/auth.test.js test/rules.test.js test/consistency.test.js test/ai.test.js test/overlap.test.js test/doctrine.test.js test/routes.test.js"
   },
   "dependencies": {
     "express": "4.21.2"

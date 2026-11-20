@@ -17,7 +17,7 @@ let TOKEN = ss.get(TOKEN_KEY), ME = null, INIT_PW = 'mdmp2026';
 class ApiError extends Error { constructor(status, msg, field) { super(msg); this.status = status; this.field = field; } }
 async function api(method, url, body) {
   let r;
-  try { r = await fetch('/api/admin' + url, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  try { r = await fetch((url.startsWith('/api/') ? '' : '/api/admin') + url, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch (e) { throw new ApiError(0, '서버에 연결할 수 없습니다. 네트워크를 확인하세요.'); }
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && url !== '/login') {
@@ -125,7 +125,7 @@ const WNAV = [
   ['데이터 관리', [['learn', '채점 학습 데이터'], ['layers', '도식 레이어'], ['backup', '전체 백업']]]
 ];
 function webShell(page, body) {
-  return `<div class="ws"><header class="ws-top"><b class="ws-title">MDMP 훈련 관리자 콘솔</b><span class="ws-me">${esc(ME.name)} 교관 (관리자)</span><button class="btn sm" id="pwchg">비밀번호 변경</button><button class="btn sm" id="logout">로그아웃</button></header>
+  return `<div class="ws"><header class="ws-top"><b class="ws-title">MDMP 작전명령 작성 훈련 · 관리자</b><span class="ws-me">${esc(ME.name)} 교관 (관리자)</span><button class="btn sm" id="pwchg">비밀번호 변경</button><button class="btn sm" id="logout">로그아웃</button></header>
   <aside class="ws-side"><nav class="ws-nav">${WNAV.map(([g, L]) => `<div class="ws-grp">${g}</div>${L.map(([k, n, soon]) => soon ? `<span class="sub soon" title="구성이 확정되면 엽니다">${n}<i>${soon}</i></span>` : `<a href="#/a/${k}" class="sub${page === k ? ' on' : ''}">${n}</a>`).join('')}`).join('')}</nav></aside>
   <main class="ws-body">${body}</main></div>`;
 }
@@ -168,7 +168,7 @@ let DEMO = null; /* 시연 계정 칩 (서버 MDMP_DEMO_LOGIN — 실제 운용�
    플레이스홀더 · 비밀번호 보기 · Caps Lock 켜짐 · 아이디 찾기 | 비밀번호 찾기 (교관 계정 — 비밀번호 찾기 요청은 이 콘솔 교관 계정 관리가 받는다) */
 let LMODE = 'login', LKEEP = '';
 function pageLogin() {
-  const box = (h, body) => `<div class="wlogin"><div class="brand"><small style="color:var(--hdrsub)">보병학교 · 작전계획 수립 평가</small><h1>MDMP 훈련 · 평가 시스템<br>관리자 콘솔</h1></div><div class="form"><div><h2 style="font-size:22px;margin:0 0 18px">${h}</h2>${body}</div></div></div>`;
+  const box = (h, body) => `<div class="wlogin"><div class="brand"><small style="color:var(--hdrsub)">보병학교 · 작전계획 수립 평가</small><h1>MDMP 작전명령 작성 훈련<br>관리자</h1></div><div class="form"><div><h2 style="font-size:22px;margin:0 0 18px">${h}</h2>${body}</div></div></div>`;
   const back = `<button class="btn mt8" data-lmode="login" style="width:100%;height:40px">로그인으로</button>`;
   const out = `<div id="lerr" class="tiny mt8" style="color:var(--bad);min-height:16px"></div><div id="lout"></div>`;
   if (LMODE === 'id') return box('아이디 찾기', `<label class="f">성명<input class="in" id="fname" placeholder="성명" autocomplete="name" maxlength="30"></label>
@@ -202,11 +202,11 @@ function bindLogin() {
       const box = (h) => `<div class="mt8" style="padding:12px 14px;border:1px solid #E5E8EB;border-radius:10px;line-height:1.8">${h}</div>`;
       try {
         if (LMODE === 'id') {
-          const d = await api('POST', '/find/id', { name, role: 'instructor' });
+          const d = await api('POST', '/api/find/id', { name, role: 'instructor' });
           $('#lout').innerHTML = box(d.ids.map(x => `<b>${esc(x)}</b>`).join('<br>')) + '<div class="tiny mt8 muted">가운데 글자는 가려서 보입니다</div>';
         } else {
           LKEEP = id.value.trim();
-          await api('POST', '/find/password', { id: LKEEP, name });
+          await api('POST', '/api/find/password', { id: LKEEP, name });
           $('#lout').innerHTML = box('<b>초기화 요청을 보냈습니다</b><br>다른 관리자가 초기화하면 초기 비밀번호로 로그인합니다') + '<div class="tiny mt8 muted">아이디와 성명이 등록 정보와 다르면 요청이 전달되지 않습니다.</div>';
         }
       } catch (e) { err(e.message); }
@@ -602,6 +602,7 @@ PAGES.learn = {
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
       <label class="fi"><span>과제</span>${sel('data-lf', 'released', [['', '전체'], ['1', '결과 공개된 과제']], LF.released)}</label>
+      <label class="fi"><span>데이터</span>${sel('data-lf', 'real', [['', '전체'], ['1', '실제 데이터만 (시연용 제외)']], LF.real)}</label>
       <label class="fi"><span>AI 판정</span>${sel('data-lf', 'agree', [['', '전체'], ['diff', '교관 등급과 다른 영역 있음'], ['same', '교관 등급과 모두 같음']], LF.agree)}</label>
       <label class="fi"><span>채점일</span><input type="date" class="in" data-lf="from" value="${esc(LF.from || '')}"><em>~</em><input type="date" class="in" data-lf="to" value="${esc(LF.to || '')}"></label>
       ${any || LQ ? '<button class="btn sm" id="lfreset">초기화</button>' : ''}${lcount(R, T)}
@@ -663,7 +664,7 @@ PAGES.layers = {
 };
 /* ===== 접속 기록 (로그인 정책 2026-11-11) — 성공 · 실패 · 잠김 · 로그아웃 · 자동 로그아웃 ===== */
 let LOGS = { rows: [], total: 0, page: 0, pages: 1, policy: {} }, LGF = { page: 0 };
-const RES_N = { ok: ['로그인', 'ok'], fail: ['실패', 'gray'], locked: ['잠김', 'bad'], logout: ['로그아웃', ''], expired: ['자동 로그아웃', ''] };
+const RES_N = { ok: ['로그인', 'ok'], fail: ['실패', 'gray'], locked: ['잠김', 'bad'], logout: ['로그아웃', ''], expired: ['자동 로그아웃', ''], pwreset: ['비밀번호 초기화', 'gray'] };
 PAGES.logins = {
   async load() { const q = new URLSearchParams(Object.entries(LGF).filter(([, v]) => v !== '' && v != null)).toString(); LOGS = await api('GET', '/logins' + (q ? '?' + q : '')); },
   html() {
@@ -679,9 +680,9 @@ PAGES.logins = {
     ];
     const f = (k, n, opts) => `<label class="fi"><span>${n}</span><select class="in" data-gf="${k}">${opts.map(([v, t]) => `<option value="${v}" ${(LGF[k] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
     return `<div class="page"><div class="ptitle"><h1>접속 기록</h1></div>
-    ${critLine(`${P.lockMax}회 실패 시 ${P.lockMin}분 잠금, 자동 로그아웃은 관리자 웹 ${P.webIdle}분, 교관 ${Math.round(P.instIdle / 60)}시간, 학생 ${Math.round(P.stuMax / 1440)}일`, rules)}
+    ${critLine(`${P.lockMax}회 실패 시 ${P.lockMin}분 잠금, 자동 로그아웃은 관리자 웹 ${P.webIdle}분 미사용 시 연장 확인 · 로그인 ${Math.round(P.webMax / 60)}시간 뒤, 교관 ${Math.round(P.instIdle / 60)}시간, 학생 ${Math.round(P.stuMax / 1440)}일`, rules)}
     <div class="toolbar fbar"><input class="in q" id="gq" placeholder="아이디 또는 성명" value="${esc(LGF.q || '')}">
-      ${f('result', '결과', [['', '전체'], ['ok', '로그인'], ['fail', '실패'], ['locked', '잠김'], ['logout', '로그아웃'], ['expired', '자동 로그아웃']])}
+      ${f('result', '결과', [['', '전체'], ['ok', '로그인'], ['fail', '실패'], ['locked', '잠김'], ['logout', '로그아웃'], ['expired', '자동 로그아웃'], ['pwreset', '비밀번호 초기화']])}
       ${f('surface', '접속', [['', '전체'], ['app', '태블릿'], ['web', '관리자 웹']])}
       ${f('role', '구분', [['', '전체'], ['student', '학생'], ['instructor', '교관']])}
       <label class="fi"><span>기간</span><input type="date" class="in" data-gf="from" value="${esc(LGF.from || '')}"><em>~</em><input type="date" class="in" data-gf="to" value="${esc(LGF.to || '')}"></label>
@@ -726,7 +727,7 @@ PAGES.backup = {
         if (r.status === 401) { signOut(); return; }
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `내려받지 못했습니다 (${r.status})`);
         downloadBlob(await r.blob(), 'MDMP_백업_' + b.dataset.bk.replace(/^mdmp-|\.sqlite$/g, '') + '.sqlite');
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e instanceof TypeError ? '서버에 연결할 수 없습니다. 네트워크를 확인하세요.' : e.message); } // 영문 「Failed to fetch」 대신 (Q-04)
     });
   }
 };

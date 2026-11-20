@@ -158,7 +158,7 @@ function coaOf(Gen, def) {
           case 'span#18': return { className: 'cp-name' };
           // 모범답안은 방책 하나 (승인 방책) — 방책 추가 없음 (교관 2026-11-01 「방책 1·2·3 을 다 써야 하나」)
           case 'button:+ 방책 추가': return { onClick: addCoa, title: coas.length >= MAX_COA ? `최대 ${MAX_COA}개` : undefined };
-          case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return { hidden: true };
+          case 'input:목표 · 부대 · 과업': case 'input:진지 · 부대 · 과업': return { hidden: true }; // 시안의 「목표/진지 · 부대 · 과업」 한 줄 글칸 — 숨김: 방책 내용은 아래 작전개념 글칸에 쓴다
           case 'textarea:방책의 작전개념 — 언제 · 어디서 · 어떤 부대로 · 어떻게 목적을 달성하는가':
           case 'textarea:방책의 작전개념 — 어디서 · 어떤 부대로 · 어떻게 적을 저지·격멸하는가':
             return field(conceptAll[k], (x) => save({ concept: { ...conceptAll, [k]: x } }), ro);

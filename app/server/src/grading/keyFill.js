@@ -11,7 +11,7 @@ import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
 import { COA_FW, STEPS, filled, decRank, ORG_DEFAULT } from '../../../shared/mdmp.js';
-import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN } from './compare.js';
+import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN, aiMsg } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
 import { keyTouched } from '../answers/model.js';
@@ -334,6 +334,6 @@ export function startKeyFill(taskId) {
   if (keyFillJobs.get(id)?.state === 'running') return keyFillJobs.get(id);
   keyFillJobs.set(id, { state: 'running', at: now(), step: '시작' });
   runFill(id).then(() => { const { step, ...j } = keyFillJobs.get(id) || {}; keyFillJobs.set(id, { ...j, state: 'done', at: now() }); }) // 돌며 모은 것 (drew · refilled · kept) 은 그대로
-    .catch((e) => { console.error('keyFill', id, e); keyFillJobs.set(id, { state: 'failed', at: now(), error: String(e.message || e).slice(0, 200) }); });
+    .catch((e) => { console.error('keyFill', id, e); keyFillJobs.set(id, { state: 'failed', at: now(), error: aiMsg(e).slice(0, 200) }); });
   return keyFillJobs.get(id);
 }

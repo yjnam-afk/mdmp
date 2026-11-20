@@ -4,7 +4,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.WindowManager;
+import android.widget.Toast;
 import android.webkit.WebResourceRequest;
+import androidx.activity.OnBackPressedCallback;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
@@ -28,6 +31,27 @@ public class MainActivity extends BridgeActivity {
         updater = new WebUpdater(this);
         updater.beforeStart();
         super.onCreate(savedInstanceState);
+        // 학생 앱: 화면 캡처 · 녹화 · 최근 앱 미리보기를 막는다 (재검수 결정 2026-11-20 「시험 모드 — 작은 것만」).
+        //   교관 앱 (…mdmp.instructor) 은 보고 · 자료용 캡처가 필요해 막지 않는다
+        if (!getPackageName().endsWith(".instructor")) {
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        }
+        // 뒤로가기 (재검수 결정 2026-11-20 — 처리가 없어 답안 화면에서도 앱이 그냥 꺼졌다): 화면 (App.jsx window.mdmpBack) 에 먼저 묻는다.
+        //   팝업을 닫거나 「닫기」 와 같은 곳으로 가면 'ok' · 첫 화면이면 'exit' → 2초 안에 한 번 더 누르면 앱을 닫는다
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            private long last = 0;
+            @Override
+            public void handleOnBackPressed() {
+                WebView wv = bridge != null ? bridge.getWebView() : null;
+                if (wv == null) { finish(); return; }
+                wv.evaluateJavascript("(window.mdmpBack ? window.mdmpBack() : 'exit')", (v) -> {
+                    if (v != null && v.contains("ok")) return;
+                    long now = System.currentTimeMillis();
+                    if (now - last < 2000) finish();
+                    else { last = now; Toast.makeText(MainActivity.this, "한 번 더 누르면 앱을 닫습니다", Toast.LENGTH_SHORT).show(); }
+                });
+            }
+        });
         // Android 15+ draws apps under the system bars. The screens are laid out for the whole WebView,
         // so the WebView is kept inside the bars (and above the on-screen keyboard).
         View root = findViewById(android.R.id.content);

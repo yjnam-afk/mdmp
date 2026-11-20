@@ -30,6 +30,7 @@ import { geo, tileProxy } from './map/geo.js';
 import { aetem } from './map/aetem.js';
 import { seedDemo, sampleClassesOnce } from './seed/seed.js';
 import { sampleSyncOnce } from './seed/sampleSync.js';
+import { sampleEnrichOnce } from './seed/sampleEnrich.js';
 import { admin, ensureAdmin, startAutoBackup } from './admin/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -103,6 +104,7 @@ runHqStartupFixes();
 if (!one('SELECT id FROM users LIMIT 1')) seedDemo();
 sampleClassesOnce(DATA_DIR); // 반 샘플 (시연 데이터에만 · 한 번)
 sampleSyncOnce(DATA_DIR); // 샘플 과제 적 편제 (교리) · 참고 교범 · 작전지역 (시연 데이터에만 · 한 번)
+sampleEnrichOnce(DATA_DIR); // 샘플 채점 보강: 단계 코멘트 · 종합 코멘트 · 학습 포인트 · AI 판정 이견 · 도/서식 판정 · 자동 표본 (시연 데이터에만 · 한 번)
 ensureAdmin();
 // 전체 백업: 하루 한 번 data/backups 에 DB 사본 (최근 MDMP_BACKUP_KEEP 개, 기본 14)
 if (process.env.MDMP_AUTO_BACKUP !== '0') startAutoBackup();

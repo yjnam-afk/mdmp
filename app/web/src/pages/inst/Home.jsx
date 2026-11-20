@@ -117,7 +117,8 @@ function NowCard({ t, nav, onDeleted }) {
   //   카드마다 아래 줄이 달랐다. 답안 목록 = 답안 채점 화면 · 통계 = 완료 카드 주 단추 · 결과 공개 화면 오른쪽 위)
   const tools = [
     st !== 'draft' && <button key="q" type="button" style={linkBtn} onClick={() => go('QnA')}>질문 답변<QCount total={q.total || 0} open={q.open || 0} /></button>,
-    i >= 2 && (c.done || 0) > 0 && <button key="l" type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button> // 채점 마친 답안이 있어야 학습자료 후보가 있다 (사용자 2026-11-18 「쓸데없는 상태값을 보유하고 있는 메뉴들」)
+    i >= 2 && (c.done || 0) > 0 && <button key="l" type="button" style={linkBtn} onClick={() => go('InstLearn')}>학습자료</button>, // 채점 마친 답안이 있어야 학습자료 후보가 있다 (사용자 2026-11-18 「쓸데없는 상태값을 보유하고 있는 메뉴들」)
+    st === 'released' && <button key="r" type="button" style={linkBtn} onClick={() => go('Release')}>공개 설정</button> // 공개 뒤 공개 항목 고치기 (점검 2026-11-20 Q-32)
   ].filter(Boolean);
   // 「⋯」: 출제 중 · 공개 예정 = 삭제 (학생에게 열리기 전) · 공개 중 = 지금 마감하기 (마감 시각 전에 끝낼 때) · 그 뒤 = 없음 (자리는 비워 둔다)
   const menu = st === 'draft' || st === 'scheduled' ? { onDelete: () => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message)), ask: `[${t.code}] ${t.title}\n지울까요? 되돌릴 수 없습니다.` }
@@ -201,7 +202,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
                 {!live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} ask={`[${t.code}] ${t.title}\n지울까요? 되돌릴 수 없습니다.`} onDelete={() => api.delete(`/tasks/${t.id}`).then(onDeleted).catch((e) => setErr(e.message))} />}
                 {/* 열린 과제 「⋯」: 답안 채점 · 통계 (마감 뒤) · 학습자료 — 줄 클릭 말고도 가는 길 */}
                 {live && <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`}
-                  items={[['답안 목록', () => nav(`/i/${t.id}/InstQueue`)], ...(['closed', 'released'].includes(t.status) && (c.done || 0) > 0 ? [['통계', () => nav(`/i/${t.id}/Stats`)]] : []), ...((c.done || 0) > 0 ? [['학습자료', () => nav(`/i/${t.id}/InstLearn`)]] : [])]} />}
+                  items={[['답안 목록', () => nav(`/i/${t.id}/InstQueue`)], ...(['closed', 'released'].includes(t.status) && (c.done || 0) > 0 ? [['통계', () => nav(`/i/${t.id}/Stats`)]] : []), ...((c.done || 0) > 0 ? [['학습자료', () => nav(`/i/${t.id}/InstLearn`)]] : []), ...(t.status === 'released' ? [['공개 설정', () => nav(`/i/${t.id}/Release`)]] : [])]} />}
               </span>
             </div>
           );

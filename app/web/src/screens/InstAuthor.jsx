@@ -120,7 +120,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     types: v.types.map((x, i) => ({ ...x, on: t.type === (i ? 'def' : 'atk'), pick: () => editable && t.type !== (i ? 'def' : 'atk') && c.edit({ type: i ? 'def' : 'atk' }, true), bg: t.type === (i ? 'def' : 'atk') ? '#FFFFFF' : 'transparent', fg: t.type === (i ? 'def' : 'atk') ? '#191F28' : '#6B7684' })), // 하나 고르기: 회색 묶음 · 고른 칸 흰색 (빨강 · 남색 채움 — 화면 검수 2026-11-18)
     units: UNITS.map((u) => ({ name: u, on: t.unit === u, pick: () => editable && c.edit({ unit: u }, true), bg: t.unit === u ? '#FFFFFF' : '#F2F4F6', fg: t.unit === u ? '#191F28' : '#6B7684', bd: t.unit === u ? '#191F28' : '#F2F4F6' })),
     hours: hrs,
-    hrDown: () => c.edit({ minutes: Math.max(60, t.minutes - 30) }), hrUp: () => c.edit({ minutes: Math.min(1440, t.minutes + 30) }),
+    // 「진행 중 · 읽기 전용」 인데 이 단추만 눌렸다 (점검 2026-11-20 Q-26) — 다른 칸처럼 editable 일 때만
+    hrDown: () => editable && c.edit({ minutes: Math.max(60, t.minutes - 30) }), hrUp: () => editable && c.edit({ minutes: Math.min(1440, t.minutes + 30) }),
     classes: [], classCount: 1, studentCount: (t.targets || []).length || stu,
     scenario: t.scenario, setScenario: () => {},
     attCount: 0, atts: [], maps: [], enemy: '', setEnemy: () => {},
@@ -163,8 +164,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 제목 두 줄 (「교관 모드 · 과제 출제 · 초안 [D-03]」 + 과제명) 대신 한 줄: 과제 출제 | 타입 · [번호] 과제명 (아래 $after div#3 —
       //   사용자 2026-11-12 「전체 메뉴 탑바에 메뉴명과 그 외 (제목 등)의 정리를 일관성있게」. 첫 화면 「출제 계속」 · 「공개 설정」 · 「+ 새 과제 출제」 가 여는 화면)
       'header#2': { style: HDR }, 'div#3': { hidden: true },
-      'a:과제 출제': { hidden: true },
-      'a:답안 평가': { hidden: true },
+      'a:과제 출제': { hidden: true }, // 시안의 머리줄 메뉴 「과제 출제」 — 숨김: 위 주석 (머리줄 정리 2026-11-12)
+      'a:답안 평가': { hidden: true }, // 시안의 머리줄 메뉴 「답안 평가」 — 숨김: 위와 같음
       // 단계 (과제 · 문제지 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
       'nav:출제 단계': { hidden: true }, // 머리줄은 학생 단계 화면처럼 한 줄 (제목 · 시각 · 닫기) — 단계는 그 아래 줄
       'span#7': { hidden: true }, // 머리줄 시계 없음 — 문제를 내는 교관에게 시각은 필요 없다 (교관 2026-10-30 「교관이 문제 내는데 위에 타이머 머니」)
@@ -181,7 +182,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'label#119': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } }, 'div#121': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
       'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
-      'section:평가 루브릭': { hidden: true },
+      'section:평가 루브릭': { hidden: true }, // 시안의 「평가 루브릭」 칸 — 숨김: 채점 기준은 출제 3단계 (TaskRubric, $after) 에서
       // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
       // 출제 점검은 시안의 한 줄 목록 대신 「제목 | 이름표」 줄 (아래 $after — instAuthor/PubChecks: 명령서 · 모범답안에서 빠진 것까지)
       'section:배포 설정': { hidden: adv === 'eval' }, 'section:출제 점검': { hidden: true },

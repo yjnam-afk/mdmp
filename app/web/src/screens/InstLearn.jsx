@@ -77,7 +77,7 @@ function learnOf(Gen, def) {
       // 채점 작업 화면 셋 (답안 목록 · 답안 평가 · 학습자료) 은 시안대로 머리줄 단추 — 같은 층 (common 위계 주석)
       // 머리줄의 「답안 목록」 「답안 평가」 단추는 뺐다 — 학습자료를 고르는 화면에서 채점 화면으로 갈 일이 없다 · 닫기로 돌아간다 (사용자 2026-11-16 「답안 목록, 답안 평가 필요하나?」)
       'a:답안 목록': { style: { display: 'none' } },
-      'a:답안 평가': { style: { display: 'none' } },
+      'a:답안 평가': { style: { display: 'none' } }, // 시안의 머리줄 「답안 평가」 단추 — 숨김: 위 주석과 같음
       'a:학습자료': { hidden: true } // 지금 화면 표시 단추 — 눌러도 같은 화면이라 뺐다 (사용자 2026-11-16 「학습자료 화면에 학습자료 버튼이 뭐냐」)
     };
     // 원본 순서 한 화면 (사용자 2026-11-16 「학습자료는 지금 원본이랑 멀어지고 있다」 「방책 편집기가 실종되었잖아」): 후보 목록 → 나란히 비교 → 해설 칸 → 자료집 설정 → 등록 단추
@@ -145,7 +145,7 @@ function learnOf(Gen, def) {
           kind: k[0], kindBg: k[1], kindFg: k[2],
           // 카드마다 학생에게 나가는지 한눈에: 체크 + 해설 = 「학생 공개」 · 체크만 = 「해설 필요」 (해설을 써야 나간다) · 그 뒤에 학습 포인트
           // 카드마다 학생에게 가는 상태: 「학생에게 보냄」 (보낸 것에 들어 있음) · 「보내기 전」 (체크 + 해설, 아직 안 보냄) · 「해설 필요」 (체크만 — 해설을 써야 보낼 수 있다)
-          points: <>{it.on ? (sentIds.has(c.id) && !dirty ? <span style={TAG('#E8F3FF', '#1B64DA')}>학생 공개</span> : <span style={TAG('#FFF3E0', '#C24700')}>공개 전</span>) : null}{it.on && !noteOf(c) ? <span style={TAG('#F2F4F6', '#4E5968')}>해설 없음</span> : null}{it.on && c.candidate && (d.items || {})[c.id]?.on === undefined ? <span style={TAG('#F2F4F6', '#4E5968')} title="답안 평가에서 「학습자료 후보」 로 표시한 답안이라 미리 담겨 있습니다">채점 때 후보로 표시</span> : null}{it.points.join(' · ')}</>, // 학습 포인트는 없으면 비움
+          points: <>{it.on ? (sentIds.has(c.id) && !dirty ? <span style={TAG('#E8F3FF', '#1B64DA')}>학생에게 보냄</span> : <span style={TAG('#FFF3E0', '#C24700')}>보내기 전</span>) : null}{it.on && !noteOf(c) ? <span style={TAG('#F2F4F6', '#4E5968')}>해설 없음</span> : null}{it.on && c.candidate && (d.items || {})[c.id]?.on === undefined ? <span style={TAG('#F2F4F6', '#4E5968')} title="답안 평가에서 「학습자료 후보」 로 표시한 답안이라 미리 담겨 있습니다">채점 때 후보로 표시</span> : null}{it.points.join(' · ')}</>, // 학습 포인트는 없으면 비움
           reason: it.reason ? <span><span style={TAG('#F2F4F6', '#4E5968')}>선정 사유</span>{it.reason}</span> : c.comment ? commentView(c.comment) : <span style={{ color: C.sub }}>선정 사유를 입력하세요</span>,
           on: it.on, box: it.on ? '#3182F6' : '#FFFFFF', border: it.on ? '2px solid #3182F6' : '1px solid #E5E8EB',
           toggle: () => self.setItem(c, { on: !it.on }),
@@ -174,8 +174,8 @@ function learnOf(Gen, def) {
           return (
             <span style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                {sent && sentIds.size ? tag('#F2F4F6', '#027648', `학생 공개 ${sentIds.size}건 · ${mdhm(sent.at)}`, 'sent') : sent && !included.length ? tag('#F2F4F6', '#4E5968', '공개한 답안 없음', 'sent') : tag('#F2F4F6', '#4E5968', included.length ? `담은 답안 ${included.length}건 · 아직 공개 전` : '공개할 답안을 담으세요', 'sent')}
-                {sent && dirty ? tag('#FFF3E0', '#C24700', '공개한 뒤 바뀐 내용 있음') : null}
+                {sent && sentIds.size ? tag('#F2F4F6', '#027648', `학생에게 보냄 ${sentIds.size}건 · ${mdhm(sent.at)}`, 'sent') : sent && !included.length ? tag('#F2F4F6', '#4E5968', '보낸 답안 없음', 'sent') : tag('#F2F4F6', '#4E5968', included.length ? `담은 답안 ${included.length}건 · 아직 공개 전` : '공개할 답안을 담으세요', 'sent')}
+                {sent && dirty ? tag('#FFF3E0', '#C24700', '보낸 뒤 바뀐 내용 있음 · 다시 보내야 반영') : null}
                 {sentIds.size || included.length ? tag('#F2F4F6', '#4E5968', rel, 'rel') : null}
                 {s.saving ? <span style={{ fontSize: 12, color: '#8B95A1' }}>저장 중</span> : null}
               </span>
@@ -197,7 +197,7 @@ function learnOf(Gen, def) {
         if (k === '나란히 비교 · 아군 방책 · 단계별 루브릭') return B ? '나란히 비교' : '방책 지도 · 단계별 등급'; // 답안 하나만 볼 때는 비교가 아니다
         if (k === '전술임무과업 태그') return cur ? <>전술임무과업 태그 <b style={{ color: C.ink }}>답안 {cur.code}</b></> : '전술임무과업 태그';
         // 비교 단추 하나 (A · B 두 단추 대신 — 사용자 2026-11-16 「A, B 선택은 여전히 모르겠어」): 비교 · 비교 A · 비교 B
-        if (k === 'A') { const c = shown[(idx || [])[0]]; return c && item(c).on ? '✓ 공개 대상' : '공개에 담기'; }
+        if (k === 'A') { const c = shown[(idx || [])[0]]; return c && item(c).on ? '✓ 담음' : '학습자료에 담기'; }
         return undefined;
       },
       $el: (k, idx) => {
@@ -225,7 +225,7 @@ function learnOf(Gen, def) {
           case 'button:자료집에 포함': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 }; // 체크박스 없음 — 오른쪽 「공개에 담기」 단추
           // 답안 줄 오른쪽 단추 = 학생에게 공개할 답안으로 담기 · 빼기 (체크박스 대신 — 사용자 2026-11-17 「체크박스 형태로 하지마」)
           case 'button:A': { const on = !!(c && item(c).on);
-            return { onClick: () => c && self.setItem(c, { on: !on }), 'aria-pressed': on, 'aria-label': c ? `답안 ${c.code} ${on ? '공개 대상에서 빼기' : '공개에 담기'}` : undefined, title: on ? '다시 누르면 공개 대상에서 뺍니다' : '학생에게 공개할 답안으로 담습니다',
+            return { onClick: () => c && self.setItem(c, { on: !on }), 'aria-pressed': on, 'aria-label': c ? `답안 ${c.code} ${on ? '학습자료에서 빼기' : '학습자료에 담기'}` : undefined, title: on ? '다시 누르면 공개 대상에서 뺍니다' : '학생에게 공개할 답안으로 담습니다',
               style: { flex: 'none', width: 'auto', minWidth: '112px', height: '44px', padding: '0 14px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', fontFamily: 'inherit', border: 'none', background: '#F2F4F6', color: on ? '#191F28' : '#333D4B', boxShadow: on ? 'inset 0 0 0 1.5px #191F28' : 'none', cursor: 'pointer', whiteSpace: 'nowrap' } }; } // 켜고 끄기 — 파랑 채움 대신 회색 + 테두리 · ✓ (파란 단추는 화면에 하나 — 화면 검수 2026-11-18)
           // 크게 보기가 떠 있는 동안 아래 작은 지도 둘은 그림 한 장으로 (still) — 한 화면의 편집기 틀 지도는 셋까지라 (map/geo.jsx MAX_LIVE), 작은 지도 둘이 자리를
           //   차지한 채 「둘 다 크게 보기」 를 열면 오른쪽 (네 번째) 이 도구 없는 그림으로 떨어졌다 (사용자 2026-11-16 「왜 왼쪽만 선택 레이어 버튼이 생겨?」)
@@ -234,7 +234,7 @@ function learnOf(Gen, def) {
           // 나란히 비교 지도: 원본 150px → 화면 높이에 맞춰 크게 (사용자 2026-11-16 「나란히 비교의 방책 지도는 크게도 못 보고」)
           case 'div#26': return { style: { display: 'flex', gap: '10px', minWidth: 0 } };
           case 'div#27': return { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' } };
-          case 'div#31': return { style: B ? { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' } : { display: 'none' } };
+          case 'div#31': return { style: B ? { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' } : { display: 'none' } }; // 시안의 비교 B 칸 — B 를 고르기 전에는 숨김
           case 'span#25': return { style: { display: 'none' } }; // 「A … · B …」 한 줄 대신 아래 $after 의 고르기 칸
           case 'span#28': return B ? undefined : { style: { display: 'none' } };
           case 'div#29': return { className: 'pb-mini', ...(detA ? { title: `A · ${A.code} · 방책 ${approvedCoa(detA.submission.steps)}` } : {}), style: { height: MAP_H, position: 'relative', border: '2px solid #1957C2', borderRadius: '10px', overflow: 'hidden' } };
