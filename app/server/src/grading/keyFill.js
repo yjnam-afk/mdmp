@@ -53,7 +53,12 @@ const readSnap = (id) => { try { return JSON.parse(fs.readFileSync(snapFile(id),
 const writeSnap = (id, s) => { fs.mkdirSync(path.dirname(snapFile(id)), { recursive: true }); fs.writeFileSync(snapFile(id), JSON.stringify(s)); };
 // 참고 교범 (grading/doctrine.js — 사용자 2026-11-19 「aetem에서 사용하는 교리들」): 마지막 AI 채우기가 단계마다 참고한 조항 { at, steps: { rcv: [{ b, p, ko, why }] … } }
 const refsFile = (id) => path.join(DATA_DIR, 'keyai', `${Number(id)}.refs.json`);
-export const readRefs = (id) => { try { return JSON.parse(fs.readFileSync(refsFile(id), 'utf8')); } catch { return null; } };
+// 옛 기록의 시간사용계획 근거는 걸러 낸다 (2026-11-20 — 시간 칸에는 교범을 달지 않는다)
+const NO_REF = '시간사용계획';
+export const readRefs = (id) => { let r; try { r = JSON.parse(fs.readFileSync(refsFile(id), 'utf8')); } catch { return null; }
+  if (r?.items?.rcv) delete r.items.rcv[NO_REF];
+  for (const L of Object.values(r?.steps || {})) for (const x of Array.isArray(L) ? L : []) if (Array.isArray(x.used)) x.used = x.used.filter((n) => n !== NO_REF);
+  return r; };
 export const writeRefs = (id, r) => { fs.mkdirSync(path.dirname(refsFile(id)), { recursive: true }); fs.writeFileSync(refsFile(id), JSON.stringify(r)); };
 // 과제를 새로 만들 때 (샘플 다시 넣기 — 같은 번호의 옛 과제) 남은 AI 기록 (지문 · 참고 교범) 지우기
 export const dropKeyAi = (id) => { for (const f of [snapFile(id), refsFile(id)]) fs.rmSync(f, { force: true }); };
@@ -79,7 +84,8 @@ export function refBook(def) {
       + '\n근거: 출력 JSON 에 "refs" 를 더한다 — {"칸 키":["R1"]} (그 칸을 쓸 때 참고한 조항 번호만 · 참고하지 않은 칸은 쓰지 않는다).';
   };
   const useRefs = (j, ...steps) => { const ok = new Set(steps.flatMap((k) => R[k].map((r) => r.id))); for (const [key, ids] of Object.entries(j?.refs && typeof j.refs === 'object' ? j.refs : {})) {
-    const k0 = String(key).trim(), name = FIELD_NAME[k0] || FIELD_NAME[k0.split('.')[0]], st = stepOfField(k0); if (!name || !st) continue;
+    // 시간사용계획 (tRecv · tH) 은 명령서의 시각을 옮겨 쓰는 칸 — 교범 근거를 달지 않는다 (사용자 2026-11-20 「최초 시간사용계획에 교범 계속 붙일겨?」)
+    const k0 = String(key).trim(), name = FIELD_NAME[k0] || FIELD_NAME[k0.split('.')[0]], st = stepOfField(k0); if (!name || !st || k0 === 'tRecv' || k0 === 'tH') continue;
     for (const id of Array.isArray(ids) ? ids : [ids]) { const x = byId.get(String(id).trim().toUpperCase()); if (!x || !ok.has(x.r.id)) continue; // 그 질문에 넣은 조항만
       const L = ((items[st] = items[st] || {})[name] = items[st][name] || []);
       if (!L.includes(keyOf(x.r))) L.push(keyOf(x.r));
@@ -240,7 +246,6 @@ async function runFill(taskId) {
   const tR = dtOf(a.tRecv, -7, 0), tH = dtOf(a.tH, def ? -5 : -1, def ? 1 : 2);
   const times = tR && tH && tR.min < tH.min ? { tRecv: tR.text, tH: tH.text } : {};
   st.rcv = fill(cur.rcv, { guide: s_(a.guide), wnoMission: s_(a.wnoMission), wnoOrder: s_(a.wnoOrder), ...times });
-  if (empty(cur.rcv?.acts)) st.rcv.acts = { 0: true, 1: true, 2: true, 3: true, 4: true };
   const ess = new Set(lines(a.essential));
   const tasks = [...lines(a.specified).map((x) => ({ kind: '명시', text: x, essential: ess.has(x), purpose: '' })),
     ...lines(a.implied).map((x) => ({ kind: '추정', text: x, essential: ess.has(x), purpose: '' }))];

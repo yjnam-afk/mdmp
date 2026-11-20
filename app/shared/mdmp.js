@@ -1,6 +1,6 @@
 // MDMP rules shared by the server and the web app (one source for progress, grading and labels).
 // Step data (submission.steps) — keys per step, written by the step screens (the 교관 답안지 · is_key 제출도 같은 모양):
-//   rcv  1 계획·명령수령  { acts:{0..4: bool} (주요 활동 체크 — 0 현상황 고지 · 1 현행작전평가 · 2 최초 상황평가), guide, tRecv, tH, tIssue,
+//   rcv  1 계획·명령수령  { guide, tRecv, tH, tIssue,   (옛 답안의 acts — 주요 활동 체크 — 는 읽지 않는다: 답이 아니라 안내로 바뀜)
 //                          wnoMission, wnoOrder }   (옛 답안: briefAt · briefTo · briefNote · assess · initial 글 칸도 읽는다)
 //   msn  2 임무분석      { tasks:[{kind:'명시'|'추정', text, essential, purpose}], must, mustNot, facts,
 //                          problem, who, when, where, what, why, intent, guide2, ccir }
@@ -139,14 +139,8 @@ function allOutputs(steps, overlays, orgs, layers = STUDENT_LAYERS) {
     1: [
       { name: '지휘관 최초 계획지침', done: filled(r.guide) },
       { name: '최초 시간사용계획', done: all(r.tRecv, r.tH) },
-      { name: '준비명령', done: all(r.wnoMission, r.wnoOrder) },
-      // 현행작전평가 · 최초 상황평가: 1단계 참모 활동 — 학생이 아군 현황 (문제지) 과 명령서를 보고 쓴다 (교관 2026-10-29 「1단계에서 입력했어야 · 5개잖아」).
-      // 화면에서는 맨 앞 카드 둘이지만 여기서는 뒤 — 과제 설정 (config.outputs 의 '0-i' 키) 이 어긋나지 않게
-      // 체크 목록 (rcv.acts — 2026-10-30 시안 캡처대로: 카드 없이 체크만)
-      { name: '현행작전평가', done: r.acts && r.acts[1] != null ? !!r.acts[1] : filled(r.assess) },
-      { name: '최초 상황평가', done: r.acts && r.acts[2] != null ? !!r.acts[2] : filled(r.initial) },
-      // 참모 · 주요직위자 현상황 고지: 체크가 아니라 내용 (대상 · 요지) — 교관 2026-10-29 「체크박스가 전부야?」
-      { name: '참모 · 주요직위자 현상황 고지', done: r.acts && r.acts[0] != null ? !!r.acts[0] : all(r.briefTo, r.briefNote) }
+      { name: '준비명령', done: all(r.wnoMission, r.wnoOrder) }
+      // 주요 활동 (현상황 고지 · 현행작전평가 · 최초 상황평가) 은 산출물이 아니다 — 답안 위 안내 줄로만 (사용자 2026-11-20 「답안에 체크를 하는게 너무 이상해」)
     ],
     2: [
       { name: '문제규정', done: filled(m.problem) },
@@ -224,17 +218,7 @@ export function answerItems(steps = {}, coas = ['1', '2', '3'], def = false) {
   const it = (tab, key, label, text) => ({ tab, key, label, text: s_(text) });
   const out = [];
   // 항목 이름 = 학생 화면의 카드 · 칸 이름 그대로 (교관 2026-10-30 「학생 답안과 다른 항목들이 왜 이리 많아 — 재기술 임무?」)
-  // 1단계 — 체크 목록 다섯 (rcv.acts · 옛 답안의 글 칸이 있으면 그 글) · 지침 · 시간사용계획 · 준비명령
-  // 3 · 4 는 손으로 정한 값이 없으면 지침 · 준비명령이 채워졌는지 (1단계 화면과 같은 규칙)
-  const auto = [false, false, false, !!s_(r.guide), !!(s_(r.wnoMission) && s_(r.wnoOrder))];
-  // 3 · 4 (지휘관 최초계획 · 준비명령) 는 글이 있으면 실시 — 진행률 (지침 · 준비명령 글) 과 같게. 체크를 꺼도 진행률은 완료인데 채점 줄만 빈칸이었다 (QA 2026-11-18)
-  const act = (i) => (i >= 3 ? auto[i] || !!r.acts?.[i] : r.acts && r.acts[i] != null ? r.acts[i] : auto[i]) ? '실시' : '';
-  // 현상황 고지 = 학생 화면처럼 체크 하나 (옛 시각 · 대상 · 요지 칸 글은 쓰지 않는다 — 사용자 2026-11-16 「체크박스 아녔어?」)
-  out.push(it(0, 'rcv.brief', '참모·주요직위자 현상황 고지', act(0)));
-  out.push(it(0, 'rcv.assess', '현행작전평가', r.assess || act(1)));
-  out.push(it(0, 'rcv.initial', '최초 상황평가', r.initial || act(2)));
-  out.push(it(0, 'rcv.plan', '지휘관 최초계획 작성', act(3)));
-  out.push(it(0, 'rcv.wnoAct', '최초 준비명령 작성·하달', act(4)));
+  // 1단계 — 지침 · 시간사용계획 · 준비명령 (주요 활동 체크 다섯은 답이 아니라 뺐다 — 사용자 2026-11-20 「답안에 체크를 하는게 너무 이상해」)
   out.push(it(0, 'rcv.guide', '지휘관 최초 계획지침', r.guide));
   // 시간사용계획: 시안대로 수령 · H시 두 칸 (2026-11-12 — 하달 칸 뺌)
   out.push(it(0, 'rcv.time', '최초 시간사용계획', s_(r.tRecv) || s_(r.tH) ? `상급부대 계획 · 명령 수령 ${s_(r.tRecv) || '(미기재)'} → ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${s_(r.tH) || '(미기재)'}` : ''));
@@ -494,9 +478,9 @@ export function learnPoints(type, { items, common, tags } = {}, bad = false) {
 // 방책마다 · 사건마다 같은 항목 (coa.concept.1 · war.rows.2.0) 은 한 이름 (coa.concept · war.rows)
 export const itemBase = (key) => String(key || '').replace(/(\.\d+)+$/, '');
 // 모범답안에 쓰지 않아도 되는 산출물 (채점에 안 씀 — 사용자 2026-11-12 「모범답안은 모두 기입 필요하냐」): 1단계 체크 셋 · 4단계 결과물 표 셋
-export const KEY_SKIP = new Set(['현행작전평가', '최초 상황평가', '참모 · 주요직위자 현상황 고지', '통합전투력운용도표', '통합화력운용도표', '통합지속지원도표']);
+export const KEY_SKIP = new Set(['통합전투력운용도표', '통합화력운용도표', '통합지속지원도표']);
 // 가중치 0 = 등급에 안 넣고 AI 비교도 하지 않는다: 체크 여부뿐 · 칸 수만 세는 표 · 계산값 · 번호뿐인 항목
-export const ITEM_WEIGHT_ZERO = ['rcv.brief', 'rcv.assess', 'rcv.initial', 'rcv.plan', 'rcv.wnoAct', 'war.sync', 'war.fire', 'war.sust', 'war.etc', 'dec.total', 'dec.approved', 'ord.annex'];
+export const ITEM_WEIGHT_ZERO = ['war.sync', 'war.fire', 'war.sust', 'war.etc', 'dec.total', 'dec.approved', 'ord.annex'];
 export const ITEM_WEIGHT_DEFAULT = {
   ...Object.fromEntries(ITEM_WEIGHT_ZERO.map((k) => [k, 0])),
   'rcv.guide': 2, 'rcv.time': 2, 'rcv.wno': 2,

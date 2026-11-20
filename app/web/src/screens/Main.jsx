@@ -102,19 +102,14 @@ function mainOf(Gen, def) {
   return wire(Gen, (self, v) => {
     const ctx = self.context;
     // 1단계는 주요 활동 (체크) + 세 카드만 — 시안 아래의 단계별 산출물 · 작성할 도/서식 칸은 어디서나 뺀다 (운용자 2026-10-30 「3개만」)
-    if (!ctx || ctx.role !== 'student') return { $el: (key) => (key === 'div#48' ? { hidden: true } : undefined) };
+    if (!ctx || ctx.role !== 'student') return { $el: (key) => (key === 'div#48' || key === 'section:주요 활동' ? { hidden: true } : undefined) };
     const { task, sub, store, readOnly } = ctx;
     const d = sub.steps.rcv || {};
     const save = (p) => store.saveStep('rcv', p);
-    const filled = (x) => !!String(x || '').trim();
     const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // 주요 활동 다섯 (시안 캡처대로 — 교관 2026-10-30 「그냥 체크박스 · 아래 항목들도 캡처에 맞추라고」): 앞 셋은 체크만, 뒤 둘은 아래 카드를 채우면 저절로 켜진다
-    const acts = [['참모·주요직위자 현상황 고지', false, null], ['현행작전평가', false, null], ['최초 상황평가', false, null], ['지휘관 최초계획 작성', filled(d.guide), 'rcv-1'], ['최초 준비명령 작성·하달', filled(d.wnoMission) && filled(d.wnoOrder), 'rcv-3']]
-      .map(([name, on, id], i) => ({ name, on, pick: () => { if (id) go(id); }, bg: on ? '#F2F4F6' : '#FFFFFF', bd: on ? '#191F28' : '#D1D6DB', dot: on ? '#191F28' : '#FFFFFF' })); // 연파랑 · 파랑 → 회색 (화면 검수 2026-11-18)
-    const ticks = d.acts && typeof d.acts === 'object' ? d.acts : {};
-    // 체크 값: 손으로 켜고 끈 것이 있으면 그것, 없으면 카드가 채워졌는지 (끌 수 없던 것 — 교관 2026-10-30 「왜 안 눌리는 게 있어」)
-    const isOn = (i) => (ticks[i] !== undefined && ticks[i] !== null ? !!ticks[i] : !!acts[i].on);
-    const tick = (i) => { if (readOnly) return; save({ acts: { ...ticks, [i]: !isOn(i) } }); };
+    // 주요 활동 다섯: 체크가 아니라 읽는 안내 한 줄 (사용자 2026-11-20 「답안에 체크를 하는게 너무 이상해」 — 체크는 아무도 보지 않고 채점에도 안 쓰인다).
+    //   시안이 넣은 까닭 (1단계 절차 전체를 잊지 않게) 은 살린다. 뒤 둘은 아래 카드와 같은 것 — 누르면 그 카드로
+    const acts = [['참모·주요직위자 현상황 고지', null], ['현행작전평가', null], ['최초 상황평가', null], ['지휘관 최초계획 작성', 'rcv-1'], ['최초 준비명령 작성·하달', 'rcv-3']];
     const open = self.state.ref;
     const kinds = savedKinds(sub);
     const need = needLayers(task.need); // 요구 도/서식 (교관 과제 출제 › 세부 설정)
@@ -168,7 +163,7 @@ function mainOf(Gen, def) {
     return {
       // 작성 현황: the step's three outputs (checked when written · tap → that box) — replaces the prototype's 5 self-ticked 주요 활동
       actDone: '',
-      acts,
+      acts: [],
       progress: v.progress.map((x, i) => ({ ...x, count: sub.progress[i] ? `${sub.progress[i].have} / ${sub.progress[i].req}` : x.count })),
       $t: texts({
         // 카드 번호: ① 고지 ② 현행작전평가 ③ 최초 상황평가 뒤라 시안의 ①②③ 은 ④⑤⑥ (교리 순서 — 교관 2026-10-29 「순서가 그게 맞아?」)
@@ -184,7 +179,7 @@ function mainOf(Gen, def) {
         '[도엽 · 축척]': task.area,
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
-        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': '1/3 – 2/3 원칙',
+        '1/3 – 2/3 원칙 · 포함요소: 추후 확정': '', // 제목 아래 설명 줄로 ($after div#33)
         '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 ${fmtDur(avail / 3)}` : undefined,
         '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 ${fmtDur(avail * 2 / 3)}` : undefined,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종`,
@@ -204,9 +199,9 @@ function mainOf(Gen, def) {
           // 작성 현황 줄 (세 산출물의 동그라미) — 반 가르기에서는 그 세 칸이 바로 아래 다 보여 군더더기 (교관 2026-10-28)
           // 주요 활동은 체크 목록 (교관 2026-10-30 「그냥 체크박스일 수도 · 바꿔」): 카드를 채우면 저절로 켜지고, 손으로도 켠다 · 글을 누르면 그 카드로
           // 항목은 글 길이만큼 · 모자라면 항목 통째로 다음 줄 (사용자 2026-11-13 「참모주요직위자현상황고지처럼 중간에 단어가 줄바꿈되는 거 제일 싫어」 — 다섯 칸 같은 폭이라 「작성· / 하달」 로 잘렸다)
-          case 'section:주요 활동': return { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 24px', padding: '10px 16px', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px' } };
-          case 'button#25': return { style: { display: 'none' }, 'aria-hidden': true, tabIndex: -1 };
-          case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 우리 글로
+          // 안내 띠: 연회색 바탕 · 번호 단계 (입력 카드인 흰 상자와 구별 — 사용자 2026-11-20 「안내 잘 안 보여 · 자리를 많이 차지하면 안돼」)
+          case 'section:주요 활동': return { 'aria-label': '주요 활동 (안내)', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 8px', padding: '8px 14px', borderRadius: '12px', background: '#F2F4F6', fontSize: '13px', lineHeight: 1.4, color: '#333D4B' } };
+          case 'span#24': return { style: { display: 'none' } }; // 시안의 「주요 활동 n/5」 — 숫자 없는 안내로 ($after)
           case 'textarea:지휘관 최초 계획지침': return field(d.guide, (x) => save({ guide: x }), readOnly);
           case 'section#27': return { id: 'rcv-1' };
           case 'section#32': return { id: 'rcv-2' };
@@ -234,20 +229,22 @@ function mainOf(Gen, def) {
         if (key === 'div#1' && self.state.doc && hq) return <Suspense key="doc" fallback={null}><OrderDoc bundle={hq} taskId={task.id} title={task.hqOrderNo || '상급부대 작전명령'} onClose={() => self.setState({ doc: false })} /></Suspense>;
         if (key === 'div#11' && !ctx.split && !ctx.bare && open !== null && open !== undefined) return <Panel title={REF[open]} onClose={() => self.setState({ ref: null })}>{refBody}</Panel>;
         if (key === 'span#24') {
-          const nOn = acts.filter((x, i) => isOn(i)).length;
+          const num = (i) => <span aria-hidden="true" style={{ flex: 'none', width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF', border: '1px solid #D1D6DB', color: '#4E5968', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>;
+          const step = { display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' };
           return [
-            <span key="done" style={{ fontSize: 14, fontWeight: 700, color: '#191F28', marginRight: 2, whiteSpace: 'nowrap', flex: '0 0 auto' }}>주요 활동 <span style={{ fontWeight: 600, color: nOn === acts.length ? '#027648' : '#E45600' }}>{nOn}/{acts.length}</span></span>,
-            ...acts.map((a, i) => { const on = isOn(i); return (
-              <label key={i} style={{ flex: 'none', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 7, minHeight: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 14, lineHeight: 1.3, color: on ? '#191F28' : '#4E5968', fontWeight: on ? 600 : 500, cursor: readOnly ? 'default' : 'pointer' }}>
-                <input type="checkbox" checked={on} disabled={readOnly} onChange={() => tick(i)} aria-label={a.name} style={{ width: 18, height: 18, margin: 0, flex: 'none', accentColor: '#3182F6' }} />
-                <span onClick={(e) => { e.preventDefault(); a.pick(); }} title="그 칸으로">{a.name}</span>
-              </label>
-            ); })
+            <span key="h" style={{ ...step, fontWeight: 700, color: '#191F28', marginRight: 4 }}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4E5968" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.5v.01" /></svg>
+              주요 활동
+            </span>,
+            ...acts.flatMap(([name, id], i) => [
+              i > 0 && <span key={'s' + i} aria-hidden="true" style={{ color: '#B0B8C1', fontSize: 14 }}>›</span>,
+              id ? <button key={i} type="button" onClick={() => go(id)} title="그 카드로" style={{ ...step, padding: 0, border: 'none', background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }}>{num(i)}<span style={{ textDecoration: 'underline', textDecorationColor: '#B0B8C1', textUnderlineOffset: 3 }}>{name}</span></button>
+                : <span key={i} style={step}>{num(i)}{name}</span>
+            ]).filter(Boolean)
           ];
         }
-        // 1단계 주요 활동 다섯 (시안): 참모 · 주요직위자 현상황 고지 (체크) → ① 현행작전평가 → ② 최초 상황평가 → ③ 지휘관 최초 계획지침 → ④ 최초 시간사용계획 → ⑤ 준비명령
-        // (교관 2026-10-29 「다섯째 아냐? 5개잖아」). 시안의 세 카드 앞에 체크 줄 + 카드 둘
-        // 고지 · 현행작전평가 · 최초 상황평가는 체크 목록으로만 (카드 없음 — 시안 캡처대로, 교관 2026-10-30)
+        // 최초 시간사용계획: 1/3 – 2/3 원칙을 이름만이 아니라 뜻까지 한 줄로 (사용자 2026-11-20 「1/3-2/3원칙을 적어줘야 하는거 아녀?」)
+        if (key === 'div#33') return <span key="rule" style={{ fontSize: 13, lineHeight: 1.5, color: '#4E5968' }}><b style={{ fontWeight: 600, color: '#333D4B' }}>1/3 – 2/3 원칙</b> · 가용 시간(H시 − 명령 수령)의 1/3은 대대 계획수립, 2/3는 예하 부대 준비에 씁니다.</span>;
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
         if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={hDays.length ? hDays : (def ? DAYS_H_DEF : DAYS_H_ATK)} />;
         if (key === 'div#40' && (ruleLine || note2)) return (
