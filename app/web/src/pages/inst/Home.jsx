@@ -69,7 +69,8 @@ const stageOf = (t) => STAGES.findIndex(([k]) => k === t.status);
 //     출제 중   비어 있는 항목 · 이어서 출제 · —                   공개 예정  n일 뒤 공개 · 공개 설정 · —
 //     공개 중   제출 n / m명 · 응시 현황 (회색) · 제출률              평가 중    미채점 n · 2차 필요 · 채점 중 · 모두 채점함 · 평가하기 → 결과 공개 · 채점률
 //     평가 완료  평균 점수 (통계) · 결과 보기 · —
-//   주 단추 두 단계 (사용자 2026-11-12 「답안 채점과 출제 계속은 같은 레벨의 버튼이 아니다」): 지금 처리할 일 (답안 채점 · 결과 공개) = 연한 파랑 · 나머지 = 회색
+//   주 단추는 모든 카드 같은 색 (연한 파랑 S2.tint · 48px — U8 2026-11-20: 같은 줄 카드끼리 단추 색이 달라 어색했다. 2026-11-12 「두 단계 단추」 를 바꿈).
+//   급한 정도는 큰 숫자 색 (주황 · 빨강) 으로만
 function NowCard({ t, nav, onDeleted }) {
   const c = t.counts || {}, st = t.status, i = stageOf(t);
   const sub = c.submitted || 0, done = c.done || 0, ung = c.ungraded || 0, sec = c.second || 0, total = c.total ?? 0;
@@ -82,7 +83,7 @@ function NowCard({ t, nav, onDeleted }) {
   const limit = fig('제한시간', t.minutes ? `${t.minutes / 60}시간` : '—');
   const of = (a, b) => <>{a}<span style={{ fontWeight: 500, color: S2.sub }}>/{b}</span></>;
   const primary = stageAction(t);
-  let hero, caption, strong = false, bar = null;
+  let hero, caption, bar = null;
   if (st === 'draft') {
     // 시나리오명은 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) — 배포도 막지 않는 칸이 경고만 띄웠다
     // 빠진 필수 항목 = 서버 출제 점검 (배포 단계와 같은 기준 — t.missing). 다 됐으면 주 단추가 「배포」 (출제 4단계로) — 「공개할 준비 완료」 인데 「출제 계속」 이었다 (사용자 2026-11-13)
@@ -92,7 +93,6 @@ function NowCard({ t, nav, onDeleted }) {
     const keyMiss = miss.includes('모범답안'), probMiss = miss.filter((x) => x !== '모범답안');
     hero = probMiss.length ? [null, `문제 만들기 · 미입력 ${probMiss.length}개`, S2.sub] : keyMiss ? [null, '모범답안 작성 중', S2.sub] : [null, '배포 확인만 남음', S2.green];
     caption = [limit, target]; // 「학생 비공개 · 배포 전」 칸 없음 — 출제 중이면 당연한 말이었다 (사용자 2026-11-18 「출제 중이니 당연하지.. 이거 대체뭐지?」)
-    strong = !miss.length;
   } else if (st === 'scheduled') {
     const dd = t.openAt ? daysLeft(t.openAt) : null;
     hero = [null, dd > 1 ? `${dd}일 뒤 공개` : dd === 1 ? '내일 공개' : '곧 공개', S2.purple];
@@ -106,7 +106,6 @@ function NowCard({ t, nav, onDeleted }) {
     hero = ung ? [ung, '미채점', S2.orange] : sec ? [sec, '2차 채점 필요', S2.red] : c.grading ? [c.grading, '채점 중', S2.orange] : [null, sub ? '모두 채점함' : '제출 없음', sub ? S2.green : S2.sub];
     caption = [fig('채점', of(done, sub)), fig('미제출', `${Math.max(0, total - sub)}명`, total - sub > 0 ? S2.orange : null), sec && hero[1] !== '2차 채점 필요' ? fig('2차 필요', sec, S2.red) : null,
       c.review ? fig('협의 필요', c.review, S2.red) : null, c.sampleLeft ? fig('표본 2차 남음', c.sampleLeft) : null].filter(Boolean); // 2차 표본 · 1차 · 2차 차이는 알리기만 (결과 공개를 막지 않는다)
-    strong = !!sub;
     bar = [sub ? Math.round((done / sub) * 100) : 0, `채점 완료 ${done} / 제출 ${sub}`];
   } else {
     const sc = stat?.score;
@@ -126,13 +125,32 @@ function NowCard({ t, nav, onDeleted }) {
   return (
     <section style={{ ...S2.card, gap: 12, height: '100%' }}>
       <TitleRow t={t} right={<StateText t={t} />} />
-      <HeroRow hero={hero} caption={caption} action={<button type="button" style={(strong ? S2.tint : S2.soft)({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
+      <HeroRow hero={hero} caption={caption} action={<button type="button" style={S2.tint({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => go(primary[0])}>{primary[1]}</button>} />
       {bar && <div title={bar[1]} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${bar[0]}%`, height: '100%', background: S2.blue }} /></div>}
       {err && <Notice kind="error">{err}</Notice>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
         {tools}
         <span style={{ flex: 1 }} />
         {menu ? <CardMenu style={{ height: 36, minWidth: 36, padding: 0 }} title={`[${t.code}] ${t.title}`} items={menu.items} onDelete={menu.onDelete} ask={menu.ask} /> : <span style={{ height: 36 }} />}
+      </div>
+    </section>
+  );
+}
+
+// 2차 채점 요청 카드 (사용자 2026-11-20 「2차 채점을 할 일에 올려줘」): 할 일 카드 (NowCard) 와 같은 틀 · 같은 줄 높이 · 같은 주 단추.
+//   다른 교관이 이 답안들의 2차를 맡긴 과제 (secondOnly) 중 남은 답안이 있는 것만 — 끝난 요청은 과제 목록에만 (「2차 채점 완료」).
+//   출제 · 질문 · 학습자료는 출제 교관 몫이라 아래 도구 없이 진행 글자만
+function SecondCard({ t, nav }) {
+  const n = t.secondOnly.n || 0, left = t.secondOnly.left || 0, done = Math.max(0, n - left);
+  const tag = <span style={{ flex: 'none', padding: '3px 8px', borderRadius: 6, background: '#FFF3E0', color: S2.orange, fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>2차 채점 요청</span>;
+  return (
+    <section style={{ ...S2.card, gap: 12, height: '100%' }} aria-label={`[${t.code}] 2차 채점 요청`}>
+      <TitleRow t={t} right={tag} />
+      <HeroRow hero={[left, '남은 답안', S2.orange]} caption={[fig('요청', t.instructor || '—'), t.closeAt ? fig('마감', dateOf(t.closeAt)) : null].filter(Boolean)}
+        action={<button type="button" style={S2.tint({ height: 48, padding: '0 20px', fontSize: 16, fontWeight: 700 })} onClick={() => nav(`/i/${t.id}/InstQueue`)}>2차 채점</button>} />
+      <div title={`2차 채점 완료 ${done} / 맡은 답안 ${n}`} style={{ height: 6, borderRadius: 3, background: '#F2F4F6', overflow: 'hidden' }}><div style={{ width: `${n ? Math.round((done / n) * 100) : 0}%`, height: '100%', background: S2.blue }} /></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto', minHeight: 36 }}>
+        <span style={{ fontSize: 13, color: S2.sub }}>{done} / {n} 완료</span>
       </div>
     </section>
   );
@@ -150,11 +168,14 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [err, setErr] = useState('');
-  const FIL = [['', '전체'], ...STAGES]; // 단계 이름은 첫 화면과 같게 (출제 중 · 공개 예정 · 공개 중 · 평가 중 · 평가 완료)
+  // 단계 이름은 첫 화면과 같게 (출제 중 · 공개 예정 · 공개 중 · 평가 중 · 평가 완료) + 「2차 채점」 (다른 교관이 맡긴 과제 — U7 수정 2026-11-20). 단계 태그는 내 과제만 센다
+  const FIL = [['', '전체'], ...STAGES, ['second', '2차 채점']];
+  const inF = (t, k) => (k === 'second' ? !!t.secondOnly : !t.secondOnly && t.status === k);
+  const secLeft = (t) => (t.secondOnly ? t.secondOnly.left || 0 : 0);
   const qq = q.trim().toLowerCase();
   const since = period === 'year' ? new Date(new Date().getFullYear(), 0, 1).toISOString() : period ? new Date(Date.now() - Number(period) * 86400000).toISOString() : '';
-  const rows = tasks.filter((t) => (!f || t.status === f) && (!type || t.type === type) && (!since || String(t.openAt || t.createdAt || '') >= since)
-    && (!qq || `${t.code} ${t.title}`.toLowerCase().includes(qq))).sort((a, b) => String(b.openAt || '9999').localeCompare(String(a.openAt || '9999')) || b.id - a.id); // 최신 순 = 시작일 (출제 중 = 맨 위) — id 순은 옛 과제를 나중에 넣으면 위로 왔다
+  const rows = tasks.filter((t) => (!f || inF(t, f)) && (!type || t.type === type) && (!since || String(t.openAt || t.createdAt || '') >= since)
+    && (!qq || `${t.code} ${t.title}`.toLowerCase().includes(qq))).sort((a, b) => (compact ? (secLeft(b) > 0) - (secLeft(a) > 0) : 0) || String(b.openAt || '9999').localeCompare(String(a.openAt || '9999')) || b.id - a.id); // 홈 5줄은 남은 2차 채점을 맨 위에 고정 · 그 아래 최신 순 = 시작일 (출제 중 = 맨 위) — id 순은 옛 과제를 나중에 넣으면 위로 왔다
   const PER = compact ? 5 : 20, pages = Math.max(1, Math.ceil(rows.length / PER)), pg = Math.min(page, pages - 1);
   const shown = rows.slice(pg * PER, pg * PER + PER);
   const sel = { height: 40, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 15, fontFamily: font };
@@ -163,7 +184,7 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
       {/* 단계 태그 = 이 목록을 거른다 — 첫 화면 맨 위에 있던 것을 목록으로 (사용자 2026-11-13 「저 태그는 밑에 리스트에 있어야 하지 않나」) */}
       {compact && <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700 }}>과제 목록</h2>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span role="group" aria-label="단계" style={S2.segBox()}>{FIL.map(([k, n]) => { const cnt = k ? tasks.filter((t) => t.status === k).length : tasks.length; if (k && !cnt) return null;
+          <span role="group" aria-label="단계" style={S2.segBox()}>{FIL.map(([k, n]) => { const cnt = k ? tasks.filter((t) => inF(t, k)).length : tasks.length; if (k && !cnt) return null;
             return <button key={k || 'all'} type="button" aria-pressed={f === k} style={S2.seg(f === k)} onClick={() => { setF(k); setPage(0); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{cnt}</span></button>; })}</span>
           <span style={{ flex: 1 }} />
           {compact ? <button type="button" style={linkBtn} onClick={() => nav(`/i/tasks${f ? '?status=' + f : ''}`)}>{f ? `${FIL.find(([k]) => k === f)[1]} ${rows.length}개` : `전체 과제 ${tasks.length}개`} 모두 보기 ›</button> : <>
@@ -179,6 +200,25 @@ function TaskList({ tasks, nav, onDeleted, compact = false, initial = '' }) {
         </div>
         {shown.map((t, i) => {
           const [tl, tbg, tfg] = TYPE[t.type], live = t.status !== 'draft' && t.status !== 'scheduled';
+          // 2차를 맡은 과제 (U7 수정): 상태 = 2차 진행 · 제출 = 맡은 답안 중 마친 수 · 질문 · 「⋯」 없음 (출제 교관 몫) · 줄 · 단추 = 답안 목록 (2차)
+          if (t.secondOnly) {
+            const n = t.secondOnly.n || 0, left = t.secondOnly.left || 0, go2 = () => nav(`/i/${t.id}/InstQueue`);
+            return (
+              <div key={'s' + t.id} role="row" className="tl-row tl-inst" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+                <button type="button" onClick={go2} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, minHeight: 56, padding: '8px 0', border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: font, color: S2.ink }}>
+                  <span style={S2.tag(tbg, tfg)}>{tl}</span>
+                  <span style={{ fontFamily: mono, fontSize: 13, color: S2.sub, flex: 'none' }}>{t.code}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{t.title}</span>
+                </button>
+                <span style={{ fontSize: 14, fontWeight: 700, color: left ? S2.orange : S2.green, whiteSpace: 'nowrap' }}>{left ? `2차 채점 · 남음 ${left}` : '2차 채점 완료'}</span>
+                <span style={{ fontSize: 13, color: S2.sub, whiteSpace: 'nowrap' }}>{t.openAt || t.closeAt ? span(t.openAt, t.closeAt) : '—'}</span>
+                <span style={{ fontSize: 14 }}>{n ? <>{n - left}<span style={{ color: S2.sub }}>/{n}</span></> : <span style={{ color: '#B0B8C1' }}>—</span>}</span>
+                <span style={{ fontSize: 14, color: '#B0B8C1' }}>—</span>
+                <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={go2}>{left ? '2차 채점' : '보기'}</button>
+                <span />
+              </div>
+            );
+          }
           const c = t.counts || {}, [to, name] = stageAction(t);
           return (
             <div key={t.id} role="row" className="tl-row tl-inst" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', minHeight: 56, padding: '0 20px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
@@ -229,7 +269,7 @@ export function InstTasks() {
     <Frame title="전체 과제" right={<button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {err && <Notice kind="error">{err}</Notice>}
-        {tasks === null ? <Loading /> : <TaskList tasks={tasks.filter((t) => !t.secondOnly)} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
+        {tasks === null ? <Loading /> : <TaskList tasks={tasks} nav={nav} onDeleted={load} initial={params.get('status') || ''} />}
       </div>
     </Frame>
   );
@@ -272,7 +312,9 @@ export function InstructorHome({ user, onLogout }) {
   // 실시간: 제출 · 채점 · 상태 변경 · 질문 · 답변이 오면 목록을 다시 받음
   useLive(() => { clearTimeout(InstructorHome.t); InstructorHome.t = setTimeout(load, 300); });
   // 내가 출제한 과제 · 다른 교관이 2차 채점을 맡긴 과제 (서버가 출제 교관에게만 과제를 준다 — 사용자 2026-11-19 「출제한 교관만 봐야」)
-  const all = (tasks || []).filter((t) => !t.secondOnly), seconds = (tasks || []).filter((t) => t.secondOnly);
+  const all = (tasks || []).filter((t) => !t.secondOnly); // 질문 수 = 내 과제만
+  // 할 일 = 남은 2차 채점 요청 (마감 이른 순 · 앞) + 내 과제 카드 (사용자 2026-11-20 「2차 채점을 할 일에 올려줘」) — 끝난 2차는 과제 목록에만
+  const secLeft = (tasks || []).filter((t) => t.secondOnly && (t.secondOnly.left || 0) > 0).sort((a, b) => (Date.parse(a.closeAt || '') || Infinity) - (Date.parse(b.closeAt || '') || Infinity) || b.id - a.id);
   const needs = (t) => { const c = t.counts || {}; return t.status === 'draft' || t.status === 'closed' || (t.questions?.open || 0) > 0 || (t.status === 'open' && (c.ungraded || 0) + (c.grading || 0) + (c.second || 0) > 0); };
   const nowList = all.filter(needs);
   const shown = nowList.sort((a, b) => stageOf(a) - stageOf(b) || within(a) - within(b) || b.id - a.id);
@@ -283,31 +325,17 @@ export function InstructorHome({ user, onLogout }) {
       <main style={{ padding: '20px 24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {/* 맨 위 = 할 일 (카드 · 학생 첫 화면과 같은 이름 — 사용자 2026-11-18 「교관도 할 일이라 변경하는게 낫지 않나?」) — 단계별로 고르기는 아래 과제 목록의 태그로 */}
-          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{nowList.length}</span></h2>
+          <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700, flex: 1 }}>할 일 <span style={{ color: S2.sub, fontWeight: 500 }}>{nowList.length + secLeft.length}</span></h2>
           <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav('/i/new')}>+ 새 과제 출제</button>
         </div>
         {tasks === null && <Loading />}
         {err && <Notice kind="error">{err}</Notice>}
-        {/* 2차 채점 요청 (다른 교관이 맡긴 답안) — 출제 · 질문 · 결과 공개는 출제 교관 몫이라 맡은 답안 수 · 남은 수와 「2차 채점」 만 */}
-        {seconds.length > 0 && (
-          <section style={{ ...S2.card, gap: 0, padding: '6px 22px' }} aria-label="2차 채점 요청">
-            <h3 style={{ margin: '12px 0 6px', fontSize: 16, fontWeight: 700 }}>2차 채점 요청 <span style={{ color: S2.sub, fontWeight: 500 }}>{seconds.reduce((n, t) => n + t.secondOnly.left, 0)}</span></h3>
-            {seconds.map((t) => (
-              <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: `1px solid ${S2.line || '#E5E8EB'}` }}>
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <b style={{ fontSize: 15 }}>[{t.code}] {t.title}</b>
-                  <span style={{ fontSize: 13, color: S2.sub }}>출제 {t.instructor || '—'} · 맡은 답안 {t.secondOnly.n} · 남음 {t.secondOnly.left}</span>
-                </span>
-                <button type="button" style={S2.tint({ height: 44, fontSize: 15 })} onClick={() => nav(`/i/${t.id}/InstQueue`)}>{t.secondOnly.left ? '2차 채점' : '2차 채점 보기'}</button>
-              </div>
-            ))}
-          </section>
-        )}
-        {tasks && (shown.length
-          ? <div className="now-grid">{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
+        {/* 할 일 = 남은 2차 채점 요청 + 내 과제 — 같은 틀 · 같은 그리드. 2차 요청은 과제 목록에도 (남은 것은 목록 맨 위) */}
+        {tasks && (shown.length + secLeft.length
+          ? <div className="now-grid">{secLeft.map((t) => <SecondCard key={'s' + t.id} t={t} nav={nav} />)}{shown.map((t) => <NowCard key={t.id} t={t} nav={nav} onDeleted={load} />)}</div>
           : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'할 일 없음'}</span></section>)}
         {/* 과제 목록 5줄 (단계 태그로 거름) — 전체 (100개 넘어도) 는 「모두 보기 ›」 → /i/tasks */}
-        {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={all} nav={nav} onDeleted={load} compact /></div>}
+        {tasks && <div style={{ marginTop: 12 }}><TaskList tasks={tasks} nav={nav} onDeleted={load} compact /></div>}{/* 내 과제 + 2차를 맡은 과제 (secondOnly — U7 수정) */}
       </main>
     </div>
   );
