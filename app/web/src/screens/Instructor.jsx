@@ -330,17 +330,19 @@ function instructorOf(Gen, def) {
     // 단추 이름: 다음 답안이 없으면 「평가 저장」 (마지막 답안에서도 「· 다음 답안」 이었다)
     // 다음 답안 = 목록에서 이 답안 다음 줄 (서버 position.next 는 끝에서 첫 답안으로 돌아간다 — 마지막 답안에서는 「다음 답안」 이 없다)
     const hasNext = !!loaded && pos.total > 1 && pos.index >= 0 && pos.index < pos.total - 1 && pos.next != null && pos.next !== sub.id;
+    // 저장할 수 있는가: 모든 영역 등급 · 단계마다 교관 코멘트 (사용자 2026-11-19 「단계마다는 필수」). 빠진 것이 있으면 단추를 막고 옆에 무엇이 빠졌는지 —
+    //   누르면 안내를 띄우고 첫 빈 단계로 끌고 가던 것을 바꿈 (사용자 2026-11-20 「버튼이 안 눌려야지」)
+    const noNote = loaded ? stepTabs.filter((x) => !String((g.areaNotes || {})[x.area] || '').trim()) : [];
+    const blockers = !loaded || st.shown ? [] : [sub.status !== 'submitted' && '제출 전 답안', res.done < areas.length && `${areas.length - res.done}개 영역 미채점`,
+      noNote.length && `교관 코멘트 미입력 ${noNote.length === stepTabs.length ? '(모든 단계)' : noNote.map((x) => x.name.replace(/^\d+\s*/, '')).join(', ')}`].filter(Boolean);
+    const canSave = !!loaded && (st.shown ? hasNext : !blockers.length);
+    const blockText = blockers.join(' · ');
     const saveLabel = st.shown ? (hasNext ? '다음 답안' : '다음 답안 없음') : hasNext ? '평가 저장 · 다음 답안' : '평가 저장';
-    // 저장 전 검사에 걸리면: 안내를 서랍 안 단추 옆에도 (서랍 뒤 아래 줄에만 떠서 눌러도 반응이 없어 보였다) · 단계 코멘트가 비면 서랍을 닫고 그 단계로
     const saveNext = async () => {
       if (!loaded) return;
       // 학생이 본 답안 (읽기 전용 · Q-17): 저장하지 않고 다음 답안으로만
       if (st.shown) { if (hasNext) go(pos.next); else self.setState({ msg: '마지막 답안' }); return; }
-      if (sub.status !== 'submitted') { self.setState({ msg: DRAFT_MSG, msgWarn: true }); return; }
-      if (res.done < areas.length) { self.setState({ msg: `${areas.length - res.done}개 영역이 미채점입니다.`, msgWarn: true }); notify(`${areas.length - res.done}개 영역이 미채점입니다`); return; }
-      // 단계마다 교관 코멘트 필수 (사용자 2026-11-19 「단계마다는 필수」) — 빈 단계 이름을 알리고 첫 빈 단계로
-      const noNote = stepTabs.filter((x) => !String((g.areaNotes || {})[x.area] || '').trim());
-      if (noNote.length) { self.setState({ msg: `교관 코멘트 미입력: ${noNote.map((x) => x.name).join(', ')}`, msgWarn: true, noteWarn: true, tab: noNote[0].area, scr6: noNote[0].scr6, rubOpen: false }); notify(`교관 코멘트를 먼저 쓰세요: ${noNote[0].name}${noNote.length > 1 ? ` 외 ${noNote.length - 1}` : ''}`); return; }
+      if (!canSave) return; // 빠진 것이 있으면 단추가 막혀 있다 (blockers)
       // AI 기본 등급으로 둔 영역도 교관이 확인한 등급으로 같이 저장
       self.setState((x) => ({ g: { ...x.g, scores: effScores, done: true }, msgWarn: false }));
       const r = await save(self, { scores: effScores, done: true });
@@ -521,7 +523,7 @@ function instructorOf(Gen, def) {
           case 'button:답안 보기': return { style: { display: 'none' } }; // 영역 이름을 누르면 그 단계 답안
           // 학생이 본 답안 (읽기 전용) 은 저장하지 않고 다음 답안으로만 — 글도 「다음 답안」 ()
           case 'button:평가 저장 · 다음 답안': if (st.shown) return { disabled: !hasNext, onClick: () => go(pos.next) }; return {
-            disabled: !loaded, ...(!loaded ? { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', opacity: 0.4 } } : {}),
+            disabled: !canSave, title: canSave ? undefined : blockText, ...(!canSave ? { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#E5E8EB', color: '#8B95A1', fontSize: '16px', fontWeight: '700', cursor: 'not-allowed' } } : {}),
             onClick: saveNext
           };
           default:
@@ -634,14 +636,14 @@ function instructorOf(Gen, def) {
                 {prevStep && <button type="button" onClick={() => self.setState({ tab: prevStep.area, scr6: prevStep.scr6 })} title={prevStep.name + '(으)로'} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>이전 단계</button>}
                 {nextStep && <button type="button" onClick={() => self.setState({ tab: nextStep.area, scr6: nextStep.scr6 })} title={nextStep.name + '(으)로 · 등급은 자동 저장'} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>다음 단계</button>}
                 {/* 마지막 단계: 「다음 단계」 자리에 평가 저장 · 다음 답안 (사용자 2026-11-19 「왜 마지막 7단계에서 이전 버튼만 있지」 — 서랍 안에만 있었다) */}
-                {!nextStep && <button type="button" onClick={saveNext} title={firstNote + saveTxt} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{saveLabel}</button>}
+                {!nextStep && <>{!canSave && blockText && <span role="note" style={{ fontSize: 12, fontWeight: 600, color: '#C24700', lineHeight: 1.35, maxWidth: 260 }}>{blockText}</span>}<button type="button" onClick={saveNext} disabled={!canSave} title={canSave ? firstNote + saveTxt : blockText} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', ...(canSave ? {} : { background: '#E5E8EB', color: '#8B95A1', cursor: 'not-allowed' }) }}>{saveLabel}</button></>}
               </div>
             );
           }
           case 'label#77': { // 서랍 아래 꼬리줄 (서랍을 내려도 늘 보임): 평가 저장 · 다음 답안 — 학습자료 후보 · 2차 채점 요청은 맨 위 요약 띠 — 사용자 2026-11-16 「하단은 현재 탭에 대한 평가… 왜 다른 답안지로 넘어가는 버튼이」
             if (!loaded) return null;
             return <div key="cks" style={{ position: 'sticky', bottom: -10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px -14px -10px', padding: '10px 14px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' }}>
-              <button type="button" onClick={saveNext} title={firstNote + saveTxt} style={{ marginLeft: 'auto', height: 48, padding: '0 20px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{st.shown ? saveLabel : st.save === 'saving' || st.save === 'pending' ? '저장 중…' : saveLabel}</button></div>;
+              <span style={{ marginLeft: 'auto' }} />{!canSave && blockText && <span role="note" style={{ fontSize: 12, fontWeight: 600, color: '#C24700', lineHeight: 1.35, maxWidth: 260 }}>{blockText}</span>}<button type="button" onClick={saveNext} disabled={!canSave} title={canSave ? firstNote + saveTxt : blockText} style={{ height: 48, padding: '0 20px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', ...(canSave ? {} : { background: '#E5E8EB', color: '#8B95A1', cursor: 'not-allowed' }) }}>{st.shown ? saveLabel : st.save === 'saving' || st.save === 'pending' ? '저장 중…' : saveLabel}</button></div>;
           }
           // 루브릭 서랍: 바깥을 누르면 닫힘 · 머리 오른쪽 「닫기」
           case 'section:루브릭': return st.rubOpen ? <div key="rubscrim" onClick={() => self.setState({ rubOpen: false })} style={{ position: 'fixed', inset: 0, zIndex: 69, background: 'rgba(25,31,40,0.35)' }} /> : null;

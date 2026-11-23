@@ -117,9 +117,13 @@ function Queue() {
   const sec2 = !!q.secondOnly, FL = sec2 ? FILTERS2 : FILTERS, AL = sec2 ? ALWAYS2 : ALWAYS;
   const stOf = (r) => (sec2 ? (r.second === 'done' ? '2차 완료' : '2차 채점 전') : r.status); // 줄 · 미리보기의 상태 글
   const colOf = (r) => (sec2 ? ST2_COLOR[stOf(r)] : ST_COLOR[r.status]) || S2.sub;
+  // 2차를 마치기 전에는 1차 점수 · 등급 · AI 예상을 가린다 (독립 채점) — 2차를 마친 답안만 보인다
+  const hid = (r) => sec2 && r.second !== 'done';
+  const HID = <span title="2차 채점을 마치면 보입니다" style={{ color: '#B0B8C1', fontSize: 13, fontFamily: 'inherit' }}>2차 후 공개</span>;
   const match = (FL.find(([n]) => n === f) || FL[0])[1];
   const shown = rows.filter(match);
-  if (sort) { const key = sort.k === 'status' && sec2 ? (r) => (r.second === 'done' ? 1 : 0) : SORTS[sort.k]; shown.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }); }
+  // 2차 교관의 점수 정렬은 가린 점수로 줄 순서가 드러나지 않게 (가린 답안 = 맨 뒤)
+  if (sort) { const key = sort.k === 'status' && sec2 ? (r) => (r.second === 'done' ? 1 : 0) : sort.k === 'score' && sec2 ? (r) => (hid(r) ? -1 : SORTS.score(r)) : SORTS[sort.k]; shown.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }); }
   const sortBy = (k) => setSort((s) => (s?.k === k ? (s.dir === 1 ? { k, dir: -1 } : null) : { k, dir: k === 'score' ? -1 : 1 }));
   // 머리 칸 정렬 단추 — 함수로 부른다 (안에서 만든 컴포넌트는 매번 새로 붙어 누른 단추의 포커스를 잃었다)
   const th = (k, children, right) => (
@@ -127,7 +131,7 @@ function Queue() {
       style={{ justifySelf: right ? 'end' : 'start', height: 44, padding: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, color: sort?.k === k ? S2.ink : S2.sub, cursor: 'pointer', whiteSpace: 'nowrap' }}>
       {children}{sort?.k === k ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}</button>
   );
-  const done = rows.filter((r) => r.status === '완료' && r.score !== null);
+  const done = rows.filter((r) => r.status === '완료' && r.score !== null && !hid(r)); // 평균도 가린 점수는 빼고
   const avg = done.length ? Math.round(done.reduce((x, r) => x + r.score, 0) / done.length) : null;
   let same = 0, cmp = 0;
   for (const d of Object.values(details)) {
@@ -188,19 +192,19 @@ function Queue() {
                 <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'end' }}>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <span style={label}>{sec2 ? '1차 채점' : '교관 채점'}</span>
-                    {sel.score !== null
+                    {hid(sel) ? <b style={{ fontSize: 17, lineHeight: '28px' }}>{HID}</b> : sel.score !== null
                       ? <ScoreLine total={sel.score} grade={sel.grade} pass={sel.score >= CUTS[PASS_INDEX][0]} size={28} />
                       : <b style={{ fontSize: 17, lineHeight: '28px', color: ST_COLOR[sel.status] || S2.sub }}>{sel.status === '채점 중' ? '채점 중' : '미채점'}</b>}
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <span style={label}>AI 예상</span>
-                    <span style={{ fontSize: 15, color: '#8B95A1', lineHeight: '28px' }}>{aiRes ? <><b style={{ fontSize: 18 }}>{aiRes.total}</b> {aiRes.grade}</> : sd ? (AI[sel.ai]?.[0] || '채점 전') : '…'}</span>
+                    <span style={{ fontSize: 15, color: '#8B95A1', lineHeight: '28px' }}>{hid(sel) ? HID : aiRes ? <><b style={{ fontSize: 18 }}>{aiRes.total}</b> {aiRes.grade}</> : sd ? (AI[sel.ai]?.[0] || '채점 전') : '…'}</span>
                   </span>
                 </section>
               );
             })()}
             {/* 붙는 말 (있을 때만): 치명적 오류 상한 · 2차 채점 요청 */}
-            {(sel.grade?.includes('(상한)') || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: sel.grade?.includes('(상한)') || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[sel.grade?.includes('(상한)') && '치명적 오류 상한', secondNote(sel, '2차 채점 요청됨')].filter(Boolean).join(', ')}</span>}
+            {((!hid(sel) && sel.grade?.includes('(상한)')) || sel.second) && <span style={{ fontSize: 13, fontWeight: 600, color: (!hid(sel) && sel.grade?.includes('(상한)')) || sel.review || sel.status === '2차 필요' ? S2.red : S2.sub }}>{[(!hid(sel) && sel.grade?.includes('(상한)')) && '치명적 오류 상한', secondNote(sel, '2차 채점 요청됨')].filter(Boolean).join(', ')}</span>}
             {sd && (() => {
               // 빠진 산출물: 있을 때만 항목 이름 (몇 개 중 몇 개는 판단에 쓸모없다 — 사용자 2026-11-16 「산출물 33개가 중요한가?」 → 「ㅇㅇ」)
               const out = stepOutputs(sd.submission.steps || {}, sd.submission.overlays || [], sd.submission.orgs || []);
@@ -255,8 +259,8 @@ function Queue() {
                     {r.progress.map((p) => { const bad = p.have < p.req; return <span key={p.n} title={`${p.n}단계 ${p.name} · 필수 산출물 ${p.have} / ${p.req}`} style={{ width: 19, height: 19, boxSizing: 'border-box', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, background: bad ? '#FFFFFF' : S2.blue, color: bad ? S2.orange : '#FFFFFF', border: `2px solid ${bad ? S2.orange : S2.blue}` }}>{p.n}</span>; })}
                   </span>
                   <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: colOf(r) }}>{stOf(r)}</span>
-                  <span style={{ fontFamily: mono, fontSize: 14, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <><b>{r.score}</b><span style={{ color: S2.sub }}> / 100</span></>}</span>
-                  <span style={{ display: 'flex', justifyContent: 'center' }} title={r.grade?.includes('(상한)') ? '치명적 오류 — 등급 상한 B- 적용' : undefined}>{r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <span style={gradeChip((r.grade || '').replace('(상한)', ''), r.grade?.includes('(상한)'))}>{(r.grade || '').replace('(상한)', '')}</span>}</span>
+                  <span style={{ fontFamily: mono, fontSize: 14, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{hid(r) ? HID : r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <><b>{r.score}</b><span style={{ color: S2.sub }}> / 100</span></>}</span>
+                  <span style={{ display: 'flex', justifyContent: 'center' }} title={r.grade?.includes('(상한)') ? '치명적 오류 — 등급 상한 B- 적용' : undefined}>{hid(r) ? <span style={{ color: '#B0B8C1' }}>—</span> : r.score === null ? <span style={{ color: '#B0B8C1' }}>—</span> : <span style={gradeChip((r.grade || '').replace('(상한)', ''), r.grade?.includes('(상한)'))}>{(r.grade || '').replace('(상한)', '')}</span>}</span>
                 </div>
               );
             })}
