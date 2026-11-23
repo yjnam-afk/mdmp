@@ -43,7 +43,8 @@ function mapWith(Gen) {
     const d0 = data && ctx?.screen === 'Wargame' && Number(ctx?.sub?.steps?.war?.enemyCoa) === 1 && data.enemyW ? { ...data, enemy: data.enemyW } : data;
     const bundle = withHq && task.hq ? hqBundle(task, () => tick((n) => n + 1)) : null;
     const overlays = [
-      ...(bundle ? (() => { const en = enemySheets(bundle, task), ao = aoSheets(bundle, en); return hqOverlays(bundle, [...ao, ...en]).map((o) => ({ ...o, label: en.includes(o.key.slice(3)) ? `상급부대 적 상황 · ${o.label}` : '작전지역 · 관심지역', opacity: en.includes(o.key.slice(3)) ? 0.6 : 0.8 })); })() : []),
+      // 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) — 방책도 그림에는 작전지역 · 관심지역만
+      ...(bundle ? (() => { const en = enemySheets(bundle, task), ao = aoSheets(bundle, en); return hqOverlays(bundle, ao).map((o) => ({ ...o, label: '작전지역 · 관심지역', opacity: 0.8 })); })() : []),
       ...MAP_LAYERS.filter((k) => isOn(rest[PROP[k]], DEFAULT_ON[k]) && d0 && d0[k] && d0[k].shapes?.length)
         .map((k) => ({ key: `${k}:${d0[k].coa}:v${d0[k].version}${d0[k] === data.enemyW ? ':w' : ''}`, label: `${d0[k] === data.enemyW ? TAB_NAME.enemyW : TAB_NAME[k]}${d0[k].coa === 'common' ? ' · 공통' : d0[k].coa ? ` · 방책 ${d0[k].coa}` : ''}`, color: LAYER_COLOR[k], shapes: d0[k].shapes, layers: d0[k].layers, opacity: act === 'all' || act === k ? 1 : 0.3 })),
       ...(extra || []).filter((o) => o && o.shapes?.length)

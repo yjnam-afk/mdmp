@@ -74,7 +74,7 @@ export default function ProblemPane({ task, size, onFold = null }) {
   const body = plain
     ? (tab === 0 ? (hasBrief ? <BriefView brief={brief} skip={['enemy']} /> : <Pre text={task.hqOrder || '상급부대 계획 · 명령 없음'} max="none" />)
       : tab === 1 ? <span style={{ fontSize: 13, color: C.sub }}>작전지역 지도 없음</span>
-      : <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ flex: 1, minHeight: 200 }} />)
+      : <EnemyEval brief={brief} text={task.enemyInfo || brief.enemy} style={{ flex: 1, minHeight: 200 }} />)
     : <ProblemSheet key={'pb' + task.id} task={task} student editable={false} edit={noop} setTask={noop} rerender={rerender} tab0={tab} onTab={setTab} onFold={null} />;
   if (onFold && size?.fold) return <ProblemStrip onOpen={() => onFold(false)} />;
   return (

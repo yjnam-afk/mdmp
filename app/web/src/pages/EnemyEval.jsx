@@ -71,11 +71,13 @@ const Field = ({ label, grow, children }) => (
   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.sub, flex: grow ? '1 1 140px' : 'none', minWidth: 0 }}>{label}{children}</label>
 );
 
-export default function EnemyEval({ brief = {}, style, editable = false, onOob, onUnits, onPick }) {
+// 적 편제만 보인다 — 「적 부대」 (배치 표) 는 여단 적 작전예상도의 부호를 뽑은 것이라 뺐다 (사용자 2026-11-23 · 문제지 ③ 지도와 같이).
+//   text = 적 상황 글 (교관이 쓴 것) — 주면 편제 위에
+export default function EnemyEval({ brief = {}, style, editable = false, onOob, onUnits, onPick, text = '' }) {
   const oob = brief.enemyOob || [], units = brief.enemyUnits || [];
   const nPlaced = units.filter((u) => u.lnglat).length, nPend = units.length - nPlaced;
   // 적 부대 표가 주 화면 · 편제 트리는 참고로 접어 둔다 (사용자 2026-11-12: 적 상황 = 지도 위 적 배치 · 규모 · 전투력, 글은 명령서에)
-  const [at, setAt] = useState('units');
+  const [at, setAt] = useState('oob');
   // 고치는 중인 목록 (칸을 벗어날 때 저장) · 고른 줄
   const [eo, setEo] = useState(oob);
   const [eu, setEu] = useState(() => units.map((u) => ({ ...u, mgrs: mgrsOf(u.lnglat) })));
@@ -178,14 +180,10 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, ...style }}>
+      {String(text || '').trim() && <div style={{ flex: 'none', maxHeight: 160, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(text).trim()}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', minHeight: 40 }}>
         {/* 적 부대 | 적 편제 — 한 덩어리 탭 (「적 편제 참고 ▸」 회색 단추는 잘 안 보였다 — 사용자 2026-11-19) */}
-        <span role="tablist" aria-label="적 상황 보기" style={{ display: 'inline-flex', gap: 2, padding: 3, borderRadius: 10, background: '#F2F4F6', flex: 'none' }}>
-          {[['units', `적 부대 ${units.length}`], ['oob', `적 편제 ${oob.length}`]].map(([k, l]) => (
-            <button key={k} type="button" role="tab" aria-selected={at === k} onClick={() => setAt(k)}
-              style={{ height: 34, padding: '0 14px', border: 'none', borderRadius: 8, background: at === k ? '#FFFFFF' : 'transparent', boxShadow: at === k ? '0 1px 2px rgba(0,0,0,0.08)' : 'none', color: at === k ? C.ink : '#6B7684', fontSize: 14, fontWeight: at === k ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
-          ))}
-        </span>
+        <b style={{ fontSize: 14, color: C.ink, flex: 'none' }}>적 편제 {oob.length}</b>
         <span style={{ flex: 1, fontSize: 12, color: C.sub, textAlign: 'right' }}>{at === 'units' ? <>지도 위 {nPlaced}{nPend ? ` · 미배치 ${nPend}` : ''}</> : '교리 = ATP 7-100.2 표준편제'}</span>
       </div>
       {/* 높이 제한 없이 모두 펼친다 — 작은 칸 안 스크롤이라 2~3줄만 보였다 (사용자 2026-11-19 「적부대에 기본으로 나오는게 세줄」) · 스크롤은 바깥 칸 하나 */}
@@ -207,7 +205,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
               {u.count > 1 && <span style={{ fontSize: 12, color: C.sub }}>×{u.count}</span>}
               {u.source === 'doctrine' && <span title="ATP 7-100.2 교리 표준편제" style={{ alignSelf: 'center', fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontWeight: 700 }}>교리</span>}
               {(u.note || u.weapons) && <span style={{ fontSize: 12, color: C.sub }}>{u.note || u.weapons}</span>}
-              {listedOf(u) > 0 && <span title="적 부대 목록 수" style={{ alignSelf: 'center', fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#E8F3FF', color: '#027648', fontWeight: 700 }}>목록 {listedOf(u)}</span>}
+              {onUnits && listedOf(u) > 0 && <span title="적 부대 목록 수" style={{ alignSelf: 'center', fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#E8F3FF', color: '#027648', fontWeight: 700 }}>목록 {listedOf(u)}</span>}
             </span>
             {editable && <button type="button" aria-label={`${u.unit} 지우기`} onClick={(e) => { e.stopPropagation(); removeAt(i); }} style={xBtn}>✕</button>}
           </div>

@@ -134,6 +134,8 @@ function overlayOf(Gen, def) {
     const hasEnemyHq = enemyIds.length > 0 && hqOverlays(bundle, enemyIds).length > 0; // 교관이 준 적 상황 투명도가 있는가
     // reference layers: 상급부대 투명도 (적 상황 sheets when 적 방책 is open) + the other layers checked in 함께 보이기
     const refAll = layerData(sub.overlays, s.coa);
+    // 「크게 · 그리기」 로 여는 층: 적 방책을 아직 안 그렸으면 적 방책부터 (학생이 그리는 첫 도/서식 — 사용자 2026-11-23 「아직도 기동 탭으로 열리는데」 → A) · 그린 뒤에는 칸에서 보던 층
+    const bigLayer = !ro && !isEnemy && !ENEMY_BOARDS.some(([b]) => refAll[b]?.shapes?.length) ? 'enemy' : null;
     // 편제는 한 번 놓으면 그 방책의 모든 층에서 쓴다 (교관 2026-10-29): 기동 방책도의 편제 부대 (oobId) 를 다른 층에 참조로 늘 얹는다
     const orbatRef = (() => {
       if (isEnemy || s.type === 'friendly') return [];
@@ -147,10 +149,10 @@ function overlayOf(Gen, def) {
       ...orbatRef,
       // 상급부대 투명도: 방책도 밑에는 처음엔 꺼 둔다 — 새 방책은 깨끗한 지도로 (교관 2026-10-30 「방책 새로 추가하는데 왜 깨끗한 지도가 안 나오냐」) · 레이어 패널 눈으로 켠다
       // 방책도 밑에는 작전지역 · 관심지역 경계만 (교관 2026-10-30 「작전지역, 관심지역만 확인하면 되는거 아녔나」) — 칸의 「작전지역」 칩으로 켜고 끈다 (처음엔 켬) · 적 방책 탭은 상급부대 적 상황 그대로
-      ...(bundle && s.vis.hq !== false ? hqOverlays(bundle, isEnemy ? [...enemyIds, ...aoIds] : aoIds).map((o) => ({ ...o, label: isEnemy && enemyIds.includes(o.id) ? `상급부대 적 상황 · ${o.label}` : '작전지역 · 관심지역', opacity: isEnemy && enemyIds.includes(o.id) ? 0.55 : 0.8 })) : []),
+      // 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) — 적 방책 그리기 창도 작전지역 · 관심지역만
+      ...(bundle && s.vis.hq !== false ? hqOverlays(bundle, aoIds).map((o) => ({ ...o, label: '작전지역 · 관심지역', opacity: 0.8 })) : []),
       // 지도 칸 (3 ~ 6단계): 적 방책도 아 방책과 같이 보인다 (사용자 2026-11-15 「적방책, 아방책 다 보여야지」) — 학생이 그린 적 방책 층 (아래 MAP_LAYERS) 에 더해
       //   교관이 준 상급부대 적 상황 투명도도 「적 방책」 칩으로 켜고 끈다 (처음엔 켬). 전에는 적 방책 탭을 열었을 때만 보였고, 학생이 적 방책을 안 그렸으면 칩이 꺼진 채 눌리지도 않았다
-      ...(embedded && !isEnemy && hasEnemyHq && s.vis.enemy !== false ? hqOverlays(bundle, enemyIds).map((o) => ({ ...o, label: `상급부대 적 상황 · ${o.label}`, opacity: 0.6 })) : []),
       // 적 방책 칩 = 지금 보는 판 (4단계 최위험이면 최위험 판) · 적 방책을 편집 중이면 다른 판은 깔지 않는다
       ...(given ? [] : MAP_LAYERS.map((k) => (k === 'enemy' ? enemyRef : k)).filter((k) => k !== s.type && !(isEnemy && isEnemyLayer(k)) && s.vis[k === 'enemyW' ? 'enemy' : k] && refAll[k]?.shapes?.length)
         .map((k) => ({ key: `${k}:${refAll[k].coa}:v${refAll[k].version}`, label: `${coaLabel(refAll[k].coa)} ${TAB_NAME[k]}`, color: LAYER_COLOR[k], shapes: k === 'friendly' && orbatRef.length ? refAll[k].shapes.filter((sh) => !(sh && sh.type === 'unit' && sh.oobId)) : refAll[k].shapes, layers: refAll[k].layers, opacity: ctx.readOnly ? 1 : 0.45 }))) // 읽는 답안은 층을 흐리게 하지 않는다 — 평가 결과 · 답안 평가 미리보기와 같게 (사용자 2026-11-16 「미리보기랑 편집 에디터 내 화면이랑 다 다른거」)
@@ -213,7 +215,7 @@ function overlayOf(Gen, def) {
     //   모든 방책 공통 · 사용자 2026-11-12 「적 방책은 어디 간거야」) · 저장 상태 · ✕ 닫기.
     //   닫기 = 자동 저장 버전을 이 방책의 도/서식으로 고정하고 3단계로 (저장 단추 없음 — 버전은 뒤에서만 센다)
     const sheets = MAP_LAYERS;
-    const hasOf = (k) => (embedded && k === 'enemy' && hasEnemyHq) || (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0)
+    const hasOf = (k) => (k === s.type ? (embedded ? !!s.value?.shapes?.length : n > 0)
       : k === 'enemy' ? (embedded ? !!refAll[enemyRef]?.shapes?.length : (isEnemy && n > 0) || ENEMY_BOARDS.some(([b]) => b !== s.type && refAll[b]?.shapes?.length)) : !!refAll[k]?.shapes?.length); // 칸 (보기만) 은 편집기가 그린 수를 0 으로 알린다 — 불러온 값으로
     const status = given ? '교관 제공' : ctx.readOnly ? roText(ctx)
       : s.saving ? '저장 중…' : s.pending ? '서버 저장 대기' : latest ? `자동 저장됨 ${when(s.savedAt || latest.createdAt)}` : '자동 저장';
@@ -255,7 +257,7 @@ function overlayOf(Gen, def) {
     // 전투편성표: 왼쪽 칸 · 전체 화면 편집기 모두 (교관 2026-10-30 「여기 위에도 전투편성표」) — 닫으면 연 곳으로
     // 작은 칸에는 없음 (교관 2026-10-30 「편집기 작게 볼때는 전투편성표 집어넣던지」) — 「크게」 화면 머리줄에서
     const orgBtn = !given && !ro && !embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('TaskOrg', embedded ? { coa: s.coa, back: ctx.mapPane?.back || 'COA' } : { coa: s.coa, back: 'Overlay', layer: s.type, oback: backTo })} title="전투편성표">전투편성표</button> : null;
-    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: lay, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기" aria-label="전체 화면 편집기에서 그리기">{ro ? '크게' : '크게 · 그리기'}</button> : null;
+    const bigBtn = embedded ? <button type="button" className="ed-bar-x" onClick={() => nav('Overlay', { layer: bigLayer || lay, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} title="전체 화면 편집기" aria-label="전체 화면 편집기에서 그리기">{ro ? '크게' : '크게 · 그리기'}</button> : null;
     const closeBtn = !embedded ? <button type="button" className="ed-bar-x" onClick={closeNow} aria-label={backTo === 'Wargame' ? '닫기 · 방책분석으로' : '닫기 · 방책수립으로'}><span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✕</span>닫기</button> : null;
     // 칸 모드 (3 ~ 6단계의 지도 칸): 두 줄 — 방책 (· 고르기) · 단추들 / 층 탭 (교관 2026-10-30 「여기도 정리」) · 창 모드: 한 줄 (제목 · 층 탭 · 상태 · 보관함 · ✕)
     const bar = embedded ? (
@@ -349,7 +351,7 @@ function overlayOf(Gen, def) {
         switch (key) {
           case 'dc-import#2': return bar; // 머리줄 (단계 바 자리)
           // 칸 (3 ~ 6단계): 「크게 · 그리기」 / 「크게 보기」 는 지도 안 왼쪽 위 (머리줄 단추 줄이 방책 탭 · 겹쳐 보기와 섞여 통일감이 없었다)
-          case 'dc-import#54': return embedded ? <MapBigButton key="big" label={ctx.readOnly ? '크게 보기' : '크게 · 그리기'} onClick={() => nav('Overlay', { layer: s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} /> : null;
+          case 'dc-import#54': return embedded ? <MapBigButton key="big" label={ctx.readOnly ? '크게 보기' : '크게 · 그리기'} onClick={() => nav('Overlay', { layer: bigLayer || s.type, coa: s.coa, back: ctx.mapPane?.back || 'COA' })} /> : null;
           // 꼬리줄 알림 (제목 줄에서 옮김): 도형 수 · 저장 상태
           case 'span#84': return [
             <span key="cnt" style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: off ? '#FFE0B0' : '#DFF5EA', color: off ? '#C24700' : '#027648', whiteSpace: 'nowrap', flex: 'none' }}>{given ? `상급부대 적 상황 투명도 ${enemyIds.length}장` : recText}</span>,

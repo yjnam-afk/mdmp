@@ -326,7 +326,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
-            <div style={{ flex: 1.5, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {/* ③ 적 상황 · 정보에는 지도를 두지 않는다 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) */}
+            {tab === 1 && <div style={{ flex: 1.5, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <b style={{ color: C.ink, fontSize: 13 }}>전술 지도</b>
               {!hq ? map([], '전술 지도') : !bundle ? wait : (
                 <TacMap key={tab} student={student} bundle={bundle} layers={tacLayers} images={tacImages} pick={tab === 2 ? mapPick : null} docKey={'tac' + task.id + ':' + tab + ':' + (hq.savedAt || '')} label="전술 지도"
@@ -338,7 +339,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                     : setBig({ tac: tacLayers, label: tab === 1 ? '작전지역 지도' : '적 상황', imgs: tacImages }))}
  />
               )}
-            </div>
+            </div>}
             {/* 학생: 작전지역 지도의 속성 패널 (작전지역 · 관심지역 · 구역 수치) 은 없다 — 지도만 (교관 2026-10-29 「지도의 속성정보는 안 나와도 돼」) */}
             {!(student && tab === 1) && <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
               {tab === 1 ? <>
@@ -412,9 +413,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                     <div style={{ maxHeight: 140, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(task.enemyInfo || brief.enemy).trim()}</div>
                   ) : !student && <span style={{ fontSize: 13, color: C.sub }}>적 상황 글 없음</span>}
                   <EnemyEval brief={brief} editable={editable} style={{ flex: 'none' }}
-                    onPick={(label, got) => setMapPick({ label, onPick: (ll) => { setMapPick(null); got(ll); }, onCancel: () => setMapPick(null) })}
-                    onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })}
-                    onUnits={(list) => api.put(`/tasks/${task.id}/hq/enemy`, { units: list }).then(setTask).catch((e) => setErr(e.message))} />
+                    onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })} />
                 </div>
               </>}
             </div>}

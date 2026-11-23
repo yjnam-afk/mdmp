@@ -153,10 +153,11 @@ function mainOf(Gen, def) {
       : task.hq ? (!hq ? <span style={{ fontSize: 13, color: C.sub }}>불러오는 중…</span>
       : open === 1 ? box(<GeoEditorMap overlays={hqOverlays(hq, aoIds)} height="100%" chip="작전지역 지도" docKey={'hq' + task.id} label="작전지역 지도" />)
       // IPB 3 적 평가 (적 상황 · 적 편제 · 적 부대 배치) · IPB 4 적 방책 (적 작전예상도 그림 · 적 투명도)
-      : open === 2 ? <><EnemyEval brief={brief} style={{ height: 240 }} />{enemyPics.map(picBox)}{(enemyIds.length > 0 || !enemyPics.length) && box(<GeoEditorMap overlays={hqOverlays(hq, enemyIds)} height="100%" chip="적 상황 투명도" docKey={'hqe' + task.id} label="적 상황" />)}</> : null)
+      // 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23)
+      : open === 2 ? <EnemyEval brief={brief} text={task.enemyInfo || brief.enemy} style={{ height: 240 }} /> : null)
       : open === 0 ? <Pre text={task.hqOrder} />
       : open === 1 ? <div style={{ height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>{def ? <DefMap data={{}} /> : <AtkMap data={{}} />}</div>
-      : open === 2 ? <EnemyEval brief={brief} text={brief.enemy || task.enemyInfo} style={{ height: 240 }} /> : null;
+      : open === 2 ? <EnemyEval brief={brief} text={task.enemyInfo || brief.enemy} style={{ height: 240 }} /> : null;
     // with an 상급부대 계획 file, 상급부대 계획 · 명령 opens the 작전명령서 itself
     const refBtn = (i) => ({ onClick: () => (task.hq && i === 0 && !hasBrief ? openDoc() : self.setState({ ref: open === i ? null : i })), 'aria-pressed': open === i, style: { height: '44px', padding: '0 12px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '13px', ...pressed(open === i) } });
 
