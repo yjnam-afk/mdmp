@@ -74,7 +74,11 @@ test('grading: fatal tag caps the grade at B-, rubric validated, queue status fo
   const q = (await call('GET', '/tasks/2/queue', t)).body;
   const row = q.rows.find((x) => x.status === '미채점');
   const all = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-  let r = await call('PUT', `/submissions/${row.id}/grade`, t, { scores: all, tags: [], done: true });
+  // 빠진 영역 등급 · 단계 코멘트가 있으면 채점을 마칠 수 없다 (A3 2026-11-23 — 전에는 1/7 채점이 학생에게 9점 F)
+  assert.equal((await call('PUT', `/submissions/${row.id}/grade`, t, { scores: { 0: 0 }, done: true })).status, 400, '1개 영역만');
+  assert.equal((await call('PUT', `/submissions/${row.id}/grade`, t, { scores: all, areaNotes: { 0: '확인' }, done: true })).status, 400, '코멘트 빠짐');
+  assert.equal((await call('GET', '/tasks/2/queue', t)).body.rows.find((x) => x.id === row.id).status, '미채점');
+  let r = await call('PUT', `/submissions/${row.id}/grade`, t, { scores: all, tags: [], areaNotes: Object.fromEntries(Object.keys(all).map((k) => [k, '확인'])), done: true });
   assert.equal(r.body.result.grade, 'A+');
   r = await call('PUT', `/submissions/${row.id}/grade`, t, { tags: [q.task.rubric.fatal[0]] });
   assert.equal(r.body.result.grade, 'B-');

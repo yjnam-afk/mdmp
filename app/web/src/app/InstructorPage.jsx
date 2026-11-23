@@ -15,7 +15,8 @@ export function InstructorPage({ user }) {
   useEffect(() => { setTask(null); api.get(`/tasks/${taskId}`).then(setTask).catch(setErr); }, [taskId]);
   if (err) return <Problem error={err} />;
   if (!task) return <Loading />;
-  if (!INSTRUCTOR_SCREENS.includes(screen)) return <ErrorPage kind="notFound" />;
+  // 2차 채점만 맡은 과제: 답안 목록 · 답안 평가만 (학습자료는 출제 교관 몫 — 감사 2026-11-23 A4)
+  if (!INSTRUCTOR_SCREENS.includes(screen) || (task.secondOnly && screen === 'InstLearn')) return <ErrorPage kind="notFound" />;
   const S = SCREENS[protoName(screen, task.type)];
   const ctx = {
     role: 'instructor', user, task, params: query, screen,

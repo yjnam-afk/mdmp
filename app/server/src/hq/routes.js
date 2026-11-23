@@ -215,6 +215,8 @@ hq.get('/tasks/:id/hq', need(), allowSecond, (req, res) => {
   const t = syncStatus(taskOf(req.params.id));
   if (!t.hq_bundle) throw new HttpError(404, '상급부대 계획이 없습니다');
   const b = P(t.hq_bundle, null);
+  // 그림 파일이 없는 별지는 목록에서 뺀다 — 시연 과제 (seed hq-700-def.json) 는 목록만 있고 파일이 없어 화면마다 404 가 났다 (감사 2026-11-23 B10)
+  if (b?.sheetImages) b.sheetImages = Object.fromEntries(Object.entries(b.sheetImages).filter(([sid]) => fs.existsSync(path.join(imgDir(t.id), String(sid).replace(/[^\w-]/g, '') + '.jpg'))));
   const show = P(t.hq_show, []);
   if (req.user.role === 'instructor') return res.json({ bundle: b, show });
   if (!canReadOrder(t, req.user.id)) throw new HttpError(404, '과제가 없습니다');

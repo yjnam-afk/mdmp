@@ -163,15 +163,16 @@ export const Notice = ({ kind = 'info', children }) => {
 };
 // two-state confirm button (tap once → "한 번 더 누르면 …" → tap again) — no window.confirm on tablets
 // a button that asks first: tap → a small dialog (ask · [취소] [the button's label]) → onConfirm
-export function ConfirmButton({ children, ask, onConfirm, style, disabled, danger = true }) {
+// cancel · ok: 창 단추 글 (기본 「취소」 · 단추 글 그대로) — 「공개 취소」 처럼 단추 글에 「취소」 가 들어가면 두 단추가 헷갈렸다 (감사 2026-11-23 B6)
+export function ConfirmButton({ children, ask, onConfirm, style, disabled, danger = true, cancel = '취소', ok, title }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" disabled={disabled} style={style} onClick={() => setOpen(true)}>{children}</button>
+      <button type="button" disabled={disabled} title={title} style={{ ...style, ...(disabled ? { cursor: 'not-allowed' } : {}) }} onClick={() => setOpen(true)}>{children}</button>
       {open && (
         <Dialog title={ask} onClose={() => setOpen(false)} actions={<>
-          <button type="button" style={dlgBtn('ghost')} onClick={() => setOpen(false)}>취소</button>
-          <button type="button" autoFocus style={dlgBtn(danger ? 'danger' : 'primary')} onClick={() => { setOpen(false); onConfirm(); }}>{children}</button>
+          <button type="button" style={dlgBtn('ghost')} onClick={() => setOpen(false)}>{cancel}</button>
+          <button type="button" autoFocus style={dlgBtn(danger ? 'danger' : 'primary')} onClick={() => { setOpen(false); onConfirm(); }}>{ok || children}</button>
         </>} />
       )}
     </>

@@ -8,6 +8,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
+import { ownsTask } from '../accounts/scope.js';
 import { taskOf } from '../tasks/model.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
@@ -60,7 +61,10 @@ ai.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor')
   try {
     const s = one('SELECT * FROM submissions WHERE id = ?', req.params.id);
     if (!s || s.is_key) throw new HttpError(404, '답안이 없습니다');
-    if (shownToStudent(one('SELECT * FROM tasks WHERE id = ?', s.task_id), s.id)) throw new HttpError(409, RELEASED_LOCK); // 학생이 본 답안은 AI 결과도 그대로
+    // 권한 먼저 (출제 교관만 — 2차 교관 · 다른 교관은 없는 답안으로): 잠금 409 를 먼저 내면 남의 답안이 있는지 · 공개됐는지가 드러났다 (감사 2026-11-23 A7)
+    const t = taskOf(s.task_id);
+    if (!ownsTask(t, req.user)) throw new HttpError(404, '답안이 없습니다');
+    if (shownToStudent(t, s.id)) throw new HttpError(409, RELEASED_LOCK); // 학생이 본 답안은 AI 결과도 그대로
     const ai = await runCompare(s, req.user.id);
     run("UPDATE ai_jobs SET state = 'done', error = NULL, next_at = NULL, updated_at = ? WHERE submission_id = ?", now(), s.id);
     res.json({ ai, grade: gradeRow(gradeOf(s.id)) });

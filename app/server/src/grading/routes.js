@@ -14,7 +14,10 @@ import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf, shown
 const blindOf = (t, cfg) => pubOpt(cfg, 0) && t.status !== 'released';
 export const grading = express.Router();
 // 2차만 맡은 교관의 답안 목록 수 — 맡은 답안 안에서만 (과제 전체 수는 출제 교관 몫)
-const mineCounts = (rows) => { const n = (st) => rows.filter((r) => r.status === st).length; return { submitted: rows.length, total: rows.length, done: n('완료'), grading: n('채점 중'), second: n('2차 필요'), ungraded: n('미채점'), sampleLeft: 0, review: rows.filter((r) => r.review).length }; };
+//   2차 상태로 센다 — 1차 상태로 세면 2차 전에 1차를 마쳤는지가 드러난다 (독립 채점 · 감사 2026-11-23 A2)
+const mineCounts = (rows) => { const done = rows.filter((r) => r.second === 'done').length; return { submitted: rows.length, total: rows.length, done, grading: 0, second: rows.length - done, ungraded: 0, sampleLeft: 0, review: rows.filter((r) => r.review).length }; };
+// 2차만 맡은 교관이 2차를 마치기 전: 1차 채점 · AI 결과를 보내지 않는다 (독립 채점 — 보고 맞추지 않게). 마친 뒤에는 비교할 수 있게 다 보낸다
+const blindFirst = (g) => g && { id: g.id, kind: 'first', secondReq: !!g.secondReq, secondTo: g.secondTo, scores: {}, common: {}, tags: [], comment: '', areaNotes: {}, itemNotes: {}, annotations: {}, candidate: false, learnPoints: null, done: false, updatedAt: null, ai: null, hidden: true };
 // 2차 채점을 맡길 수 있는 교관 (나를 뺀 쓰고 있는 교관 · 이름만)
 //   반 (사용자 2026-11-19): 교관마다 담당 반 이름 · ?task= 이면 그 과제 대상 반 (없으면 내 담당 반) 을 맡은 교관을 위로 (same)
 grading.get('/instructors', need('instructor'), (req, res) => {
@@ -40,12 +43,13 @@ grading.get('/tasks/:id/queue', need('instructor'), allowSecond, (req, res) => {
     const gr = g ? computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas) : null;
     const weak = r.progress.filter((p) => p.have < p.req);
     const sec = secondOf(s, sampled, rubric.areas, g, g2);
+    if (mineOnly && !(g2 && g2.done)) return { ...r, outputs: undefined, status: '2차 필요', second: sec.state, review: false, score2: null, score: null, grade: null, candidate: false, secondReq: true, secondTo: g?.second_to || null, secondName: null, sample: sampled.has(s.id), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`), ai: null, hidden: true };
     return { ...r, outputs: undefined, status: statusOf(s, sampled, g, g2), second: sec.state, review: !!sec.cmp?.review, score2: sec.cmp ? sec.cmp.second.total : null, score: g && g.done ? gr.total : null, grade: g && g.done ? gr.grade + (gr.capped ? '(상한)' : '') : null, candidate: !!(g && g.candidate), secondReq: !!(g && g.second_req), secondTo: g?.second_to || null, secondName: g?.second_to ? one('SELECT name FROM users WHERE id = ?', g.second_to)?.name || null : null, sample: sampled.has(s.id), weak: weak.map((p) => `${p.n}단계 ${p.name} ${p.req - p.have}종 미작성`),
       ai: g?.ai ? 'done' : one('SELECT state FROM ai_jobs WHERE submission_id = ?', s.id)?.state || null }; // 답안 목록의 AI 채점 칸 (done · queued · running · wait_key · failed)
   });
   // 학습자료 후보 자동 추천 (배포 설정): 채점 마친 답안 상위 10%
   const top = pubOpt(cfg, 2) ? topTenth(rows) : new Set();
-  for (const r of rows) r.topPick = top.has(r.id);
+  for (const r of rows) r.topPick = !r.hidden && top.has(r.id);
   res.json({ task: taskRow(t, true), counts: mineOnly ? mineCounts(rows) : queueCounts(t.id), secondOnly: mineOnly, rows, blind, sampleN: pubSample(cfg), record: pubOpt(cfg, 3) });
 });
 // instructor: one answer in full + its grades
@@ -54,8 +58,9 @@ grading.get('/submissions/:id', need(), allowSecond, (req, res) => {
   if (req.user.role === 'student') return res.json(subRow(s, { full: true }));
   const t = taskOf(s.task_id);
   const ids = all("SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY code, id", t.id).map((x) => x.id).filter((id) => ownsTask(t, req.user) || secondFor(id, req.user.id)); // 2차만 맡은 교관: 앞 · 뒤 답안도 맡은 것 안에서
+  const g2 = gradeOf(s.id, 'second'), hide = !ownsTask(t, req.user) && !(g2 && g2.done); // 2차만 맡은 교관 · 2차 전 — 1차 · AI 를 가린다 (A2)
   const cfg = P(t.config, {}), blind = blindOf(t, cfg), record = pubOpt(cfg, 3); // 배포 설정: 블라인드 채점 (결과 공개 전까지만 — 공개 뒤에는 이름을 볼 수 있다, 사용자 2026-11-16) · 작성 과정 기록
-  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: record, blind }), statusLabel: statusOf(s), sample: ensureSample(t).has(s.id) }, blind, record, grade: gradeRow(gradeOf(s.id)), second: gradeRow(gradeOf(s.id, 'second')), aiJob: one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
+  res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: record, blind }), statusLabel: hide ? '2차 필요' : statusOf(s), sample: ensureSample(t).has(s.id) }, blind, record, grade: hide ? blindFirst(gradeRow(gradeOf(s.id))) : gradeRow(gradeOf(s.id)), second: gradeRow(g2), aiJob: hide ? null : one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
 });
 // 단계 코멘트: { 영역 번호: 글 } — 빈 글은 뺀다
 const VERDICTS = ['일치', '부분', '누락', '상이'];
@@ -93,7 +98,8 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
   // 1차 = 출제 교관 · 2차 = 출제 교관이 맡긴 다른 교관 (사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게 해야하고」 — 원본 「평가자 간 일치도」)
   const owner = ownsTask(t, req.user);
   if (kind === 'first' && !owner) throw new HttpError(403, '1차 채점은 출제 교관이 합니다');
-  if (kind === 'first' && shownToStudent(t, s.id)) throw new HttpError(409, RELEASED_LOCK);
+  // 학생이 본 답안도 2차 교관 지정 (secondTo) 만은 된다 — 2차는 학생 결과에 쓰이지 않고, 마감 때 고른 표본은 맡길 교관이 비어 있다 (감사 2026-11-23 A6)
+  if (kind === 'first' && shownToStudent(t, s.id) && Object.keys(b).some((k) => k !== 'kind' && k !== 'secondTo')) throw new HttpError(409, RELEASED_LOCK);
   if (kind === 'second' && !secondFor(s.id, req.user.id)) throw new HttpError(403, owner ? '1차 채점관은 2차를 할 수 없습니다 · 맡긴 교관이 채점합니다' : '이 답안의 2차 채점을 맡지 않았습니다');
   // 2차 채점을 맡길 교관 (secondTo): 출제 교관이 아닌, 쓰고 있는 교관 · 요청을 끄면 지운다
   if (kind === 'first' && b.secondTo !== undefined && b.secondTo !== null) {
@@ -104,6 +110,14 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
   const scores = b.scores ?? P(cur?.scores, {});
   for (const [k, v] of Object.entries(scores)) if (!(Number(k) >= 0 && Number(k) < rubric.areas.length) || !(v === null || (Number.isInteger(v) && v >= 0 && v < GRADES.length))) throw new HttpError(400, '등급이 올바르지 않습니다');
   const tags = (b.tags ?? P(cur?.tags, [])).filter((x) => rubric.fatal.includes(x));
+  // 채점 마침 (done) 은 모든 영역 등급 · 단계마다 교관 코멘트가 있어야 — 답안 평가 화면의 「평가 저장」 막기와 같은 규칙 (감사 2026-11-23 A3).
+  //   마침으로 바꿀 때 하나라도 빠지면 거절 · 이미 마친 채점은 빠진 것이 늘어나는 변경만 거절 (이 규칙 전에 마친 채점의 다른 칸 저장은 그대로 되게)
+  const missOf = (sc, an) => { const notes = cleanAreaNotes(an, rubric.areas.length); return [rubric.areas.filter((_, i) => !(Number.isInteger(sc[i]) && GRADES[sc[i]])).length, rubric.areas.filter((_, i) => !notes[String(i)]).length]; };
+  if (b.done ?? !!cur?.done) {
+    const [noGrade, noNote] = missOf(scores, b.areaNotes ?? P(cur?.area_notes, {}));
+    const [wasG, wasN] = cur?.done ? missOf(P(cur.scores, {}), P(cur.area_notes, {})) : [0, 0];
+    if (noGrade > wasG || noNote > wasN) throw new HttpError(400, [noGrade && `${noGrade}개 영역 미채점`, noNote && `${noNote}개 단계 교관 코멘트 미입력`].filter(Boolean).join(' · ') + ' — 채점을 마칠 수 없습니다');
+  }
   const row = [J(scores), J(b.common ?? P(cur?.common, {})), J(tags), String(b.comment ?? cur?.comment ?? '').slice(0, 5000), J(b.annotations ?? P(cur?.annotations, {})), (b.candidate ?? !!cur?.candidate) ? 1 : 0, (b.secondReq ?? !!cur?.second_req) ? 1 : 0, (b.done ?? !!cur?.done) ? 1 : 0, now()];
   if (cur) run('UPDATE grades SET scores = ?, common = ?, tags = ?, comment = ?, annotations = ?, candidate = ?, second_req = ?, done = ?, updated_at = ?, grader_id = ? WHERE id = ?', ...row, req.user.id, cur.id);
   else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
@@ -120,7 +134,7 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
   if (Array.isArray(b.learnPoints) || b.learnPoints === null) run('UPDATE grades SET learn_points = ? WHERE submission_id = ? AND kind = ?', b.learnPoints ? J(b.learnPoints.map(String).slice(0, 6)) : null, s.id, kind);
   const g = gradeOf(s.id, kind);
   emit('graded', { taskId: s.task_id, submissionId: s.id, code: s.code, done: !!g.done }, 'instructor');
-  res.json({ grade: gradeRow(g), result: computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas), statusLabel: statusOf(s) });
+  res.json({ grade: gradeRow(g), result: computeGrade(P(g.scores, {}), P(g.tags, []), rubric.areas), statusLabel: !owner && !g.done ? '2차 필요' : statusOf(s) });
 });
 // rubric (과제 출제 › 채점 기준 · 답안 목록 › 루브릭 편집): 과제의 루브릭 (템플릿에서 복사한 것 · 이 과제에서 고친 것)
 grading.put('/tasks/:id/rubric', need('instructor'), (req, res) => {

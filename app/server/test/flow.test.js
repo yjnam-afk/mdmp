@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fillKey } from './keyfill.js';
+// 채점 마침에는 단계마다 교관 코멘트가 있어야 한다 (A3 2026-11-23)
+const N7 = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((k) => [k, '확인']));
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mdmp-flow-'));
@@ -54,7 +56,7 @@ test('출제: draft hidden from students, checks block publish, publish → open
   const S2 = await demo('stu03');
   assert.equal((await call('GET', `/tasks/${t.id}/mine`, S2)).status, 409, 'no new answers after closing');
   assert.equal((await call('GET', `/tasks/${t.id}/result`, S)).status, 403, 'no result before release');
-  await call('PUT', `/submissions/${mine.id}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, comment: '잘함', done: true });
+  await call('PUT', `/submissions/${mine.id}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, comment: '잘함', areaNotes: N7, done: true });
   const rel = (await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: true, areas: true, common: true, comment: false, ann: true, learn: true } })).body;
   assert.equal(rel.task.status, 'released');
   const r = (await call('GET', `/tasks/${t.id}/result`, S)).body;
@@ -111,7 +113,7 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   assert.equal(q.rows.filter((r) => r.sample).length, 1, '표본 1건');
   assert.ok(q.rows.every((r) => r.student === null), '블라인드 채점');
   assert.equal(q.counts.ungraded, 2);
-  for (const r of q.rows) await call('PUT', `/submissions/${r.id}/grade`, I, { scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3 }, done: true });
+  for (const r of q.rows) await call('PUT', `/submissions/${r.id}/grade`, I, { scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3 }, areaNotes: N7, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   const smp = q.rows.find((r) => r.sample);
   // 2차 채점 규칙 (2026-11-15): 표본 2차는 막지 않는다 — 1차만 마치면 완료 · 2차는 남은 일로만 (sampleLeft) · 최종 점수는 1차
@@ -119,7 +121,7 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   assert.equal(smp.second, 'wait', '표본 2차는 남은 일');
   assert.deepEqual([q.counts.second, q.counts.sampleLeft], [0, 1]);
   // 2차 = 출제 교관이 맡긴 다른 교관 (사용자 2026-11-19): 1차 채점관은 2차 불가 · 맡기기 전 다른 교관은 과제가 보이지 않음 · 맡기면 그 답안만
-  const two = { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true };
+  const two = { kind: 'second', scores: { 0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, areaNotes: N7, done: true };
   assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I, two)).status, 403, '1차 채점관은 2차를 할 수 없다');
   const I2 = await demo('inst02'), me2 = (await call('GET', '/me', I2)).body;
   assert.equal((await call('GET', `/tasks/${t.id}/queue`, I2)).status, 404, '맡기기 전');
@@ -131,7 +133,14 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   assert.ok((await call('GET', '/tasks', I2)).body.find((x) => x.id === t.id)?.secondOnly, '2차 교관 목록에 「2차 채점 요청」 으로');
   assert.equal((await call('GET', `/tasks/${t.id}/stats`, I2)).status, 404, '2차 교관은 통계 · 출제 화면 불가');
   assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I2, { scores: {} })).status, 403, '2차 교관은 1차 불가');
+  // 2차 전에는 1차 점수 · 등급 · 코멘트 · AI 결과가 응답에 없다 (독립 채점 — A2 2026-11-23) · AI 비교는 출제 교관만 (A7)
+  assert.deepEqual([q2.rows[0].score, q2.rows[0].grade, q2.rows[0].ai, q2.rows[0].status], [null, null, null, '2차 필요'], '2차 전 목록');
+  let d2 = (await call('GET', `/submissions/${smp.id}`, I2)).body;
+  assert.deepEqual([d2.grade.done, Object.keys(d2.grade.scores).length, d2.grade.ai, d2.aiJob, d2.submission.statusLabel], [false, 0, null, null, '2차 필요'], '2차 전 답안');
+  assert.equal((await call('POST', `/submissions/${smp.id}/compare`, I2)).status, 404, '2차 교관은 AI 비교 불가');
   assert.equal((await call('PUT', `/submissions/${smp.id}/grade`, I2, two)).status, 200);
+  d2 = (await call('GET', `/submissions/${smp.id}`, I2)).body;
+  assert.equal(d2.grade.done, true, '2차를 마치면 1차와 비교');
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.ok(q.rows.every((r) => r.status === '완료'), '모두 완료');
   const smp2 = q.rows.find((r) => r.id === smp.id);
@@ -144,7 +153,7 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   await call('PUT', `/submissions/${other.id}/grade`, I, { secondReq: true, secondTo: me2.id });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.counts.second], ['2차 필요', 1]);
-  await call('PUT', `/submissions/${other.id}/grade`, I2, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6, 6: 6 }, done: true });
+  await call('PUT', `/submissions/${other.id}/grade`, I2, { kind: 'second', scores: { 0: 6, 1: 6, 2: 6, 3: 6, 4: 6, 5: 6, 6: 6 }, areaNotes: N7, done: true });
   q = (await call('GET', `/tasks/${t.id}/queue`, I)).body;
   assert.deepEqual([q.rows.find((r) => r.id === other.id).status, q.rows.find((r) => r.id === other.id).review, q.counts.review], ['완료', true, 1]);
   assert.equal(q.rows.filter((r) => r.topPick).length, 1, '학습자료 후보 = 상위 10% (적어도 1건)');
@@ -153,6 +162,15 @@ test('단계 흐름: 출제 중 → 공개 예정 → 진행 중 → 채점 → 
   // 완료: 결과 공개
   assert.equal((await call('POST', `/tasks/${t.id}/release`, I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true } })).body.task.status, 'released');
   assert.equal((await row(t.id)).status, 'released');
+  // 결과 공개 뒤: 채점 칸은 잠기고 2차 교관 지정만 된다 (표본 — A6 2026-11-23)
+  assert.equal((await call('PUT', `/submissions/${other.id}/grade`, I, { secondTo: me2.id })).status, 200, '공개 뒤 2차 교관 지정');
+  assert.equal((await call('PUT', `/submissions/${other.id}/grade`, I, { comment: '고침', secondTo: me2.id })).status, 409, '공개 뒤 채점 칸');
+  // 결과 공개 뒤: 제한시간 · 대상 · 마감 시각은 그대로 (A5 2026-11-23) — 같은 값은 통과
+  const rt = (await call('GET', `/tasks/${t.id}`, I)).body;
+  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { minutes: rt.minutes + 30 })).status, 409, '제한시간');
+  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { targets: [] })).status, rt.targets?.length ? 409 : 200, '대상');
+  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { closeAt: new Date(Date.now() + 86400000).toISOString() })).status, 409, '마감 시각');
+  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { minutes: rt.minutes, note: '메모' })).status, 200, '같은 값 · 메모는 됨');
   // 공개 예정 되돌리기: 다시 출제 중으로
   const t2 = (await call('POST', '/tasks', I, { type: 'def' })).body;
   await call('PUT', `/tasks/${t2.id}`, I, { hqOrderNo: '제3호', area: '도엽', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
@@ -181,7 +199,7 @@ test('미채점 답안 처리: 공개에서 제외 = 평가 결과 없음 · 공
   let r = (await call('GET', '/tasks/4/result', U)).body;
   assert.equal(r.graded, false); assert.equal(r.excluded, true);
   const sid = r.submission.id;
-  await call('PUT', `/submissions/${sid}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, done: true });
+  await call('PUT', `/submissions/${sid}/grade`, I, { scores: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, areaNotes: N7, done: true });
   assert.equal((await call('GET', '/tasks/4/result', U)).body.graded, false, '제외는 나중에 채점해도 그대로');
   await call('POST', '/tasks/4/release', I, { items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true }, missing: 'wait' });
   r = (await call('GET', '/tasks/4/result', U)).body;

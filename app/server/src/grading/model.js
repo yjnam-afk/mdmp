@@ -47,7 +47,9 @@ export function queueCounts(taskId) {
   const total = targetStudents(tk).length; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   return { submitted: subs.filter((s) => s.status === 'submitted').length, total, done: st.filter((x) => x === '완료').length, grading: st.filter((x) => x === '채점 중').length, second: st.filter((x) => x === '2차 필요').length, ungraded: st.filter((x) => x === '미채점').length,
     // 표본 2차가 남은 수 (막지 않음 — 안내만) · 1차 · 2차 차이가 커 협의가 필요한 수
-    sampleLeft: subs.filter((s, i) => s.status === 'submitted' && sampled.has(s.id) && st[i] === '완료' && !g2(s)?.done).length, review: sec.filter((x) => x.cmp?.review).length };
+    sampleLeft: subs.filter((s, i) => s.status === 'submitted' && sampled.has(s.id) && st[i] === '완료' && !g2(s)?.done).length, review: sec.filter((x) => x.cmp?.review).length,
+    // 그중 2차 교관을 아직 맡기지 않은 표본 (마감 때 자동으로 골라 맡길 교관이 비어 있다 — 감사 2026-11-23 A6)
+    sampleNoGrader: subs.filter((s) => s.status === 'submitted' && sampled.has(s.id) && !g2(s)?.done && !g1(s)?.second_to).length };
 }
 // 모범답안을 AI 비교에 쓸 만큼 썼는가 — 필수 산출물 KEY_MIN 개 이상 (전체 33 중 ¼). 조회 때 생기는 빈 답안지 (방책 기본값만) 로 비교해 「완료」 가 찍혔다 (2026-11-11)
 export const KEY_MIN = 8;

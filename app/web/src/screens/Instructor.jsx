@@ -59,7 +59,8 @@ function instructorOf(Gen, def) {
     const st = self.state;
     // 보기: 「AI 평가」 (기본 — 단계마다 AI 등급 · 근거 · 항목별 판정 · 모범답안) · 「학생 답안 보기」 (학생이 입력한 화면 그대로 · 모범답안도 같은 화면으로)
     //   (사용자 2026-11-16 「답안은 AI 가 자동 평가하고 교관은 최종 확인 … 학생 답안을 그대로 보는 거는 따로 봐도 되잖아」)
-    let view = st.view || 'items'; // AI 결과가 없으면 학생 화면 그대로 (아래 ai 다음에 정함)
+    // AI 결과가 없어도 채점 화면이 기본 (판정 표시 없이 항목 · 단계 코멘트 · 등급) — 학생 화면 그대로는 고를 때만 (감사 2026-11-23 A1)
+    const view = st.view || 'items';
     // 학생 답안 보기 안의 「학생 | 모범답안」: 모범답안 (답안지) 도 학생 화면과 같은 모양으로 — 같은 자리를 오가며 견준다
     const asisKey = st.asisWho === 'key' && !!st.key?.id;
     const d = st.d;
@@ -98,7 +99,6 @@ function instructorOf(Gen, def) {
 
     // AI 비교 (grade.ai): verdict per answer line (tab + label) · suggested 등급 per rubric area (the row's second line, [확인] copies it)
     const ai = loaded && d.grade && d.grade.ai ? d.grade.ai : null;
-    if (!st.view && loaded && !ai) view = 'input'; // AI 채점 전 · 실패 — 학생이 쓴 것을 볼 곳은 원본뿐
     const aiArea = (i) => { const a = ai && ai.areas && ai.areas[i]; return a && GRADES[a.gradeIndex] ? a : null; };
     // grade — 기본값은 AI 등급 (사용자 2026-11-16 「디폴트 자체가 AI 자동 평가된 결과」): 교관이 고르지 않은 영역은 AI 등급으로 보이고 계산되며,
     //   「저장 · 다음」 때 그 등급이 교관 확인으로 저장된다. 열어 보기만 하면 저장하지 않는다 (미채점 그대로). 2차 채점은 AI 기본값 없음 (일치도 확인용)
@@ -158,18 +158,21 @@ function instructorOf(Gen, def) {
             loaded ? (() => { const A = !second && aiArea(tab); const why = A && A.reason.includes(' — ') ? A.reason.split(' — ').slice(1).join(' — ') : '';
               return (
                 <div key="sum" className="g-head" role="status" aria-label="AI 평가 요약" style={{ position: 'relative', zIndex: 3, flex: 'none', display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 14, color: '#6B7684', padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12 }}>
-                  <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : 'AI 평가 전'}</b>
-                  {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{aiJobText || 'AI 평가 결과 없음'}</span>}
+                  <b style={{ color: '#191F28', fontSize: 15 }}>{ai ? `확인할 항목 ${chkLines.length}개` : second ? '2차 채점' : 'AI 평가 전'}</b>
+                  {ai ? <span style={{ display: 'inline-flex', gap: 12 }}>{['일치', '부분', '누락', '상이'].map((v) => <span key={v}>{v} <b style={{ color: '#191F28' }}>{vCount(v)}</b></span>)}</span> : <span>{second ? '1차 등급 · AI 평가는 2차 채점을 마치면 보입니다' : aiJobText || 'AI 평가 결과 없음'}</span>}
                   {/* 이 단계에 AI 등급이 없는 까닭 (전에는 자동 채점에서 건너뛰거나 실패한 단계가 이유 없이 비었다 — AI 점검 2026-11-18) */}
                   {ai && !second && !A && (() => { const no = `${tab + 1}단계`; const err = (ai.errors || []).find((e) => String(e).startsWith(no)); return <span style={{ color: '#C24700' }}>AI 등급 없음 · {(ai.skipped || []).includes(tab) ? '모범답안에 이 단계 내용 없음' : err ? String(err).split(': ').slice(1).join(': ') : '판정을 다 받지 못함'}</span>; })()}
                   {/* 치명적 오류 (사용자 2026-11-16 「답안 평가할 때 치명적 오류 표기는 되냐?」 — 서랍 안에만 있었다): 고른 것 · 없으면 AI 제안 수 — 누르면 전체 평가 서랍 */}
                   {ai && (g.tags.length > 0 || aiFatal.size > 0) && <button type="button" aria-expanded={!!st.fatalOpen} onClick={() => self.setState({ fatalOpen: !st.fatalOpen })} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #FEAFB4', background: '#FFFFFF', color: '#8A1420', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>치명적 오류 {g.tags.length ? g.tags.join(', ') : `AI 제안 ${aiFatal.size}건`}</button>}
                   {/* 산출물 n / m 은 뺐다 — 빠진 것은 아래 「누락」 항목으로 보인다 (사용자 2026-11-16 「산출물 33개가 중요한가?」) */}
                   {/* 학습자료 후보 · 2차 채점 요청 (사용자 2026-11-16 「전체 평가에만 숨어 있네?」): 켜고 끄기 = 단추 + 확인란 · 맨 위 띠 오른쪽 */}
-                  {loaded && [[cand, '학습자료 후보', toggleCand], [sec, '2차 채점 요청', toggleSec]].map(([on, label, fn]) => <button key={label} type="button" aria-pressed={!!on} onClick={fn} disabled={!!st.shown} style={{ ...(st.shown ? { opacity: 0.45, cursor: 'not-allowed' } : {}), marginLeft: label === '학습자료 후보' ? 'auto' : 0, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#333D4B', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}><span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 12, lineHeight: '14px', textAlign: 'center' }}>{on ? '✓' : ''}</span>{label}</button>)}
+                  {loaded && !second && [[cand, '학습자료 후보', toggleCand], [sec, '2차 채점 요청', toggleSec]].map(([on, label, fn]) => <button key={label} type="button" aria-pressed={!!on} onClick={fn} disabled={!!st.shown} style={{ ...(st.shown ? { opacity: 0.45, cursor: 'not-allowed' } : {}), marginLeft: label === '학습자료 후보' ? 'auto' : 0, height: 36, padding: '0 10px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#333D4B', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}><span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 5, border: '2px solid #3182F6', background: on ? '#3182F6' : '#FFFFFF', boxSizing: 'border-box', color: '#FFFFFF', fontSize: 12, lineHeight: '14px', textAlign: 'center' }}>{on ? '✓' : ''}</span>{label}</button>)}
                   {loaded && sec && !second && (
-                    <select aria-label="2차 채점 교관" value={g.secondTo ?? ''} disabled={!!st.shown} onChange={(e) => change(self, { secondTo: e.target.value ? Number(e.target.value) : null })}
-                      style={{ ...(st.shown ? { opacity: 0.45, cursor: 'not-allowed' } : {}), height: 36, padding: '0 8px', borderRadius: 10, border: `1px solid ${g.secondTo ? '#D1D6DB' : '#BC1B2A'}`, background: '#FFFFFF', color: g.secondTo ? '#191F28' : '#8A1420', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: st.shown ? 'not-allowed' : 'pointer' }}>
+                    <select aria-label="2차 채점 교관" value={g.secondTo ?? ''} onChange={(e) => { const v = e.target.value ? Number(e.target.value) : null;
+                      // 결과를 공개한 답안도 2차 교관 지정만은 (표본 — 감사 2026-11-23 A6): 채점 칸은 잠근 채 이것만 보낸다
+                      if (st.shown) api.put(`/submissions/${sub.id}/grade`, { kind: 'first', secondTo: v }).then(() => { if (!self.dead) self.setState({ g: { ...self.state.g, secondTo: v }, msg: v ? '2차 채점 교관을 지정했습니다' : '', msgWarn: false }); }).catch((x) => self.setState({ msg: x.message, msgWarn: true }));
+                      else change(self, { secondTo: v }); }}
+                      style={{ height: 36, padding: '0 8px', borderRadius: 10, border: `1px solid ${g.secondTo ? '#D1D6DB' : '#BC1B2A'}`, background: '#FFFFFF', color: g.secondTo ? '#191F28' : '#8A1420', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
                       <option value="">2차 교관 선택</option>
                       {/* 같은 반 담당 교관이 위 (과제 대상 반 · 없으면 내 담당 반) — 이름 옆에 담당 반 */}
                       {(st.insts || []).map((u) => <option key={u.id} value={u.id}>{u.name}{u.classes?.length ? ` · ${u.classes.join(', ')}` : ''}{u.same ? ' (같은 반)' : ''}</option>)}
@@ -188,10 +191,10 @@ function instructorOf(Gen, def) {
                   {st.shown && <div role="note" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, color: '#333D4B' }}><b style={{ flex: 'none' }}>읽기 전용</b><span>결과를 공개한 답안입니다. 고치려면 결과 공개를 취소하세요.</span></div>}
                   {why && <div style={{ fontSize: 14, lineHeight: 1.5, color: '#4E5968' }}><b style={{ fontSize: 12, color: '#6B7684', marginRight: 8 }}>AI 코멘트</b>{why}</div>}
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                    <b style={{ flex: 'none', paddingTop: 9, fontSize: 12, color: miss ? '#BC1B2A' : '#333D4B' }}>교관 코멘트<span style={{ marginLeft: 4, fontWeight: 500, color: miss ? '#BC1B2A' : '#8B95A1' }}>필수</span></b>
+                    <b style={{ flex: 'none', paddingTop: 9, fontSize: 12, color: miss ? '#BC1B2A' : '#333D4B' }}>교관 코멘트{sub.status === 'submitted' && !st.shown && <span style={{ marginLeft: 4, fontWeight: 500, color: miss ? '#BC1B2A' : '#8B95A1' }}>필수</span>}</b>
                     <textarea rows={2} value={mine} disabled={sub.status !== 'submitted' || !!st.shown} aria-label={`${curStep.name} 교관 코멘트`} aria-invalid={miss || undefined}
                       onChange={(e) => change(self, { areaNotes: { ...(g.areaNotes || {}), [tab]: e.target.value } })}
-                      placeholder={`${curStep.name} 평가 코멘트 — 학생 평가 결과에 보입니다`}
+                      placeholder={`${curStep.name} 평가 코멘트 — ${second ? '1차 채점관과 비교용 (학생에게 보이지 않음)' : '학생 평가 결과에 보입니다'}`}
                       style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', minHeight: 44, padding: '8px 10px', borderRadius: 10, border: `1px solid ${miss ? '#BC1B2A' : '#D1D6DB'}`, fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', resize: 'vertical' }} />
                   </label>
                 </div>
@@ -594,8 +597,8 @@ function instructorOf(Gen, def) {
                         [st.textPenOn ? '글 위 펜 주석 끄기' : '글 위 펜 주석 켜기', st.textPenOn ? '지금 켜짐 · 답안 글 위를 끌면 선이 그려집니다' : '답안 글 위에 펜으로 표시', () => self.setState({ textPenOn: !st.textPenOn })],
                         '-',
                         record && ['작성 과정 재생', totalMin ? `총 ${totalMin}분` : '', () => self.setState({ replay: true })],
-                        [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? (ai.model === 'seed' ? '표본 데이터 (실제 AI 결과 아님)' : `${hhmm(ai.at)} 비교`) : aiJobText, st.aiBusy || d.aiJob?.state === 'running' ? null : runAi]
-                      ].filter(Boolean).map((x, i) => x === '-' ? <div key={'sep' + i} style={{ height: 1, background: '#F2F4F6', margin: '4px 6px' }} /> : (
+                        !second && [st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교', ai ? (ai.model === 'seed' ? '표본 데이터 (실제 AI 결과 아님)' : `${hhmm(ai.at)} 비교`) : aiJobText, st.aiBusy || d.aiJob?.state === 'running' || st.shown ? null : runAi]
+                      ].filter(Boolean).filter((x, i, a) => x !== '-' || i < a.length - 1).map((x, i) => x === '-' ? <div key={'sep' + i} style={{ height: 1, background: '#F2F4F6', margin: '4px 6px' }} /> : (
                         <button key={x[0]} type="button" role="menuitem" disabled={!x[2]} onClick={() => { self.setState({ more: false }); x[2] && x[2](); }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 52, padding: '8px 12px', border: 'none', borderRadius: 8, background: 'transparent', fontFamily: 'inherit', cursor: x[2] ? 'pointer' : 'default', textAlign: 'left', opacity: x[2] ? 1 : 0.5 }} className="hdr-item">
                           <span style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{x[0]}</span>{x[1] && <span style={{ fontSize: 12, color: C.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{x[1]}</span>}
                         </button>
@@ -617,7 +620,7 @@ function instructorOf(Gen, def) {
                 <span style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }} title={false ? '5 · 6단계는 한 영역으로 채점합니다 — 등급 하나' : undefined}><b style={{ fontSize: 15 }}>{false ? curStep.name : R.name}</b>{false && <span style={{ fontSize: 12, color: C.sub }}>5·6 공통</span>}<span style={{ padding: '1px 7px', borderRadius: 6, background: '#DFF5EA', color: '#027648', fontSize: 12, fontWeight: 700 }}>{R.w}%</span></span>
                 <div role="group" aria-label={`${R.name} 등급`} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(8, 42px)', gap: 4, ...(st.shown ? { opacity: 0.45 } : {}) }}>
                   {R.opts.map((o, gi) => { const aiPick = R.aiIndex === gi && effScores[tab] !== gi;
-                    return <button key={gi} type="button" aria-label={o.aria} aria-pressed={effScores[tab] === gi} onClick={o.pick} disabled={!!st.shown} title={aiPick ? 'AI 제안 등급 — 누르면 이 등급으로' : undefined} style={{ position: 'relative', height: 44, padding: 0, borderRadius: 8, fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, fontWeight: 600, cursor: 'pointer', ...(aiPick ? { background: '#E8F3FF', color: '#191F28', border: '2px dashed #3182F6' } : { background: o.bg, color: o.fg, border: `1px solid ${o.bd}` }) }}>{o.v}
+                    return <button key={gi} type="button" aria-label={o.aria} aria-pressed={effScores[tab] === gi} onClick={o.pick} disabled={!!st.shown} title={aiPick ? 'AI 제안 등급 — 누르면 이 등급으로' : undefined} style={{ position: 'relative', height: 44, padding: 0, borderRadius: 8, fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, fontWeight: 600, cursor: st.shown ? 'not-allowed' : 'pointer', ...(aiPick ? { background: '#E8F3FF', color: '#191F28', border: '2px dashed #3182F6' } : { background: o.bg, color: o.fg, border: `1px solid ${o.bd}` }) }}>{o.v}
                       {R.aiIndex === gi && <span aria-hidden="true" style={{ position: 'absolute', top: -7, right: -4, padding: '0 4px', borderRadius: 6, background: '#3182F6', color: '#FFFFFF', fontFamily: 'inherit', fontSize: 9, fontWeight: 700, lineHeight: '14px' }}>AI</span>}</button>; })}
                 </div>
                 <span style={{ flex: 'none', display: 'inline-flex', alignItems: 'baseline', gap: 8, marginLeft: 'auto' }}>
@@ -636,7 +639,8 @@ function instructorOf(Gen, def) {
                 {prevStep && <button type="button" onClick={() => self.setState({ tab: prevStep.area, scr6: prevStep.scr6 })} title={prevStep.name + '(으)로'} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: '#F2F4F6', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>이전 단계</button>}
                 {nextStep && <button type="button" onClick={() => self.setState({ tab: nextStep.area, scr6: nextStep.scr6 })} title={nextStep.name + '(으)로 · 등급은 자동 저장'} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>다음 단계</button>}
                 {/* 마지막 단계: 「다음 단계」 자리에 평가 저장 · 다음 답안 (사용자 2026-11-19 「왜 마지막 7단계에서 이전 버튼만 있지」 — 서랍 안에만 있었다) */}
-                {!nextStep && <>{!canSave && blockText && <span role="note" style={{ fontSize: 12, fontWeight: 600, color: '#C24700', lineHeight: 1.35, maxWidth: 260 }}>{blockText}</span>}<button type="button" onClick={saveNext} disabled={!canSave} title={canSave ? firstNote + saveTxt : blockText} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', ...(canSave ? {} : { background: '#E5E8EB', color: '#8B95A1', cursor: 'not-allowed' }) }}>{saveLabel}</button></>}
+                {/* 막힌 까닭은 단추 바로 위 작은 글로 — 옆에 두면 7단계 등급 줄에서 단추가 다음 줄로 밀렸다 (감사 2026-11-23 B7) */}
+                {!nextStep && <span style={{ position: 'relative', flex: 'none', display: 'inline-flex' }}>{!canSave && blockText && <span role="note" style={{ position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', padding: '3px 8px', borderRadius: 6, background: '#FFF3E0', fontSize: 12, fontWeight: 600, color: '#C24700', lineHeight: 1.35, whiteSpace: 'nowrap', maxWidth: 560, overflow: 'hidden', textOverflow: 'ellipsis' }}>{blockText}</span>}<button type="button" onClick={saveNext} disabled={!canSave} title={canSave ? firstNote + saveTxt : blockText} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', ...(canSave ? {} : { background: '#E5E8EB', color: '#8B95A1', cursor: 'not-allowed' }) }}>{saveLabel}</button></span>}
               </div>
             );
           }
@@ -655,8 +659,8 @@ function instructorOf(Gen, def) {
           view === 'input' && loaded ? (
             <div key="asisbar" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 14px', background: '#F2F4F6', borderRadius: 12, fontSize: 14, color: '#4E5968' }}>
               <b style={{ color: '#191F28' }}>{asisKey ? '모범답안 화면' : '학생 화면 그대로'}</b>
-              <span style={{ flex: 1 }}>{ai ? '읽기 전용' : 'AI 평가 결과 없음'}</span>
-              {ai && <button type="button" onClick={() => self.setState({ view: 'items', asisWho: 'stu' })} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#FFFFFF', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>AI 평가로 돌아가기</button>}
+              <span style={{ flex: 1 }}>읽기 전용</span>
+              {<button type="button" onClick={() => self.setState({ view: 'items', asisWho: 'stu' })} style={{ height: 40, padding: '0 14px', border: 'none', borderRadius: 10, background: '#FFFFFF', color: '#333D4B', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{ai ? 'AI 평가로 돌아가기' : '채점 화면으로 돌아가기'}</button>}
             </div>
           ) : null,
           view === 'input' ? (
@@ -679,9 +683,10 @@ function instructorOf(Gen, def) {
                   </span>
                 )}
                 {/* 학생이 본 답안은 AI 다시 비교도 막는다 — 읽기 전용 규칙과 같게 (재검수 2026-11-20 · 서버 grading/ai.js 도 409) */}
-                <button onClick={runAi} disabled={!loaded || st.aiBusy || d.aiJob?.state === 'running' || !!st.shown} aria-busy={st.aiBusy} title={st.shown ? '결과를 공개한 답안 — 다시 비교하지 않습니다' : '답안지(모범답안)와 항목별로 비교해 판정 · 등급 제안을 받습니다'} style={{ ...aiBtn, opacity: !loaded || st.shown ? 0.45 : 1, ...(st.shown ? { cursor: 'not-allowed' } : {}) }}>
+                {/* AI 비교는 출제 교관 (1차) 만 — 2차 교관은 독립 채점 (감사 2026-11-23 A2 · 서버도 404) */}
+                {!second && <button onClick={runAi} disabled={!loaded || st.aiBusy || d.aiJob?.state === 'running' || !!st.shown} aria-busy={st.aiBusy} title={st.shown ? '결과를 공개한 답안 — 다시 비교하지 않습니다' : '답안지(모범답안)와 항목별로 비교해 판정 · 등급 제안을 받습니다'} style={{ ...aiBtn, opacity: !loaded || st.shown ? 0.45 : 1, ...(st.shown ? { cursor: 'not-allowed' } : {}) }}>
                   {st.aiBusy ? 'AI 비교 중…' : ai ? 'AI 다시 비교' : 'AI 비교'}
-                </button>
+                </button>}
               </Fragment>
             );
           case 'span#43': {
@@ -812,6 +817,9 @@ function instructorOf(Gen, def) {
       window.addEventListener('mdmp:change', this.onLive);
       this.onResize = () => this.measure(); // 화면 폭이 바뀌면 항목 칸 자리를 다시 잰다 (글 위 펜 주석)
       window.addEventListener('resize', this.onResize);
+      // Esc 로 「⋯」 메뉴를 닫는다 (감사 2026-11-23 B7 — 바깥을 눌러야만 닫혔다)
+      this.onKey = (e) => { if (e.key === 'Escape' && this.state.more) this.setState({ more: false }); };
+      window.addEventListener('keydown', this.onKey);
       if (this.context && this.context.role === 'instructor') load(this);
       this.measure();
     }
@@ -821,6 +829,7 @@ function instructorOf(Gen, def) {
       window.removeEventListener('beforeunload', this.onUnload);
       window.removeEventListener('mdmp:change', this.onLive);
       window.removeEventListener('resize', this.onResize);
+      window.removeEventListener('keydown', this.onKey);
       if (this.timer) this.onUnload();
     }
     // the text annotation layer covers the whole answer (scrolls with it)

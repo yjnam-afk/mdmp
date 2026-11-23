@@ -89,8 +89,9 @@ export default function Page() {
   const checks = [
     [left === 0, '채점', left === 0 ? `${s.submitted}건 모두 채점` : [s.grading && `채점 중 ${s.grading}건`, s.ungraded && `미채점 ${s.ungraded}건`].filter(Boolean).join(', '), left ? [['답안 평가', `/i/${id}/Instructor`]] : []],
     // 2차 채점 (2026-11-15): 학생 점수는 늘 1차 — 교관이 요청한 2차 · 표본 2차가 남았거나 1차 · 2차 차이가 크면 (협의 필요) 알리기만 한다
-    [s.second === 0, '2차 채점', s.second === 0 ? '2차 채점 모두 끝남' : `2차 채점 ${s.second}건 남음, 공개는 1차 등급`, s.second ? [] : []],
-    ...(s.sampleLeft ? [[false, '2차 표본', `표본 ${s.sampleLeft}건 2차 채점 남음, 공개 등급과 무관`, []]] : []),
+    // 교관이 요청한 2차 (공개 전에 끝낼 일) 와 마감 때 자동으로 고른 표본 2차 (일치도 확인용 · 공개와 무관) 를 나눠 말한다 — 「모두 끝남 ✓」 옆에 「표본 남음」 이 같이 떠 모순으로 읽혔다 (감사 2026-11-23 B5)
+    [s.second === 0, '요청한 2차', s.second === 0 ? '교관이 요청한 2차 채점 없음 · 모두 끝남' : `2차 채점 ${s.second}건 남음, 공개는 1차 등급`, []],
+    ...(s.sampleLeft ? [[false, '표본 2차', `일치도 확인용 표본 ${s.sampleLeft}건 남음 (공개 등급과 무관)${s.sampleNoGrader ? `, ${s.sampleNoGrader}건은 2차 교관 미지정 — 답안 평가에서 지정` : ''}`, s.sampleNoGrader ? [['답안 목록', `/i/${id}/InstQueue`]] : []]] : []),
     ...(s.review ? [[false, '채점 협의', `1차와 2차 등급 차이 큰 답안 ${s.review}건 협의 필요`, []]] : []),
   ];
   const live = st === 'closed' || st === 'released';
@@ -104,9 +105,11 @@ export default function Page() {
           <span style={{ flex: 1, fontSize: 12, color: C.sub }}>
             {st === 'released' ? `결과 공개 ${mdhm(task.releasedAt)}${changed ? ' · 저장 안 됨' : ''}` : st === 'closed' ? (() => { const n = checks.filter((c) => !c[0]).length; return `작성 마감 ${mdhm(task.closeAt)}${n ? `, 확인할 항목 ${n}건` : ''}`; })() /* 0건이면 말하지 않는다 (사용자 2026-11-16 「마감, 공개 전 확인 0건 이건 뭐야」) */ : ''}
           </span>
-          {st === 'released' && <ConfirmButton style={btn(false)} disabled={busy} danger={false} ask="결과 공개를 취소할까요? 학생 화면에서 결과가 내려갑니다." onConfirm={unrelease}>공개 취소</ConfirmButton>}
-          {st === 'released' && <button style={{ ...btn(true), opacity: changed && !busy ? 1 : 0.5 }} disabled={!changed || busy} onClick={release}>공개 설정 저장</button>}
-          {st === 'closed' && <button style={{ ...btn(true), opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={release}>결과 공개</button>}
+          {st === 'released' && <ConfirmButton style={btn(false)} disabled={busy} danger={false} ask="결과 공개를 취소할까요? 학생 화면에서 결과가 내려갑니다." cancel="그대로 두기" ok="공개 취소하기" onConfirm={unrelease}>공개 취소</ConfirmButton>}
+          {st === 'released' && <button style={{ ...btn(true), opacity: changed && !busy ? 1 : 0.5, ...(!changed || busy ? { cursor: 'not-allowed' } : {}) }} disabled={!changed || busy} onClick={release}>공개 설정 저장</button>}
+          {st === 'closed' && // 결과 공개: 항목마다 공개 · 비공개를 다 고르기 전에는 막고, 누르면 한 번 더 묻는다 (공개 취소 · 마감과 같게 — 감사 2026-11-23 B1)
+          <ConfirmButton style={{ ...btn(true), opacity: busy || !allPicked(items) ? 0.5 : 1 }} disabled={busy || !allPicked(items)} danger={false} title={allPicked(items) ? undefined : '항목마다 공개 · 비공개를 골라 주세요'}
+            ask={`결과를 공개할까요? 제출한 학생 ${s.submitted}명이 결과를 보게 되고 알림이 갑니다.`} cancel="그대로 두기" ok="결과 공개" onConfirm={release}>결과 공개</ConfirmButton>}
           {st === 'open' && <ConfirmButton style={btn(true)} disabled={busy} danger={false} ask={`작성을 마감할까요?
 미제출 ${s.notSubmitted}명`} onConfirm={close}>작성 마감</ConfirmButton>}
           {(st === 'draft' || st === 'scheduled') && <button style={btn(true)} onClick={() => nav(`/i/${id}/Author`)}>과제 출제로</button>}

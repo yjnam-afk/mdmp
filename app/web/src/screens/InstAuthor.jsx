@@ -128,7 +128,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
     //   진행 중은 늘리기만 — 서버가 줄이기는 409 로 막고 늘리면 마감도 같은 만큼 늦춘다 (tasks/author.js). 바로 저장해 학생 화면에도 곧 반영
     hrDown: () => editable && c.edit({ minutes: Math.max(60, t.minutes - 30) }),
     hrUp: () => (editable ? c.edit({ minutes: Math.min(1440, t.minutes + 30) })
-      : t.status === 'open' && t.minutes < 1440 ? (c.edit({ minutes: Math.min(1440, t.minutes + 30) }, true), notify('제한시간 30분 연장 · 마감도 30분 늦춤')) : undefined),
+      // 진행 중 연장은 학생 화면 · 마감 시각이 바로 바뀌고 되돌릴 수 없다 — 한 번 묻는다 (감사 2026-11-23 B2)
+      : t.status === 'open' && t.minutes < 1440 ? (async () => { if (!(await ask('제한시간을 30분 늘릴까요? 마감도 30분 늦춰지고, 진행 중에는 다시 줄일 수 없습니다.', { ok: '30분 연장' }))) return; c.edit({ minutes: Math.min(1440, t.minutes + 30) }, true); notify('제한시간 30분 연장 · 마감도 30분 늦춤'); })() : undefined),
     classes: [], classCount: 1, studentCount: (t.targets || []).length || stu,
     scenario: t.scenario, setScenario: () => {},
     attCount: 0, atts: [], maps: [], enemy: '', setEnemy: () => {},
@@ -173,7 +174,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'header#2': { style: HDR }, 'div#3': { hidden: true },
       // 제한시간 −/+ : 못 쓰는 단추는 회색 비활성 (진행 중 = − 만 · 마감 · 공개 = 둘 다) — 시안 style 을 다시 적고 흐리게
       'button:제한시간 줄이기': editable ? undefined : { disabled: true, title: t.status === 'open' ? '진행 중에는 줄일 수 없습니다' : '진행이 끝난 과제', style: { width: '48px', height: '100%', border: 'none', background: '#F2F4F6', fontSize: '18px', opacity: 0.4, cursor: 'not-allowed' } },
-      'button:제한시간 늘리기': editable || t.status === 'open' ? (editable ? undefined : { title: '제한시간 30분 연장 (마감도 같이 늦춤)' }) : { disabled: true, title: '진행이 끝난 과제', style: { width: '48px', height: '100%', border: 'none', background: '#F2F4F6', fontSize: '18px', opacity: 0.4, cursor: 'not-allowed' } },
+      'button:제한시간 늘리기': editable || t.status === 'open' ? (editable ? undefined : { title: '제한시간 30분 연장 (마감도 같이 늦춤)', style: { width: '48px', height: '100%', border: 'none', background: '#F2F4F6', fontSize: '18px', cursor: 'pointer' } }) : { disabled: true, title: '진행이 끝난 과제', style: { width: '48px', height: '100%', border: 'none', background: '#F2F4F6', fontSize: '18px', opacity: 0.4, cursor: 'not-allowed' } },
       'a:과제 출제': { hidden: true }, // 시안의 머리줄 메뉴 「과제 출제」 — 숨김: 위 주석 (머리줄 정리 2026-11-12)
       'a:답안 평가': { hidden: true }, // 시안의 머리줄 메뉴 「답안 평가」 — 숨김: 위와 같음
       // 단계 (과제 · 문제지 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
@@ -182,7 +183,8 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'main#13': { className: 'ia-scroll' }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다)
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
       'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
-      'input#20': { ...field(t.title, (x) => c.edit({ title: x.slice(0, 40) }), !editable), 'aria-label': '과제명', maxLength: 40, title: '40자까지' }, // 첫 화면 카드에 두 줄로 들어가는 길이
+      // 읽기 전용이면 회색 칸 (흰 칸이라 고칠 수 있어 보였다 — 감사 2026-11-23 B4) · 그대로면 시안 모양
+      'input#20': { ...field(t.title, (x) => c.edit({ title: x.slice(0, 40) }), !editable), 'aria-label': '과제명', maxLength: 40, title: editable ? '40자까지' : '공개한 과제는 과제명을 바꿀 수 없습니다', ...(editable ? {} : { style: { height: '46px', boxSizing: 'border-box', padding: '0 12px', border: '1px solid #E5E8EB', borderRadius: '10px', fontSize: '15px', color: '#4E5968', background: '#F2F4F6', cursor: 'default', outline: 'none' } }) }, // 첫 화면 카드에 두 줄로 들어가는 길이
       // 훈련 시나리오명 칸 없음 — 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) · 적어 둔 값은 DB 에 남는다
       'label#41': { hidden: true },
       // 공개 시각: 글칸 (MM-DD HH:MM) 대신 날짜 · 시각 고르기 (사용자 2026-11-12 「공개 시각 입력 방식은 텍스트필드 말고」) — 저장 형식은 그대로, 비우면 즉시 공개
@@ -294,6 +296,8 @@ export default function InstAuthorPage({ user }) {
       try {
         // 새 과제: 초안을 바로 만들고 그 주소로 (유형은 1단계에서 바꿈)
         const t = taskId ? await api.get(`/tasks/${taskId}`) : await api.post('/tasks', { type: 'def' });
+        // 2차 채점만 맡은 교관은 출제 화면을 열 수 없다 — 다른 교관의 과제 (감사 2026-11-23 A4)
+        if (t.secondOnly) { setErr('과제가 없습니다'); return; }
         if (!taskId) nav(`/i/${t.id}/Author`, { replace: true });
         setTask(t); loadChecks(t.id);
         // 모범답안 진행 · 항목 · 명령서 변경 (한 번에 — 이 응답이 stale 도 준다)

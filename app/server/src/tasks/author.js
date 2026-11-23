@@ -83,6 +83,16 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
     if (bad.length) throw new HttpError(409, `진행 중인 과제는 이 항목을 고칠 수 없습니다: ${bad.join(', ')}`);
   }
   const f = taskFields(live ? { minutes: b.minutes, targets: b.targets, targetClasses: b.targetClasses } : b, t);
+  // 마감 · 결과 공개 뒤: 제한시간 · 대상 학생 · 대상 반은 그대로 (지금 값과 같으면 통과 — 화면이 한 번에 보내는 값) ·
+  //   결과 공개 뒤에는 마감 시각도 (마감한 과제의 마감 연장은 다시 여는 기능이라 둔다) — 감사 2026-11-23 A5
+  if (t.status === 'closed' || t.status === 'released') {
+    const bad = [];
+    if (f.minutes !== undefined && f.minutes !== t.minutes) bad.push('제한시간');
+    if (f.targets !== undefined && JSON.stringify(P(f.targets, []).slice().sort()) !== JSON.stringify(P(t.targets, []).slice().sort())) bad.push('대상 학생');
+    if (f.target_classes !== undefined && JSON.stringify(P(f.target_classes, []).slice().sort()) !== JSON.stringify(P(t.target_classes, []).slice().sort())) bad.push('대상 반');
+    if (t.status === 'released' && b.closeAt !== undefined && (b.closeAt ? Date.parse(b.closeAt) : null) !== (t.close_at ? Date.parse(t.close_at) : null)) bad.push('마감 시각');
+    if (bad.length) throw new HttpError(409, `${t.status === 'released' ? '결과를 공개한' : '마감한'} 과제는 이 항목을 고칠 수 없습니다: ${bad.join(', ')}`);
+  }
   // 진행 중 제한시간: 늘리기만 (줄이면 이미 시간을 넘긴 학생이 지난 시각으로 곧바로 자동 제출된다 — 점검 2026-11-20 Q-26).
   //   늘리면 마감 (close_at) 도 같은 만큼 뒤로 — 아니면 늘린 시간을 마감에서 잘린다
   if (live && f.minutes !== undefined && f.minutes !== t.minutes) {
