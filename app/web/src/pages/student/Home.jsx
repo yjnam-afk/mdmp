@@ -5,12 +5,12 @@
 //   · 알림 목록 = 과제 (공개 · 마감 임박 · 미제출 마감 · 결과 공개) · 질문 답변 — 정책은 pages/LiveNotice 머리말
 //   · 실시간: 서버 변경이 오면 목록을 다시 받는다 · 동기화 문제 (단말에만 있는 답안 변경 · 연결 끊김) 는 있을 때만 상단에
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, mdhm, hhmm, remaining } from '../../data/api.js';
 import { useLive } from '../../data/live.js';
 import { pendingCount } from '../../data/answer.js';
 import { STEPS } from '../../../../shared/mdmp.js';
-import { C, font, mono, TYPE, Notice, S2, QCount, Loading, ScoreLine } from '../ui.jsx';
+import { C, font, mono, TYPE, Notice, S2, QCount, Loading, ScoreLine, Frame } from '../ui.jsx';
 import { Brand, TopBtn, Profile, ICON } from '../TopBar.jsx';
 import { StateLabel, TitleRow, HeroRow, linkBtn, fig, Pager, span, dateOf, daysLeft } from '../TaskParts.jsx';
 
@@ -38,6 +38,7 @@ function view(t) {
   const primary = status === '진행 중' ? (m ? [`이어서 작성 · ${step.n}단계`, path(step.screen)] : ['작성 시작', path('Main')])
     : status === '평가 완료' ? ['평가 결과 · 피드백', path('Result')]
     : status === '평가 대기' ? ['제출 답안 보기', path('Main')]
+    : status === '미제출' && st === 'released' && t.learn ? ['학습자료', path('Learn')] // 결과 공개 뒤 미제출 = 평가 결과가 없어 학습자료가 할 일 (줄 단추 하나 — 사용자 2026-11-23 「결과보기와 학습자료가 나란히」)
     : status === '미제출' && m ? ['작성한 답안 보기', path('Main')]
     : status === '공개 예정' && t.preview ? ['문제지 미리 보기', path('Preview')] : null; // 사전 열람 허용 (배포 설정) — 작성은 공개 뒤
   const used = submitted && m.startedAt ? Math.round((Date.parse(m.submittedAt) - Date.parse(m.startedAt)) / 60000) + '분' : '—';
@@ -150,9 +151,11 @@ const NewDot = ({ label }) => <i role="img" aria-label={label} title={label} sty
 // 줄 단추 이름 (칸이 좁아 짧게 — 카드는 「이어서 작성 · 2단계」 「평가 결과 · 피드백」)
 const ROW_BTN = { '진행 중': null, '평가 완료': '결과 보기', '평가 대기': '답안 보기', '미제출': '답안 보기', '공개 예정': '미리 보기' };
 const LIST_COLS = 'minmax(0, 1fr) 110px 104px 130px 96px 104px'; // 끝 = 줄 단추 (교관 목록과 같은 자리)
-function TaskList({ rows, nav }) {
-  const [all, setAll] = useState(false);
-  const [f, setF] = useState(''); // '' = 전체 · 아니면 학생 단계 (미제출 포함)
+// 「모두 보기 ›」 = 따로 화면 (/s/tasks · 찾기 · 10줄씩) — 교관 「전체 과제」 (/i/tasks) 와 같게. 제자리에서 펼치면 같은 단추가 「5개만 보기」 · 「접기」 가 됐다
+//   (사용자 2026-11-23 「5개만 보기는 또 뭐래」 · 「접기가 맞아?」)
+function TaskList({ rows, nav, compact, initial = '' }) {
+  const all = !compact;
+  const [f, setF] = useState(initial); // '' = 전체 · 아니면 학생 단계 (미제출 포함)
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const qq = q.trim().toLowerCase();
@@ -162,13 +165,13 @@ function TaskList({ rows, nav }) {
   const shown = list.slice(pg * PER, pg * PER + PER);
   return (
     <section aria-label="과제 목록" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700 }}>과제 목록</h2>
+      {compact && <h2 style={{ margin: '0 0 0 2px', fontSize: 18, fontWeight: 700 }}>과제 목록</h2>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span role="group" aria-label="단계" style={S2.segBox()}>{[['', '전체'], ...[...STU_NAMES, '미제출'].map((k) => [k, k])].map(([k, n]) => { const c = k ? rows.filter((x) => groupOf(k).includes(x.v.status)).length : rows.length; if (k && !c) return null;
           return <button key={k || 'all'} type="button" aria-pressed={f === k} style={S2.seg(f === k)} onClick={() => { setF(k); setPage(0); }}>{n}<span style={{ opacity: 0.55, fontWeight: 500 }}>{c}</span></button>; })}</span>
         <span style={{ flex: 1 }} />
         {all && <input aria-label="과제 검색" placeholder="번호 · 제목 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} style={{ height: 36, width: 200, padding: '0 12px', boxSizing: 'border-box', borderRadius: 10, border: `1px solid ${C.line}`, background: '#FFFFFF', color: S2.ink, fontSize: 14, fontFamily: font }} />}
-        <button type="button" style={linkBtn} onClick={() => { setAll(!all); setPage(0); setQ(''); }}>{all ? '5개만 보기' : `${f || '전체 과제'} ${list.length}개 모두 보기 ›`}</button>
+        {compact && <button type="button" style={linkBtn} onClick={() => nav(`/s/tasks${f ? '?status=' + encodeURIComponent(f) : ''}`)}>{`${f || '전체 과제'} ${list.length}개 모두 보기 ›`}</button>}
       </div>
       <div role="table" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 16, overflow: 'hidden' }}>
         <div role="row" className="tl-row" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, gap: 12, alignItems: 'center', height: 44, padding: '0 20px', background: '#FAFBFC', borderBottom: `1px solid ${C.line}`, fontSize: 12, fontWeight: 600, color: S2.sub }}>
@@ -189,12 +192,9 @@ function TaskList({ rows, nav }) {
               <span style={{ fontSize: 14, whiteSpace: 'nowrap', position: 'relative', display: 'flex', alignItems: 'center' }}>{v.status === '평가 완료' && g ? <ScoreLine total={g.total} grade={g.grade} pass={g.pass} size={17} /> : <span style={{ color: '#B0B8C1' }}>—</span>}{v.status === '평가 완료' && !t.mine?.resultSeenAt && <NewDot label="새 결과" />}</span>
               <span style={{ fontSize: 14, position: 'relative', display: 'flex', alignItems: 'center' }}>{qn.total ? <button type="button" onClick={() => nav(qnaPath(t, v))} style={{ border: 'none', background: 'none', padding: '8px 0', cursor: 'pointer', fontFamily: font, fontSize: 14, color: S2.ink }}><QCount total={qn.total} open={qn.total - (qn.answered || 0)} bare /></button> : <span style={{ color: '#B0B8C1' }}>—</span>}{qn.unread > 0 && <NewDot label="새 답변" />}</span>
               {/* 줄 단추 = 그 과제의 다음 일 (카드 주 단추와 같은 화면 · 짧은 이름) — 교관 목록처럼 (사용자 2026-11-18 「학생 목록에는 버튼 안 넣어도 되는겨?」 — 과제명을 눌러야 갔다) */}
-              {/* 학습자료 (사용자 2026-11-19 「학생쪽에 학습자료 버튼 어디갔어」 — 11-18 첫 화면 「할 일」 에서 결과 카드가 빠지며 같이 없어졌다):
-                  교관이 학생에게 보낸 학습자료가 있는 과제 (t.learn — 결과 공개 뒤) 면 줄 단추 아래에. 미제출 학생도 (평가 결과로는 못 간다) */}
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: t.learn ? '8px 0' : 0 }}>
-                {v.primary ? <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.primary[1])}>{v.status === '진행 중' ? (v.m ? '이어서 작성' : '작성 시작') : ROW_BTN[v.status] || v.primary[0]}</button> : null}
-                {t.learn && (v.status === '평가 완료' || v.status === '미제출') && <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.path('Learn'))}>학습자료</button>}
-              </span>
+              {/* 줄 단추는 하나 (사용자 2026-11-23 「결과보기와 학습자료가 나란히」): 학습자료는 평가 결과 화면 머리 메뉴 「평가 결과 · 학습자료 · 교관에게 질문」 에서.
+                  결과 공개 뒤 미제출이면 줄 단추가 학습자료 (view primary) */}
+              {v.primary ? <button type="button" style={S2.soft({ height: 36, padding: '0 8px', fontSize: 14, width: '100%' })} onClick={() => nav(v.primary[1])}>{v.status === '진행 중' ? (v.m ? '이어서 작성' : '작성 시작') : v.primary[0] === '학습자료' ? '학습자료' : ROW_BTN[v.status] || v.primary[0]}</button> : <span />}
             </div>
           );
         })}
@@ -203,6 +203,25 @@ function TaskList({ rows, nav }) {
       {all && pages > 1 && <span style={{ fontSize: 13, color: S2.sub, textAlign: 'center' }}>{list.length}개 중 {pg * PER + 1}–{Math.min(list.length, pg * PER + PER)}</span>}
       {all && <Pager page={pg} pages={pages} onPage={setPage} />}
     </section>
+  );
+}
+
+// 전체 과제 화면 (/s/tasks) — 첫 화면 과제 목록의 「모두 보기 ›」 (교관 InstTasks 와 같은 틀)
+export function StudentTasks() {
+  const nav = useNavigate();
+  const [params] = useSearchParams(); // ?status=결과 — 첫 화면에서 고른 단계 태그 그대로
+  const [tasks, setTasks] = useState(null);
+  const [err, setErr] = useState('');
+  const load = () => api.get('/tasks').then(setTasks).catch((e) => { setErr(e.message); setTasks((x) => x || []); });
+  useEffect(() => { load(); }, []);
+  useLive(() => { clearTimeout(StudentTasks.t); StudentTasks.t = setTimeout(load, 300); });
+  return (
+    <Frame title="전체 과제">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {err && <Notice kind="error">{err}</Notice>}
+        {tasks === null ? <Loading /> : <TaskList rows={tasks.map((t) => ({ t, v: view(t) }))} nav={nav} initial={params.get('status') || ''} />}
+      </div>
+    </Frame>
   );
 }
 
@@ -249,7 +268,7 @@ export default function StudentHome({ user, onLogout }) {
         {tasks && (cards.length
           ? <div className="now-grid">{cards.map(({ t, v }) => <NowCard key={t.id} t={t} v={v} nav={nav} />)}</div>
           : <section style={{ ...S2.card, alignItems: 'center', padding: '28px 22px' }}><span style={{ color: S2.sub, fontSize: 15 }}>{'할 일 없음'}</span></section>)}
-        {tasks && <div style={{ marginTop: 12 }}><TaskList rows={rows} nav={nav} /></div>}
+        {tasks && <div style={{ marginTop: 12 }}><TaskList rows={rows} nav={nav} compact /></div>}
       </main>
     </div>
   );

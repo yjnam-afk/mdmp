@@ -29,6 +29,7 @@ import { clearReminders } from './data/appNotify.js';
 import Result from './pages/student/Result.jsx';
 import Learn from './pages/student/Learn.jsx';
 import MyLibrary from './pages/student/MyLibrary.jsx';
+import { StudentTasks } from './pages/student/Home.jsx';
 import LibraryEdit from './pages/student/LibraryEdit.jsx';
 import StudentQnA from './pages/student/QnA.jsx';
 import Preview from './pages/student/Preview.jsx';
@@ -94,6 +95,7 @@ export default function App() {
       <Route path="/" element={<Home key={user.id} user={user} onLogout={logout} />} />
       <Route path="/login" element={<Navigate to="/" replace />} />
       {instRoutes(user, inst)}
+      <Route path="/s/tasks" element={stud(<StudentTasks />)} />{/* 첫 화면 과제 목록 「모두 보기 ›」 */}
       <Route path="/s/library" element={stud(<MyLibrary />)} />
       <Route path="/s/library/:id" element={stud(<LibraryEdit />)} />{/* 보관함 사본 편집 */}{/* 이름 메뉴 › 도/서식 보관함 */}
       {/* 보관함은 하나 — 3단계 「보관함에서 불러오기」 도 이름 메뉴의 도/서식 보관함으로 (사용자 2026-11-16 「아직도 도서식 보관함과 방책 내 보관함과 내용이 달라」) · 닫으면 연 단계로 */}
