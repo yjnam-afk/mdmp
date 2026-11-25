@@ -270,7 +270,14 @@ test('내 정보: 학생은 소속 반 · 교관은 담당 반 · 비밀번호 �
 test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · 치명적 오류 · 공통 지표 · 종합) · 문제지 · 모범답안', async () => {
   const A = (await call('POST', '/admin/login', null, { serial: 'inst01', password: '1234' })).body.token;
   const L = (await call('GET', '/admin/data/learn', A)).body;
-  assert.equal(L.schema, 'mdmp-grading-train/4');
+  assert.equal(L.schema, 'mdmp-grading-train/5');
+  // D3 · D4 · D6 (2026-11-25): 학습자료 선정 · 작성 과정 · 2차 요청 — 칸이 모든 줄에 있다
+  assert.ok(L.rows.every((x) => 'learn' in x && 'process' in x && typeof x.secondRequested === 'boolean'), '새 칸');
+  assert.ok(L.rows.some((x) => x.process && Array.isArray(x.process.edits) && 'stepMinutes' in x.process), '작성 과정');
+  assert.ok(L.rows.filter((x) => x.secondRequested).every((x) => ['교관', '표본'].includes(x.secondRequestBy)), '2차 요청 구분');
+  const QA = (await call('GET', '/admin/data/questions', A)).body;
+  assert.equal(QA.schema, 'mdmp-questions/1');
+  assert.ok(QA.rows.every((x) => !('student' in x) && (x.repliedBy === null || /^교관[0-9]+$/.test(x.repliedBy))), '질문 · 답변: 학생 이름 없음 · 교관 익명');
   assert.ok(L.count > 0);
   const r = L.rows[0];
   // train/4 (학습용 검수 2026-11-20): 시연 표시 · 총점 · 최종 등급 · 익명 교관 · 미평가 null · 등급 차이
@@ -297,6 +304,17 @@ test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · �
   const T = L.tasks[r.task];
   assert.ok(T.problem && T.rubric.areas.length === r.first.areas.length, '과제 문제지 · 채점 기준');
   assert.ok(!JSON.stringify(L).includes('"student"') && !/stu\d\d/.test(JSON.stringify(L.rows)), '학생 아이디 · 이름 없음');
+  // D1 (2026-11-25): 평가 저장 때 연 단계의 AI 항목 판정 = 「동의」 · 이견 = 교관 판정 · 안 연 단계 = null (미확인)
+  const I2 = (await call('POST', '/login', null, { serial: 'inst02', password: '1234' })).body.token;
+  const qq = (await call('GET', '/tasks/2/queue', I2)).body.rows.find((x) => x.status === '완료' && x.ai === 'done');
+  assert.equal((await call('PUT', `/submissions/${qq.id}/grade`, I2, { checkedTabs: [0] })).status, 200, '연 단계 기록');
+  const fin = (await call('GET', `/submissions/${qq.id}`, I2)).body.grade;
+  const row = (await call('GET', '/admin/data/learn?tasks=A-02', A)).body.rows.find((x) => x.answer === qq.code);
+  for (const it of row.ai.items) {
+    const x = (fin.itemNotes || {})[`${it.tab}|${it.item}`];
+    assert.equal(it.instructor.verdict, x?.v || (it.tab === 0 ? '동의' : null), `${it.tab}단계 ${it.item}`);
+  }
+  assert.ok(row.ai.items.some((it) => it.tab === 0) && row.ai.items.some((it) => it.tab !== 0 && it.instructor.verdict === null), '연 단계만 동의 · 나머지 미확인');
   const G = (await call('GET', '/admin/data/layers/export', A)).body;
   assert.equal(G.schema, 'mdmp-layers/geojson-3');
   if (G.count) assert.ok('synthetic' in G.rows[0], '도식 레이어 시연용 표시');

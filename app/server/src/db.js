@@ -166,6 +166,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS library_hidden (user_id INTEGER NOT NULL REF
 //   item_notes = { '영역|항목': { v: 교관 판정, note } } — AI 항목 판정 (일치 · 부분 …) 에 동의하지 않을 때 (선택). 학생에게 보이지 않는다 (데이터 수집)
 addCol('grades', 'area_notes', "TEXT NOT NULL DEFAULT '{}'");
 addCol('grades', 'item_notes', "TEXT NOT NULL DEFAULT '{}'");
+// 평가 저장 때 교관이 AI 평가 보기로 연 단계 (영역 번호 배열) — 그 단계의 AI 항목 판정은 「확인 후 동의」, 안 연 단계는 미확인 (D1 2026-11-25)
+addCol('grades', 'checked_tabs', "TEXT NOT NULL DEFAULT '[]'");
 // 2차 채점을 맡은 교관 (1차 채점 줄에 — 출제 교관이 「2차 채점 요청」 때 고른다, 사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게」)
 addCol('grades', 'second_to', 'INTEGER');
 // 반 (사용자 2026-11-19 「어드민에서 반 이름을 설정하게 · 학생들 반을 넣어주고 · 반 담당 교관을 넣으면」): 반 이름은 관리자가 정한다 (현장 편성을 우리가 모른다)

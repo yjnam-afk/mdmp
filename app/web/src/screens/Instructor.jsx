@@ -341,6 +341,9 @@ function instructorOf(Gen, def) {
     const canSave = !!loaded && (st.shown ? hasNext : !blockers.length);
     const blockText = blockers.join(' · ');
     const saveLabel = st.shown ? (hasNext ? '다음 답안' : '다음 답안 없음') : hasNext ? '평가 저장 · 다음 답안' : '평가 저장';
+    // 교관이 연 단계 (D1 2026-11-25 — 학습 데이터의 「확인 후 동의」): 답안이 바뀌면 새로 · AI 평가 보기 (항목) 로 본 단계만
+    if (loaded && self.seenSub !== sub.id) { self.seenSub = sub.id; self.seen = new Set(); }
+    if (loaded && ai && !second && view === 'items') self.seen.add(tab);
     const saveNext = async () => {
       if (!loaded) return;
       // 학생이 본 답안 (읽기 전용 · Q-17): 저장하지 않고 다음 답안으로만
@@ -348,7 +351,7 @@ function instructorOf(Gen, def) {
       if (!canSave) return; // 빠진 것이 있으면 단추가 막혀 있다 (blockers)
       // AI 기본 등급으로 둔 영역도 교관이 확인한 등급으로 같이 저장
       self.setState((x) => ({ g: { ...x.g, scores: effScores, done: true }, msgWarn: false }));
-      const r = await save(self, { scores: effScores, done: true });
+      const r = await save(self, { scores: effScores, done: true, ...(self.seen?.size ? { checkedTabs: [...self.seen] } : {}) });
       if (!r) return;
       notify(`답안 ${sub.code} 채점 완료`);
       if (hasNext) go(pos.next);

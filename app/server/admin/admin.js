@@ -597,7 +597,7 @@ PAGES.learn = {
   html() {
     const T = DATA.tasks, pick = T.filter(t => LSEL.has(t.task)), n = (pick.length ? pick : T).reduce((a, t) => a + (t.rows ?? t.withAi), 0);
     const { R, pages, rows } = lpage(T), allOn = R.length && R.every(t => LSEL.has(t.task)), any = Object.values(LF).some(Boolean);
-    return `<div class="page"><div class="ptitle"><h1>채점 학습 데이터</h1><span class="sp flex1"></span><button class="btn" id="fbx" ${DATA.feedback ? '' : 'disabled'} title="답안 평가에서 교관이 AI 항목 판정에 동의하지 않은 기록 (누적 · 학생 비공개)">AI 판정 이견 내보내기${DATA.feedback ? ` (${DATA.feedback}건)` : ''}</button><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
+    return `<div class="page"><div class="ptitle"><h1>채점 학습 데이터</h1><span class="sp flex1"></span><button class="btn" id="fbx" ${DATA.feedback ? '' : 'disabled'} title="답안 평가에서 교관이 AI 항목 판정에 동의하지 않은 기록 (누적 · 학생 비공개)">AI 판정 이견 내보내기${DATA.feedback ? ` (${DATA.feedback}건)` : ''}</button><button class="btn" id="qx" ${DATA.questions ? '' : 'disabled'} title="학생 질문과 교관 답변 (학생은 답안 번호, 교관은 익명 번호)">질문 · 답변 내보내기${DATA.questions ? ` (${DATA.questions}건)` : ''}</button><button class="btn pri" id="lx" ${n ? '' : 'disabled'}>${pick.length ? `고른 과제 ${pick.length}개 내보내기` : '내보내기'}${n ? ` (${n}건)` : ''}</button></div>
     ${critLine('채점이 확정된 학생 답안: 입력(답안 글) · 교관 평가 전부 · AI 판정 · 과제별 문제지와 모범답안 (개인정보 제외)', DATA.rules)}
     <div class="toolbar fbar">${lsearch()}
       <label class="fi"><span>유형</span>${sel('data-lf', 'op', [['', '전체'], ['atk', '공격'], ['def', '방어']], LF.op)}</label>
@@ -620,6 +620,9 @@ PAGES.learn = {
     if ($('#lall')) $('#lall').onchange = e => { lrows(DATA.tasks).forEach(t => e.target.checked ? LSEL.add(t.task) : LSEL.delete(t.task)); rerender(); };
     $('#fbx').onclick = async () => {
       try { const d = await api('GET', '/data/ai-feedback'); exportJSON(d, `MDMP_AI판정이견_${new Date().toISOString().slice(0, 10)}`); toast(`${d.count}건을 내보냈습니다`); } catch (e) { fail(e); }
+    };
+    $('#qx').onclick = async () => {
+      try { const d = await api('GET', '/data/questions'); exportJSON(d, `MDMP_질문답변_${new Date().toISOString().slice(0, 10)}`); toast(`${d.count}건을 내보냈습니다`); } catch (e) { fail(e); }
     };
     $('#lx').onclick = async () => {
       try {

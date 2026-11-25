@@ -123,6 +123,12 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
   else run('INSERT INTO grades (scores, common, tags, comment, annotations, candidate, second_req, done, updated_at, grader_id, submission_id, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...row, req.user.id, s.id, kind);
   if (kind === 'first' && b.secondTo !== undefined) run('UPDATE grades SET second_to = ? WHERE submission_id = ? AND kind = ?', b.secondTo == null ? null : Number(b.secondTo), s.id, kind);
   if (kind === 'first' && b.secondReq === false) run("UPDATE grades SET second_to = NULL WHERE submission_id = ? AND kind = 'first'", s.id);
+  // 교관이 연 단계 (평가 저장 때 보낸다 — D1 2026-11-25): 지금까지 연 단계에 더한다 (다른 날 나눠 채점해도 누적)
+  if (Array.isArray(b.checkedTabs)) {
+    const was = P(gradeOf(s.id, kind)?.checked_tabs, []);
+    const tabs = [...new Set([...was, ...b.checkedTabs.map(Number)])].filter((x) => Number.isInteger(x) && x >= 0 && x < rubric.areas.length).sort((x, y) => x - y);
+    run('UPDATE grades SET checked_tabs = ? WHERE submission_id = ? AND kind = ?', J(tabs), s.id, kind);
+  }
   // 단계 코멘트 · AI 판정 이견 (보낸 것만 — 예전 화면은 보내지 않는다)
   if (b.areaNotes !== undefined) run('UPDATE grades SET area_notes = ? WHERE submission_id = ? AND kind = ?', J(cleanAreaNotes(b.areaNotes, rubric.areas.length)), s.id, kind);
   if (b.itemNotes !== undefined) {
