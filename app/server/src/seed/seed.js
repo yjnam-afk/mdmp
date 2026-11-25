@@ -377,7 +377,8 @@ export function seedDemo(opts = {}) {
       [3, 8, 0, '상급부대 투명도의 EA 1 위치가 명령서와 조금 달라 보입니다. 어느 것을 따르나요?', null, null, null]
     ];
     const addQ = ([task, stu, stage, text, answer, seen, aSeen]) => {
-      const at = iso(-300 + stu);
+      // 질문 시각은 교관이 읽은 · 답한 시각보다 앞 (시연 질문 1건이 9일 전 답변 · 5시간 전 질문이었다 — 검수 2026-11-25)
+      const at = iso(Math.min(-300 + stu, seen != null ? seen - 30 : Infinity));
       run('INSERT INTO questions (task_id, student_id, stage, text, answer, answered_by, created_at, answered_at, seen_at, answer_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         task, stu, stage, text, answer, answer ? 101 : null, at, answer ? iso((seen ?? -100) + 10) : null, answer || seen != null ? iso(seen ?? -100) : null, aSeen != null ? iso(aSeen) : null);
     };

@@ -275,8 +275,12 @@ test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · �
   assert.ok(L.rows.every((x) => 'learn' in x && 'process' in x && typeof x.secondRequested === 'boolean'), '새 칸');
   assert.ok(L.rows.some((x) => x.process && Array.isArray(x.process.edits) && 'stepMinutes' in x.process), '작성 과정');
   assert.ok(L.rows.filter((x) => x.secondRequested).every((x) => ['교관', '표본'].includes(x.secondRequestBy)), '2차 요청 구분');
+  // D3 (2026-11-25): 학습자료 후보는 모두 선정 칸이 있고 출처가 붙는다 · 후보만이면 교관이 쓰지 않은 칸은 빈 값
+  assert.ok(L.rows.filter((x) => x.first.learnCandidate).every((x) => x.learn && ['채점 후보', '학습자료 화면'].includes(x.learn.source)), '후보 = 선정 칸');
+  assert.ok(L.rows.filter((x) => x.learn?.source === '채점 후보').every((x) => x.learn.on && [x.learn.reason, x.learn.tmt, x.learn.vars, x.learn.note].every((v) => v === null)), '후보만 = 빈 값');
   const QA = (await call('GET', '/admin/data/questions', A)).body;
   assert.equal(QA.schema, 'mdmp-questions/1');
+  assert.ok(QA.rows.every((x) => !x.repliedAt || x.repliedAt >= x.askedAt), '답변은 질문 뒤 (시드 시각)');
   assert.ok(QA.rows.every((x) => !('student' in x) && (x.repliedBy === null || /^교관[0-9]+$/.test(x.repliedBy))), '질문 · 답변: 학생 이름 없음 · 교관 익명');
   assert.ok(L.count > 0);
   const r = L.rows[0];

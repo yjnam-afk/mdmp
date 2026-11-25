@@ -38,7 +38,7 @@ export const LEARN_RULES = [
   '공통 지표에서 평가하지 않은 항목은 빈 값(null)입니다. 「양호」·「보완」만 값으로 기록합니다.',
   '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록하고, 채점 교관은 파일 안에서만 쓰는 익명 번호(교관1, 교관2 …)로 구분합니다.',
   'AI 항목 판정마다 교관 확인을 기록합니다. 이견을 낸 항목은 교관 판정, 평가 저장 때 교관이 연 단계의 항목은 「동의」, 열지 않은 단계는 빈 값(null, 미확인)입니다.',
-  '답안마다 학습자료 선정 내용(선정 · 이유 · 학습 포인트 · 변형 조건 · 메모), 작성 과정(시작 · 제출 시각, 걸린 시간, 단계별 시간, 수정 기록), 2차 채점 요청 여부(교관 요청 · 자동 표본)를 함께 기록합니다. 작성 과정 기록을 끈 과제는 작성 과정이 빈 값입니다.'
+  '답안마다 학습자료 선정 내용(선정 · 이유 · 학습 포인트 · 변형 조건 · 메모), 작성 과정(시작 · 제출 시각, 걸린 시간, 단계별 시간, 수정 기록), 2차 채점 요청 여부(교관 요청 · 자동 표본)를 함께 기록합니다. 학습자료 선정의 출처는 「학습자료 화면」(교관이 고친 것)과 「채점 후보」(채점 때 후보 표시만)로 나누며, 채점 후보만인 답안은 이유 · 학습 포인트 · 변형 조건 · 메모가 빈 값입니다. 작성 과정 기록을 끈 과제는 작성 과정이 빈 값입니다.'
 ];
 const GRADE_N = ['A+', 'A', 'B+', 'B', 'B-', 'C', 'D', 'F'];
 // 내보내기 조건 (사용자 2026-11-11 「필터 없이 그냥 쭈욱?」): 유형 · 결과 공개된 과제만 · AI · 교관 일치 여부 · 채점일 기간 · 과제 선택
@@ -112,12 +112,15 @@ function learnSet(F = learnFilter()) {
   }
   return { tasks: [...tasks.values()], rows };
 }
-// D3 학습자료 선정: 학습자료 화면의 답안 칸 (learn.data.items[답안 id]) — 선정 (on · 고르지 않았으면 채점 때 학습자료 후보) · 이유 · 학습 포인트 (tmt) · 변형 조건 · 메모
+// D3 학습자료 선정: 학습자료 화면의 답안 칸 (learn.data.items[답안 id]) — 선정 (on · 고르지 않았으면 채점 때 학습자료 후보) · 이유 · 학습 포인트 (tmt) · 변형 조건 · 메모.
+//   칸이 없고 채점 때 「학습자료 후보」 면 학습자료 화면이 그대로 선정으로 쓴다 → source 「채점 후보」 · 교관이 쓰지 않은 이유 · 학습 포인트 등은 빈 값 (검수 2026-11-25)
 function learnRow(s, fin, cache) {
   if (!cache.has(s.task_id)) cache.set(s.task_id, P(one('SELECT data FROM learn WHERE task_id = ?', s.task_id)?.data, {}));
   const d = cache.get(s.task_id), it = (d.items || {})[s.id];
-  if (!it) return null;
-  return { on: it.on ?? !!fin.candidate, reason: String(it.reason || '').trim() || null, tmt: Array.isArray(it.tmt) ? it.tmt : [], vars: String(it.vars || '').trim() || null, note: String(it.note || '').trim() || null, sent: !!(d.sent?.items || {})[s.id] };
+  // 학생에게 보낸 학습자료에 들었는가 — 보낼 때의 칸 (sent.items) 의 선정, 칸이 없으면 후보 표시 (학습자료 화면 liveBook 과 같은 규칙)
+  const sent = !!d.sent && !d.sent.none && ((d.sent.items || {})[s.id]?.on ?? !!fin.candidate);
+  if (!it) return fin.candidate ? { source: '채점 후보', on: true, reason: null, tmt: null, vars: null, note: null, sent } : null;
+  return { source: '학습자료 화면', on: it.on ?? !!fin.candidate, reason: String(it.reason || '').trim() || null, tmt: Array.isArray(it.tmt) && it.tmt.length ? it.tmt : null, vars: String(it.vars || '').trim() || null, note: String(it.note || '').trim() || null, sent };
 }
 // D4 작성 과정: 시작 · 제출 시각 · 걸린 분 (제출 − 시작) · 단계별 분 (step_times) · 수정 기록 (시각 · 단계 · 수정 항목 이름)
 const STEP_OF = Object.fromEntries(STEPS.map((x) => [x.key, x.key === 'dec' ? '방책비교·승인' : x.name]));
