@@ -17,8 +17,6 @@ export const adminData = express.Router();
 //   학습 데이터와 AI 판정 이견 내보내기가 같은 번호를 쓴다 — 두 파일을 이어 볼 수 있게. 이름 · 아이디 · 계정 번호는 넣지 않는다
 function graderAnon() {
   const ids = [...new Set([...all('SELECT grader_id AS id FROM grades WHERE grader_id IS NOT NULL ORDER BY grader_id'), ...all('SELECT grader_id AS id FROM ai_feedback WHERE grader_id IS NOT NULL ORDER BY grader_id')].map((x) => x.id))].sort((a, b) => a - b);
-  // 질문에 답만 한 교관 (D5 2026-11-25) 은 채점 교관 뒤에 — 채점 교관의 번호가 바뀌지 않게
-  for (const x of all('SELECT DISTINCT answered_by AS id FROM questions WHERE answered_by IS NOT NULL ORDER BY answered_by')) if (!ids.includes(x.id)) ids.push(x.id);
   return (id) => (id == null || !ids.includes(id) ? null : `교관${ids.indexOf(id) + 1}`);
 }
 //   채점 학습 데이터 기준 (LEARN_RULES): 제출한 학생 답안 (모범답안 · 미제출 제외) 중 채점이 확정된 것 (교관이 2차를 요청했으면 2차 확정까지 · 표본 2차는 기다리지 않음),
@@ -155,7 +153,7 @@ function taskCtx(id) {
 }
 adminData.get('/data', needAdmin(), (req, res) => {
   const { tasks } = learnSet(learnFilter(req.query));
-  res.json({ rules: LEARN_RULES, tasks, answers: one("SELECT COUNT(*) n FROM submissions WHERE is_key = 0 AND status = 'submitted'").n, feedback: one('SELECT COUNT(*) n FROM ai_feedback').n, questions: one('SELECT COUNT(*) n FROM questions').n, backup: backupInfo() });
+  res.json({ rules: LEARN_RULES, tasks, answers: one("SELECT COUNT(*) n FROM submissions WHERE is_key = 0 AND status = 'submitted'").n, feedback: one('SELECT COUNT(*) n FROM ai_feedback').n, backup: backupInfo() });
 });
 // AI 판정 이견 누적 (ai_feedback — 답안 평가에서 교관이 AI 항목 판정에 동의하지 않은 것 · 사용자 2026-11-19 「어드민에서도 누적으로 쌓여야」):
 //   과제 · 답안이 지워져도 남는다. 필터 없이 전부 (쌓인 순). 교관은 번호만 (성명 없음)
@@ -165,14 +163,6 @@ adminData.get('/data/ai-feedback', needAdmin(), (req, res) => {
     area: r.area, areaName: r.area_name, item: r.item, ai: { verdict: r.ai_verdict || null, note: r.ai_note || null, model: r.ai_model || null },
     instructor: { verdict: r.verdict || null, note: r.note || null, grader: anon(r.grader_id) }, studentText: r.student_text || null, keyText: r.key_text || null, at: r.at }));
   res.json({ schema: 'mdmp-ai-feedback/2', exportedAt: now(), note: '교관이 AI 항목 판정에 이견을 낸 기록 (학생 비공개 · 데이터 수집용). 교관은 학습 데이터와 같은 익명 번호(교관1 …), 시연 과제는 synthetic', count: rows.length, rows });
-});
-// D5 질문 · 답변 (검수 2026-11-25): 과제 · 단계 · 질문 · 답변 · 시각 — 학생은 그 과제의 답안 번호로만 (아이디 · 성명 없음), 답한 교관은 익명 번호 (학습 데이터와 같은 번호)
-adminData.get('/data/questions', needAdmin(), (req, res) => {
-  const anon = graderAnon();
-  const rows = all(`SELECT q.*, t.code AS task_code, t.type, (SELECT s.code FROM submissions s WHERE s.task_id = q.task_id AND s.student_id = q.student_id AND s.is_key = 0) AS sub_code
-    FROM questions q JOIN tasks t ON t.id = q.task_id ORDER BY q.created_at, q.id`).map((q) => ({ task: q.task_code, synthetic: isSampleTask(q.task_id), op: q.type, stage: q.stage, stageName: STEPS[q.stage - 1]?.name || null,
-    answer: q.sub_code || null, question: q.text, reply: q.answer ?? null, askedAt: q.created_at, repliedAt: q.answered_at || null, repliedBy: anon(q.answered_by) }));
-  res.json({ schema: 'mdmp-questions/1', exportedAt: now(), note: '학생이 교관에게 한 질문과 답변. 학생은 답안 번호(answer)로만, 답한 교관은 학습 데이터와 같은 익명 번호(교관1 …), 시연 과제는 synthetic', count: rows.length, rows });
 });
 // AI 학습 데이터 (사용자 2026-11-19 「교관의 평가도 다 데이터로 · 왜 지금은 점수만 내보내냐」 · 「ai학습을 위한 데이터가 학습데이터」):
 //   tasks = 과제마다 문제지 · 채점 기준 · 모범답안 (한 번) · rows = 답안마다 입력 · 교관 평가 (1차 · 2차) · AI 판정 · 일치

@@ -278,10 +278,9 @@ test('학습 데이터 내보내기: 입력 글 · 교관 평가 (코멘트 · �
   // D3 (2026-11-25): 학습자료 후보는 모두 선정 칸이 있고 출처가 붙는다 · 후보만이면 교관이 쓰지 않은 칸은 빈 값
   assert.ok(L.rows.filter((x) => x.first.learnCandidate).every((x) => x.learn && ['채점 후보', '학습자료 화면'].includes(x.learn.source)), '후보 = 선정 칸');
   assert.ok(L.rows.filter((x) => x.learn?.source === '채점 후보').every((x) => x.learn.on && [x.learn.reason, x.learn.tmt, x.learn.vars, x.learn.note].every((v) => v === null)), '후보만 = 빈 값');
-  const QA = (await call('GET', '/admin/data/questions', A)).body;
-  assert.equal(QA.schema, 'mdmp-questions/1');
-  assert.ok(QA.rows.every((x) => !x.repliedAt || x.repliedAt >= x.askedAt), '답변은 질문 뒤 (시드 시각)');
-  assert.ok(QA.rows.every((x) => !('student' in x) && (x.repliedBy === null || /^교관[0-9]+$/.test(x.repliedBy))), '질문 · 답변: 학생 이름 없음 · 교관 익명');
+  // 질문 · 답변 내보내기는 없다 (2026-11-25 — 채점 학습 데이터가 아님) · 시드 질문 시각은 교관 앱 질문 목록으로 확인
+  assert.equal((await call('GET', '/admin/data/questions', A)).status, 404);
+  for (const u of ['inst01', 'inst02']) assert.ok((await call('GET', '/questions', await demo(u))).body.every((x) => !x.answeredAt || x.answeredAt >= x.createdAt), '답변은 질문 뒤 (시드 시각)');
   assert.ok(L.count > 0);
   const r = L.rows[0];
   // train/4 (학습용 검수 2026-11-20): 시연 표시 · 총점 · 최종 등급 · 익명 교관 · 미평가 null · 등급 차이
