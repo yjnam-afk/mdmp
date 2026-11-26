@@ -56,7 +56,7 @@ export const writable = (req) => {
   return s;
 };
 // 제한시간 (과제 minutes — 학생이 시작한 때부터) 이 지난 작성 중 답안 = 쓴 데까지 자동 제출 (사용자 2026-11-16 「풀이 시간이 지나면 자동 마감 아냐?」)
-//   제출 시각 = 제한시간이 끝난 때 · AI 채점 대기열 · 교관 화면에 「제출」 · 학생 화면에 「제한시간 끝」 (live timeup)
+//   제출 시각 = 제한시간이 끝난 때 · AI 채점 대기열 · 교관 화면 목록에 제출 (알림 없음) · 학생 화면에 「제한시간 끝」 (live timeup)
 //   과제 마감 시각 (close_at) 에 남은 작성 중 답안은 전처럼 미제출
 const timeUpAt = (s, t) => (s.started_at && Number(t.minutes) > 0 ? Date.parse(s.started_at) + Number(t.minutes) * 60000 : Infinity);
 export function autoSubmit(s, t) {
@@ -66,7 +66,7 @@ export function autoSubmit(s, t) {
   const at = new Date(end).toISOString();
   run("UPDATE submissions SET status = 'submitted', submitted_at = ?, updated_at = ? WHERE id = ? AND status = 'draft'", at, now(), s.id);
   run("INSERT OR IGNORE INTO ai_jobs (submission_id, state, created_at, updated_at) VALUES (?, 'queued', ?, ?)", s.id, now(), now());
-  emit('submitted', { taskId: s.task_id, submissionId: s.id, code: s.code }, 'instructor');
+  emit('submitted', { taskId: s.task_id, submissionId: s.id, code: s.code, auto: true }, 'instructor'); // auto: 교관 화면은 목록만 다시 받고 알림은 띄우지 않는다 (pages/LiveNotice)
   emit('timeup', { taskId: s.task_id, submissionId: s.id }, { user: s.student_id });
   s.status = 'submitted'; s.submitted_at = at;
   return true;

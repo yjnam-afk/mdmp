@@ -55,7 +55,9 @@ export default function LiveNotice({ user, onRefresh }) {
   useLive((d) => {
     const here = (loc.pathname.match(/^\/[si]\/(\d+)/) || [])[1];
     if (!stu) {
-      if (d.type === 'submitted') {
+      // 제한시간 끝 자동 제출 (d.auto) 은 알리지 않는다 — 학생이 누른 제출만 (사용자 2026-11-26 「자꾸 교관쪽에 답안제출되었다고 알림이 떠」:
+      //   시연 데이터의 쓰는 중 가상 답안이 시간이 지나며 · 서버를 켤 때 한꺼번에 자동 제출됐다). 목록 숫자는 그대로 바뀐다 (useLive 다시 받기)
+      if (d.type === 'submitted' && !d.auto) {
         // 알림창에서는 과제마다 하나 (「답안 제출 n건」) — 한 반이 몰아서 내면 알림이 수십 개였다
         const n = (subCount.get(d.taskId) || 0) + 1; subCount.set(d.taskId, n);
         tell(n > 1 && document.visibilityState !== 'visible' ? `답안 제출 ${n}건` : `답안 ${d.code} 제출`, d.taskId, `/i/${d.taskId}/InstQueue`, here ? ['새로 보기', onRefresh] : null, 'sub' + d.taskId);
