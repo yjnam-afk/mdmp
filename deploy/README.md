@@ -87,9 +87,15 @@ seed 명령을 실행하지 않는다.**
 REV=$(git rev-parse --short=12 HEAD)
 docker run --rm --network none --cpus 4 --memory 4g \
   -e NODE_ENV=test -e MDMP_LLM_URL= -e MDMP_AUTO_AI=0 \
+  -v "$PWD/app/web/src:/app/web/src:ro" \
   mdmp-app:$REV node --test --test-concurrency=1 \
   test/deployment.test.js test/auth.test.js test/routes.test.js
 ```
+
+경로 일치 검사는 웹 원본을 읽으므로 위 읽기 전용 마운트가 필요하다. 운영 이미지에는
+웹 빌드 결과만 포함한다. 전체 테스트를 실행할 때는 `MDMP_AUTO_AI=0`을 빼고
+`node --test --test-concurrency=1`을 사용한다. 테스트 컨테이너의 `--network none`은
+실제 외부 AI 접속을 막고 테스트가 띄운 loopback 모의 서버만 허용한다.
 
 ## 업데이트와 복구
 
