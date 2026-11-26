@@ -16,6 +16,7 @@ services:
     volumes:
       - mdmp-data:/app/server/data   # DB · 백업 · 타일 캐시 · 접속 기록
     environment:
+      NODE_ENV: development   # Local development only; HTTPS deployment uses deploy/compose.yml.
       TZ: Asia/Seoul
       # 지도 타일: 교내망 / 사내 타일 서버 (없으면 인터넷 지도 VWorld · AWS 지형)
       MDMP_TILE_SERVER: "http://10.0.120.22:8000"
