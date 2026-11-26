@@ -21,18 +21,29 @@ const py = (script, args) => new Promise((resolve, reject) => {
 
 const PROMPT = '이 지도 그림에 적힌 지명 · 고지 이름 · 마을 이름 글자를 모두 찾아라 (예: 진조리, 안흥동, C고지, 평촌리, 그린힐). 부대 부호 옆 숫자나 화살표는 빼라. '
   + '각 글자의 위치를 box_2d [ymin, xmin, ymax, xmax] (0~1000 정규화)로. JSON 배열만 출력: [{"text":"…","box_2d":[…]}]';
-async function readLabels(b64) {
+export async function readLabels(b64) {
   const r = await fetch(LLM + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
-    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: 4000, messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64 } }, { type: 'text', text: PROMPT }] }] }) });
+    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: 4000,
+      ...(/qwen/i.test(MODEL) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+      messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64 } }, { type: 'text', text: PROMPT }] }] }) });
   if (!r.ok) throw new Error('사내 AI 응답 오류 (' + r.status + ')');
-  const t = (await r.json()).choices?.[0]?.message?.content || '';
+  const choice = (await r.json()).choices?.[0];
+  const t = choice?.message?.content || '';
+  if (!t.trim() || choice?.finish_reason === 'length') throw new Error('AI 판독 응답이 비어 있거나 중간에 잘렸습니다. 다시 시도하세요.');
   return [...t.matchAll(/"text"\s*:\s*"([^"]+)"\s*,\s*"box_2d"\s*:\s*\[([^\]]+)\]/g)].map((x) => ({ text: x[1], box: x[2].split(',').map(Number) }))
     .filter((l) => l.box.length === 4 && l.box.every(Number.isFinite));
 }
 // 4개씩 동시에
 async function pool(items, n, fn) {
-  const out = []; let i = 0;
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));
+  const out = []; let i = 0, failure;
+  // Wait for in-flight requests after a failure; do not start the next picture while old requests still report progress.
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length && !failure) {
+      const k = i++;
+      try { out[k] = await fn(items[k]); } catch (e) { failure ||= e; }
+    }
+  }));
+  if (failure) throw failure;
   return out;
 }
 
@@ -53,9 +64,15 @@ const fitAff = (ps) => {
 const TOL = 600, MIN_IN = 4, MAX_RMS = 800;
 
 // 그림 하나 → { fwd (px → [lng, lat]), W, H, inliers, rms } | { error }
-async function fitPicture(file, gaz, lat0) {
+async function fitPicture(file, gaz, lat0, progress = () => {}) {
   const { W, H, tiles } = await py('tiles.py', [file]);
-  const labels = (await pool(tiles, 4, async (t) => (await readLabels(t.b64)).map((l) => ({ text: l.text, px: t.x + ((l.box[1] + l.box[3]) / 2000) * t.w, py: t.y + ((l.box[0] + l.box[2]) / 2000) * t.h })))).flat();
+  let completed = 0;
+  progress({ completed, total: tiles.length });
+  const labels = (await pool(tiles, 4, async (t) => {
+    const labels = await readLabels(t.b64);
+    progress({ completed: ++completed, total: tiles.length });
+    return labels.map((l) => ({ text: l.text, px: t.x + ((l.box[1] + l.box[3]) / 2000) * t.w, py: t.y + ((l.box[0] + l.box[2]) / 2000) * t.h }));
+  })).flat();
   const kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const byName = new Map();
   for (const l of labels) { const ll = gaz.get(norm(l.text)); if (ll) (byName.get(norm(l.text)) || byName.set(norm(l.text), []).get(norm(l.text))).push({ ...l, m: [ll[0] * kx, ll[1] * ky] }); }
@@ -163,7 +180,7 @@ async function twinOf(file, others) {
   const i = scores.reduce((b, s, k) => (s > (scores[b] ?? -1) ? k : b), 0);
   return scores[i] >= LIKE ? { ...others[i], score: scores[i] } : null;
 }
-export async function readFigures(bundle, dir, units, { shapes: withShapes = true, others = [] } = {}) {
+export async function readFigures(bundle, dir, units, { shapes: withShapes = true, others = [], onProgress = () => {} } = {}) {
   if (!LLM) throw new Error('사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
   try { const r = await fetch(LLM + '/v1/models', { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(); } catch { throw new Error('사내 AI 서버에 연결할 수 없습니다. 사내망에 연결된 뒤 다시 시도하세요.'); }
   const g = orderGeo(bundle, bundle.geoText || []);
@@ -181,7 +198,9 @@ export async function readFigures(bundle, dir, units, { shapes: withShapes = tru
   const fits = {};
   for (const sid of sids) {
     const file = path.join(dir, sid + '.jpg');
-    fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0).catch((e) => ({ error: e.message })) : { error: `명령서에 좌표가 적힌 지명이 ${gaz.size}개뿐 (지도에 맞추려면 ${MIN_IN}개 이상 필요)` };
+    const progress = (parts = {}) => onProgress({ stage: 'figures', picture: sids.indexOf(sid) + 1, pictures: sids.length, ...parts });
+    progress();
+    fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0, progress).catch((e) => ({ error: e.message })) : { error: `명령서에 좌표가 적힌 지명이 ${gaz.size}개뿐 (지도에 맞추려면 ${MIN_IN}개 이상 필요)` };
     if (!fits[sid].fwd) {
       // 같은 바탕의, 이미 지도에 맞춘 그림
       const twin = await twinOf(file, others);

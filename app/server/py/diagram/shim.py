@@ -61,6 +61,8 @@ def _post_chat(messages: list[dict], max_tokens: int) -> tuple[str | None, bool]
     url = f"{settings.LLM_BASE_URL}/v1/chat/completions"
     payload: dict = {"model": settings.LLM_MODEL, "messages": messages, "max_tokens": max_tokens,
                      "temperature": EXTRACT_TEMPERATURE, "stream": False}
+    if "qwen" in settings.LLM_MODEL.lower():
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
     if settings.LLM_JSON_MODE:
         payload["response_format"] = {"type": "json_object"}
     body = json.dumps(payload).encode("utf-8")

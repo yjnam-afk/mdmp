@@ -160,13 +160,18 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     let dead = false, t = 0;
     const poll = async (was) => {
       const f = await api.get(`/tasks/${task.id}/hq/figures`).catch(() => null);
-      if (dead || !f) return;
+      if (dead) return;
+      if (!f) { t = setTimeout(() => poll(was), 3000); return; }
       setFig(f);
       // (판독이 아주 빨리 끝나 running 을 못 본 경우도 — waitFig 가 서 있으면)
       if ((was === 'running' || waitFig.current) && f.state !== 'running') {
-        if (was === 'running') { setTask(await api.get(`/tasks/${task.id}`)); setEpoch((n) => n + 1); }
+        const updated = await api.get(`/tasks/${task.id}`).catch(() => null);
+        if (dead) return;
+        if (!updated) { t = setTimeout(() => poll(was), 3000); return; }
+        setTask(updated); setEpoch((n) => n + 1);
         if (waitFig.current) { waitFig.current = false; const r = await api.get(`/tasks/${task.id}/hq/report`).catch(() => null); if (r) { setReport(r); setReportOpen(todoRows(r).length > 0); } }
       }
+      if (f.state === 'failed') setErr(f.error || '그림 판독을 완료하지 못했습니다. 다시 시도하세요.');
       if (f.state === 'running') t = setTimeout(() => poll('running'), 3000);
     };
     if (hq && editable) poll(fig?.state);
@@ -266,7 +271,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         <input ref={fileRef} type="file" accept=".hwpx,.pdf,.doc,.docx,.hwp,.odt,.rtf,.json" disabled={busy} onChange={pick} style={{ display: 'none' }} />
         {/* 문서: 가져오기 · 보관함 · 원문 · 빼기 in one menu */}
         {!student && <div style={{ position: 'relative', flex: 'none' }}>
-          <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ ...btn(!hq && editable), minWidth: 120, justifyContent: 'center' }}>{busy || figRunning ? '문서 읽는 중…' : hq ? '문서 ▾' : '문서 가져오기 ▾'}</button>
+          <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ ...btn(!hq && editable), minWidth: 120, justifyContent: 'center' }}>{busy ? '문서 읽는 중…' : figRunning ? '별지 그림 읽는 중…' : hq ? '문서 ▾' : '문서 가져오기 ▾'}</button>
           {menu && <>
             <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
             <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 260, background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6, display: 'flex', flexDirection: 'column' }}>
@@ -298,6 +303,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       </div>
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
+      {figRunning && !busy && <span role="status" style={{ fontSize: 13, color: C.sub }}>
+        본문 저장 완료 · {fig.progress?.stage === 'tables' ? '그림 속 표 읽는 중…' : `별지 그림 읽는 중${fig.progress?.pictures ? ` (${fig.progress.picture}/${fig.progress.pictures}장${fig.progress.total ? ` · ${fig.progress.completed}/${fig.progress.total}조각` : ''})` : ''}…`} 그림 수에 따라 수 분 걸릴 수 있습니다.
+      </span>}
       {reportOpen && report && <ImportReport report={report} onClose={() => setReportOpen(false)} />}
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>

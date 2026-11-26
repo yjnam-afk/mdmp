@@ -94,6 +94,7 @@ export const figJobs = new Map();
 export async function figureJob(id) {
   if (figJobs.get(id)?.state === 'running') return;
   figJobs.set(id, { state: 'running', at: now() });
+  const onProgress = (progress) => { const job = figJobs.get(id); if (job?.state === 'running') job.progress = progress; };
   changed(id, 'instructor');
   try {
     const b0 = P(taskOf(id).hq_bundle, null);
@@ -105,7 +106,7 @@ export async function figureJob(id) {
       const ob = P(o.hq_bundle, null);
       for (const [sid, g] of Object.entries(ob?.sheetGeo || {})) { const file = path.join(imgDir(o.id), sid + '.jpg'); if (fs.existsSync(file)) others.push({ file, corners: g.corners }); }
     }
-    const r = await readFigures(checkBundle(b0), imgDir(id), P(taskOf(id).brief, {}).units, { shapes: !libraryFor(b0.header), others: others.slice(0, 60) });
+    const r = await readFigures(checkBundle(b0), imgDir(id), P(taskOf(id).brief, {}).units, { shapes: !libraryFor(b0.header), others: others.slice(0, 60), onProgress });
     // onto the order as it is now (the editors may have saved meanwhile)
     const t = taskOf(id);
     if (!isBeforeOpen(t) || !t.hq_bundle) throw new HttpError(409, '그 사이 과제가 바뀌었습니다');
@@ -125,6 +126,7 @@ export async function figureJob(id) {
       r.sectors = [{ unit: near.unit, ao: libAo.points.map((p) => [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)]) }];
     }
     // 부록 가 전투편성의 그림 (표 · 조직도) → 전투편성표 (aetem 과업편성표 판독 — 부호 osym 칸). 교관: 「편제 이미지로 넣지 말라」
+    onProgress({ stage: 'tables' });
     const org = await taskOrgTable(id, b, new Set([...Object.keys(r.sheetGeo || {}), ...Object.keys(b.sheetGeo || {})]));
     const manual_opord = org ? { ...b.manual_opord, annexDocRich: org.doc } : b.manual_opord;
     saveHq(t, { ...b, manual_opord, drawing: { ...b.drawing, shapes, layers }, sheetGeo, geoAuto: [...auto], sectors: r.sectors }, null, false);
