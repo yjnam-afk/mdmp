@@ -21,3 +21,9 @@ app/server/data/
 Thumbs.db
 .vscode/
 .idea/
+
+# Deployment secrets stay outside Git.
+deploy/.env
+deploy/.credentials.txt
+deploy/tls/
+deploy/secrets/

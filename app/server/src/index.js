@@ -44,8 +44,8 @@ app.use((req, res, next) => {
   next();
 });
 // 접속 기록 (다른 PC 에서 안 열릴 때 서버까지 닿는지 보려고): data/access.log 에 시각 · 접속 IP · 요청 · 응답 코드 · 걸린 시간
-const accessLog = path.join(here, '..', 'data', 'access.log');
-app.use((req, res, next) => { const t0 = Date.now(); res.on('finish', () => { if (req.path.startsWith('/tiles') || req.path.startsWith('/fonts') || req.path.startsWith('/assets')) return; fs.appendFile(accessLog, `${new Date().toISOString()} ${req.socket.remoteAddress} ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - t0}ms
+const accessLog = path.join(DATA_DIR, 'access.log');
+app.use((req, res, next) => { const t0 = Date.now(); res.on('finish', () => { if (process.env.MDMP_ACCESS_LOG === '0' || req.path.startsWith('/tiles') || req.path.startsWith('/fonts') || req.path.startsWith('/assets')) return; fs.appendFile(accessLog, `${new Date().toISOString()} ${req.socket.remoteAddress} ${req.method} ${req.path} ${res.statusCode} ${Date.now() - t0}ms
 `, () => {}); }); next(); });
 // map tiles / glyphs for the overlay editor (before the JSON parser and the page fallback)
 app.use(['/tiles', '/fonts'], tileProxy);

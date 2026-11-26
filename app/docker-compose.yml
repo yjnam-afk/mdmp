@@ -1,0 +1,33 @@
+# MDMP 개발 서버 (app/ 에서): docker compose up -d --build
+#   학생 http://<서버>:8787/ · 교관 http://<서버>:8788/inst/ · 관리자 http://<서버>:8787/admin
+#   갱신: git pull 후 docker compose up -d --build (컨테이너 안 자동 업데이트는 쓰지 않음)
+services:
+  mdmp:
+    build:
+      context: .
+      args:
+        WITH_LIBREOFFICE: "0"   # 1 이면 DOC · DOCX · HWP 가져오기 (이미지가 크게 늘어남)
+    image: mdmp:latest
+    container_name: mdmp
+    restart: unless-stopped
+    ports:
+      - "8787:8787"   # 학생 브라우저 · 앱 API · 관리자 웹
+      - "8788:8788"   # 교관 브라우저 (/inst)
+    volumes:
+      - mdmp-data:/app/server/data   # DB · 백업 · 타일 캐시 · 접속 기록
+    environment:
+      TZ: Asia/Seoul
+      # 지도 타일: 교내망 / 사내 타일 서버 (없으면 인터넷 지도 VWorld · AWS 지형)
+      MDMP_TILE_SERVER: "http://10.0.120.22:8000"
+      # MDMP_VWORLD_KEY: "<VWorld 키>"
+      # MDMP_ONLINE_MAPS: "0"          # 타일 없이 격자만
+      # 사내 AI (vLLM) — 빈 값이면 끔. 기본값은 http://10.100.110.54:9020
+      # MDMP_LLM_URL: "http://10.100.110.54:9020"
+      # MDMP_LLM_MODEL: ""
+      # MDMP_DEMO_LOGIN: "1"           # 빠른 로그인 버튼 (개발 서버에서만)
+      # MDMP_INIT_PW: "mdmp2026"       # 등록 · 초기화 계정의 초기 비밀번호
+      # MDMP_AUTO_BACKUP: "1"
+      # MDMP_BACKUP_KEEP: "14"
+
+volumes:
+  mdmp-data:

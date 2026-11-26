@@ -1,0 +1,62 @@
+worker_processes 2;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+events { worker_connections 1024; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    log_format safe '$remote_addr $request_method $uri $status $request_time';
+    access_log /dev/stdout safe;
+    client_body_temp_path /tmp/client_body;
+    proxy_temp_path /tmp/proxy;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    limit_req_zone $binary_remote_addr zone=login:1m rate=5r/s;
+    server {
+        listen 127.0.0.1:8080;
+        location = /healthz { access_log off; return 200 'ok\n'; }
+    }
+    server {
+        listen 8443 ssl;
+        server_name ${MDMP_PUBLIC_HOST};
+        if ($host != '${MDMP_PUBLIC_HOST}') { return 421; }
+        ssl_certificate /etc/mdmp/tls/tls.crt;
+        ssl_certificate_key /etc/mdmp/tls/tls.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        client_max_body_size 40m;
+        client_body_timeout 120s;
+        set $mdmp_backend http://app:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Connection '';
+        # MDMP authenticates with Bearer tokens. Do not pass GCS cookies across ports.
+        proxy_set_header Cookie '';
+        proxy_hide_header Set-Cookie;
+        proxy_hide_header X-Powered-By;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 120s;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        location = /api/live {
+            proxy_pass $mdmp_backend;
+            proxy_buffering off;
+            proxy_cache off;
+            proxy_read_timeout 1h;
+            access_log off;
+        }
+        location ~ ^/api/(admin/)?login(/|$) {
+            limit_req zone=login burst=20 nodelay;
+            limit_req_status 429;
+            proxy_pass $mdmp_backend;
+        }
+        location / { proxy_pass $mdmp_backend; }
+    }
+}

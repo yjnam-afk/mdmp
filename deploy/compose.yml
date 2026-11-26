@@ -1,0 +1,80 @@
+name: mdmp-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    image: mdmp-app:${MDMP_IMAGE_TAG:?Use deploy/compose.sh}
+    build:
+      context: ../app
+      args:
+        WITH_LIBREOFFICE: "1"
+        SOURCE_REVISION: ${MDMP_SOURCE_REVISION:?Use deploy/compose.sh}
+    restart: unless-stopped
+    init: true
+    cpus: 4
+    mem_limit: 4g
+    pids_limit: 256
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      PORT: "8787"
+      MDMP_INST_PORT: "0"
+      MDMP_DATA_DIR: /app/server/data
+      MDMP_DEMO_PASSWORD: ${MDMP_DEMO_PASSWORD:?Set a random demo password}
+      MDMP_INIT_PW: ${MDMP_INIT_PW:?Set a random account reset password}
+      MDMP_DEMO_LOGIN: "0"
+      MDMP_ACCESS_LOG: "0"
+      MDMP_AUTO_AI: ${MDMP_AUTO_AI:-0}
+      MDMP_LLM_URL: ${MDMP_LLM_URL:-http://10.100.110.54:9021}
+      MDMP_LLM_MODEL: ${MDMP_LLM_MODEL:-qwen3.8-flash-next}
+      MDMP_TILE_SERVER: ${MDMP_TILE_SERVER:-http://10.0.120.22:8000}
+      MDMP_AETEM_SERVER: ${MDMP_AETEM_SERVER:-}
+      MDMP_BACKUP_KEEP: "14"
+      OPENBLAS_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+    volumes:
+      - data:/app/server/data
+    networks: [mdmp]
+    logging: *logging
+
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 128m
+    pids_limit: 64
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${MDMP_BIND_IP:-0.0.0.0}:${MDMP_HTTPS_PORT:-7779}:8443"
+    environment:
+      MDMP_PUBLIC_HOST: ${MDMP_PUBLIC_HOST:-igcs.infiniq.ai}
+    entrypoint: ["/bin/sh", "/etc/mdmp/start-nginx.sh"]
+    volumes:
+      - ./nginx.conf.template:/etc/mdmp/nginx.conf.template:ro
+      - ./start-nginx.sh:/etc/mdmp/start-nginx.sh:ro
+      - ${MDMP_DEPLOY_ROOT:?Use deploy/compose.sh}/tls:/etc/mdmp/tls:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [mdmp]
+    logging: *logging
+
+networks:
+  mdmp:
+    driver: bridge
+
+volumes:
+  data:

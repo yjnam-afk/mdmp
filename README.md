@@ -1,5 +1,7 @@
 # MDMP 작전명령 훈련 앱
 
+GitLab `main` 기준 HTTPS 서버 배포 및 인수인계 절차: [deploy/README.md](deploy/README.md).
+
 보병학교 MDMP 작전명령 작성 훈련용 앱입니다. 학생장교가 태블릿에서 1~7단계 답안을 쓰고, 교관이 출제 · 채점 · 결과 공개 · 학습자료 공개를 합니다.
 
 개발 문서는 [app/README.md](app/README.md), 검수 점검표는 [app/qa/QA-checklist.md](app/qa/QA-checklist.md) 에 있습니다.

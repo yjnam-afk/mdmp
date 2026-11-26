@@ -253,7 +253,11 @@ export function seedDemo(opts = {}) {
   tx(() => {
     if (!only) {
     for (const t of ['ai_jobs', 'questions', 'learn', 'grades', 'orgs', 'overlays', 'submissions', 'tasks', 'rubric_templates', 'sessions', 'class_instructors', 'classes', 'users']) run(`DELETE FROM ${t}`);
-    const pw = hashPw('1234'), pwInit = hashPw(INIT_PW), made = iso(-30 * DAY);
+    const demoPassword = process.env.MDMP_DEMO_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : '1234');
+    if (!demoPassword || (process.env.NODE_ENV === 'production' && (demoPassword.length < 12 || demoPassword === '1234'))) {
+      throw new Error('Production demo initialization requires MDMP_DEMO_PASSWORD (at least 12 characters).');
+    }
+    const pw = hashPw(demoPassword), pwInit = hashPw(INIT_PW), made = iso(-30 * DAY);
     const user = (id, serial, name, role, o = {}) => run('INSERT INTO users (id, serial, name, role, pw, admin, active, pw_temp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id, serial, name, role, o.temp ? pwInit : pw, o.admin ? 1 : 0, o.inactive ? 0 : 1, o.temp ? 1 : 0, o.at || made, o.at || made);
     for (let i = 1; i <= STU_N; i++) user(i, 'stu' + String(i).padStart(2, '0'), NAMES[i - 1], 'student', { inactive: i === 29, temp: i === 30, at: i >= 29 ? iso(-2 * DAY) : made });

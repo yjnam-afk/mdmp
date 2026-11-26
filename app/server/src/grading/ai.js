@@ -115,6 +115,8 @@ async function aiTick() {
 }
 // 서버를 켤 때 (index.js): 채점 중에 꺼진 답안은 다시 대기열로 · 5초마다 한 답안
 export function startAiQueue() {
+  // Shared inference demo: manual AI remains available without draining seeded jobs.
+  if (process.env.MDMP_AUTO_AI === '0') return;
   run("UPDATE ai_jobs SET state = 'queued' WHERE state = 'running'"); // 서버가 채점 중에 꺼졌으면 다시
   setInterval(() => { aiTick().catch((e) => console.error('자동 AI 채점', e)); }, 5000).unref();
 }
