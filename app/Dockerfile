@@ -39,11 +39,11 @@ RUN python3 -m venv /opt/venv \
 WORKDIR /app/server
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.revision=$SOURCE_REVISION
-COPY server/package.json server/package-lock.json ./
+COPY --chown=node:node server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY shared /app/shared
-COPY server ./
-COPY --from=web /app/web/dist-app /app/web/dist-app
+COPY --chown=node:node shared /app/shared
+COPY --chown=node:node server ./
+COPY --from=web --chown=node:node /app/web/dist-app /app/web/dist-app
 
 # 데이터 (DB · 백업 · 타일 캐시 · access.log) 는 server/data 한 곳 — access.log 가 server/data 고정이라 MDMP_DATA_DIR 도 같은 곳으로
 RUN mkdir -p /app/server/data && chown -R node:node /app/server/data
