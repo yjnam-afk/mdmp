@@ -13,7 +13,9 @@ export const isNative = NATIVE;
 export const offlineOn = () => NATIVE || lsGet('mdmp.offline') === '1';
 
 const SERVER = 'mdmp.server';
-const DEFAULT_SERVER = import.meta.env.VITE_MDMP_SERVER || 'http://10.0.100.118:8787';
+// 기본 = 스테이징 (사용자 2026-11-27 「apk를 다시 생성할 일도, 서버주소를 사람이 바꿀 일도 없잖아」) — 옛 주소 (이 PC 10.0.100.118:8787) 로 켜진 앱은
+//   거기서 이 화면을 받아 다음에 켤 때부터 스테이징으로 간다. 로그인 화면 「서버 주소」 로 넣은 주소가 있으면 그것이 먼저
+const DEFAULT_SERVER = import.meta.env.VITE_MDMP_SERVER || 'https://igcs.infiniq.ai:7779';
 export const serverBase = () => (NATIVE ? String(lsGet(SERVER) || DEFAULT_SERVER).trim().replace(/\/+$/, '') : '');
 export const setServerBase = (u) => lsSet(SERVER, String(u || '').trim().replace(/\/+$/, '') || null);
 
