@@ -9,10 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { orderGeo } from './orderGeo.js';
 import { runPython } from '../python.js';
+import { createQueue } from '../workQueue.js';
+import { cachedImport, digest, importRevision } from '../importCache.js';
 
 const LLM = (process.env.MDMP_LLM_URL ?? 'http://10.100.110.54:9020').replace(/\/$/, '');
 const MODEL = process.env.MDMP_LLM_MODEL || 'gemma-4-26b';
 export const figureEnabled = !!LLM;
+const imageRequest = createQueue(4);
 
 const py = (script, args) => new Promise((resolve, reject) => {
   runPython(script, args, { timeout: 120000, maxBuffer: 128 * 1024 * 1024 },
@@ -22,6 +25,9 @@ const py = (script, args) => new Promise((resolve, reject) => {
 const PROMPT = '이 지도 그림에 적힌 지명 · 고지 이름 · 마을 이름 글자를 모두 찾아라 (예: 진조리, 안흥동, C고지, 평촌리, 그린힐). 부대 부호 옆 숫자나 화살표는 빼라. '
   + '각 글자의 위치를 box_2d [ymin, xmin, ymax, xmax] (0~1000 정규화)로. JSON 배열만 출력: [{"text":"…","box_2d":[…]}]';
 export async function readLabels(b64) {
+  return imageRequest(() => requestLabels(b64));
+}
+async function requestLabels(b64) {
   const r = await fetch(LLM + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
     body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: 4000,
       ...(/qwen/i.test(MODEL) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
@@ -180,7 +186,20 @@ async function twinOf(file, others) {
   const i = scores.reduce((b, s, k) => (s > (scores[b] ?? -1) ? k : b), 0);
   return scores[i] >= LIKE ? { ...others[i], score: scores[i] } : null;
 }
-export async function readFigures(bundle, dir, units, { shapes: withShapes = true, others = [], onProgress = () => {} } = {}) {
+export async function readFigures(bundle, dir, units, options = {}) {
+  const fileHash = (file) => { try { return digest(fs.readFileSync(file)); } catch { return null; } };
+  const references = [...new Set((options.others || []).map((o) => JSON.stringify([fileHash(o.file), o.corners])))];
+  const input = { revision: importRevision(), url: LLM, model: MODEL, header: bundle.header, document: bundle.manual_opord,
+    text: bundle.geoText, units, shapes: options.shapes !== false,
+    images: Object.keys(bundle.sheetImages || {}).map((sid) => [sid, fileHash(path.join(dir, sid + '.jpg'))]), references };
+  const { value, hit } = await cachedImport('figures', input, () => readFiguresUncached(bundle, dir, units, options), {
+    bypass: options.force === true,
+    cacheable: (r) => Array.isArray(r?.report) && r.report.length > 0 && r.report.every((x) => x.ok) && Array.isArray(r.shapes) && Array.isArray(r.layers) && Array.isArray(r.sectors) && !!r.sheetGeo
+  });
+  if (hit) options.onProgress?.({ stage: 'cached' });
+  return { ...value, cacheHit: hit };
+}
+async function readFiguresUncached(bundle, dir, units, { shapes: withShapes = true, others = [], onProgress = () => {} } = {}) {
   if (!LLM) throw new Error('사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
   try { const r = await fetch(LLM + '/v1/models', { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(); } catch { throw new Error('사내 AI 서버에 연결할 수 없습니다. 사내망에 연결된 뒤 다시 시도하세요.'); }
   const g = orderGeo(bundle, bundle.geoText || []);
@@ -195,21 +214,26 @@ export async function readFigures(bundle, dir, units, { shapes: withShapes = tru
   //   그림 파일 (sheetImages) 은 남아 지도 맞춤을 다시 시도했다 — 지명이 없어 실패하고 이름 대신 내부 번호 (anx-a0) 로 보였다
   const listed = (sid) => !titles.size || titles.has(sid);
   const sids = Object.keys(bundle.sheetImages || {}).filter((sid) => listed(sid) && !pictures.has(sid) && fs.existsSync(path.join(dir, sid + '.jpg')));
-  const fits = {};
-  for (const sid of sids) {
+  const fits = {}, parts = new Map();
+  let picturesDone = 0;
+  const reportProgress = () => onProgress({ stage: 'figures', picture: picturesDone, pictures: sids.length,
+    completed: [...parts.values()].reduce((s, p) => s + (p.completed || 0), 0), total: [...parts.values()].reduce((s, p) => s + (p.total || 0), 0) });
+  // Prepare two pictures ahead; the shared request queue still permits only four AI calls.
+  await pool(sids, 2, async (sid) => {
     const file = path.join(dir, sid + '.jpg');
-    const progress = (parts = {}) => onProgress({ stage: 'figures', picture: sids.indexOf(sid) + 1, pictures: sids.length, ...parts });
+    const progress = (value = {}) => { parts.set(sid, value); reportProgress(); };
     progress();
     fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0, progress).catch((e) => ({ error: e.message })) : { error: `명령서에 좌표가 적힌 지명이 ${gaz.size}개뿐 (지도에 맞추려면 ${MIN_IN}개 이상 필요)` };
     if (!fits[sid].fwd) {
       // 같은 바탕의, 이미 지도에 맞춘 그림
       const twin = await twinOf(file, others);
       if (twin) {
-        const { W, H } = await py('tiles.py', [file, '64']).catch(() => ({}));
+        const { W, H } = await py('tiles.py', [file, '--info']).catch(() => ({}));
         if (W) fits[sid] = { W, H, rms: 0, inliers: [], twin: twin.score, fwd: fromCorners(W, H, twin.corners) };
       }
     }
-  }
+    picturesDone++; reportProgress();
+  });
   // 맞추지 못한 그림: 같은 크기 (같은 바탕 지도)의 맞춘 그림을 빌린다
   for (const sid of sids) if (!fits[sid].fwd) {
     const twin = sids.map((s) => fits[s]).filter((f) => f.fwd && f.W === fits[sid].W && f.H === fits[sid].H).sort((a, b) => a.rms - b.rms)[0];

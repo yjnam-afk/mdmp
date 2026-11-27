@@ -116,7 +116,7 @@ hq.post('/tasks/:id/hq/figures', need('instructor'), (req, res) => {
   hqEditable(t);
   if (!figureEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
   if (!P(t.hq_bundle, null)?.sheetImages) throw new HttpError(404, '별지 그림이 없습니다 · 그림이 든 작전명령 문서 (HWPX)를 가져오세요');
-  figureJob(t.id);
+  figureJob(t.id, { force: req.body?.force === true });
   res.json(figJobs.get(t.id));
 });
 hq.get('/tasks/:id/hq/figures', need('instructor'), (req, res) => res.json(figJobs.get(taskOf(req.params.id).id) || { state: 'none' }));

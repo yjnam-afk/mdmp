@@ -177,7 +177,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     if (hq && editable) poll(fig?.state);
     return () => { dead = true; clearTimeout(t); };
   }, [task.id, hq?.savedAt, busy, figKick]);
-  const readFigs = () => api.post(`/tasks/${task.id}/hq/figures`, {}).then((f) => { waitFig.current = true; setFig(f); setFigKick((n) => n + 1); }).catch((e) => setErr(e.message));
+  const readFigs = () => api.post(`/tasks/${task.id}/hq/figures`, { force: true }).then((f) => { waitFig.current = true; setFig(f); setFigKick((n) => n + 1); }).catch((e) => setErr(e.message));
   // 도식 결과는 따로 띄우지 않는다 (사용자 2026-11-12 「도식까지 완료되어야 완료 · 따로 처리하지마」) — 입력 완료 창에 못 맞춘 그림만
   const figRunning = fig?.state === 'running';
   const saveOrder = async (b) => setTask(await api.put(`/tasks/${task.id}/hq`, { bundle: b, name: hq?.name || '직접 작성 · 상급부대 작전명령', keep: 'drawing' }));
@@ -304,7 +304,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       </div>
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
       {figRunning && !busy && <span role="status" style={{ fontSize: 13, color: C.sub }}>
-        본문 저장 완료 · {fig.progress?.stage === 'tables' ? '그림 속 표 읽는 중…' : `별지 그림 읽는 중${fig.progress?.pictures ? ` (${fig.progress.picture}/${fig.progress.pictures}장${fig.progress.total ? ` · ${fig.progress.completed}/${fig.progress.total}조각` : ''})` : ''}…`} 그림 수에 따라 수 분 걸릴 수 있습니다.
+        본문 저장 완료 · {fig.progress?.stage === 'cached' ? '기존 처리 결과 적용 중…' : fig.progress?.stage === 'tables' ? '그림 속 표 읽는 중…' : `별지 그림 읽는 중${fig.progress?.pictures ? ` (${fig.progress.picture}/${fig.progress.pictures}장 완료${fig.progress.total ? ` · ${fig.progress.completed}/${fig.progress.total}조각` : ''})` : ''}…`} 그림 수에 따라 수 분 걸릴 수 있습니다.
       </span>}
       {reportOpen && report && <ImportReport report={report} onClose={() => setReportOpen(false)} />}
 

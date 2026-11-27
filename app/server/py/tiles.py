@@ -23,6 +23,9 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     im = Image.open(sys.argv[1]).convert("RGB")
     w, h = im.size
+    if len(sys.argv) > 2 and sys.argv[2] == "--info":
+        print(json.dumps({"W": w, "H": h}))
+        return 0
     side = min(int(sys.argv[2]) if len(sys.argv) > 2 else 700, w, h)
     stride = max(1, int(side * 0.75))
     out = []

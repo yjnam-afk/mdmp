@@ -12,6 +12,7 @@ import { orderGeo, aoFromText } from './orderGeo.js';
 import { libraryFor, libraryDrawing } from './library.js';
 import { saveHq } from './store.js';
 import { drawArea } from './area.js';
+import { cachedImport, digest, importRevision } from '../importCache.js';
 
 // 명령서 좌표 → 그 명령서의 별지 투명도 (orderGeo): what an earlier reading put there (ids auto-…) is replaced, what was drawn
 // by hand stays · 적 편제 (문제지 › 적 상황 · 학생 1단계 IPB 3). 적 부대 배치 follows the 적 작전예상도 (saveHq).
@@ -99,7 +100,11 @@ export function importReport(id, { figure = false, fig = null } = {}) {
 // order text · its 별지 그림 · and the 투명도 its coordinates give (orderGeo: 작전지역 · 적 상황 · 작전 · 화력 · 장애물 sheets, 적 편제 ·
 // 적 부대 배치) — sheets drawn by hand stay, the ones an earlier document gave are replaced.
 export const DOC_EXT = new Set(['.pdf', '.hwp', '.hwpx', '.doc', '.docx', '.odt', '.rtf']);
-export function parseDoc(buf, ext) {
+export async function parseDoc(buf, ext) {
+  return (await cachedImport('document', { revision: importRevision(), ext, hash: digest(buf) }, () => parseDocUncached(buf, ext),
+    { cacheable: (value) => Array.isArray(value?.nodes) })).value;
+}
+function parseDocUncached(buf, ext) {
   return new Promise((resolve, reject) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdmp-doc-'));
     const file = path.join(dir, 'order' + ext);

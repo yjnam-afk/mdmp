@@ -91,7 +91,7 @@ function mergeEnemyTree(oob, tree) {
 // ── 별지 그림 판독 (figureRead · 사내 AI): 그림마다 지도 맞춤 (교관이 손으로 맞춘 것은 그대로) · 부대 부호 (ids auto-fig-…) — one job per
 // task at a time, its state in memory (GET /tasks/:id/hq/figures: none | running | done (report) | failed (error))
 export const figJobs = new Map();
-export async function figureJob(id) {
+export async function figureJob(id, { force = false } = {}) {
   if (figJobs.get(id)?.state === 'running') return;
   figJobs.set(id, { state: 'running', at: now() });
   const onProgress = (progress) => { const job = figJobs.get(id); if (job?.state === 'running') job.progress = progress; };
@@ -106,7 +106,7 @@ export async function figureJob(id) {
       const ob = P(o.hq_bundle, null);
       for (const [sid, g] of Object.entries(ob?.sheetGeo || {})) { const file = path.join(imgDir(o.id), sid + '.jpg'); if (fs.existsSync(file)) others.push({ file, corners: g.corners }); }
     }
-    const r = await readFigures(checkBundle(b0), imgDir(id), P(taskOf(id).brief, {}).units, { shapes: !libraryFor(b0.header), others: others.slice(0, 60), onProgress });
+    const r = await readFigures(checkBundle(b0), imgDir(id), P(taskOf(id).brief, {}).units, { shapes: !libraryFor(b0.header), others: others.slice(0, 60), onProgress, force });
     // onto the order as it is now (the editors may have saved meanwhile)
     const t = taskOf(id);
     if (!isBeforeOpen(t) || !t.hq_bundle) throw new HttpError(409, '그 사이 과제가 바뀌었습니다');
@@ -138,7 +138,7 @@ export async function figureJob(id) {
       if (!hand.length) { const m = mergeEnemyTree((br.enemyOob || []).filter((u) => u.source !== 'doctrine'), org.enemyTree); br.enemyOob = m.some((u) => u.source === 'chart') ? m : expandDoctrine(m); run('UPDATE tasks SET brief = ? WHERE id = ?', J(br), id); }
     }
     drawArea(id);
-    figJobs.set(id, { state: 'done', at: now(), report: r.report, sectors: r.sectors.map((x) => x.unit), library: !!libraryFor(b.header), taskOrg: org ? org.report : null });
+    figJobs.set(id, { state: 'done', at: now(), cached: !!r.cacheHit, report: r.report, sectors: r.sectors.map((x) => x.unit), library: !!libraryFor(b.header), taskOrg: org ? org.report : null });
   } catch (e) {
     figJobs.set(id, { state: 'failed', at: now(), error: e.message || String(e) });
   }
