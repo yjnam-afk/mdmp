@@ -5,7 +5,7 @@
 //   빠른 로그인 (MDMP_DEMO_LOGIN=1 개발 서버만): 시연 계정 칩 → 아이디만 채우고 비밀번호 없이 /login/demo
 //   시간이 지나거나 다른 곳에서 비밀번호를 바꿔 로그아웃됐으면 그 까닭을 처음에 한 번 (data/api.js · sessionStorage mdmp.logoutWhy)
 import { useEffect, useRef, useState } from 'react';
-import { isNative, serverBase, setServerBase } from '../data/offline.js';
+import { isNative, serverBase, setServerBase, cleanServer } from '../data/offline.js';
 import { api, setToken } from '../data/api.js';
 import pkg from '../../package.json';
 import FindAccount from './FindAccount.jsx';
@@ -49,15 +49,30 @@ const Check = ({ on }) => (
 );
 
 // 앱만: 접속할 서버 주소 (단말에 저장 · 바꾸면 다시 연결) — 아래 줄 「서버 주소」 를 누르면 펼친다
+//   「연결」 = 그 서버의 /api/public 이 답할 때만 저장 (아니면 그 자리에 한 줄) · 비우고 연결 = 기본 주소
 function ServerEdit({ onClose }) {
   const [v, setV] = useState(serverBase());
-  const apply = () => { setServerBase(v); window.location.reload(); };
+  const [bad, setBad] = useState('');
+  const [busy, setBusy] = useState(false);
+  const apply = async () => {
+    if (busy) return;
+    const c = cleanServer(v);
+    if (c === null) { setBad('주소 형식 확인'); return; }
+    if (c) {
+      setBusy(true); setBad('');
+      const ok = await fetch(c + '/api/public', { signal: AbortSignal.timeout?.(8000) }).then((r) => r.ok && r.json()).then((j) => !!j && typeof j === 'object').catch(() => false);
+      setBusy(false);
+      if (!ok) { setV(c); setBad('연결 안 됨'); return; }
+    }
+    setServerBase(c); window.location.reload();
+  };
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') apply(); if (e.key === 'Escape') onClose(); }} autoFocus inputMode="url" autoCapitalize="none" spellCheck={false} aria-label="서버 주소"
-        style={{ width: 240, height: 40, padding: '0 10px', boxSizing: 'border-box', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 14, fontFamily: font, color: '#191F28' }} />
-      <button type="button" onClick={apply} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 14, fontFamily: font, cursor: 'pointer' }}>연결</button>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+      <input value={v} onChange={(e) => { setV(e.target.value); setBad(''); }} onKeyDown={(e) => { if (e.key === 'Enter') apply(); if (e.key === 'Escape') onClose(); }} autoFocus inputMode="url" autoCapitalize="none" spellCheck={false} aria-label="서버 주소" placeholder="https://igcs.infiniq.ai:7779"
+        style={{ width: 260, height: 40, padding: '0 10px', boxSizing: 'border-box', border: `1px solid ${bad ? '#F04452' : '#D1D6DB'}`, borderRadius: 10, fontSize: 14, fontFamily: font, color: '#191F28' }} />
+      <button type="button" onClick={apply} disabled={busy} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: 14, fontFamily: font, cursor: busy ? 'default' : 'pointer' }}>{busy ? '확인 중…' : '연결'}</button>
       <button type="button" onClick={onClose} style={{ ...S.link, height: 40 }}>취소</button>
+      {bad && <span role="alert" style={{ width: '100%', textAlign: 'center', color: '#F04452' }}>{bad}</span>}
     </span>
   );
 }

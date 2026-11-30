@@ -16,8 +16,18 @@ const SERVER = 'mdmp.server';
 // 기본 = 스테이징 (사용자 2026-11-27 「apk를 다시 생성할 일도, 서버주소를 사람이 바꿀 일도 없잖아」) — 옛 주소 (이 PC 10.0.100.118:8787) 로 켜진 앱은
 //   거기서 이 화면을 받아 다음에 켤 때부터 스테이징으로 간다. 로그인 화면 「서버 주소」 로 넣은 주소가 있으면 그것이 먼저
 const DEFAULT_SERVER = import.meta.env.VITE_MDMP_SERVER || 'https://igcs.infiniq.ai:7779';
-export const serverBase = () => (NATIVE ? String(lsGet(SERVER) || DEFAULT_SERVER).trim().replace(/\/+$/, '') : '');
-export const setServerBase = (u) => lsSet(SERVER, String(u || '').trim().replace(/\/+$/, '') || null);
+// 서버 주소는 「방식://호스트:포트」 까지만 (사용자 2026-11-30 「왜 입력해도 서버 주소 잘못되었다고 하지」 — 「…:7779/inst/」 · 「https://」 없이 넣으면
+//   /inst/api/… · 단말 안 주소로 가서 화면 파일이 돌아왔다). 방식이 없으면 IP · localhost 는 http, 이름 주소는 https. 못 읽으면 null
+export const cleanServer = (u) => {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  try {
+    const x = new URL(/^https?:\/\//i.test(s) ? s : (/^(\d+\.){3}\d+(:\d+)?(\/|$)|^localhost\b/i.test(s) ? 'http://' : 'https://') + s);
+    return x.hostname ? x.origin : null;
+  } catch { return null; }
+};
+export const serverBase = () => (NATIVE ? cleanServer(lsGet(SERVER)) || DEFAULT_SERVER : '');
+export const setServerBase = (u) => lsSet(SERVER, cleanServer(u) || null);
 
 // 태블릿에 복사해 둔 지도 파일 (android OfflineTiles.java) — { osm, dem, sat, 'forest-korea', fonts } 또는 null
 export const offlinePack = async () => {
