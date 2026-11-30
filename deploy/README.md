@@ -1,8 +1,8 @@
 # MDMP GitLab 배포
 
 대상: `https://igcs.infiniq.ai:7779`. 기존 GCS 8445와 별도 Compose 프로젝트
-`mdmp-prod`를 사용한다. AI만 기존 `http://10.100.110.54:9021`의
-`qwen3.8-flash-next`를 공유한다. 자동 AI 채점은 기본 꺼짐이며 수동 AI는 켜져 있다.
+`mdmp-prod`를 사용한다. AI는 `http://10.100.110.54:9020`의
+`gemma-4-26b`에 연결한다. 자동 AI 채점은 기본 꺼짐이며 수동 AI는 켜져 있다.
 
 ## 저장소와 디렉터리
 
