@@ -1,8 +1,8 @@
 // 모범답안 화면 (/k/:id/… — 학생과 같은 전체 화면) 머리줄의 「AI로 빈 칸 채우기」 (사용자 2026-11-12 「모범답안은 ai가 한번 채워줘」).
 //   출제와 모범답안 입력은 따로 (사용자 2026-11-13 「문제 내는거 따로, 모범답안 입력 따로 아예 분리」 → 완전 분리): 출제 안의 칸 (iframe) 대신
 //   이 화면 머리줄 (screens/Rail.jsx, 닫기 왼쪽) 에 둔다.
-//   최초 빈 답안이나 문서 변경 시 문서 값을 빈 칸에 복사한다. 기존 입력은 보존한다.
-//   server grading/keyFill.js는 AI를 호출하지 않으며, 완료 후 화면을 다시 읽는다.
+//   비어 있는 모범답안은 열 때 저절로 (돌고 있는 작업이 없으면) · 명령서가 바뀌었으면 (stale) AI 가 넣은 칸만 새로 — 사내 AI 가 문제지로 글 칸 · 방책도를
+//   채운다 (server grading/keyFill.js — 빈 칸만, 1~3분). 끝나면 화면을 다시 읽는다.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { notify } from '../../pages/LiveNotice.jsx';
@@ -184,7 +184,7 @@ export function KeyAi({ taskId, empty, step }) {
   useEffect(() => {
     api.get(`/tasks/${taskId}/keysub/ai`).then((j) => {
       setJob(j);
-      if (j.state === 'running') { mine.current = true; poll('running'); } else if ((empty0 && j.state === 'none') || j.stale) start(); // 최초 빈 답안 또는 문서 변경 시 한 번; 채울 값이 없어도 완료 후 반복하지 않는다
+      if (j.state === 'running') { mine.current = true; poll('running'); } else if (empty0 || j.stale) start(); // 비었거나 명령서가 바뀌었으면 열 때 한 번 (예전에 실패했어도 다시)
     }).catch(() => {});
     return () => clearTimeout(timer.current);
   }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -198,7 +198,7 @@ export function KeyAi({ taskId, empty, step }) {
     if (!(justDone || failed) || !job?.at) return;
     const k = 'mdmp.aiTold.' + taskId;
     try { if (sessionStorage.getItem(k) === job.at) return; sessionStorage.setItem(k, job.at); } catch { /* 비공개 창 */ }
-    const tm = setTimeout(() => notify(justDone ? (job.filled ? `문서의 값으로 ${job.filled}개 항목을 채웠습니다. 확인 후 수정하세요.` : '추가로 채울 문서 값이 없습니다. 나머지 항목은 직접 입력하세요.') : `빈 칸 채우기에 실패했습니다. 다시 눌러 주세요.${job.error ? ` (${String(job.error).slice(0, 60)})` : ''}`), 400);
+    const tm = setTimeout(() => notify(justDone ? 'AI가 빈 칸을 채웠습니다. 확인 후 수정하세요.' : `AI 채우기에 실패했습니다. 다시 눌러 주세요.${job.error ? ` (${String(job.error).slice(0, 60)})` : ''}`), 400);
     return () => clearTimeout(tm);
   }, [justDone, failed, job?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const stepTxt = running && job.step && job.step !== '시작' ? job.step : '';
@@ -223,7 +223,7 @@ export function KeyAi({ taskId, empty, step }) {
       {!running && step && job?.refs?.items?.[step] && <RefMarks items={job.refs.items[step]} dict={job.refs.dict || {}} />}
       {!running && step && job?.refs?.steps?.[step]?.length > 0 && <Refs list={job.refs.steps[step]} items={job.refs.items?.[step] || {}} dict={job.refs.dict || {}} />}
       {/* 폭 고정 — 「채우는 중 · 3 · 4단계」 처럼 글이 바뀌어도 옆 단추가 움직이지 않게 · 진행 단계는 단추 안에 */}
-      <button type="button" disabled={running} onClick={start} title="문서에 있는 값만 빈 칸에 복사합니다. 나머지는 직접 입력하세요." aria-live="polite" style={{ ...btnS(!running), width: 172, overflow: 'hidden', textOverflow: 'ellipsis', opacity: running ? 0.6 : 1 }}>{running ? `채우는 중${stepTxt ? ` · ${stepTxt}` : '…'}` : 'AI로 빈 칸 채우기'}</button>
+      <button type="button" disabled={running} onClick={start} aria-live="polite" style={{ ...btnS(!running), width: 172, overflow: 'hidden', textOverflow: 'ellipsis', opacity: running ? 0.6 : 1 }}>{running ? `채우는 중${stepTxt ? ` · ${stepTxt}` : '…'}` : 'AI로 빈 칸 채우기'}</button>
     </span>
   );
 }
