@@ -343,7 +343,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} taskId={task.id} />}
         {tab === 5 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} oob={brief.enemyOob || []} taskId={task.id} />}
         {/* 작전지역 · 적 상황도 「문제지에 넣기」 (기본 켬) */}
-        {(tab === 1 || tab === 2) && editable && <div style={{ display: 'flex', justifyContent: 'flex-end', flex: 'none' }}>{!ipbOn(brief, TAB_KEYS[tab]) && <span style={{ fontSize: 13, color: C.sub, alignSelf: 'center', marginRight: 8 }}>학생 문제지에 없음</span>}<Include editable on={ipbOn(brief, TAB_KEYS[tab])} onChange={(on) => setIpb(TAB_KEYS[tab], { on })} /></div>}
+        {(tab === 1 || tab === 2) && editable && <div style={{ display: 'flex', justifyContent: 'flex-end', flex: 'none' }}><Include editable on={ipbOn(brief, TAB_KEYS[tab])} onChange={(on) => setIpb(TAB_KEYS[tab], { on })} /></div>}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
             {/* ③ 적 상황 · 정보에는 지도를 두지 않는다 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) */}

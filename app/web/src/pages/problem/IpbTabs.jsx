@@ -61,7 +61,6 @@ const Shell = ({ title, on, setOn, editable, children, tools }) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <b style={{ fontSize: 15, flex: 1 }}>{title}</b>{tools}<Include on={on} onChange={setOn} editable={editable} />
     </div>
-    {editable && !on && <span style={{ fontSize: 13, color: C.sub }}>학생 문제지에 없음</span>}
     {children}
   </div>
 );
