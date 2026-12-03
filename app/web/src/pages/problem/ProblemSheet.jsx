@@ -19,6 +19,7 @@ import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor } from '../../data/tacLayers.js';
 import TacMap from './TacMap.jsx';
+import { IPB_TABS, ipbOn, TerrainTab, WeatherTab, HvtTab } from './IpbTabs.jsx';
 
 // 교관만 여는 창 (시나리오 보관함 · 적 상황 편집) — 학생 앱 빌드에는 들어가지 않는다 (src/role.js)
 const ScenarioShelf = ROLE === 'student' ? null : lazy(() => import('../inst/ScenarioShelf.jsx'));
@@ -26,7 +27,9 @@ const HqSheets = ROLE === 'student' ? null : lazy(() => import('../inst/HqSheets
 const OrderDoc = lazy(() => import('../OrderDoc.jsx'));
 const OpordHost = lazy(() => import('../../opord/OpordHost.jsx'));
 // 문제지는 상급부대 계획 · 명령 · 작전지역 지도 · 적 상황 · 정보 셋 — 「아군 현황」 탭은 뺐다 (교관 2026-10-30 「아군현황이 왜 질문지에 들어간거지」 「아군현황 빼고」)
-const TABS = ['상급부대 계획 · 명령', '작전지역 지도', '적 상황 · 정보'];
+// + IPB ③ 지형분석 · ④ 기상 · ⑤ 고가치표적 (aetem IPB 5단계 — 교관이 「문제지에 넣기」 한 것만 학생에게 · 사용자 2026-12-03 「탭을 더 둬도 되잖아」)
+//   탭 6개가 한 줄에 들어가게 이름을 줄였다 (aetem IPB 단계 이름 · 상급부대 명령)
+const TABS = ['상급부대 명령', '작전지역', '적 상황', ...IPB_TABS.map(([, n]) => n)];
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 10, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF' };
 const btn = (primary) => ({ height: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: primary ? 'none' : `1px solid ${C.input}`, background: primary ? C.green : '#FFFFFF', color: primary ? '#FFFFFF' : C.ink, display: 'inline-flex', alignItems: 'center' });
 const filled = (x) => !!String(x || '').trim();
@@ -182,7 +185,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const figRunning = fig?.state === 'running';
   const saveOrder = async (b) => setTask(await api.put(`/tasks/${task.id}/hq`, { bundle: b, name: hq?.name || '직접 작성 · 상급부대 작전명령', keep: 'drawing' }));
   const viewDoc = async () => { try { setDoc((await api.get(`/tasks/${task.id}/hq`)).bundle); } catch (e) { setErr(e.message); } };
-  const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(task.enemyInfo)];
+  const done = [filled(brief.mission) && filled(task.hqOrderNo), filled(task.area) && hq?.show.length > 0, filled(task.enemyInfo), ...IPB_TABS.map(([k]) => ipbOn(brief, k))];
   const map = (ids, label, imgs = []) => !hq ? <div style={{ flex: 1, minHeight: 200, borderRadius: 10, border: `1.5px dashed ${C.input}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.sub, fontSize: 13 }}>투명도 없음</div>
     : !bundle ? wait
     : <div style={{ flex: 1, minHeight: 200, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}`, position: 'relative' }}>
@@ -235,26 +238,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     dzTimer.current = setTimeout(() => { edit({ brief: { ...brief, zoneDepths: n } }); setDz(null); }, 600);
   };
   const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 };
-  // 작전환경 영향 (IPB 2): 지형 (OAKOC) · 기상 — 교관이 주는 선택 자료 (brief.terrain · brief.weather) · 적 상황 · 정보 탭. 비우면 학생에게 보이지 않는다
-  const ENV = [['terrain', '지형', 'OAKOC', '관측 · 사계 / 접근로 / 중요지형 / 장애물 / 은폐 · 엄폐'], ['weather', '기상', '광명 · 날씨', '일출 · 일몰 · 월광 / 기온 · 강수 · 시정 / 작전 영향']];
-  const envFilled = ENV.some(([k]) => filled(brief[k]));
-  const envPanel = (
-    <div style={panel}>
-      <b style={{ fontSize: 15 }}>작전환경 영향</b>
-      {ENV.map(([k, name, tag, ph]) => (editable ? (
-        <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: C.sub }}>
-          <span>{name} <span style={{ color: C.line }}>|</span> {tag}</span>
-          <textarea value={brief[k] || ''} onChange={(e) => edit({ brief: { ...brief, [k]: e.target.value } })} aria-label={`${name} ${tag}`} placeholder={ph}
-            style={{ ...box, minHeight: 88, maxHeight: 220, resize: 'vertical' }} />
-        </label>
-      ) : filled(brief[k]) ? (
-        <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 13, color: C.sub }}>{name} <span style={{ color: C.line }}>|</span> {tag}</span>
-          <div style={{ maxHeight: 200, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(brief[k]).trim()}</div>
-        </div>
-      ) : !student && <span key={k} style={{ fontSize: 13, color: C.sub }}>{name} 없음</span>))}
-    </div>
-  );
+  // IPB ③~⑤ (pages/problem/IpbTabs — brief.ipb) · 광명제원은 작전지역 가운데
+  const setIpb = (k, v) => edit({ brief: { ...brief, ipb: { ...(brief.ipb || {}), [k]: v } } });
+  const aoCenter = aoShape?.points?.length ? [aoShape.points.reduce((s, p) => s + p[0], 0) / aoShape.points.length, aoShape.points.reduce((s, p) => s + p[1], 0) / aoShape.points.length] : null;
   // 작전지역 편집 (ipb_ao) · 적 상황 편집 (the 적 sheets) — the order's 투명도 are edited in its 부록 도면 (열기)
   const editSheets = (label, only) => editable && <button style={{ ...btn(false), flex: 'none' }} onClick={() => setPop({ label, only })}>{label}</button>;
   // 지도 크게 보기: the same map full screen (닫기)
@@ -313,9 +299,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         </div>}
       {/* 탭 = 회색 묶음 · 고른 칸 흰색 (단추 규칙 ① — 검은 채움이었다, 화면 검수 2026-11-18) · 입력 여부 점은 교관 출제 때만 (학생에게는 뜻이 없다) */}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: '#F2F4F6', boxSizing: 'border-box', minWidth: 0 }}>
-        {TABS.map((n, i) => (
+        {TABS.map((n, i) => (i >= 3 && student && !ipbOn(brief, IPB_TABS[i - 3][0]) ? null :
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
-            style={{ flex: 1, minWidth: 0, height: 40, whiteSpace: 'nowrap', borderRadius: 9, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            style={{ flex: '1 1 auto', minWidth: 0, height: 40, padding: '0 10px', whiteSpace: 'nowrap', borderRadius: 9, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: tab === i ? '#FFFFFF' : 'transparent', color: tab === i ? C.ink : '#6B7684', border: 'none', boxShadow: tab === i ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
             {n}{!student && <span aria-label={done[i] ? '입력됨' : '비어 있음'} style={{ width: 8, height: 8, borderRadius: '50%', background: done[i] ? '#15C47E' : '#D1D6DB' }} />}
           </button>
@@ -352,6 +338,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </div>
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
+        {tab === 3 && <TerrainTab v={brief.ipb?.terrain} set={(v) => setIpb('terrain', v)} editable={editable} />}
+        {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} center={aoCenter} />}
+        {tab === 5 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} oob={brief.enemyOob || []} />}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
             {/* ③ 적 상황 · 정보에는 지도를 두지 않는다 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) */}
@@ -443,8 +432,6 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   <EnemyEval brief={brief} editable={editable} style={{ flex: 'none' }}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })} />
                 </div>
-                {/* 작전환경 영향 (지형 · 기상) = 정보판단 — 적 상황 아래 (사용자 2026-12-03 「작전지역지도에 왜 오코카가 들어가」) · 학생은 쓴 것만 */}
-                {(!student || envFilled) && envPanel}
               </>}
             </div>}
           </div>

@@ -47,6 +47,21 @@ function taskFields(b, t) {
   }
   return out;
 }
+// 문제지 IPB 자료: 정해진 칸만 · 글 4000자 · 고가치표적 행 60개 (칸마다 200자)
+const IPB_FIELDS = { terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [] };
+const ipbOf = (x) => {
+  if (!x || typeof x !== 'object') throw new HttpError(400, 'IPB 자료가 올바르지 않습니다');
+  const out = {};
+  for (const [k, fs] of Object.entries(IPB_FIELDS)) {
+    const v = x[k];
+    if (!v || typeof v !== 'object') continue;
+    const o = { on: !!v.on };
+    for (const f of fs) if (v[f] != null) o[f] = String(v[f]).slice(0, 4000);
+    if (k === 'hvt') o.rows = (Array.isArray(v.rows) ? v.rows : []).slice(0, 60).map((r) => Object.fromEntries(['cat', 'name', 'loc', 'note'].map((f) => [f, String(r?.[f] ?? '').slice(0, 200)])));
+    out[k] = o;
+  }
+  return out;
+};
 const CODE_PREFIX = { def: 'D-', atk: 'A-' };
 const DEFAULT_TITLE = { def: '대대 방어 작전명령', atk: '대대 공격 작전명령' };
 const nextCode = (type) => {
@@ -118,6 +133,8 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
       if (r === null || (Array.isArray(r) && r.length >= 3 && r.length <= 600 && r.every(okLL))) o[k] = r; else throw new HttpError(400, '작전지역 모양이 올바르지 않습니다');
     }
     if (b.brief.zoneDepths !== undefined) o.zoneDepths = Object.fromEntries(DEPTH_KEYS.map((k) => [k, Number(b.brief.zoneDepths?.[k])]).filter(([, v]) => Number.isFinite(v) && v > 0 && v < 50));
+    // IPB ③ 지형분석 · ④ 기상 · ⑤ 고가치표적 (문제지 선택 자료 — web pages/problem/IpbTabs): { terrain|weather|hvt: { on, 글 칸…, rows? } }
+    if (b.brief.ipb !== undefined) o.ipb = ipbOf(b.brief.ipb);
     if (b.brief.enemySheets !== undefined) o.enemySheets = Array.isArray(b.brief.enemySheets) ? b.brief.enemySheets.map(String).slice(0, 100) : null;
     // 3. 실시 · 예하부대 과업: [{ unit, text }] · 우리 부대 = oursUnit (one of them) — ours keeps that unit's 과업 text
     if (b.brief.units !== undefined) o.units = (Array.isArray(b.brief.units) ? b.brief.units : []).slice(0, 40).map((u) => ({ unit: String(u?.unit ?? '').slice(0, 80), text: String(u?.text ?? '').slice(0, 8000) }));

@@ -61,7 +61,7 @@ export function ProblemStrip({ onOpen }) {
 // onFold: 머리줄 「◂ 접기」 (모든 단계에서 문제지를 닫는 곳은 이것 하나) · 1 · 2단계는 size.fold 면 띠만
 export default function ProblemPane({ task, size, onFold = null }) {
   const key = 'mdmp.pp.' + task.id;
-  const [tab, setTab] = useState(() => Math.min(2, Number(ls.get(key + '.tab')) || 0));
+  const [tab, setTab] = useState(() => Math.min(5, Number(ls.get(key + '.tab')) || 0));
   const [, tick] = useState(0);
   useEffect(() => { ls.set(key + '.tab', String(tab)); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const rerender = () => tick((n) => n + 1);
