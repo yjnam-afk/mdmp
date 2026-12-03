@@ -1,7 +1,7 @@
 // 문제지 IPB 탭 ③ 지형분석 · ④ 기상 · ⑤ 고가치표적 (aetem IPB 5단계의 3~5 — ①작전지역 · ②적 상황은 앞 탭).
 //   교관이 주는 선택 자료 (사용자 2026-12-03 「옵셔널하게 처리한다고 우리 아까 얘기하지 않았냐」) — 탭마다 「문제지에 넣기」 확인란 ·
 //   켠 탭만 학생 문제지에 보인다 (읽기 전용). 학생 과업 · 채점 아님. 저장 = brief.ipb { terrain, weather, hvt } (server tasks/author.js)
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { C } from '../ui.jsx';
 import { api } from '../../data/api.js';
 
@@ -19,12 +19,16 @@ const lineBtn = { height: 40, padding: '0 14px', borderRadius: 10, border: `1px 
 const filled = (x) => !!String(x || '').trim();
 
 // 「자동 작성」 (server hq/ipbDraft.js — 사내 AI) · 빈 칸에만 넣는다 (교관이 쓴 것은 그대로)
-function Auto({ taskId, kind, onResult }) {
+//   기본으로 돈다 (사용자 2026-12-03 「그냥 기본 자동작성해주면 안대?」): 탭을 열 때 칸이 모두 비어 있으면 한 번 (과제 · 탭마다 한 번만 — 실패해도 되풀이 않음)
+const tried = new Set();
+function Auto({ taskId, kind, onResult, empty }) {
   const [st, setSt] = useState('');
+  const latest = useRef(onResult); latest.current = onResult; // 기다리는 동안 교관이 쓴 칸을 덮지 않게 — 결과가 올 때의 값으로 합친다
   const go = async () => {
     setSt('busy');
-    try { onResult(await api.post(`/tasks/${taskId}/hq/ipb-draft/${kind}`)); setSt(''); } catch (e) { setSt(e.message || '자동 작성 실패'); }
+    try { const r = await api.post(`/tasks/${taskId}/hq/ipb-draft/${kind}`); latest.current(r); setSt(''); } catch (e) { setSt(e.message || '자동 작성 실패'); }
   };
+  useEffect(() => { const k = taskId + ':' + kind; if (empty && taskId && !tried.has(k)) { tried.add(k); go(); } }, [taskId, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
       {st && st !== 'busy' && <span role="alert" style={{ fontSize: 12, color: '#BC1B2A' }}>{st}</span>}
@@ -70,7 +74,7 @@ const OCOKA = [['obs', '관측 · 사계', 'O'], ['cover', '은폐 · 엄폐', '
 export function TerrainTab({ v = {}, set, editable, taskId }) {
   return (
     <Shell title="③ 지형분석" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
-      tools={editable && <Auto taskId={taskId} kind="terrain" onResult={(r) => set(fillEmpty(v, r.fields))} />}>
+      tools={editable && <Auto taskId={taskId} kind="terrain" empty={!OCOKA.some(([k]) => filled(v[k]))} onResult={(r) => set(fillEmpty(v, r.fields))} />}>
       <div style={panel}>
         {OCOKA.map(([k, n, t]) => <Text key={k} label={n} tag={t} value={v[k]} editable={editable} onChange={(x) => set({ ...v, [k]: x })} rows={k === 'sum' ? 4 : 3} />)}
       </div>
@@ -91,7 +95,7 @@ export function WeatherTab({ v = {}, set, editable, taskId }) {
     </label>));
   return (
     <Shell title="④ 기상" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
-      tools={editable && <Auto taskId={taskId} kind="weather" onResult={(r) => set(fillEmpty(v, r.fields))} />}>
+      tools={editable && <Auto taskId={taskId} kind="weather" empty={![...LIGHT, ...WX, ['date'], ['effect']].some(([k]) => filled(v[k]))} onResult={(r) => set(fillEmpty(v, r.fields))} />}>
       <div style={panel}>
         <b style={{ fontSize: 14 }}>광명제원</b>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
@@ -125,7 +129,7 @@ export function HvtTab({ v = {}, set, editable, oob = [], taskId }) {
     <Shell title="⑤ 고가치표적" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
       tools={editable && <>
         {oob.length > 0 && <button type="button" onClick={fromOob} style={lineBtn}>적 편제에서 채우기</button>}
-        <Auto taskId={taskId} kind="hvt" onResult={(r) => put([...rows, ...(r.rows || []).filter((x) => !rows.some((y) => y.name === x.name))])} />
+        <Auto taskId={taskId} kind="hvt" empty={!rows.length} onResult={(r) => put([...rows, ...(r.rows || []).filter((x) => !rows.some((y) => y.name === x.name))])} />
       </>}>
       <div style={panel}>
         {!rows.length ? <span style={lbl}>고가치표적 없음</span> : (
