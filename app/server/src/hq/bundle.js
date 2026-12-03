@@ -90,7 +90,8 @@ export function orderText(b) {
     return `${i + 1}. ${String(n.title || '').trim() || '항'} — ${body}`;
   }).join('\n').slice(0, 20000);
 }
-export const BRIEF_KEYS = ['enemy', 'friendly', 'mission', 'intent', 'ours', 'oursUnit', 'coord', 'aoiKm'];
+// terrain · weather = 작전환경 영향 (IPB 2 — 지형 OAKOC · 기상): 교관이 문제지에 주는 선택 자료 (사용자 2026-12-03 — 학생 과업 · 채점 아님)
+export const BRIEF_KEYS = ['enemy', 'friendly', 'mission', 'intent', 'ours', 'oursUnit', 'coord', 'aoiKm', 'terrain', 'weather'];
 // fill the empty 핵심 항목 only (what the instructor wrote stays)
 export const mergeBrief = (cur, from) => { const o = { ...cur }; for (const k of BRIEF_KEYS) if (!String(o[k] || '').trim() && from[k]) o[k] = from[k]; if (from.units?.length) o.units = from.units; if (from.enemyOob?.length) o.enemyOob = from.enemyOob; return o; };
 // an order with text (작전명령서 편집기 · 문서): the 핵심 항목 students read are the order's — 우리 부대 · 적 투명도 choices stay

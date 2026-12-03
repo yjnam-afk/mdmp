@@ -235,6 +235,26 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     dzTimer.current = setTimeout(() => { edit({ brief: { ...brief, zoneDepths: n } }); setDz(null); }, 600);
   };
   const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 };
+  // 작전환경 영향 (IPB 2): 지형 (OAKOC) · 기상 — 교관이 주는 선택 자료 (brief.terrain · brief.weather). 비우면 학생에게 보이지 않는다
+  const ENV = [['terrain', '지형', 'OAKOC', '관측 · 사계 / 접근로 / 중요지형 / 장애물 / 은폐 · 엄폐'], ['weather', '기상', '광명 · 날씨', '일출 · 일몰 · 월광 / 기온 · 강수 · 시정 / 작전 영향']];
+  const envFilled = ENV.some(([k]) => filled(brief[k]));
+  const envPanel = (
+    <div style={panel}>
+      <b style={{ fontSize: 15 }}>작전환경 영향</b>
+      {ENV.map(([k, name, tag, ph]) => (editable ? (
+        <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: C.sub }}>
+          <span>{name} <span style={{ color: C.line }}>|</span> {tag}</span>
+          <textarea value={brief[k] || ''} onChange={(e) => edit({ brief: { ...brief, [k]: e.target.value } })} aria-label={`${name} ${tag}`} placeholder={ph}
+            style={{ ...box, minHeight: 88, maxHeight: 220, resize: 'vertical' }} />
+        </label>
+      ) : filled(brief[k]) ? (
+        <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ fontSize: 13, color: C.sub }}>{name} <span style={{ color: C.line }}>|</span> {tag}</span>
+          <div style={{ maxHeight: 200, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(brief[k]).trim()}</div>
+        </div>
+      ) : !student && <span key={k} style={{ fontSize: 13, color: C.sub }}>{name} 없음</span>))}
+    </div>
+  );
   // 작전지역 편집 (ipb_ao) · 적 상황 편집 (the 적 sheets) — the order's 투명도 are edited in its 부록 도면 (열기)
   const editSheets = (label, only) => editable && <button style={{ ...btn(false), flex: 'none' }} onClick={() => setPop({ label, only })}>{label}</button>;
   // 지도 크게 보기: the same map full screen (닫기)
@@ -349,8 +369,9 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               )}
             </div>}
             {/* 학생: 작전지역 지도의 속성 패널 (작전지역 · 관심지역 · 구역 수치) 은 없다 — 지도만 (교관 2026-10-29 「지도의 속성정보는 안 나와도 돼」) */}
-            {!(student && tab === 1) && <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
-              {tab === 1 ? <>
+            {/* 작전환경 영향 (지형 · 기상)은 교관이 쓰면 학생에게도 — 그때만 학생 쪽 패널이 생긴다 (사용자 2026-12-03 IPB 는 교관이 주는 선택 자료) */}
+            {!(student && tab === 1 && !envFilled) && <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
+              {tab === 1 && student ? envPanel : tab === 1 ? <>
                 <div style={panel}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>작전지역 식별</b>
                     {editable && aoShape && <button type="button" aria-pressed={aoEdit === 'ao'} onClick={() => setAoEdit(aoEdit === 'ao' ? null : 'ao')} style={{ ...btn(aoEdit === 'ao'), flex: 'none' }}>{aoEdit === 'ao' ? '작전지역 편집 종료' : '작전지역 편집'}</button>}
@@ -400,6 +421,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   </div>
                   {az.warnings?.length > 0 && <span style={{ fontSize: 12, color: '#C24700' }}>※ {az.warnings.join(' · ')}</span>}
                 </div>}
+                {envPanel}
               </> : <>
                 <div style={{ ...panel, flex: '1 0 auto', minHeight: 280 }}>
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
