@@ -53,8 +53,33 @@ const GUIDE = '#B0B8C1';
 const mgrsOf = (ll) => (ll && latLonToMgrs(ll[1], ll[0])) || '';
 // 앞에서부터 읽은 나무: i 의 예하 = 뒤따르는 depth 가 더 큰 줄들
 const subEnd = (l, i) => { let j = i + 1; while (j < l.length && (l[j].depth || 0) > (l[i].depth || 0)) j++; return j; };
-// 상위 부대 = 앞쪽에서 가장 가까운 depth 가 더 작은 줄 (표의 「상위 부대」 칸) · 맨 위면 null
-const parentOf = (l, i) => { const d = l[i].depth || 0; for (let j = i - 1; j >= 0; j--) if ((l[j].depth || 0) < d) return j; return null; };
+// 제대별 칸 표: 칸 c = depth c · 줄 = 예하가 없는 부대 (leaf) 하나 · 부대 칸은 그 아래 leaf 수만큼 rowSpan (첫 leaf 줄에만 그린다)
+//   heads = 칸마다 가장 많은 제대 이름 (없으면 「n단계」) · leaf 아래 빈 칸은 하나로 (cols)
+export function oobGrid(l) {
+  const D = l.map((u) => u.depth || 0), max = Math.max(0, ...D);
+  const leaf = l.map((_, i) => subEnd(l, i) === i + 1);
+  const leaves = (i) => { let n = 0; for (let j = i; j < subEnd(l, i); j++) if (leaf[j]) n++; return n; };
+  const first = (i) => { for (let j = i; j < subEnd(l, i); j++) if (leaf[j]) return j; return i; };
+  const rows = [];
+  for (let i = 0; i < l.length; i++) {
+    if (!leaf[i]) continue;
+    const chain = new Map([[D[i], i]]);
+    for (let j = i - 1, d = D[i]; j >= 0 && d > 0; j--) if (D[j] < d) { chain.set(D[j], j); d = D[j]; }
+    const cells = [];
+    for (let c = 0; c <= max; c++) {
+      const a = chain.get(c);
+      if (a != null) { if (first(a) === i) cells.push({ i: a, span: leaves(a) }); }
+      else if (c > D[i]) { cells.push({ cols: max - c + 1 }); break; }
+      else cells.push({});
+    }
+    rows.push({ leaf: i, cells });
+  }
+  const heads = Array.from({ length: max + 1 }, (_, c) => {
+    const n = {}; l.forEach((u, i) => { if (D[i] === c && u.echelon) n[u.echelon] = (n[u.echelon] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => rankOf(a) - rankOf(b))[0] || `${c + 1}단계`; // 그 단계의 가장 큰 제대 (교리 예하 중대가 많아도 「대대」)
+  });
+  return { rows, heads };
+}
 const dkey = (u) => `${u.echelon}/${branchOf(u.unit || '')}`;
 
 function Guide({ on }) {
@@ -171,35 +196,38 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
       <div style={{ flex: 'none', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
         {/* 적 편제 — 세로 들여쓰기 나무 (연대 ▸ 대대 ▸ 중대 …) */}
         {at === 'oob' && !eo.length && none('적 편제 없음')}
-        {/* 적 편제 = 표 (교수 요청 2026-12-03 「하이라키 구조의 편제 말고 테이블 형태로」) — 편제 순서대로 모두 펼침 · 상위 부대는 칸으로 */}
-        {at === 'oob' && eo.length > 0 && (
-          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-            <thead><tr>
-              <th style={{ ...head, width: 44, padding: 0 }} /><th style={head}>부대</th><th style={{ ...head, width: '22%' }}>상위 부대</th>
-              <th style={{ ...head, width: 56 }}>제대</th><th style={{ ...head, width: 48, textAlign: 'right' }}>수량</th><th style={{ ...head, width: '26%' }}>비고 · 주요 화기</th>
-              {editable && <th style={{ ...head, width: 40, padding: 0 }} />}
-            </tr></thead>
-            <tbody>{eo.map((u, i) => {
-              const p = parentOf(eo, i);
-              return (
-                <tr key={i} onClick={editable ? () => setSel(sel === i ? null : i) : undefined} aria-selected={editable ? sel === i : undefined}
-                  style={{ cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : undefined }}>
-                  <td style={{ ...cell, padding: '4px 0', textAlign: 'center', verticalAlign: 'middle' }}><span style={{ display: 'inline-flex' }}><Sym sidc={sidcOf(u)} dashed size={28} /></span></td>
-                  <td style={{ ...cell, verticalAlign: 'middle', wordBreak: 'keep-all' }}>
+        {/* 적 편제 = 제대별 칸 표 (교수 요청 2026-12-03 「하이라키 구조의 편제 말고 테이블 형태로」 → 「제대별 칸 표」): 칸 = 단계 (연대 | 대대 | 중대 | 소대 …) ·
+            줄 = 맨 아래 부대 하나 · 상위 부대 칸은 예하 줄만큼 세로로 합침 · 맨 끝 비고 (그 줄 부대). 칸을 누르면 그 부대를 고친다 */}
+        {at === 'oob' && eo.length > 0 && (() => {
+          const g = oobGrid(eo);
+          const unitCell = (i, span, k) => {
+            const u = eo[i];
+            return (
+              <td key={k} rowSpan={span} onClick={editable ? (e) => { e.stopPropagation(); setSel(sel === i ? null : i); } : undefined} aria-selected={editable ? sel === i : undefined}
+                style={{ ...cell, verticalAlign: span > 1 ? 'top' : 'middle', borderRight: `1px solid ${C.line}`, cursor: editable ? 'pointer' : 'default', background: sel === i ? '#FFEEEE' : (u.depth || 0) === 0 ? '#F9FAFB' : '#FFFFFF', wordBreak: 'keep-all' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Sym sidc={sidcOf(u)} dashed size={24} />
+                  <span style={{ minWidth: 0 }}>
                     <span style={{ fontWeight: (u.depth || 0) < 2 ? 700 : 500 }}>{u.unit}</span>
-                    {u.source === 'doctrine' && <span title="ATP 7-100.2 교리 표준편제" style={{ marginLeft: 6, fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontWeight: 700, whiteSpace: 'nowrap' }}>교리</span>}
-                    {onUnits && listedOf(u) > 0 && <span title="적 부대 목록 수" style={{ marginLeft: 6, fontSize: 12, padding: '1px 6px', borderRadius: 8, background: '#E8F3FF', color: '#027648', fontWeight: 700, whiteSpace: 'nowrap' }}>목록 {listedOf(u)}</span>}
-                  </td>
-                  <td style={{ ...cell, verticalAlign: 'middle', color: C.sub, wordBreak: 'keep-all' }}>{p == null ? '—' : eo[p].unit}</td>
-                  <td style={{ ...cell, verticalAlign: 'middle' }}>{u.echelon || '—'}</td>
-                  <td style={{ ...cell, verticalAlign: 'middle', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{u.count || 1}</td>
-                  <td style={{ ...cell, verticalAlign: 'middle', fontSize: 12, color: C.sub, wordBreak: 'keep-all' }}>{u.note || u.weapons || ''}</td>
-                  {editable && <td style={{ ...cell, padding: 2, verticalAlign: 'middle' }}><button type="button" aria-label={`${u.unit} 지우기`} onClick={(e) => { e.stopPropagation(); removeAt(i); }} style={xBtn}>✕</button></td>}
+                    {(u.count || 1) > 1 && <span style={{ marginLeft: 4, fontSize: 12, color: C.sub, whiteSpace: 'nowrap' }}>×{u.count}</span>}
+                    {u.source === 'doctrine' && <span title="ATP 7-100.2 교리 표준편제" style={{ marginLeft: 4, fontSize: 11, padding: '0 5px', borderRadius: 8, background: '#FFF3E0', color: '#C24700', fontWeight: 700, whiteSpace: 'nowrap' }}>교리</span>}
+                  </span>
+                </span>
+              </td>
+            );
+          };
+          return (
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+              <thead><tr>{g.heads.map((h, c) => <th key={c} style={{ ...head, borderRight: `1px solid ${C.line}` }}>{h}</th>)}<th style={{ ...head, width: '24%' }}>비고 · 주요 화기</th></tr></thead>
+              <tbody>{g.rows.map((r, n) => (
+                <tr key={n}>
+                  {r.cells.map((x, k) => (x.i != null ? unitCell(x.i, x.span, k) : <td key={k} colSpan={x.cols || 1} style={{ ...cell, borderRight: `1px solid ${C.line}` }} />))}
+                  <td style={{ ...cell, verticalAlign: 'middle', fontSize: 12, color: C.sub, wordBreak: 'keep-all' }}>{eo[r.leaf].note || eo[r.leaf].weapons || ''}</td>
                 </tr>
-              );
-            })}</tbody>
-          </table>
-        )}
+              ))}</tbody>
+            </table>
+          );
+        })()}
         {/* 적 부대 배치 — 적 작전예상도의 적 부호 */}
         {at === 'units' && !eu.length && none('적 부대 없음')}
         {at === 'units' && eu.length > 0 && (
@@ -250,6 +278,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
             <b style={{ flex: 1, fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{su.unit}</b>
             {onUnits && <button type="button" onClick={() => toList(su)} style={{ ...lineBtn, background: '#1957c2', borderColor: '#1957c2', color: '#FFFFFF' }}>＋ 적 부대 목록에 추가</button>}
             {DOCTRINE[dkey(su)] && !hasDocKids(sel) && <button type="button" onClick={() => doctrine(sel)} title="ATP 7-100.2 교리 표준편제" style={{ ...lineBtn, borderColor: '#BC1B2A', color: '#8A1420' }}>교리 예하부대</button>}
+            <button type="button" onClick={() => removeAt(sel)} style={{ ...lineBtn, color: '#8A1420' }}>지우기</button>
             <button type="button" aria-label="닫기" onClick={() => setSel(null)} style={{ ...xBtn, color: C.sub }}>✕</button>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
