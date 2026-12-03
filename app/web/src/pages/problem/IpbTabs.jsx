@@ -3,9 +3,13 @@
 //   켠 탭만 학생 문제지에 보인다 (읽기 전용). 학생 과업 · 채점 아님. 저장 = brief.ipb { terrain, weather, hvt } (server tasks/author.js)
 import { useState } from 'react';
 import { C } from '../ui.jsx';
+import { api } from '../../data/api.js';
 
 export const IPB_TABS = [['terrain', '지형분석'], ['weather', '기상'], ['hvt', '고가치표적']];
-export const ipbOn = (brief, k) => !!brief?.ipb?.[k]?.on;
+// 「문제지에 넣기」 는 상급부대 명령 말고 모든 탭 (사용자 2026-12-03 「작전지역부터다 ipb 아냐?」) — 작전지역 · 적 상황은 기본 켬 (전부터 학생에게 보이던 탭)
+export const TAB_KEYS = [null, 'area', 'enemy', 'terrain', 'weather', 'hvt'];
+const DEFAULT_ON = new Set(['area', 'enemy']);
+export const ipbOn = (brief, k) => { const v = brief?.ipb?.[k]?.on; return v == null ? DEFAULT_ON.has(k) : !!v; };
 
 const box = { boxSizing: 'border-box', border: `1px solid ${C.input}`, borderRadius: 10, padding: '8px 10px', fontSize: 14, lineHeight: 1.5, color: C.ink, fontFamily: 'inherit', background: '#FFFFFF', width: '100%' };
 const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 };
@@ -14,8 +18,24 @@ const lbl = { fontSize: 13, color: C.sub };
 const lineBtn = { height: 40, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.input}`, background: '#FFFFFF', color: C.ink, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' };
 const filled = (x) => !!String(x || '').trim();
 
+// 「자동 작성」 (server hq/ipbDraft.js — 사내 AI) · 빈 칸에만 넣는다 (교관이 쓴 것은 그대로)
+function Auto({ taskId, kind, onResult }) {
+  const [st, setSt] = useState('');
+  const go = async () => {
+    setSt('busy');
+    try { onResult(await api.post(`/tasks/${taskId}/hq/ipb-draft/${kind}`)); setSt(''); } catch (e) { setSt(e.message || '자동 작성 실패'); }
+  };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      {st && st !== 'busy' && <span role="alert" style={{ fontSize: 12, color: '#BC1B2A' }}>{st}</span>}
+      <button type="button" onClick={go} disabled={st === 'busy'} style={lineBtn}>{st === 'busy' ? '채우는 중…' : '자동 작성'}</button>
+    </span>
+  );
+}
+const fillEmpty = (v, fields) => ({ ...v, ...Object.fromEntries(Object.entries(fields || {}).filter(([k]) => !filled(v[k]))) });
+
 // 「문제지에 넣기」 — 켜고 끄기 = 단추 + 확인란 (단추 규칙 ②)
-function Include({ on, onChange, editable }) {
+export function Include({ on, onChange, editable }) {
   if (!editable) return null;
   return (
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)}
@@ -48,9 +68,10 @@ const Shell = ({ title, on, setOn, editable, children, tools }) => (
 
 // ③ 지형분석 — OCOKA (aetem 지형분석 탭: 관측·사계 · 은폐·엄폐 · 장애물 · 핵심지형 · 접근로) + 종합
 const OCOKA = [['obs', '관측 · 사계', 'O'], ['cover', '은폐 · 엄폐', 'C'], ['obst', '장애물', 'O'], ['key', '핵심지형', 'K'], ['avenue', '접근로', 'A'], ['sum', '종합', '']];
-export function TerrainTab({ v = {}, set, editable }) {
+export function TerrainTab({ v = {}, set, editable, taskId }) {
   return (
-    <Shell title="③ 지형분석" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}>
+    <Shell title="③ 지형분석" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
+      tools={editable && <Auto taskId={taskId} kind="terrain" onResult={(r) => set(fillEmpty(v, r.fields))} />}>
       <div style={panel}>
         {OCOKA.map(([k, n, t]) => <Text key={k} label={n} tag={t} value={v[k]} editable={editable} onChange={(x) => set({ ...v, [k]: x })} rows={k === 'sum' ? 4 : 3} />)}
       </div>
@@ -63,14 +84,15 @@ export function TerrainTab({ v = {}, set, editable }) {
 const LIGHT = [['bmnt', 'BMNT'], ['rise', '일출'], ['set', '일몰'], ['eent', 'EENT'], ['mrise', '월출'], ['mset', '월몰'], ['moon', '월광']];
 const WX = [['vis', '시계', '예: 8 km · 새벽 안개'], ['wind', '바람', '예: 북서 3 m/s'], ['temp', '기온', '예: 최저 -5 ℃ · 최고 4 ℃'], ['hum', '습도', '예: 60 %'],
   ['rain', '강우', '예: 없음'], ['snow', '강설 · 결빙', '예: 하천 결빙 없음'], ['cloud', '구름', '예: 운량 40 % · 저운고 1,500 m']];
-export function WeatherTab({ v = {}, set, editable }) {
+export function WeatherTab({ v = {}, set, editable, taskId }) {
   const field = ([k, n, ph]) => (!editable && !filled(v[k]) ? null : (
     <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span style={lbl}>{n}</span>
       {editable ? <input value={v[k] || ''} placeholder={ph} onChange={(e) => set({ ...v, [k]: e.target.value })} aria-label={n} style={{ ...box, height: 40, padding: '0 10px' }} />
         : <div style={read}>{v[k]}</div>}
     </label>));
   return (
-    <Shell title="④ 기상" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}>
+    <Shell title="④ 기상" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
+      tools={editable && <Auto taskId={taskId} kind="weather" onResult={(r) => set(fillEmpty(v, r.fields))} />}>
       <div style={panel}>
         <b style={{ fontSize: 14 }}>광명제원</b>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
@@ -92,7 +114,7 @@ export function WeatherTab({ v = {}, set, editable }) {
 const CAT = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
 const catOf = (name) => (/지휘|사령|본부|통신/.test(name) ? '지휘통제' : /정찰|정보|전자/.test(name) ? '정보' : /포병|포대|박격|방사포|자주포|화력/.test(name) ? '화력'
   : /방공|대공|고사|화학|공병/.test(name) ? '방호' : /보급|정비|의무|군수|수송/.test(name) ? '작전지속지원' : /전차|기계화|기보/.test(name) ? '기동' : '');
-export function HvtTab({ v = {}, set, editable, oob = [] }) {
+export function HvtTab({ v = {}, set, editable, oob = [], taskId }) {
   const rows = v.rows || [];
   const [pick, setPick] = useState(null);
   const put = (l) => set({ ...v, rows: l });
@@ -102,7 +124,10 @@ export function HvtTab({ v = {}, set, editable, oob = [] }) {
   const inp = { ...box, height: 36, padding: '0 8px', fontSize: 13 };
   return (
     <Shell title="⑤ 고가치표적" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
-      tools={editable && oob.length > 0 && <button type="button" onClick={fromOob} style={lineBtn}>적 편제에서 채우기</button>}>
+      tools={editable && <>
+        {oob.length > 0 && <button type="button" onClick={fromOob} style={lineBtn}>적 편제에서 채우기</button>}
+        <Auto taskId={taskId} kind="hvt" onResult={(r) => put([...rows, ...(r.rows || []).filter((x) => !rows.some((y) => y.name === x.name))])} />
+      </>}>
       <div style={panel}>
         {!rows.length ? <span style={lbl}>고가치표적 없음</span> : (
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>

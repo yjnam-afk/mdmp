@@ -17,6 +17,7 @@ import { drawArea } from './area.js';
 import { readOrderGeo, DOC_EXT, parseDoc, gatherPart, importReport } from './importDoc.js';
 import { figJobs, figureJob } from './figures.js';
 import { enemyDraft } from './enemyDraft.js';
+import { ipbDraft } from './ipbDraft.js';
 
 export const hq = express.Router();
 hq.put('/tasks/:id/hq', need('instructor'), (req, res) => {
@@ -133,6 +134,8 @@ hq.get('/tasks/:id/hq/report', need('instructor'), (req, res) => {
 const ECH_CODE = { 군단: '22', 사단: '21', 여단: '18', 연대: '17', 대대: '16', 중대: '15', 소대: '14', 분대: '12' };
 // 적 상황 자동 작성 (enemyDraft.js — 명령서 글 없이 적 부대 표 · 적 편제로) · 저장하지 않고 글만 돌려준다
 hq.post('/tasks/:id/hq/enemy-draft', need('instructor'), asyncRoute(async (req, res) => res.json(await enemyDraft(req.params.id))));
+// 문제지 IPB 탭 자동 작성 (ipbDraft.js — terrain · weather · hvt) · 저장하지 않고 돌려준다 (화면이 빈 칸에만)
+hq.post('/tasks/:id/hq/ipb-draft/:kind', need('instructor'), asyncRoute(async (req, res) => res.json(await ipbDraft(req.params.id, req.params.kind))));
 hq.put('/tasks/:id/hq/enemy', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   hqEditable(t);

@@ -19,7 +19,7 @@ import EnemyEval from '../EnemyEval.jsx';
 import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor } from '../../data/tacLayers.js';
 import TacMap from './TacMap.jsx';
-import { IPB_TABS, ipbOn, TerrainTab, WeatherTab, HvtTab } from './IpbTabs.jsx';
+import { IPB_TABS, TAB_KEYS, ipbOn, Include, TerrainTab, WeatherTab, HvtTab } from './IpbTabs.jsx';
 
 // 교관만 여는 창 (시나리오 보관함 · 적 상황 편집) — 학생 앱 빌드에는 들어가지 않는다 (src/role.js)
 const ScenarioShelf = ROLE === 'student' ? null : lazy(() => import('../inst/ScenarioShelf.jsx'));
@@ -127,6 +127,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const fileRef = useRef(null);
   const mounted = useRef(-1);
   const brief = task.brief || {};
+  // 학생: 교관이 넣지 않은 탭이 기억돼 있으면 첫 탭으로
+  useEffect(() => { if (student && TAB_KEYS[tab] && !ipbOn(brief, TAB_KEYS[tab])) setTab(0); }, [student, tab, JSON.stringify(brief.ipb || null)]); // eslint-disable-line react-hooks/exhaustive-deps
   const hq = task.hq;
   const bundle = hq ? hqBundle(task, rerender) : null;
   const enemyIds = bundle ? enemySheets(bundle, task) : [];
@@ -298,7 +300,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         </div>}
       {/* 탭 = 회색 묶음 · 고른 칸 흰색 (단추 규칙 ① — 검은 채움이었다, 화면 검수 2026-11-18) · 입력 여부 점은 교관 출제 때만 (학생에게는 뜻이 없다) */}
       <div role="tablist" aria-label="문제지" className="pb-tabs" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: '#F2F4F6', boxSizing: 'border-box', minWidth: 0 }}>
-        {TABS.map((n, i) => (i >= 3 && student && !ipbOn(brief, IPB_TABS[i - 3][0]) ? null :
+        {TABS.map((n, i) => (student && TAB_KEYS[i] && !ipbOn(brief, TAB_KEYS[i]) ? null :
           <button key={n} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
             style={{ flex: '1 1 auto', minWidth: 0, height: 40, padding: '0 10px', whiteSpace: 'nowrap', borderRadius: 9, fontSize: 14, fontWeight: tab === i ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: tab === i ? '#FFFFFF' : 'transparent', color: tab === i ? C.ink : '#6B7684', border: 'none', boxShadow: tab === i ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
@@ -337,9 +339,11 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </div>
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
-        {tab === 3 && <TerrainTab v={brief.ipb?.terrain} set={(v) => setIpb('terrain', v)} editable={editable} />}
-        {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} />}
-        {tab === 5 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} oob={brief.enemyOob || []} />}
+        {tab === 3 && <TerrainTab v={brief.ipb?.terrain} set={(v) => setIpb('terrain', v)} editable={editable} taskId={task.id} />}
+        {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} taskId={task.id} />}
+        {tab === 5 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} oob={brief.enemyOob || []} taskId={task.id} />}
+        {/* 작전지역 · 적 상황도 「문제지에 넣기」 (기본 켬) */}
+        {(tab === 1 || tab === 2) && editable && <div style={{ display: 'flex', justifyContent: 'flex-end', flex: 'none' }}>{!ipbOn(brief, TAB_KEYS[tab]) && <span style={{ fontSize: 13, color: C.sub, alignSelf: 'center', marginRight: 8 }}>학생 문제지에 없음</span>}<Include editable on={ipbOn(brief, TAB_KEYS[tab])} onChange={(on) => setIpb(TAB_KEYS[tab], { on })} /></div>}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
             {/* ③ 적 상황 · 정보에는 지도를 두지 않는다 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) */}
