@@ -16,7 +16,7 @@ import { cachedImport, digest, importRevision } from '../importCache.js';
 
 // 명령서 좌표 → 그 명령서의 별지 투명도 (orderGeo): what an earlier reading put there (ids auto-…) is replaced, what was drawn
 // by hand stays · 적 편제 (문제지 › 적 상황 · 학생 1단계 IPB 3). 적 부대 배치 follows the 적 작전예상도 (saveHq).
-export const GEO_REV = 14; // 14: 별지에 없는 보관함 층 (시연 추가) 뺌
+export const GEO_REV = 15; // 15: 보관함 제1보병여단 작전계획 제1호에 여단 남측 경계 · 제2대대 후방 경계 보충 (제2대대 면이 지경선으로 닫히게 — 2026-12-03) · 14: 별지에 없는 보관함 층 (시연 추가) 뺌
 export function readOrderGeo(id, bundle, name) {
   const geo = orderGeo(bundle, bundle.geoText || []);
   // 투명도 보관함에 사람이 그린 이 명령의 투명도가 있으면 그것 (명령서 좌표로 찍는 계선 · 좌표표 대신)
@@ -80,7 +80,9 @@ export function importReport(id, { figure = false, fig = null } = {}) {
     row('예하부대 과업', (br.units || []).length ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     row('적군', filled(br.enemy) ? 'ok' : 'no', '문서에서 찾지 못함', '-', 0),
     // 적 상황 글은 문서에서 채우지 않는다 — 교관이 직접 (사용자 2026-11-19)
-    row('적 상황', filled(t.enemy_info) ? 'ok' : 'no', '적 상황 · 정보 탭에서 직접 입력', '-', 2),
+    // 적 상황 글은 문제지가 자동으로 채운다 (2026-12-03 「자동 작성은 디폴트」) — 교관이 할 일이 아니므로 「직접 입력」 목록에 넣지 않는다
+    //   (사용자 2026-12-03 「작전명령서 입력 완료 팝업에서 자동으로 작성되는 적 상황은 왜 포함돼?」)
+    row('적 상황', 'ok', '자동 작성', '-', 2),
     row('우리 부대', filled(br.oursUnit) ? 'ok' : 'warn', '작전지역 지도 탭에서 선택 필요', '-', 0),
     row('적 부대 배치', placed ? 'ok' : 'no', '지도에 표시된 적 부대 없음', '-', 2),
     row('작전지역', !aoS ? 'no' : az.guess ? 'warn' : 'ok', aoS ? aoHow + ', 조정 필요' : '지경선, 작전지역 좌표 없음', '-', 1),

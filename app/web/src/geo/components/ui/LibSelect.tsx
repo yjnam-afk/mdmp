@@ -36,9 +36,14 @@ export default function LibSelect({ value, options, groups, placeholder, onChang
   }, [pos])
   const toggle = () => {
     if (pos) { setPos(null); return }
-    const r = ref.current!.getBoundingClientRect()
-    const up = window.innerHeight - r.bottom < 260 && r.top > window.innerHeight - r.bottom
-    setPos(up ? { left: r.left, bottom: window.innerHeight - r.top + 6, width: r.width }
+    // 화면 전체가 확대돼 있으면 (html zoom — main.jsx fit) getBoundingClientRect 는 확대된 값인데 fixed 메뉴의 left · top 은 확대 전 값이라,
+    //   메뉴가 오른쪽 아래로 밀려 칸 밖에서 잘렸다 (사용자 2026-12-03 「짤린다」). 배율로 나눠 맞춘다
+    const z = Number(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1
+    const q = ref.current!.getBoundingClientRect()
+    const r = { left: q.left / z, top: q.top / z, bottom: q.bottom / z, width: q.width / z }
+    const vh = window.innerHeight / z
+    const up = vh - r.bottom < 260 && r.top > vh - r.bottom
+    setPos(up ? { left: r.left, bottom: vh - r.top + 6, width: r.width }
       : { left: r.left, top: r.bottom + 6, width: r.width })
   }
   const flat = groups ? groups.flatMap(([, os]) => os) : options ?? []

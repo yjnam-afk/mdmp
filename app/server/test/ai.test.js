@@ -13,10 +13,19 @@ const { answerItems, itemWeight, RUBRIC_DEFAULT, WAR_METHODS } = await import('.
 const { verdictOf } = await import('../src/grading/compare.js');
 const { drawingItems } = await import('../src/grading/drawText.js');
 
-test('AI 판정 말: 「부분 일치」 · 「불일치」 같은 말도 네 가지로 읽는다', () => {
-  assert.equal(verdictOf('일치'), '일치');
-  assert.equal(verdictOf('부분 일치'), '부분');
-  assert.equal(verdictOf('불일치'), '상이');
+test('AI 판정 말: 「부분 충족」 · 「미충족」 · 옛 낱말 (일치 · 부분 일치 · 불일치) 도 네 가지로 읽는다', () => {
+  // 2026-12-03 — 판정 낱말 = 충족 · 부분 충족 · 미흡 · 누락 (사용자 「모범답안과 같은가가 아냐. 타당한가가 맞아」)
+  assert.equal(verdictOf('충족'), '충족');
+  assert.equal(verdictOf('부분 충족'), '부분 충족');
+  assert.equal(verdictOf('부분충족'), '부분 충족');
+  assert.equal(verdictOf('미충족'), '미흡', '「충족」 에 먼저 걸리지 않는다');
+  assert.equal(verdictOf('미흡'), '미흡');
+  assert.equal(verdictOf('누락'), '누락');
+  assert.equal(verdictOf('일치'), '충족');
+  assert.equal(verdictOf('부분 일치'), '부분 충족');
+  assert.equal(verdictOf('불일치'), '미흡');
+  assert.equal(verdictOf('상이'), '미흡');
+  assert.equal(verdictOf('부적합'), '미흡');
   assert.equal(verdictOf('미기재'), '누락');
   assert.equal(verdictOf(''), null);
   assert.equal(verdictOf('모름'), null);

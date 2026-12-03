@@ -95,7 +95,7 @@ export function RubricMatrix({ rubric, type }) {
           {COMMON.map((x) => <Tag key={x}>{x}</Tag>)}
         </ExtraCard>
         {/* 무엇인지 카드에서 바로 읽히게 (사용자 2026-11-16 「가려놓으니 뭔지 몰겠네」): 제목 · 한 줄 설명을 풀어 쓴다 — 숫자 넷만 보여서는 뜻을 알 수 없었다 */}
-        <ExtraCard title="AI 비교 항목의 무게" note={`무거울수록 AI 등급 제안에 크게 반영${changed ? ` · ${changed}개 바꿈` : ''}`}
+        <ExtraCard title="AI 평가 항목의 무게" note={`무거울수록 AI 등급 제안에 크게 반영${changed ? ` · ${changed}개 바꿈` : ''}`}
           action={<button type="button" aria-expanded={iw} onClick={() => setIw(!iw)} style={{ ...smallBtn(iw), height: 32 }}>{iw ? '접기' : '항목 보기'}</button>}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, width: '100%' }}>
             {W_DESC.map(([v, nm]) => (
@@ -110,7 +110,7 @@ export function RubricMatrix({ rubric, type }) {
       {iw && (
         <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, background: '#FFFFFF', overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '10px 16px', background: '#F7F8FA', borderBottom: `1px solid ${C.line}`, fontSize: 12, color: C.sub }}>
-            <b style={{ fontSize: 13, color: C.ink }}>AI 비교 항목</b>
+            <b style={{ fontSize: 13, color: C.ink }}>AI 평가 항목</b>
             {[3, 2, 1, 0].map((v) => <span key={v} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Tag kind={'w' + v}>{W_NAME[v]}</Tag>{v ? `×${v}` : '등급에 안 넣음'}</span>)}
           </div>
           {AREA_NAMES.map((an, tab) => {
@@ -206,13 +206,13 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
                       style={{ ...inp, width: 54, textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} />%
                   </label>
                 </div>
-                <textarea aria-label={`영역 ${i + 1} 설명`} placeholder="무엇을 보는지" value={a.desc || ''} onChange={(e) => setArea(i, { desc: e.target.value })} style={{ ...ta, minHeight: 60, color: '#4E5968' }} />
+                <textarea aria-label={`영역 ${i + 1} 설명`} placeholder="무엇을 보는지" maxLength={300} value={a.desc || ''} onChange={(e) => setArea(i, { desc: e.target.value })} style={{ ...ta, minHeight: 60, color: '#4E5968' }} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', padding: '6px 0' }}>
                 {LEVELS.map(([k, g]) => (
                   <label key={k} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '5px 14px' }}>
                     <span style={{ paddingTop: 9 }}><Grade k={k} /></span>
-                    <textarea aria-label={`${a.name || AREA_NAMES[i]} ${k} 수준`} placeholder={`${g} 답안`} rows={1} value={a.levels?.[k] || ''} onChange={(e) => setLevel(i, k, e.target.value)}
+                    <textarea aria-label={`${a.name || AREA_NAMES[i]} ${k} 수준`} placeholder={`${g} 답안`} rows={Math.max(1, String(a.levels?.[k] || '').split(/\n/).length)} maxLength={400} value={a.levels?.[k] || ''} onChange={(e) => setLevel(i, k, e.target.value)}
                       style={{ ...ta, minHeight: 40, height: 'auto', fontSize: 14, lineHeight: 1.5, resize: 'vertical', fieldSizing: 'content', overflow: 'auto' }} />
                   </label>
                 ))}
@@ -233,7 +233,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
               <button type="button" onClick={addTag} style={smallBtn(false)}>추가</button>
             </div>
           </ExtraCard>
-          <ExtraCard title="AI 비교 가중치" note={Object.keys(d.itemW || {}).length ? `기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : '기본값'}
+          <ExtraCard title="AI 평가 가중치" note={Object.keys(d.itemW || {}).length ? `기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : '기본값'}
             action={<button type="button" aria-expanded={iwOpen} onClick={() => setIwOpen(!iwOpen)} style={{ ...smallBtn(iwOpen), height: 32 }}>{iwOpen ? '접기' : '고치기'}</button>}>
             {!iwOpen && W_DESC.map(([v, nm]) => <Tag key={v} kind={'w' + v}>{nm} {list.filter((x) => itemWeight(d, x.base) === v).length}</Tag>)}
             {iwOpen && AREA_NAMES.map((an, tab) => (

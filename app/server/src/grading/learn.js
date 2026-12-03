@@ -8,12 +8,12 @@ import { computeGrade, RUBRIC_DEFAULT, learnKind, learnPoints, mainCoaOf } from 
 import { need } from '../accounts/session.js';
 import { taskRow, taskOf, toTask } from '../tasks/model.js';
 import { overlaysOf } from '../answers/model.js';
-import { gradeOf } from './model.js';
+import { gradeOf, rubricOf } from './model.js';
 
 export const learn = express.Router();
 // 학습자료 후보 = 채점을 마친 제출 답안 (점수순)
 function candidatesOf(t) {
-  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rubric = rubricOf(t);
   const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
   return subs.map((s) => ({ s, g: gradeOf(s.id) })).filter(({ g }) => g && g.done).map(({ s, g }) => {
     const tags = P(g.tags, []), scores = P(g.scores, {}), r = computeGrade(scores, tags, rubric.areas);
@@ -81,7 +81,7 @@ export function studentHasLearn(t) {
 learn.get('/tasks/:id/learn/preview', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   const { book, compares, scope } = liveBook(t);
-  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: false })), compares, rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) });
+  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: false })), compares, rubric: rubricOf(t) });
 });
 learn.get('/tasks/:id/learn', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);

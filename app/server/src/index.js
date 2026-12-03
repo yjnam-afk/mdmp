@@ -28,6 +28,8 @@ import { upgradePlainOrders } from './hq/store.js';
 import { runHqStartupFixes } from './hq/startupFixes.js';
 import { geo, tileProxy } from './map/geo.js';
 import { aetem } from './map/aetem.js';
+import { terrain } from './map/terrain.js';
+import { avenues } from './map/avenues.js';
 import { seedDemo, sampleClassesOnce } from './seed/seed.js';
 import { sampleSyncOnce } from './seed/sampleSync.js';
 import { sampleEnrichOnce } from './seed/sampleEnrich.js';
@@ -58,7 +60,7 @@ app.use('/api/admin', admin); // 관리자 웹 콘솔 (/admin)
 app.use('/api',
   accounts, taskList, answers, grading, rubrics, learn, find, // 로그인 · 과제 목록 · 답안 · 채점 · 루브릭 · 학습자료 · 아이디 · 비밀번호 찾기
   author, students, release, stats, questions, hq, answerKey, ai, // 출제 · 학생 명단 · 결과 공개 · 통계 · 질문 · 상급부대 계획 · 답안지 · AI 비교
-  geo, aetem);                                                // 지도 · 지형 분석
+  geo, terrain, avenues, aetem);                                       // 지도 · 문제지 지형분석 (aetem) · 지형 분석
 app.use('/api', (_req, _res, next) => next(new HttpError(404, '없는 API입니다')));
 // 관리자 웹 콘솔 (PC) — 화면설계 ADM-01~08 · server/admin 의 정적 파일 (글꼴은 web 빌드의 /fonts/PretendardVariable.woff2)
 app.use('/admin', express.static(path.join(here, '..', 'admin'), { setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));

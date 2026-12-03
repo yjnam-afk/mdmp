@@ -10,7 +10,8 @@ import crypto from 'node:crypto';
 import { one, all, run, now, J, P, DATA_DIR } from '../db.js';
 import { HttpError } from '../http.js';
 import { taskOf } from '../tasks/model.js';
-import { COA_FW, STEPS, filled, decRank, ORG_DEFAULT } from '../../../shared/mdmp.js';
+import { COA_FW, STEPS, filled, decRank } from '../../../shared/mdmp.js';
+import { echelonOf, orgDefault } from '../../../shared/echelon.js';
 import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN, aiMsg } from './compare.js';
 import { problemText } from './ai.js';
 import { drawKey } from './keyDraw.js';
@@ -24,12 +25,24 @@ const FIELD_NAME = { guide: '지휘관 최초 계획지침', wnoMission: '준비
   who: '임무', when: '임무', where: '임무', what: '임무', why: '임무', intent: '지휘관 의도', guide2: '수정된 계획지침', ccir: 'CCIR · EEFI',
   cp: '상대적 전투력 비교', fw: '작전의 틀', cells: '작전의 틀', concept: '작전개념', rows: '워게임 기록', revised: '보완된 방책', sync: '통합전투력운용도표', sust: '통합지속지원도표',
   pros: '방책 장단점', crit: '평가요소 비교', recommend: '건의', decision: '지휘관 결심', adjust: '조정 · 보완 사항', ord: '작전명령',
-  'ord.sitEnemy': '1. 상황 (적군)', 'ord.sitOwn': '1. 상황 (아군)', 'ord.sitAttach': '배속 및 파견', 'ord.mission': '2. 임무', 'ord.intent': '지휘관 의도', 'ord.keytasks': '핵심과업',
+  'ord.sitEnemy': '1. 상황 (적군)', 'ord.sitOwn': '1. 상황 (아군)', 'ord.sitAttach': '배속 및 파견', 'ord.mission': '2. 임무', 'ord.intent': '지휘관 의도', 'ord.keytasks': '주요과업',
   'ord.endstate': '최종상태', 'ord.concept': '작전개념', 'ord.subTasks': '예하부대 과업', 'ord.coord': '협조지시', 'ord.sustain': '4. 지속지원', 'ord.c2': '5. 지휘 및 통신' };
-const SYSTEM = '너는 한국군 대대급 MDMP(군사의사결정과정) 교육의 교관 보조다. 문제지(상급부대 작전명령 · 적 상황 · 우리 부대 과업)를 읽고 '
+// 작전 부대별 지시문 · 예시 (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」): 전엔 모두 「대대급」 · 「우리 대대 · 보병 3개 중대 · 1중대: …」 고정이라
+//   연대 과제에서 「우리 대대 이름을 부대로 쓰지 말 것」 이 정반대 지시가 됐다. 대대 과제 (bn) 의 글자는 전과 같다 — 중대 · 연대 예시는 일반 편제로 잡은 초안 (보병학교 확인 전)
+export const keyFillSystem = (unit) => `너는 한국군 ${echelonOf(unit).level} MDMP(군사의사결정과정) 교육의 교관 보조다. 문제지(상급부대 작전명령 · 적 상황 · 우리 부대 과업)를 읽고 `
   + '학생장교 답안을 채점할 기준이 되는 모범답안 초안을 쓴다. 문제지에 있는 부대 · 지명 · 좌표 · 시간을 그대로 쓰고, 없는 사실은 지어내지 않는다 '
   + '(필요하면 「가정:」 으로 표시). 한국군 교리 용어로 짧고 구체적으로, 개조식으로 쓴다. 값에는 항 번호나 칸 이름을 앞에 붙이지 않는다. '
   + '목록이 아닌 칸은 문자열 하나로 쓴다 (여러 줄은 줄바꿈). 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).';
+// 질문 속 예시 글 (전투력 비교 줄 · 예하 부대 묶음 · 쓰지 말아야 할 우리 부대 이름) — 작전 부대별
+const EX = {
+  co: { man: '보병 3개 소대 (전투력 96%) · 공병 1개 분대(배속)', fire: '60밀리 박격포 1개 반 · 대대 81밀리 박격포 화력 할당 · 포병(요청 시)', enemy: '보병 2개 중대 · 전차 1개 소대', own: '보병 3개 소대 · …', enemyJ: '보병 2개 중대 · …',
+    subs: '1 · 2 · 3소대 · 화기소대 · 배속 부대 등', ownName: '제1중대 등' },
+  bn: { man: '보병 3개 중대 (전투력 96%) · 전차 1개 소대(배속)', fire: '81밀리 박격포 1개 소대 · 제100포병대대(여단 직접지원) 화력 할당 · CAS(요청 시)', enemy: '보병 2개 대대 · 전차 1개 중대', own: '보병 3개 중대 · …', enemyJ: '보병 2개 대대 · …',
+    subs: '1 · 2 · 3중대 · 화기중대 · 배속 부대 등', ownName: '제1대대 등' },
+  rgt: { man: '보병 3개 대대 (전투력 96%) · 전차 1개 중대(배속)', fire: '연대 박격포 · 직접지원 포병 1개 대대 · 사단 포병 화력 할당 · CAS(요청 시)', enemy: '보병 2개 연대 · 전차 1개 대대', own: '보병 3개 대대 · …', enemyJ: '보병 2개 연대 · …',
+    subs: '1 · 2 · 3대대 · 직할 중대 · 배속 부대 등', ownName: '제1연대 등' }
+};
+const exOf = (ctx) => { const e = ctx.e || echelonOf(''); return { e, x: EX[e.key] }; };
 
 // AI 값 → 글: 목록 · 객체로 와도 줄로 잇고, 앞에 붙인 칸 이름 (「1. 상황 가. 적군:」 「최종상태:」 「준비명령 —」) 은 뗀다
 const HEAD = /^\s*(?:\d+\.\s*)?(?:\d?\.?[가-하]\.?\s*(?:\(\d\)\s*)?)?(?:상황\s*)?(?:[가-하]\.\s*)?(?:적군|아군|우군|배속\s*및\s*(?:파견|지원)|임무|지휘관\s*의도(?:\s*[—-]\s*목적)?|목적|핵심과업|주요과업|최종상태|작전개념|예하부대\s*과업|협조지시|지속지원|지휘\s*및\s*통신|준비명령(?:\s*[—-]\s*예상\s*임무[^:—-]*)?)\s*[:：—-]\s*/;
@@ -126,7 +139,7 @@ function prompt1(ctx) {
     + '"specified":["명시과업 — 상급부대 명령의 우리 부대 과업 문장에서"],"implied":["추정과업"],"essential":["필수과업 — specified · implied 문장 그대로 골라"],'
     + '"must":"준수사항","mustNot":"금지사항","facts":"사실 및 가정 (사실 · 가정 구분)","problem":"문제규정",'
     + '"who":"누가","when":"언제","where":"어디서","what":"무엇을","why":"왜",'
-    + '"intent":"최초 지휘관 의도 — 목적 · 핵심과업 · 최종상태","guide2":"수정된 지휘관 계획지침","ccir":"최초 CCIR (PIR · FFIR) · EEFI",'
+    + '"intent":"최초 지휘관 의도 — 목적 · 주요과업 · 최종상태","guide2":"수정된 지휘관 계획지침","ccir":"최초 CCIR (PIR · FFIR) · EEFI",'
     // 최초 시간사용계획 (사용자 2026-11-13 「왜 자동 채우기가 안 되는지」 — 시간 칸은 채우지 않게 되어 있어 배포가 늘 막혔다)
     + `"tRecv":"상급부대 계획 · 명령 수령 시각","tH":"${ctx.def ? '방어 준비 완료' : '작전 개시'} 시각 (H시)"}\n`
     + `tRecv · tH 는 「D-2 09:00」 「D일 18:00」 꼴로만 쓴다. D 는 H시가 있는 날. 문제지의 발령 일시 · ${ctx.def ? '방어 준비 완료' : '공격 개시'} 시한에서 셈하고, `
@@ -143,35 +156,37 @@ function dtOf(v, lo, hi) {
 }
 function prompt2(ctx, a) {
   const fw = COA_FW[ctx.def ? 'def' : 'atk'];
+  const { e, x } = exOf(ctx);
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석 결과:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 필수과업: ${lines(a.essential).join(' · ')}\n- 지휘관 의도: ${s_(a.intent)}\n\n`
     + `3단계(방책수립)와 4단계(방책분석)의 모범답안을 방책 하나(승인될 방책)로 쓴다.\n작전의 틀 종류 (fw 번호): ${fw.map((f, i) => `${i} = ${f[0]} (${f[1].join(' · ')})`).join(' / ')}\n`
     // 상대적 전투력 비교 (원본 COA: 구분 기동 · 화력 · 정보 · 방호 · 지속지원 | 아군 가용 전투력 | 적 예상 전투력 | 전투력비 1 : n | 평가 우세 · 대등 · 열세)
-    + '1. 상대적 전투력 비교 (방책 공통) — 네 줄 기동 · 화력 · 정보 · 방호 · 지속지원. own = 우리 대대의 가용 전투력 = 대대 편제 + 배속 + 상급부대가 주는 지원 '
-    + '(문제지의 배속 및 전속 · 직접지원 포병 · 근접항공지원 · 공격헬기 · 전투력 수준 % 를 그 줄의 기능에 맞게 그대로 옮긴다; 화력 줄에 대대 박격포만 쓰지 말 것), '
-    + '부대 종류 · 수량으로 (예: 기동 「보병 3개 중대 (전투력 96%) · 전차 1개 소대(배속)」, 화력 「81밀리 박격포 1개 소대 · 제100포병대대(여단 직접지원) 화력 할당 · CAS(요청 시)」), enemy = 우리 대대 정면에 올 적의 예상 전투력을 부대 종류 · 수량으로 '
-    + '(예: 「보병 2개 대대 · 전차 1개 중대」), ratio = 아군 : 적 = 「1 : n」 (같은 단위로 환산한 비, 소수 한 자리), eval = 「우세」 「대등」 「열세」 중 하나로 시작하고 시사점 한 줄 — 전투력비와 맞게 (1 : n 에서 n 이 1 보다 크면 적이 많다; 방어는 1 : 3 까지 대등으로 볼 수 있다). '
+    + `1. 상대적 전투력 비교 (방책 공통) — 네 줄 기동 · 화력 · 정보 · 방호 · 지속지원. own = 우리 ${e.self}의 가용 전투력 = ${e.self} 편제 + 배속 + 상급부대가 주는 지원 `
+    + `(문제지의 배속 및 전속 · 직접지원 포병 · 근접항공지원 · 공격헬기 · 전투력 수준 % 를 그 줄의 기능에 맞게 그대로 옮긴다; 화력 줄에 ${e.self} 박격포만 쓰지 말 것), `
+    + `부대 종류 · 수량으로 (예: 기동 「${x.man}」, 화력 「${x.fire}」), enemy = 우리 ${e.self} 정면에 올 적의 예상 전투력을 부대 종류 · 수량으로 `
+    + `(예: 「${x.enemy}」), ` + 'ratio = 아군 : 적 = 「1 : n」 (같은 단위로 환산한 비, 소수 한 자리), eval = 「우세」 「대등」 「열세」 중 하나로 시작하고 시사점 한 줄 — 전투력비와 맞게 (1 : n 에서 n 이 1 보다 크면 적이 많다; 방어는 1 : 3 까지 대등으로 볼 수 있다). '
     + '부대 이름만 늘어놓지 말 것. 문제지에 수량이 없으면 편제 기준으로 「가정:」.\n'
     + '2. 작전의 틀: fw 번호를 고르고 cells 는 그 틀의 세 구성요소 순서대로. 3. 작전개념도 같은 틀의 구성요소 이름으로 (다른 틀 · 공격 용어를 섞지 말 것).\n'
-    + '출력 형식 (JSON만):\n{"cp":[{"fn":"기동","own":"보병 3개 중대 · …","enemy":"보병 2개 대대 · …","ratio":"1 : 2.5","eval":"열세 — 시사점"},{"fn":"화력",…},{"fn":"정보",…},{"fn":"방호 · 지속지원",…}],'
+    + `출력 형식 (JSON만):\n{"cp":[{"fn":"기동","own":"${x.own}","enemy":"${x.enemyJ}",` + '"ratio":"1 : 2.5","eval":"열세 — 시사점"},{"fn":"화력",…},{"fn":"정보",…},{"fn":"방호 · 지속지원",…}],'
     + '"fw":0,"cells":["첫 구성요소에서 어느 부대가 어디서 무슨 과업을","둘째 구성요소 — 부대 · 위치 · 과업","셋째 구성요소 — 부대 · 위치 · 과업"],"concept":"작전개념 (5~8줄)",'
     + '"rows":[{"time":"시간 · 국면","own":"아군 행동","enemy":"적 대응","counter":"아군 역대응","key":true}],"revised":"워게임 결과로 보완된 방책 (3~5줄)",'
     + '"sync":[["지휘통제 — 사건 1 때 할 일","사건 2 때","사건 3 때"],["정보 …"],["기동 …"],["화력 …"],["방호 …"],["작전지속지원 …"]],'
     + '"sust":[["보급 — 사건 1 때 (품목 · 양)","사건 2 때","사건 3 때"],["수송 (수단 · 경로) …"],["정비 (우선순위) …"],["의무 (후송 · 구호소) …"]]}\n'
     + 'sync 는 통합전투력운용도표 — 여섯 줄 (지휘통제 · 정보 · 기동 · 화력 · 방호 · 작전지속지원) × rows 의 사건 수만큼, 칸마다 그 사건 때 그 기능이 할 일 한 줄. '
-    + 'sust 는 통합지속지원도표 — 네 줄 (보급 · 수송 · 정비 · 의무) × rows 의 사건 수만큼. 칸 앞에 기능 이름을 붙이지 말 것.\ncells 는 고른 틀의 세 구성요소 순서대로, 구성요소 이름이 아니라 그 안에서 누가 어디서 무엇을 하는지 (예: 「1중대: 봉평 북쪽 고지 방어 · 적 주력 저지」). rows 는 결정적 사건 위주 3~5줄.';
+    + 'sust 는 통합지속지원도표 — 네 줄 (보급 · 수송 · 정비 · 의무) × rows 의 사건 수만큼. 칸 앞에 기능 이름을 붙이지 말 것.\ncells 는 고른 틀의 세 구성요소 순서대로, 구성요소 이름이 아니라 그 안에서 누가 어디서 무엇을 하는지 (예: 「' + `1${e.sub}` + ': 봉평 북쪽 고지 방어 · 적 주력 저지」). rows 는 결정적 사건 위주 3~5줄.';
 }
 // d = { coas: 답안지의 방책 번호들, rank: 순위법인가, names: 이미 있는 평가요소 이름, concepts: 방책마다 작전개념 }
 function prompt3(ctx, a, b, d) {
   const n = d.coas.length;
+  const { e, x } = exOf(ctx);
   return `${ctx.head}\n\n문제지:\n${ctx.problem}\n\n임무분석:\n- 임무: ${[a.who, a.when, a.where, a.what, a.why].map(s_).join(' ')}\n- 지휘관 의도: ${s_(a.intent)}\n방책 1 작전개념:\n${s_(b.concept)}\n보완된 방책:\n${s_(b.revised)}\n\n`
     + `비교할 방책 (${d.coas.map((k) => '방책 ' + k).join(' · ')}):\n${d.concepts}\n\n`
     + '5·6단계(방책비교 · 승인)와 7단계(작전명령) 모범답안을 쓴다. 방책은 하나(방책 1)를 승인한다.\n'
     + '출력 형식 (JSON만):\n{"pros":{"1":{"pro":"방책 1 장점","con":"방책 1 단점"},"2":{"pro":"…","con":"…"}},"crit":[{"name":"평가요소","w":30,"vals":{"1":4,"2":3}}],"recommend":"건의 방책 · 근거","decision":"지휘관 결심","adjust":"조정 · 보완된 방책 사항",'
-    + '"ord":{"sitEnemy":"1. 상황 가. 적군","sitOwn":"나. 아군","sitAttach":"다. 배속 및 파견","mission":"2. 임무 (한 문장)","intent":"3.가 지휘관 의도 — 목적","keytasks":"핵심과업","endstate":"최종상태",'
-    + '"concept":"작전개념","subTasks":"1중대: 과업\\n2중대: 과업\\n3중대: 과업\\n…","coord":"3.다 협조지시","sustain":"4. 지속지원","c2":"5. 지휘 및 통신"}}\n'
+    + '"ord":{"sitEnemy":"1. 상황 가. 적군","sitOwn":"나. 아군","sitAttach":"다. 배속 및 파견","mission":"2. 임무 (한 문장)","intent":"3.가 지휘관 의도 — 목적","keytasks":"주요과업","endstate":"최종상태",'
+    + `"concept":"작전개념","subTasks":"1${e.sub}: 과업\\n2${e.sub}: 과업\\n3${e.sub}: 과업\\n…",` + '"coord":"3.다 협조지시","sustain":"4. 지속지원","c2":"5. 지휘 및 통신"}}\n'
     + `pros 는 방책마다 (${d.coas.join(', ')}). crit 는 ${d.names.length ? `이 평가요소를 이 순서 그대로: ${d.names.join(' / ')}` : '4~5개'}, w 합계 100. `
     + `vals 는 방책마다 (${d.coas.join(', ')}) ${d.rank ? `순위 1~${n} (1 = 가장 유리, 한 줄 안에서 같은 순위 없이)` : '점수 1~5 (클수록 유리)'}.\n`
-    + 'subTasks 는 우리 대대가 예하 중대 (1 · 2 · 3중대 · 화기중대 · 배속 부대 등) 에 주는 과업 — 줄마다 「부대: 과업」. 우리 대대 이름 (제1대대 등) 을 부대로 쓰지 말 것. 방책 1 의 작전의 틀 · 작전개념과 맞출 것.';
+    + `subTasks 는 우리 ${e.self}가 예하 ${e.sub} (${x.subs}) 에 주는 과업 — 줄마다 「부대: 과업」. 우리 ${e.self} 이름 (${x.ownName}) 을 부대로 쓰지 말 것. 방책 1 의 작전의 틀 · 작전개념과 맞출 것.`;
 }
 
 // 5단계 평가요소 비교표: 교관이 쓴 이름 · 가중치 · 점수는 그대로, 빈 칸만 AI 값으로.
@@ -209,11 +224,11 @@ async function runFill(taskId) {
   const problem = problemText(t);
   if (!problem.trim()) throw new Error('문제지가 비어 있습니다 · 먼저 상급부대 계획 · 명령을 넣으세요');
   const def = t.type === 'def';
-  const ctx = { def, problem, head: `과제: [${t.code}] ${t.title} (${def ? '방어' : '공격'}) · 작전 부대 ${t.unit || '대대'}` };
+  const ctx = { def, problem, e: echelonOf(t.unit), head: `과제: [${t.code}] ${t.title} (${def ? '방어' : '공격'}) · 작전 부대 ${t.unit || '대대'}` };
   const step = (n) => keyFillJobs.set(t.id, { ...keyFillJobs.get(t.id), step: n });
   const { withRefs, useRefs, record } = refBook(def);
   // 응답을 못 읽으면 한 번 더 묻는다 (같은 질문 · 「JSON 만」 다시 강조)
-  const ask = async (p, max) => { try { return parseJSON(await chat(SYSTEM, p, max)); } catch (e) { console.error('keyFill 다시 묻기', t.id, e.message); return parseJSON(await chat(SYSTEM, `${p}
+  const ask = async (p, max) => { try { return parseJSON(await chat(keyFillSystem(t.unit), p, max)); } catch (e) { console.error('keyFill 다시 묻기', t.id, e.message); return parseJSON(await chat(keyFillSystem(t.unit), `${p}
 
 주의: 앞 응답이 올바른 JSON 이 아니었다. 글 안에 큰따옴표(")를 쓰지 말고 「」 를 쓴다. JSON 객체만 출력한다.`, max)); } };
   step('1 · 2단계');
@@ -253,8 +268,9 @@ async function runFill(taskId) {
     where: s_(a.where), what: s_(a.what), why: s_(a.why), intent: s_(a.intent), guide2: s_(a.guide2), ccir: s_(a.ccir) });
   // 교관이 형광펜으로 옮긴 과업 (src) 만 있으면 AI 과업을 앞에 붙인다
   const curT = Array.isArray(cur.msn?.tasks) ? cur.msn.tasks : [];
-  // (형광펜 과업과 같은 문장 — 띄어쓰기 · 문장부호 · 「대대는」 차이 — 은 빼고)
-  const nrm = (x) => String(x || '').replace(/^\s*(?:우리\s*)?대대는\s*/, '').replace(/[^0-9A-Za-z가-힣]/g, '');
+  // (형광펜 과업과 같은 문장 — 띄어쓰기 · 문장부호 · 「대대는」 차이 — 은 빼고 · 중대 과제는 「중대는」 · 연대 과제는 「연대는」, 사용자 2026-12-03 작전 부대별)
+  const selfRe = new RegExp(`^\\s*(?:우리\\s*)?${ctx.e.self}는\\s*`);
+  const nrm = (x) => String(x || '').replace(selfRe, '').replace(/[^0-9A-Za-z가-힣]/g, '');
   if (curT.length && curT.every((x) => x?.src) && tasks.length) {
     const have = curT.map((x) => nrm(x.text));
     st.msn.tasks = [...tasks.filter((x) => { const k = nrm(x.text); return !have.some((h) => h.includes(k) || k.includes(h)); }), ...curT];
@@ -301,10 +317,10 @@ async function runFill(taskId) {
   for (const k of ['rcv', 'msn', 'coa', 'war', 'dec', 'ord']) for (const [f, v] of Object.entries(st[k] || {})) if (!same(cur[k]?.[f], v)) (mine[k] = mine[k] || {})[f] = v;
   const ov = stale || !snap ? [] : (snap.ov || []);
   writeSnap(t.id, { rev, at: now(), st: mine, ov });
-  // 전투편성: 비어 있으면 전투편성 화면의 기본 편성 (ORG_DEFAULT — 대대본부 · 1~3중대 · 화기중대 · 배속) 을 초안으로 (방책 1 · 자동 판 —
+  // 전투편성: 비어 있으면 전투편성 화면의 기본 편성 (작전 부대별 orgDefault — 대대는 ORG_DEFAULT: 대대본부 · 1~3중대 · 화기중대 · 배속) 을 초안으로 (방책 1 · 자동 판 —
   //   교관이 전투편성 화면에서 고치면 그 판이 된다). 전에는 채우지 않아 「도/서식 8종 (전투편성 없음)」 으로 배포가 막혔다
   if (!one('SELECT id FROM orgs WHERE submission_id = ? LIMIT 1', s.id)) {
-    run('INSERT INTO orgs (submission_id, coa, version, units, auto, created_at) VALUES (?, ?, ?, ?, ?, ?)', s.id, '1', 1, J(ORG_DEFAULT[def ? 'def' : 'atk']), 1, now());
+    run('INSERT INTO orgs (submission_id, coa, version, units, auto, created_at) VALUES (?, ?, ?, ?, ?, ?)', s.id, '1', 1, J(orgDefault(t.unit, t.type)), 1, now());
   }
   // 방책도 (적 방책 · 아군 기동 방책 1) — 실패해도 글 칸은 남는다
   step('방책도');
@@ -337,3 +353,6 @@ export function startKeyFill(taskId) {
     .catch((e) => { console.error('keyFill', id, e); keyFillJobs.set(id, { state: 'failed', at: now(), error: aiMsg(e).slice(0, 200) }); });
   return keyFillJobs.get(id);
 }
+
+// 시험용 (test/echelon.test.js — 대대 과제의 질문 글이 전과 같은지): 질문 글 만들기
+export const keyPrompts = { prompt1, prompt2, prompt3 };

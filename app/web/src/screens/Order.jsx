@@ -15,6 +15,7 @@ import { C, sansKR } from './common.jsx';
 import { approvedCoa } from './Decision.jsx';
 import OrderEditor, { fieldsOfDoc } from '../pages/student/OrderEditor.jsx';
 import { ANNEXES, SIT, STEPS, latestOverlays, missionSentence, situationText } from '../../../shared/mdmp.js';
+import { echelonOf } from '../../../shared/echelon.js';
 import { splitSituation, FW, filled, intentParts, hqPara, latestOrg } from './order/text.js';
 import { OrderPreviewBody } from './order/Preview.jsx';
 import { appUrl } from '../role.js';
@@ -163,8 +164,9 @@ function orderOf(Gen, def) {
     const hq1 = splitSituation(hqPara(task.hqOrder, 1));
     const sitSrc = { sitEnemy: String(brief.enemy || '').trim() || hq1.sitEnemy || enemyText, sitOwn: String(brief.friendly || '').trim() || hq1.sitOwn || '', sitAttach: hq1.sitAttach || '' };
     // 2단계 CCIR · 1단계 시간계획 → 3.다 협조지시 · 5. 지휘통신 (교관 2026-10-29 「학생이 쓰는 내용이 명령서에 부합해야」)
+    const ech = echelonOf(task.unit); // 작전 부대의 제대 글자 (대대 과제는 전과 같은 「대대 · 중대」 — 사용자 2026-12-03 「중대, 보병대대(증강), 연대 … 그거에 따라 바뀌는 게 있어야」)
     const ccirText = filled(msn.ccir) ? `CCIR · EEFI: ${msn.ccir.trim()}` : '';
-    const timeText = filled(rcv.tRecv) || filled(rcv.tH) ? `시간계획: 상급부대 명령 수령 ${filled(rcv.tRecv) ? rcv.tRecv.trim() : '(미기재)'}${filled(rcv.tIssue) ? ` · 대대 작전명령 하달 ${rcv.tIssue.trim()}` : ''} · ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${filled(rcv.tH) ? rcv.tH.trim() : '(미기재)'}` : '';
+    const timeText = filled(rcv.tRecv) || filled(rcv.tH) ? `시간계획: 상급부대 명령 수령 ${filled(rcv.tRecv) ? rcv.tRecv.trim() : '(미기재)'}${filled(rcv.tIssue) ? ` · ${ech.self} 작전명령 하달 ${rcv.tIssue.trim()}` : ''} · ${def ? '방어 준비 완료' : '작전 개시'}(H시) ${filled(rcv.tH) ? rcv.tH.trim() : '(미기재)'}` : '';
     const wnoText = filled(rcv.wnoMission) || filled(rcv.wnoOrder) ? `${filled(rcv.wnoMission) ? rcv.wnoMission.trim() : '(미기재)'} — ${filled(rcv.wnoOrder) ? rcv.wnoOrder.trim() : '(미기재)'}` : '';
     // 작전명령서 편집기 (교관 2026-10-30): 처음 열 때 채울 거리 — 7단계에 이미 쓴 칸이 먼저, 없으면 앞 단계 입력
     const SUST_ROWS = ['보급', '수송', '정비', '의무'];
@@ -228,7 +230,7 @@ function orderOf(Gen, def) {
           <span style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{subTaskText || '저장된 전투편성 없음'}</span>
           <div style={{ display: 'flex', gap: 6 }}>{tbtn('부대별 과업 넣기', () => insert('subTasks', subTaskText), !subTaskText)}{tbtn('전투편성 편집기', () => nav('TaskOrg', appr ? { coa: appr } : undefined))}</div>
         </Linked>
-        {area('subTasks', 10, '1중대: … / 2중대: … / 예비: …')}{note}
+        {area('subTasks', 10, `1${ech.sub}: … / 2${ech.sub}: … / 예비: …`)}{note}
       </Card>
     );
     else if (item === 2 && part === 2) panel = (

@@ -265,7 +265,7 @@ test('F1 채점이 시작된 과제는 채점 기준 409 · F2 진행 중 잠긴
   await call('DELETE', `/tasks/${d.id}`, t);
   const q3 = (await call('GET', '/tasks/3/queue', t)).body;
   const r3 = await call('PUT', '/tasks/3/rubric', t, { areas: q3.task.rubric.areas, fatal: q3.task.rubric.fatal });
-  assert.equal(r3.status, 409); assert.match(r3.body.error, /채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다/);
+  assert.equal(r3.status, 409); assert.match(r3.body.error, /배포한 과제의 채점 기준은 바꿀 수 없습니다/); // 2026-12-03 — 배포한 과제는 채점 시작 전이어도 잠근다 (배포 시점의 기준)
   // F2: 진행 중 과제 (2 · 출제 inst02) — 제목 409 · 같은 값은 그대로 200 · 제한시간 늘리기 200
   const u = await login('inst02');
   const t2 = (await call('GET', '/tasks/2', u)).body;
@@ -276,4 +276,35 @@ test('F1 채점이 시작된 과제는 채점 기준 409 · F2 진행 중 잠긴
   // F5: 공개 항목 하나라도 빠지면 400 (마감된 과제 4 · 출제 inst02)
   const r5 = await call('POST', '/tasks/4/release', u, { items: { grade: true, areas: true, common: true, comment: true, ann: true } });
   assert.equal(r5.status, 400); assert.match(r5.body.error, /공개 항목을 모두 정해 주세요/);
+});
+
+// 배포 = 채점 기준이 굳는 순간 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야 하는거고」)
+test('배포한 과제의 채점 기준: 배포할 때 굳고 (pub) · 고치기 409 · 배포를 되돌리면 다시 고칠 수 있다', async () => {
+  const I = await login('inst01');
+  const t = (await call('POST', '/tasks', I, { type: 'def' })).body;
+  await call('PUT', `/tasks/${t.id}`, I, { hqOrderNo: '제9호', area: '도엽', hqOrder: '1. 상황 — 시험용 상급부대 명령 원문입니다.', enemyInfo: '적 상황 — 시험용 내용' });
+  await fillKey(call, I, t.id);
+  const rub = { areas: t.rubric.areas, fatal: t.rubric.fatal, itemW: { 'msn.ccir': 3 } };
+  assert.equal((await call('PUT', `/tasks/${t.id}/rubric`, I, rub)).status, 200, '출제 중에는 고친다');
+  assert.equal((await call('GET', `/tasks/${t.id}`, I)).body.rubricLocked, false);
+  // 공개 예정으로 배포 (내일 공개) — 그때 굳는다
+  const open = new Date(Date.now() + 86400000).toISOString();
+  const p = (await call('POST', `/tasks/${t.id}/publish`, I, { openAt: open })).body;
+  assert.equal(p.status, 'scheduled'); assert.equal(p.rubricLocked, true);
+  assert.ok(p.rubric.pub?.at, '굳힌 시각');
+  assert.equal(p.rubric.pub.itemW['msn.ccir'], 3, '교관이 바꾼 항목 가중치');
+  assert.equal(p.rubric.pub.itemW['coa.concept'], 3, '기본 가중치도 풀어서 굳힌다');
+  assert.deepEqual(p.rubric.areas, t.rubric.areas);
+  const r = await call('PUT', `/tasks/${t.id}/rubric`, I, { ...rub, fatal: ['다른 기준'] });
+  assert.equal(r.status, 409); assert.match(r.body.error, /배포한 과제의 채점 기준은 바꿀 수 없습니다.*배포를 되돌리면/);
+  assert.equal((await call('PUT', `/tasks/${t.id}`, I, { type: 'atk' })).status, 409, '유형을 바꿔 기준을 통째로 갈지 못한다');
+  assert.deepEqual((await call('GET', `/tasks/${t.id}`, I)).body.rubric.fatal, t.rubric.fatal);
+  // 배포 되돌리기 → 굳힌 것이 풀린다
+  const d = (await call('POST', `/tasks/${t.id}/unpublish`, I)).body;
+  assert.equal(d.status, 'draft'); assert.equal(d.rubricLocked, false); assert.equal(d.rubric.pub, undefined);
+  assert.equal((await call('PUT', `/tasks/${t.id}/rubric`, I, { ...rub, fatal: ['다른 기준'] })).status, 200);
+  // 바로 공개 (진행 중) — 채점이 시작되지 않았어도 잠근다
+  const o = (await call('POST', `/tasks/${t.id}/publish`, I, {})).body;
+  assert.equal(o.status, 'open'); assert.deepEqual(o.rubric.fatal, ['다른 기준']);
+  assert.equal((await call('PUT', `/tasks/${t.id}/rubric`, I, rub)).status, 409);
 });

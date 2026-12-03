@@ -2,6 +2,19 @@
 import { one, all, run, now, J, P } from '../db.js';
 import { progress, pubSample, secondCompare, RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
 import { targetStudents } from '../tasks/model.js';
+import { HttpError } from '../http.js';
+// 과제의 채점 기준 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야 하는거고」): 과제마다 가진 사본 (tasks.rubric) 하나만 읽는다 — 배포할 때 굳힌 것 (rubric.pub · shared freezeRubric).
+//   AI 채점 · 교관 채점 · 통계 · 결과 공개 · 학습자료가 모두 이것 하나. 지금의 기본 루브릭 (RUBRIC_DEFAULT) 으로 대신하는 것은 출제 중인 과제 · 값이 비어 있는 옛 줄뿐 —
+//   배포한 과제의 루브릭을 읽지 못하면 다른 기준으로 채점하지 않고 멈춘다
+export const RUBRIC_LOCK = '배포한 과제의 채점 기준은 바꿀 수 없습니다. 학생에게 문제지를 낸 시점의 기준으로 채점합니다.';
+// 배포한 과제 (공개 예정 · 진행 중 · 마감 · 결과 공개) = 채점 기준이 굳은 과제. 출제 중 (draft) 만 고칠 수 있다 — 공개 예정은 「배포 되돌리기」 로 출제 중이 되면 다시 열린다
+export const rubricLocked = (t) => !!t && t.status !== 'draft';
+export const rubricOf = (t) => {
+  const rb = P(t.rubric, null);
+  if (rb && Array.isArray(rb.areas)) return rb;
+  if (!String(t.rubric || '').trim() || String(t.rubric).trim() === 'null' || t.status === 'draft') return RUBRIC_DEFAULT[t.type] || RUBRIC_DEFAULT.atk;
+  throw new HttpError(500, '이 과제의 채점 기준을 읽을 수 없습니다. 관리자에게 알려 주세요');
+};
 
 export const gradeOf = (sid, kind = 'first') => one('SELECT * FROM grades WHERE submission_id = ? AND kind = ?', sid, kind);
 // 학생이 이미 본 점수 = 결과 공개 · 1차 채점 마침 · 공개에서 제외 안 됨 — 채점 · AI 다시 비교를 잠근다 (점검 2026-11-20 Q-17 · 재검수 「AI 다시 비교」)
@@ -36,7 +49,7 @@ export function secondOf(s, sampled, areas, g = gradeOf(s.id), g2 = gradeOf(s.id
 export function queueCounts(taskId) {
   const subs = all('SELECT * FROM submissions WHERE task_id = ? AND is_key = 0', taskId);
   const tk = one('SELECT type, rubric, config, targets, target_classes FROM tasks WHERE id = ?', taskId) || {};
-  const sampled = sampledSet(tk.config), areas = P(tk.rubric, RUBRIC_DEFAULT[tk.type] || RUBRIC_DEFAULT.atk).areas;
+  const sampled = sampledSet(tk.config), areas = rubricOf(tk).areas;
   // 채점 줄은 과제 하나에 한 번 읽는다 (답안마다 1차 · 2차를 여러 번 읽었다 — 과제 목록 · 채점 목록이 자주 부른다)
   const gs = { first: new Map(), second: new Map() };
   for (const g of all('SELECT g.* FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ? AND s.is_key = 0', taskId)) gs[g.kind]?.set(g.submission_id, g);

@@ -29,7 +29,7 @@ export function seedBundle(defaultManual, src) {
       case 'exec-purpose': return { ...n, children: [...kids, ...leaves('purpose', src.purpose)] };
       case 'exec-endstate': return { ...n, children: [...kids, ...leaves('endstate', src.endstate)] };
       case 'exec-intent': {
-        const key = lines(src.keytasks).length ? [{ id: 'exec-keytasks', title: '', body: '핵심과업', children: leaves('keytasks', src.keytasks) }] : [];
+        const key = lines(src.keytasks).length ? [{ id: 'exec-keytasks', title: '', body: '주요과업', children: leaves('keytasks', src.keytasks) }] : [];
         const purpose = kids.filter((k) => k.id === 'exec-purpose'), rest = kids.filter((k) => k.id !== 'exec-purpose');
         return { ...n, children: [...purpose, ...key, ...rest] };
       }
@@ -67,13 +67,14 @@ export function fieldsOfDoc(b) {
   const all = []; const walk = (ns) => { for (const n of ns || []) { all.push(n); walk(n.children); } }; walk(b?.manual_opord?.nodes);
   const find = (id) => all.find((n) => n.id === id || n.slot === id);
   // 골격 기본 글자 (워터마크) 는 빈 것으로 — opord/OpordManualEditor DEFAULT_NODE_TEXT 와 같은 값
-  const WM = { 'sit-enemy': '적군', 'sit-mlcoa': '적 가능성 높은 방책', 'sit-friendly': '아군', 'sit-bde-intent': '상급부대 의도', 'sit-friendly-info': '아군 정보', 'sit-attach': '배속 및 파견', 'sit-assume': '가정', 'exec-intent': '지휘관 의도', 'exec-purpose': '작전 목적', 'exec-endstate': '최종상태', 'exec-concept': '작전개념', 'exec-tasks': '예하부대 과업', 'exec-coord': '협조지시', 'sig-cmd': '지휘', 'sig-net': '통신', 'exec-keytasks': '핵심과업' };
+  const WM = { 'sit-enemy': '적군', 'sit-mlcoa': '적 가능성 높은 방책', 'sit-friendly': '아군', 'sit-bde-intent': '상급부대 의도', 'sit-friendly-info': '아군 정보', 'sit-attach': '배속 및 파견', 'sit-assume': '가정', 'exec-intent': '지휘관 의도', 'exec-purpose': '작전 목적', 'exec-endstate': '최종상태', 'exec-concept': '작전개념', 'exec-tasks': '예하부대 과업', 'exec-coord': '협조지시', 'sig-cmd': '지휘', 'sig-net': '통신', 'exec-keytasks': '주요과업' };
+  const wm = (id, t) => t === WM[id] || (id === 'exec-keytasks' && t === '핵심과업'); // 옛 줄 이름 「핵심과업」 도 빈 것으로 (2026-12-03 「주요과업」 통일)
   // 그 줄 자체의 본문 + 아래 줄 (전에는 아래 줄만 모아, 학생이 「작전개념」 · 「협조지시」 줄 자체에 쓴 글이 채점 · 진행률 · 미리보기에서 빠졌다 — QA 2026-11-18)
-  const text = (n) => { if (!n) return ''; const out = []; const me = String(n.body || '').trim(); if (me && me !== WM[n.id]) out.push(me); const go = (x) => { for (const c of x.children || []) { const t = String(c.body || c.title || '').trim(); if (t && t !== WM[c.id]) out.push(t); go(c); } }; go(n); return out.join('\n'); };
+  const text = (n) => { if (!n) return ''; const out = []; const me = String(n.body || '').trim(); if (me && !wm(n.id, me)) out.push(me); const go = (x) => { for (const c of x.children || []) { const t = String(c.body || c.title || '').trim(); if (t && !wm(c.id, t)) out.push(t); go(c); } }; go(n); return out.join('\n'); };
   const own = (n) => String(n?.body || '').trim();
   const tasks = find('exec-tasks');
   // 표제 (OpordHost HEADER_FIELDS — bundle.header) 를 한 줄로
-  const H = [['issuing_unit', '발령 부대'], ['order_number', '명령 번호'], ['location', '발령 위치'], ['dtg', '발령 일시'], ['operation_name', '작전명'], ['classification', '비밀 등급'], ['map_ref', '참조 지도']];
+  const H = [['issuing_unit', '발령 부대'], ['order_number', '명령 번호'], ['location', '발령 위치'], ['dtg', '발령 일시'], ['operation_name', '작전명'], ['classification', '비밀 등급'], ['oral_change', '구두 명령 변경'], ['map_ref', '참조 지도'], ['references', '관련근거']];
   const head = H.map(([k, n]) => (String(b?.header?.[k] || '').trim() ? `${n} ${String(b.header[k]).trim()}` : '')).filter(Boolean).join(' · ');
   return {
     head,

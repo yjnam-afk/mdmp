@@ -8,6 +8,7 @@ import { one, run, now, J, P } from '../db.js';
 import { orderGeo, enemySheetsOf } from '../hq/orderGeo.js';
 import { chat, parseJSON } from './compare.js';
 import { keyTouched } from '../answers/model.js';
+import { echelonOf } from '../../../shared/echelon.js';
 
 const inRing = ([x, y], ring) => {
   let c = false;
@@ -21,9 +22,10 @@ const centerOf = (ring) => [ring.reduce((a, p) => a + p[0], 0) / ring.length, ri
 const grow = (ring, k = 0.15) => { const [cx, cy] = centerOf(ring); return ring.map(([x, y]) => [cx + (x - cx) * (1 + k), cy + (y - cy) * (1 + k)]); };
 const ptsOf = (sh) => (Array.isArray(sh.points) ? sh.points.filter((p) => Array.isArray(p) && Number.isFinite(+p[0])) : []);
 const isCm = (s) => s.type === 'boundary' || s.preset_id === 'pl' || (s.preset_id === 'feba_pt' && !!String(s.label?.text || s.designation || '').trim());
-const ECH = { 분대: '12', 반: '13', 소대: '14', 중대: '15', 대대: '16' };
+// 연대 (17) 추가 · 제대를 모를 때의 기본 = 작전 부대의 예하 제대 (dflt — 대대 과제는 전과 같이 중대 15) (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」)
+const ECH = { 분대: '12', 반: '13', 소대: '14', 중대: '15', 대대: '16', 연대: '17' };
 const ENT = [[/전차|기갑/, '120500'], [/기계화/, '121102'], [/정찰|수색/, '121300'], [/공병/, '140700'], [/박격포|화기/, '130800'], [/포병|포대/, '130300'], [/방공/, '130100'], [/저격/, '121700']];
-const blueSidc = (name, ech) => `10031000${ECH[ech] || '15'}${(ENT.find(([re]) => re.test(name)) || [null, '121100'])[1]}0000`;
+const blueSidc = (name, ech, dflt = '15') => `10031000${ECH[ech] || dflt}${(ENT.find(([re]) => re.test(name)) || [null, '121100'])[1]}0000`;
 const LAYER = (name) => [{ id: 'L1', name, visible: true, opacity: 1 }];
 
 function hasOverlay(sid, layer, coa) { return !!one('SELECT id FROM overlays WHERE submission_id = ? AND layer = ? AND coa = ? LIMIT 1', sid, layer, String(coa)); }
@@ -36,7 +38,14 @@ function putOverlay(sid, layer, coa, name, shapes) {
 }
 
 // t = task row · sid = 답안지 (is_key) id · ai = { concept, cells, intent } (앞 단계 AI 결과) · ctx = { head, problem }
+// 지시문 (시험 test/echelon.test.js 가 대대 과제의 글자를 견준다) — 「대대급」 은 작전 부대대로
+export const placeSystem = (unit) => `너는 한국군 ${echelonOf(unit).level} MDMP 교육의 교관 보조다. 작전개념에 맞게 부대를 놓을 곳을 목록에서만 고른다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).`;
+export const sketchSystem = (unit) => `너는 한국군 ${echelonOf(unit).level} MDMP 교육의 교관 보조다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).`;
+// 부대 놓기 질문의 끝 (우리 부대 · 예하 호칭 · 출력 예시) — 대대: 우리 대대 · 1중대 · 「중대 · 소대 · 대대」 / 중대: 1소대 · 「소대 · 분대 · 중대」 / 연대: 1대대 · 「대대 · 중대 · 연대」
+export const placeAsk = (unit, names) => { const e = echelonOf(unit); return `이 작전개념대로 우리 ${e.self}의 예하 부대를 지도에 놓는다. 놓을 곳은 아래 목록의 이름 중에서만 고른다 (목록에 없는 곳 금지):\n${names.map((x) => '- ' + x).join('\n')}\n\n`
+  + `출력 형식 (JSON만):\n{"units":[{"name":"1${e.sub}","echelon":"${e.sub}","at":"놓을 곳 이름 그대로","role":"주방어 북측"}]}\n4~8개 (${e.sub} · 예비 · 정찰 · 화기 등). echelon 은 ${e.sub} · ${e.sub2} · ${e.self} 중 하나.`; };
 export async function drawKey(t, sid, ai, ctx) {
+  const e = echelonOf(t.unit);
   const b = P(t.hq_bundle, null), br = P(t.brief, {});
   const d = b?.drawing;
   if (!d?.shapes?.length) return { enemy: 0, friendly: 0, why: '상급부대 투명도 없음' };
@@ -77,9 +86,8 @@ export async function drawKey(t, sid, ai, ctx) {
   // 놓을 곳이 셋 미만이면 (좌표가 가려진 명령서 — 「DG0000□」) 부대를 한 점에 몰아 놓게 되니 그리지 않는다
   if (places.size >= 3) {
     const prompt = `${ctx.head}\n\n문제지:\n${ctx.problem.slice(0, 3500)}\n\n모범답안 방책 1:\n- 작전의 틀: ${(ai.cells || []).join(' / ')}\n- 작전개념: ${ai.concept || ''}\n- 지휘관 의도: ${ai.intent || ''}\n\n`
-      + `이 작전개념대로 우리 대대의 예하 부대를 지도에 놓는다. 놓을 곳은 아래 목록의 이름 중에서만 고른다 (목록에 없는 곳 금지):\n${[...places.keys()].map((x) => '- ' + x).join('\n')}\n\n`
-      + '출력 형식 (JSON만):\n{"units":[{"name":"1중대","echelon":"중대","at":"놓을 곳 이름 그대로","role":"주방어 북측"}]}\n4~8개 (중대 · 예비 · 정찰 · 화기 등). echelon 은 중대 · 소대 · 대대 중 하나.';
-    const j = parseJSON(await chat('너는 한국군 대대급 MDMP 교육의 교관 보조다. 작전개념에 맞게 부대를 놓을 곳을 목록에서만 고른다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).', prompt, 1500));
+      + placeAsk(t.unit, [...places.keys()]);
+    const j = parseJSON(await chat(placeSystem(t.unit), prompt, 1500));
     const used = {};
     for (const u of (Array.isArray(j.units) ? j.units : []).slice(0, 10)) {
       const at = places.get(String(u?.at || '').trim());
@@ -87,7 +95,7 @@ export async function drawKey(t, sid, ai, ctx) {
       if (!at || !name) continue;
       const k = String(u.at), m = (used[k] = (used[k] || 0) + 1) - 1;
       const ll = [at[0] + (m % 3) * 0.004 - 0.004 * (m > 0 ? 1 : 0), at[1] - Math.floor(m / 3) * 0.003];
-      friendly.push({ id: `key-u-${++n}`, type: 'unit', side: 'blue', layer: 'L1', sidc: blueSidc(name, String(u.echelon || '')), designation: name, ...(u.role ? { note: String(u.role).slice(0, 40) } : {}), points: [ll] });
+      friendly.push({ id: `key-u-${++n}`, type: 'unit', side: 'blue', layer: 'L1', sidc: blueSidc(name, String(u.echelon || ''), e.subCode), designation: name, ...(u.role ? { note: String(u.role).slice(0, 40) } : {}), points: [ll] });
     }
   }
   // 개략 배치 (좌표 없는 명령서 · 명령서 그림을 지도에 못 맞춘 경우 — 사용자 2026-11-12 「도면 안 그려줄거야? 적방책 포함 기동 정보 화력 방호 지속지원 지휘통제」):
@@ -112,8 +120,10 @@ const redSidc = (name, ech) => blueSidc(name, ech).replace(/^1003/, '1006');
 // 교리 배치 틀: (u 정면 0~1 · v 깊이 — 0 = 적 쪽 전단 앞, 1 = 후방) → 경위도
 async function sketch(t, ai, ctx, ring) {
   const center = centerOf(ring);
-  const j = parseJSON(await chat('너는 한국군 대대급 MDMP 교육의 교관 보조다. 반드시 JSON 객체만 출력한다(설명 · 코드펜스 금지).',
-    `${ctx.head}\n\n문제지:\n${ctx.problem.slice(0, 3500)}\n\n우리 대대 정면에서 적이 오는 방향을 고른다 (지도 위 북 · 남 · 동 · 서 중 하나). 출력: {"dir":"북"}`, 200).catch(() => ({})));
+  // 작전 부대별 호칭 (우리 부대 · 예하 · 지휘소 · 보급소 이름) — 정면 폭 · 깊이 · 적 규모 같은 수치는 그대로 (학교 기준 없음, 사용자 2026-12-03 작전 부대별)
+  const e = echelonOf(t.unit);
+  const j = parseJSON(await chat(sketchSystem(t.unit),
+    `${ctx.head}\n\n문제지:\n${ctx.problem.slice(0, 3500)}\n\n우리 ${e.self} 정면에서 적이 오는 방향을 고른다 (지도 위 북 · 남 · 동 · 서 중 하나). 출력: {"dir":"북"}`, 200).catch(() => ({})));
   const dir = { 북: [0, 1], 남: [0, -1], 동: [1, 0], 서: [-1, 0] }[String(j?.dir || '').trim()[0]] || [0, 1];
   const r = [-dir[0], -dir[1]], l = [-r[1], r[0]];
   const kx = 111 * Math.cos((center[1] * Math.PI) / 180), ky = 111;
@@ -135,23 +145,24 @@ async function sketch(t, ai, ctx, ring) {
 
   // 예하 중대: 7단계 예하부대 과업 (부대: 과업) — 예비 · 전투전초 · 화기를 가려 앞 둘은 전방
   const subs = String(ai.sub || '').split('\n').map((x) => x.match(/^\s*([^:：]{1,14})[:：]\s*(.*)$/)).filter(Boolean).map((m) => ({ name: m[1].trim(), task: m[2] }));
-  const co = subs.filter((x) => /중대/.test(x.name) && !/화기|본부/.test(x.name));
+  const co = subs.filter((x) => x.name.includes(e.sub) && !/화기|본부/.test(x.name)); // 기동부대 = 예하 호칭 (대대 과제는 「중대」 — 전과 같다)
   const reserve = co.find((x) => /예비|역습|기동타격/.test(x.task)) || co[2];
   const outpost = co.find((x) => x !== reserve && /전투전초|경계/.test(x.task));
   const fwd = co.filter((x) => x !== reserve).slice(0, 2);
-  while (fwd.length < 2) fwd.push({ name: `${fwd.length + 1}중대`, task: '' });
+  while (fwd.length < 2) fwd.push({ name: `${fwd.length + 1}${e.sub}`, task: '' });
   const ea = (String(ctx.problem).match(/화력격멸지역\s*([가-힣]{2})?\s*[“"'‘]\s*([^”"'’\s]{1,6})\s*[”"'’]/) || []).slice(1).filter(Boolean).join(' ') || 'EA 1';
 
   const friendly = [
     preset('f', 'feba', [P(-0.05, 0.3), P(1.05, 0.3)], 'FEBA', COL.feba, 2.5),
-    line('f', [P(0, -0.35), P(0, 1.05)], '대대 전투지경선', COL.feba, false, 1.5),
-    line('f', [P(1, -0.35), P(1, 1.05)], '대대 전투지경선', COL.feba, false, 1.5),
-    line('f', [P(0.5, 0.3), P(0.5, 0.68)], '중대 전투지경선', COL.blue, false, 1.5),
-    unit('blue', fwd[0].name, '중대', 0.25, 0.42, '전방 · 주방어'),
-    unit('blue', fwd[1].name, '중대', 0.75, 0.42, '전방 · 주방어'),
-    ...(reserve ? [unit('blue', reserve.name, '중대', 0.5, 0.8, '예비 · 역습'), arrow('f', [P(0.5, 0.76), P(0.38, 0.58), P(0.3, 0.46)], '역습축선', COL.blue, 4)] : []),
-    ...(outpost ? [unit('blue', outpost.name.replace(/중대$/, '중대(-)'), '소대', 0.5, -0.12, '전투전초 · 철수 후 주방어')] : [label('f', 0.5, -0.12, '전투전초 (여단)', COL.blue)]),
-    ...subs.filter((x) => /화기/.test(x.name)).slice(0, 1).map((x) => unit('blue', x.name, '중대', 0.5, 0.62, '화력지원'))
+    line('f', [P(0, -0.35), P(0, 1.05)], `${e.self} 전투지경선`, COL.feba, false, 1.5),
+    line('f', [P(1, -0.35), P(1, 1.05)], `${e.self} 전투지경선`, COL.feba, false, 1.5),
+    line('f', [P(0.5, 0.3), P(0.5, 0.68)], `${e.sub} 전투지경선`, COL.blue, false, 1.5),
+    unit('blue', fwd[0].name, e.sub, 0.25, 0.42, '전방 · 주방어'),
+    unit('blue', fwd[1].name, e.sub, 0.75, 0.42, '전방 · 주방어'),
+    ...(reserve ? [unit('blue', reserve.name, e.sub, 0.5, 0.8, '예비 · 역습'), arrow('f', [P(0.5, 0.76), P(0.38, 0.58), P(0.3, 0.46)], '역습축선', COL.blue, 4)] : []),
+    // 전투전초 = 예하 부대(-) · 한 단계 아래 제대 부호 · 없으면 상급부대 것 (대대 과제의 「전투전초 (여단)」 은 전과 같게)
+    ...(outpost ? [unit('blue', outpost.name.endsWith(e.sub) ? `${outpost.name}(-)` : outpost.name, e.sub2, 0.5, -0.12, '전투전초 · 철수 후 주방어')] : [label('f', 0.5, -0.12, e.key === 'bn' ? '전투전초 (여단)' : `전투전초 (${e.higher})`, COL.blue)]),
+    ...subs.filter((x) => /화기/.test(x.name)).slice(0, 1).map((x) => unit('blue', x.name, e.sub, 0.5, 0.62, '화력지원'))
   ];
   const enemy = [
     unit('red', '적 보병대대 (1제대)', '대대', 0.3, -0.75, '주공'),
@@ -182,12 +193,12 @@ async function sketch(t, ai, ctx, ring) {
     label('o', 0.5, 0.55, '방호 · 화생방 제독소', COL.obstacle)
   ];
   const sustain = [
-    label('s', 0.4, 0.95, '대대 보급소', COL.sustain), label('s', 0.62, 0.95, '대대 치료소', COL.sustain),
+    label('s', 0.4, 0.95, `${e.self} 보급소`, COL.sustain), label('s', 0.62, 0.95, `${e.self} 치료소`, COL.sustain),
     line('s', [P(0.5, 1.25), P(0.5, 0.95), P(0.5, 0.7)], '보급로 (MSR)', COL.sustain, true),
     line('s', [P(0.6, 0.95), P(0.75, 1.25)], '환자 후송로', COL.sustain, true)
   ];
   const c2 = [
-    label('c', 0.45, 0.88, '대대 지휘소 (주)', COL.c2), label('c', 0.5, 0.52, '전방 지휘소 (TAC)', COL.c2),
+    label('c', 0.45, 0.88, `${e.self} 지휘소 (주)`, COL.c2), label('c', 0.5, 0.52, '전방 지휘소 (TAC)', COL.c2),
     label('c', 0.8, 0.9, '예비 지휘소', COL.c2), label('c', 0.5, 0.35, '통신 중계소', COL.c2)
   ];
   const tg = fire.filter((x) => x.preset_id === 'circular_target');

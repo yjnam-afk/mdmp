@@ -7,18 +7,30 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { GeoEditorMap, boundsArea } from '../../map/geo.jsx';
 import { C, BIG_BTN } from '../ui.jsx';
+import { useTerrainMap, TerrainLegend, TerrainMapTabs, Spin } from './TerrainAnalysis.jsx';
+import { useAvenueMap, AvenueLegend, AvenueTypes } from './AvenueTab.jsx';
 
 const GeoEditor = lazy(() => import('@geo/GeoEditor'));
 const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1957c2' : 'transparent', color: on ? '#FFFFFF' : '#E5E8EB' });
 
 // images: 지도에 맞춘 별지 그림 [{ key, url, corners, opacity }] (bundle.sheetGeo) — 적 상황 탭에 적 상황판 그림을 도형 아래 깐다
 // student: 학생 문제지의 지도 — 부호를 골라도 세부 속성 창이 안 뜬다 (styles.css .pb-student)
-export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images, student = false }) {
+// actions: 지도 위 오른쪽 아래, 「크게 보기」 왼쪽에 놓을 단추들 (교관 작전지역 탭의 「작전지역 그리기 · 편집」 · 「관심지역 편집」 — 사용자 2026-12-03
+//   「작전지역 그리기는 지도 위에서 해야 하는 거 아냐?」). 넘기지 않으면 예전 그대로 「크게 보기」 하나
+// analysis: { taskId, v, ta } — 문제지 지형분석 탭의 지도 (TerrainAnalysis.jsx): 패널에서 고른 탭의 히트맵 · 범례 · 핵심지형 표식 · 접근로를 이 지도에 얹는다.
+//   v = brief.ipb.terrain (저장된 분석) · ta = useTerrain 상태 (탭 · 고른 행). 단추 없음 — 분석은 자동 (사용자 2026-12-03). 학생 문제지도 같은 지도 (읽기 전용). 넘기지 않으면 없다
+// avenue: { av, area } — 문제지 접근로 탭의 지도 (AvenueTab.jsx): 보고 있는 부대 유형의 통합장애물도 밑그림 · 접근로 넓은 화살표 · 번호 조각을 이 지도에 얹는다 (사용자 2026-12-03 「접근로는 보병 기계병 등등등 따로 해야지」). 넘기지 않으면 없다
+export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images, student = false, actions = null, extra = null, analysis = null, avenue = null }) {
   const [hidden, setHidden] = useState({});
   const [d3, setD3] = useState(false);
   const mapRef = useRef(null);
   // 자리 찍기: 지도가 (다시) 뜨면 붙인다
   const [mapN, setMapN] = useState(0);
+  // 지형분석: 히트맵 · 표식 · 선을 이 지도에 얹는다 (지도가 새로 뜨면 mapN 이 바뀌어 다시 그려진다 · 탭을 떠나면 지운다) — 큰 지도 (full) 에서도 (사용자 2026-12-03 「분석 실행은 큰 지도에선 안됨?」)
+  const ta = analysis && !editing ? analysis : null;
+  useTerrainMap(ta ? mapRef.current : null, ta, mapN, !!full);
+  const avn = avenue && !editing ? avenue : null;
+  useAvenueMap(avn ? mapRef.current : null, avn, mapN, !!full);
   useEffect(() => {
     const map = mapRef.current;
     if (!pick || !map) return;
@@ -45,21 +57,24 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
     const shapes = d.shapes.filter((s) => s.layer === (l.of || l.id) && (!l.keep || l.keep(s)));
     return src && shapes.length ? { key: 'tac:' + l.id, label: l.name, color: src.color, shapes, layers: [{ ...src, visible: true }] } : null;
   }).filter(Boolean);
+  const all = extra ? [...ovs, extra] : ovs; // 덧그릴 overlay (지형분석 지점 — 문제지 지형분석 탭)
   // 편집: 고칠 고리 하나 (작전지역 · 관심지역) · 나머지는 참고 (잠금)
   const ring = editing ? { id: 'edit-ring', type: 'polygon', layer: 'edit', points: editing.points, style: { stroke: editing.color || '#0891b2', stroke_width: 3, fill: editing.color || '#22d3ee', fill_opacity: 0.12 }, label: { text: editing.label, color: '#0e7490', font: 'bold 12px system-ui' } } : null;
-  return (
+  // 지형분석 지도 (작은 지도): 범례는 지도 위가 아니라 지도 아래 한 줄 띠 (사용자 2026-12-03 가독 — 범례가 작전지역을 가렸다) → 지도 상자 + 띠를 한 묶음으로
+  const strip = !full && ta && !pick ? <TerrainLegend a={ta} strip /> : !full && avn ? <AvenueLegend a={avn} /> : null;
+  const box = (
     <div style={{ flex: 1, minHeight: 240, borderRadius: full ? 0 : 10, overflow: 'hidden', border: full ? 'none' : `1px solid ${editing ? '#1957c2' : C.line}`, position: 'relative' }}>
       {editing ? (
         <Suspense fallback={null}>
           <GeoEditor key={docKey + ':edit'} className="pb-mini" docKey={docKey + ':edit'} height="100%" hideSave toolFilter={['select']}
             area={boundsArea([editing.points]) || undefined}
             value={{ shapes: [ring], layers: [{ id: 'edit', name: editing.label, visible: true, opacity: 1 }], name: editing.label }}
-            reference={ovs.map((o) => ({ ...o, label: o.label, opacity: 0.7 }))}
+            reference={all.map((o) => ({ ...o, label: o.label, opacity: 0.7 }))}
             onChange={(v, dirty) => { if (!dirty) return; const sh = (v.shapes || []).find((x) => x.layer === 'edit' && x.type === 'polygon'); if (sh?.points?.length >= 3) editing.onChange(sh.points); }}
             onMap={(m) => { mapRef.current = m; }} />
         </Suspense>
       ) : (
-        <GeoEditorMap key={docKey} className={(full ? 'pb-full' : 'pb-mini') + (student ? ' pb-student' : '')} overlays={ovs} images={images} height="100%" chip={label} docKey={docKey} label={label} onMap={(m) => { mapRef.current = m; setMapN((x) => x + 1); }} />
+        <GeoEditorMap key={docKey} className={(full ? 'pb-full' : 'pb-mini') + (student ? ' pb-student' : '')} overlays={all} images={images} height="100%" chip={label} docKey={docKey} label={label} onMap={(m) => { mapRef.current = m; setMapN((x) => x + 1); }} />
       )}
       {/* 2D · 3D (왼쪽 위) — 작은 지도는 레이어 단추 없음 (교관 2026-10-30 「작은 화면에서는 레이어 기능 넣지 말고」).
           크게 (full): 편집기 막대 (지명 · 격자 · 도로 · 숲 바탕 · 위성 3D · 좌표 이동) 와 왼쪽 레일 「레이어」 (aetem 레이어 패널 — 층마다 보이기 · 투명도 · 도형) 가 맡는다 */}
@@ -68,6 +83,16 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
           <button type="button" aria-pressed={!d3} onClick={() => set3d(false)} style={seg(!d3)}>2D</button>
           <button type="button" aria-pressed={d3} onClick={() => set3d(true)} style={seg(d3)}>3D</button>
         </div>
+      </div>}
+      {/* 큰 지도: 오른쪽 패널이 없어 같은 탭을 지도 위에 (범례 바로 위) */}
+      {full && ta && !pick && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 6, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
+        <div style={{ position: 'relative', alignSelf: 'stretch', minHeight: 0 }}><TerrainLegend a={ta} rel /></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><TerrainMapTabs a={ta} />{ta.ta.busy && <span style={{ display: 'flex', padding: 5, borderRadius: 10, background: 'rgba(25,31,40,0.85)' }}><Spin track="#4E5968" /></span>}</div>
+      </div>}
+      {/* 큰 지도의 접근로: 부대 유형 나눔 단추 + 범례 (오른쪽 패널이 없다) */}
+      {full && avn && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 6, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
+        <AvenueLegend a={avn} dark />
+        <AvenueTypes av={avn.av} dark />
       </div>}
       {editing && (
         <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,31,40,0.9)', color: '#E5E8EB', fontSize: 13 }}>
@@ -81,8 +106,13 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
           <button type="button" onClick={pick.onCancel} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
         </div>
       )}
-      {onBig && !editing && !pick && <button type="button" onClick={() => onBig(shown)} aria-label="크게 보기"
-        style={{ ...BIG_BTN, position: 'absolute', right: 8, bottom: 8, zIndex: 5, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }}>크게 보기</button>}
+      {/* 오른쪽 아래 단추 줄: actions (있으면) · 「크게 보기」 — 한 줄에 나란히, 좁으면 위로 접힌다 (겹치지 않게 · 사용자 2026-12-03) */}
+      {(onBig || actions) && !editing && !pick && <div style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, maxWidth: 'calc(100% - 16px)', display: 'flex', flexWrap: 'wrap-reverse', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
+        {actions}
+        {onBig && <button type="button" onClick={() => onBig(shown)} aria-label="크게 보기"
+          style={{ ...BIG_BTN, boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }}>크게 보기</button>}
+      </div>}
     </div>
   );
+  return (ta || avn) && !full ? <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>{box}{strip}</div> : box;
 }

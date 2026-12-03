@@ -90,7 +90,7 @@ export default function ProblemPane({ task, size, onFold = null }) {
             {TABS.map((n, i) => <button key={n} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} style={tabBtn(i)}>{n}</button>)}
           </div>
         )}
-        <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: plain ? '0 8px 8px' : '6px 8px 8px', display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>
+        <div className="pp-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: plain ? '0 8px 8px' : '4px 8px 8px' /* 위 여백 6 → 4 (사용자 2026-12-03 「상단 탭 영역들의 높이가 너무 높아서」) */, display: 'flex', flexDirection: 'column', gap: 8 }}>{body}</div>
       </aside>
     </div>
   );

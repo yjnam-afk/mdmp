@@ -14,7 +14,7 @@ import { wire, field, texts, els } from '../dc/wire.js';
 import { ScreenCtx } from '../data/ctx.js';
 import { api, getToken, hhmm, mdhm, p2, fullDT } from '../data/api.js';
 import { useLive } from '../data/live.js';
-import { RUBRIC_DEFAULT, OUTPUT_NAMES, STEPS as MDMP_STEPS, PUB_OPTS_DEFAULT, PUB_SAMPLE_DEFAULT } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, rubricFor, OUTPUT_NAMES, STEPS as MDMP_STEPS, PUB_OPTS_DEFAULT, PUB_SAMPLE_DEFAULT } from '../../../shared/mdmp.js';
 import ProblemSheet from '../pages/problem/ProblemSheet.jsx';
 import { appUrl } from '../role.js';
 import { TaskRubric } from './instAuthor/TaskRubric.jsx';
@@ -26,7 +26,7 @@ import { Loading } from '../app/shared.jsx';
 import { FrameTitle, HDR, fmtDur } from './common.jsx';
 import { notify } from '../pages/LiveNotice.jsx';
 
-const UNITS = ['중대', '보병대대(증강)', '연대'];
+import { UNITS, echelonOf } from '../../../shared/echelon.js'; // 작전 부대 목록 · 제대 표는 shared 하나 (같은 값 — 사용자 2026-12-03)
 // 산출물 단계 뺌 (교관 2026-10-30 「산출물 단계는 불필요」) — 요구 산출물 · 도/서식은 기본값 (모두)
 // 모범답안은 출제 단계가 아니다 (사용자 2026-11-13 「문제 내는거 따로, 모범답안 입력 따로 아예 분리」): 출제 안의 칸 (iframe) 은 출제 단계 줄 + 1 ~ 7단계 줄이
 //   겹쳐 학생 화면보다 좁았다 → 머리줄 · 배포 점검의 「모범답안 작성」 이 학생과 같은 전체 화면 (/k/:id/…) 을 연다 · 닫으면 연 단계로
@@ -180,9 +180,13 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 단계 (과제 · 문제지 · 채점 기준 · 배포)는 머리줄 아래 줄 (아래 $after header#2 — 학생 단계 바와 같은 모양)
       'nav:출제 단계': { hidden: true }, // 머리줄은 학생 단계 화면처럼 한 줄 (제목 · 시각 · 닫기) — 단계는 그 아래 줄
       'span#7': { hidden: true }, // 머리줄 시계 없음 — 문제를 내는 교관에게 시각은 필요 없다 (교관 2026-10-30 「교관이 문제 내는데 위에 타이머 머니」)
-      'main#13': { className: 'ia-scroll' }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다)
+      // 띠 줄이기 (사용자 2026-12-03 「상단 탭 영역들의 높이가 너무 높아서 콘텐츠 영역이 너무 좁더라」) — style 덮어쓰기는 시안 style 을 통째로 바꾸니 속성을 다 적는다:
+      //   문제지 단계의 본문 위 여백 10 → 6 · 꼬리줄 72 → 56 (단추 48 → 40)
+      'main#13': { className: 'ia-scroll', ...(step === 1 ? { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '6px 20px 12px', display: 'flex', flexDirection: 'column', gap: '10px', overflow: 'hidden' } } : {}) }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다)
+      'footer#142': { style: { height: '56px', flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: '10px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' } },
+      'button:이전': { style: { height: '40px', padding: '0 16px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '15px', color: step === 0 ? '#B0B8C1' : '#191F28' } },
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
-      'button#144': { style: { height: '48px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
+      'button#144': { style: { height: '40px', padding: '0 24px', borderRadius: '10px', border: 'none', background: '#3182F6', color: '#FFFFFF', fontSize: '16px', fontWeight: '600' } },
       // 읽기 전용이면 회색 칸 (흰 칸이라 고칠 수 있어 보였다 — 감사 2026-11-23 B4) · 그대로면 시안 모양
       'input#20': { ...field(t.title, (x) => c.edit({ title: x.slice(0, 40) }), !editable), 'aria-label': '과제명', maxLength: 40, title: editable ? '40자까지' : '공개한 과제는 과제명을 바꿀 수 없습니다', ...(editable ? {} : { style: { height: '46px', boxSizing: 'border-box', padding: '0 12px', border: '1px solid #E5E8EB', borderRadius: '10px', fontSize: '15px', color: '#4E5968', background: '#F2F4F6', cursor: 'default', outline: 'none' } }) }, // 첫 화면 카드에 두 줄로 들어가는 길이
       // 훈련 시나리오명 칸 없음 — 과제명과 하나로 (사용자 2026-11-12 「과제명과 훈련시나리오명을 달리해야 해??」 → ㅇㅇ) · 적어 둔 값은 DB 에 남는다
@@ -194,7 +198,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 공개 · 마감 두 칸은 같은 폭 (공개 칸의 「지우기」 때문에 넓어지지 않게)
       'label#119': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } }, 'div#121': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
-      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill' }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
+      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill', /* 카드 위 여백 10 → 6 (2026-12-03 — 시안 style 을 다 적음) */ style: { flex: 'none', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '6px 16px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflow: 'hidden' } }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
       'section:평가 루브릭': { hidden: true }, // 시안의 「평가 루브릭」 칸 — 숨김: 채점 기준은 출제 3단계 (TaskRubric, $after) 에서
       // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
       // 출제 점검은 시안의 한 줄 목록 대신 「제목 | 이름표」 줄 (아래 $after — instAuthor/PubChecks: 명령서 · 모범답안에서 빠진 것까지)
@@ -204,16 +208,19 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'div#114': { className: 'ia-pub', style: { flex: '1 0 auto', display: 'flex', gap: '10px', alignItems: 'stretch' } },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
       'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
-      'a:템플릿 불러오기': { href: '#', onClick: async (e) => { e.preventDefault(); if (!(await ask('루브릭을 기본값으로 되돌릴까요?', { ok: '되돌리기' }))) return; self.setState({ wEdit: null }); putRubric(RUBRIC_DEFAULT[t.type].areas, RUBRIC_DEFAULT[t.type].fatal, null); } },
+      'a:템플릿 불러오기': { href: '#', onClick: async (e) => { e.preventDefault(); if (!(await ask('루브릭을 기본값으로 되돌릴까요?', { ok: '되돌리기' }))) return; self.setState({ wEdit: null }); { const rb = rubricFor(t.type, t.unit); putRubric(rb.areas, rb.fatal, null); } /* 그 작전 부대의 기본값 (중대 · 연대 과제가 대대 문장으로 돌아갔다 — 검토 2026-12-03) */ } },
       'button:+ 추가': { onClick: () => { const n = window.prompt('치명적 오류 이름'); if (n && n.trim()) { self.setState({ extraTags: [...(s.extraTags || []), n.trim()] }); putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), [...(rub.fatal || []), n.trim()]); } } },
       // the prototype's section numbers (1~6) do not match the 5 steps
       'span#15': { hidden: true }, 'span#66': { hidden: true }, 'span#89': { hidden: true }, 'span#97': { hidden: true }, 'span#116': { hidden: true },
       // 저장은 자동 (그리고 「다음」마다) — 임시 저장 버튼은 없다
       'button:임시 저장': { hidden: true },
       'a:학생 화면 미리보기': { hidden: true }, // 문제지 단계가 학생이 보는 그대로 — 미리보기 단추 없앰 (사용자 2026-11-13 「학생화면 미리보기가 필요하나」)
-      'a#145': { href: '#', onClick: async (e) => { e.preventDefault(); if (ready && openIso) await c.publish(openAt.trim() ? openIso : null); } },
+      // 배포 단추 48 → 40 (꼬리줄 56 — 2026-12-03 · 시안 style 을 다 적음)
+      'a#145': { style: { height: '40px', padding: '0 24px', boxSizing: 'border-box', borderRadius: '10px', background: ready ? '#3182F6' : '#B0B8C1', color: '#FFFFFF', fontSize: '16px', fontWeight: '700', textDecoration: 'none', display: 'flex', alignItems: 'center' }, href: '#', onClick: async (e) => { e.preventDefault(); if (ready && openIso) await c.publish(openAt.trim() ? openIso : null); } },
     }),
     $after: (key, idx) => {
+      // 작전 부대가 대대가 아니면 단추 아래 안내 한 줄 (대대 과제는 전과 같은 화면 — 사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야」)
+      if (key === 'div#26' && echelonOf(t.unit).key !== 'bn') { const e = echelonOf(t.unit); return <span key="unit-hint" style={{ fontSize: 12, lineHeight: 1.4, color: '#6B7684' }}>{e.self} 과제: 전투편성 · 화면 글자가 {e.self} 기준으로 바뀝니다 (단계 구성은 대대와 같습니다)</span>; }
       if (key === 'span#30') return <span key="hrs" style={{ flex: '1', textAlign: 'center', fontSize: '16px', fontWeight: '700', color: '#191F28' }}>{hrs}</span>;
       // 머리 줄 아래: 단계 1 과제 · 2 문제지 · 3 채점 기준 · 4 배포
       // 단계 = 학생 단계 화면과 같은 자리 · 모양 (머리줄 아래 짙은 줄 · 단계마다 같은 폭 · 지금 단계만 노란 번호) — 교관 2026-10-30 「UI나 전체 구조를 학생꺼에 맞춰봐」
@@ -224,7 +231,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
         s.askNext ? <NextStageAsk key="ask" missing={probMiss} names={probMissNames} onNo={() => self.setState({ askNext: false })} onYes={() => { self.setState({ askNext: false }); openKey(); }} /> : null
       ];
       // 시안의 평가 루브릭 카드 (가중치 ± · 치명적 오류) 대신: 과제 루브릭 매트릭스 (보기) · 고르기 · 이 과제만 고치기 (편집 창)
-      if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} locked={t.status === 'released' ? '결과를 공개한 과제는 채점 기준을 바꿀 수 없습니다' : t.gradingStarted ? '채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다' : ''} />;
+      if (key === 'section:평가 루브릭' && adv === 'eval') return <TaskRubric key="rb" t={t} rub={rub} save={(r) => c.saveRubric(r)} locked={t.status === 'released' ? '결과를 공개한 과제는 채점 기준을 바꿀 수 없습니다' : t.rubricLocked || (t.status && t.status !== 'draft') ? `배포한 과제는 학생에게 문제지를 낸 시점의 채점 기준으로 채점합니다.${t.status === 'scheduled' ? ' 배포를 되돌리면 고칠 수 있습니다.' : ''}` : t.gradingStarted ? '채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다' : ''} />; // 배포 = 채점 기준이 굳는 순간 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야 하는거고」)
       // 대상 학생: 전체 · 학생 지정 (명단)
       if (key === 'div#34') return <Targets key="tg" task={t} students={c.students || []} editable={editable} edit={c.edit} />;
       // 머리 줄 맨 오른쪽 (시각 · 저장 상태 뒤): 닫기 — 결과 공개 전이면 「유지하고 닫기 · 과제 삭제」를 묻는다 (모두 자동 저장되어 있다)

@@ -14,16 +14,19 @@ export const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (�
 //   AI 비교만 저장된 줄 (grades.ai — 교관이 손대기 전) 은 채점으로 보지 않는다
 export const gradingStarted = (taskId) => !!one(`SELECT 1 x FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ? AND s.is_key = 0 AND g.kind = 'first'
   AND (g.done = 1 OR COALESCE(g.scores, '{}') NOT IN ('{}', 'null', '') OR TRIM(COALESCE(g.comment, '')) != '' OR COALESCE(g.area_notes, '{}') NOT IN ('{}', 'null', '')) LIMIT 1`, taskId);
+// 화면으로 보내는 루브릭: 과제의 사본 그대로 · 배포할 때 굳힌 것 (pub) 은 시각과 항목 가중치만 (항목 종류 표 · 평가표 줄은 서버 AI 채점만 쓴다 — 과제 목록마다 싣기엔 크다)
+const rubricOut = (t) => { const rb = P(t.rubric, null) || RUBRIC_DEFAULT[t.type]; return rb?.pub ? { ...rb, pub: { at: rb.pub.at, itemW: rb.pub.itemW, ...(rb.pub.late ? { late: true } : {}) } } : rb; };
 export const taskRow = (t, full = false) => t && ({
   id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,
   scenario: t.scenario, hqOrderNo: t.hq_order_no, area: t.area, hqOrder: t.hq_order, enemyInfo: t.enemy_info, currentEval: t.current_eval,
-  rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]), openAt: t.open_at,
+  rubric: rubricOut(t), openAt: t.open_at,
   status: t.status, closeAt: t.close_at, targets: P(t.targets, []), targetClasses: P(t.target_classes, []), release: P(t.release, {}), releasedAt: t.released_at,
   hq: t.hq_meta ? { ...P(t.hq_meta, {}), show: P(t.hq_show, []) } : null,
   brief: P(t.brief, {}),
   // 요구 산출물 · 요구 도/서식 (what the steps count) — the one part of the 출제 설정 students get
   need: needOf(P(t.config, {})),
-  ...(full ? { gradingStarted: gradingStarted(t.id), targetClassNames: P(t.target_classes, []).map((id) => one('SELECT name FROM classes WHERE id = ?', id)?.name).filter(Boolean), key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
+  ...(full ? { gradingStarted: gradingStarted(t.id), rubricLocked: t.status !== 'draft', // 배포한 과제 = 채점 기준이 굳음 (grading/model.js rubricLocked 와 같은 규칙 · 사용자 2026-12-03)
+     targetClassNames: P(t.target_classes, []).map((id) => one('SELECT name FROM classes WHERE id = ?', id)?.name).filter(Boolean), key: t.key_meta ? P(t.key_meta, {}) : null, note: t.inst_note || '', config: P(t.config, {}) } : {})
 });
 // 학생에게 보내는 과제 줄: 공개 예정이면서 사전 열람이 아니면 문제지 내용 (상급부대 명령 · 적 상황 · 작전지역 · 핵심 항목) 은 빼고 · preview = 미리 볼 수 있음
 export const studentTaskRow = (t) => {

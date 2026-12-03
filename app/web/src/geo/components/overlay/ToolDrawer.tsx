@@ -42,7 +42,10 @@ function Star({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   )
 }
 
-export default function ToolDrawer({ which, tool, allow, branchOptions, customOptions, onClose, onSelect, onSelectBranch }: {
+export default function ToolDrawer({ which, tool, allow, branchOptions, customOptions, unitSide, onUnitSide, onClose, onSelect, onSelectBranch }: {
+  unitSide?: 'blue' | 'red'
+  // 부대 서랍 맨 위 「아군 | 적군」 전환 — 넘기지 않으면 전환을 그리지 않는다
+  onUnitSide?: (side: 'blue' | 'red') => void
   which: DrawerKey
   tool: ToolId
   allow?: ToolId[]
@@ -87,6 +90,21 @@ export default function ToolDrawer({ which, tool, allow, branchOptions, customOp
         <span className="ov-pane-en">{title.en}</span>
         <button className="ov-pane-x" onClick={onClose} title="닫기" aria-label="닫기">✕</button>
       </div>
+      {/* 부대 서랍: 피아 전환을 목록 바로 위에 — 아군 · 적군이 다 필요한 도식에서 지도 위 작은 「부대 설정」 상자를
+          찾지 않고 여기서 바꾼다. 목록 그림과 놓이는 부호가 함께 바뀐다
+          (사용자 2026-12-03 「편집기에서 아군 적군 다 필요한 경우는 부대 아이콘이 두 개 다 들어가야 하는 거 아냐?」) */}
+      {which === 'unit' && onUnitSide && total > 0 && (
+        <div className="ov-pane-side" role="group" aria-label="피아">
+          {([['blue', '아군'], ['red', '적군']] as const).map(([side, label]) => (
+            <button
+              key={side} type="button"
+              className={`ov-pane-side-bt${(unitSide ?? 'blue') === side ? ' is-on' : ''}`}
+              aria-pressed={(unitSide ?? 'blue') === side}
+              onClick={() => onUnitSide(side)}
+            >{label}</button>
+          ))}
+        </div>
+      )}
       {total > 0 && (
         <input
           className="ov-pane-q" value={query} onChange={e => setQuery(e.target.value)}
@@ -126,7 +144,7 @@ export default function ToolDrawer({ which, tool, allow, branchOptions, customOp
             onDragStart={e => { e.dataTransfer.setData(DROP_MIME, `branch:${o.code}`); e.dataTransfer.effectAllowed = 'copy' }}
             title="눌러서 고르거나, 지도로 끌어다 놓습니다"
           >
-            <div className="ov-tool-th"><UnitThumb code={o.code} width={thumbW} /></div>
+            <div className="ov-tool-th"><UnitThumb code={o.code} width={thumbW} side={unitSide} /></div>
             <div className="ov-tool-nmrow">
               <span className="ov-tool-nm">{o.label}</span>
               {o.label_en && <span className="ov-tool-en">{o.label_en}</span>}

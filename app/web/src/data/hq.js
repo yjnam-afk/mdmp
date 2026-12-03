@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, getToken } from './api.js';
 
 const cache = new Map();
+const last = new Map(); // 과제 → 마지막으로 받은 묶음
 export function hqBundle(task, rerender) {
   if (!task?.hq) return null;
   const key = `${task.id}:${task.hq.name}:${task.hq.exportedAt}:${task.hq.savedAt || ''}`;
@@ -14,7 +15,10 @@ export function hqBundle(task, rerender) {
     cache.set(key, c);
   }
   if (!c.b && rerender) c.p.then(rerender);
-  return c.b;
+  // 새 묶음을 받는 동안에는 바로 앞의 묶음을 그대로 보여 준다 — 저장할 때마다 (구역 깊이 · 관심지역 여유 …) 화면이 「불러오는 중」 으로
+  //   비워져 맨 위로 올라갔다 (사용자 2026-12-03 「바꿀 때마다 화면 리셋되면서 맨 위로 스크롤이 올라가」)
+  if (c.b) last.set(task.id, c.b);
+  return c.b || last.get(task.id) || null;
 }
 
 // 적 상황 is given as 투명도: the sheets the instructor marked (task.brief.enemySheets), else the sheets of the 정보 부록

@@ -62,7 +62,8 @@ function Star({ onClick }: { onClick: () => void }) {
   )
 }
 
-export default function ArchivePanel({ allow, layers, branchOptions, customOptions, onClose, onPlaceKept, onPlaceTool, onPlaceBranch }: {
+export default function ArchivePanel({ allow, layers, branchOptions, customOptions, unitSide, onClose, onPlaceKept, onPlaceTool, onPlaceBranch }: {
+  unitSide?: 'blue' | 'red'
   allow?: ToolId[]
   layers?: PlanLayer[]
   branchOptions?: BranchOption[]
@@ -152,7 +153,7 @@ export default function ArchivePanel({ allow, layers, branchOptions, customOptio
               {k.shapes[0].type === 'preset'
                 ? <PresetThumb pid={k.shapes[0].preset_id} width={thumbW} />
                 : k.shapes[0].type === 'unit'
-                  ? <UnitThumb code={k.shapes[0].sidc.slice(10, 16)} width={thumbW} />
+                  ? <UnitThumb code={k.shapes[0].sidc.slice(10, 16)} width={thumbW} side={k.shapes[0].side} />
                   : <ToolIconThumb id={iconFor(k.shapes[0].type)} />}
             </div>
             <div className="ov-tool-nmrow">
@@ -190,7 +191,7 @@ export default function ArchivePanel({ allow, layers, branchOptions, customOptio
             onDragStart={e => { e.dataTransfer.setData(DROP_MIME, `branch:${o.code}`); e.dataTransfer.effectAllowed = 'copy' }}
             title="눌러서 지도 가운데에 놓거나, 지도로 끌어다 놓습니다"
           >
-            <div className="ov-tool-th"><UnitThumb code={o.code} width={thumbW} /></div>
+            <div className="ov-tool-th"><UnitThumb code={o.code} width={thumbW} side={unitSide} /></div>
             <div className="ov-tool-nmrow">
               <span className="ov-tool-nm">{o.label}</span>
               <Star onClick={() => togglePin(`branch:${o.code}`)} />

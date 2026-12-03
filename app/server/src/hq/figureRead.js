@@ -223,7 +223,7 @@ async function readFiguresUncached(bundle, dir, units, { shapes: withShapes = tr
     const file = path.join(dir, sid + '.jpg');
     const progress = (value = {}) => { parts.set(sid, value); reportProgress(); };
     progress();
-    fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0, progress).catch((e) => ({ error: e.message })) : { error: `명령서에 좌표가 적힌 지명이 ${gaz.size}개뿐 (지도에 맞추려면 ${MIN_IN}개 이상 필요)` };
+    fits[sid] = gaz.size >= MIN_IN ? await fitPicture(file, gaz, lat0, progress).catch((e) => { const m = String(e?.message || e); if (!/Command failed|Traceback/.test(m)) return { error: m }; console.error('별지 그림 판독 오류 (원문)', sid, m); return { error: '그림을 읽지 못했습니다 · 「도식 다시 읽기」' }; }) : { error: `명령서에 좌표가 적힌 지명이 ${gaz.size}개뿐 (지도에 맞추려면 ${MIN_IN}개 이상 필요)` };
     if (!fits[sid].fwd) {
       // 같은 바탕의, 이미 지도에 맞춘 그림
       const twin = await twinOf(file, others);

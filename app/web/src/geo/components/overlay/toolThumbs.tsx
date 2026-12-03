@@ -13,8 +13,8 @@ import { TOOL_ICON, type IconId } from './toolIcons'
 export const THUMB_W = 138        // 팔레트 카드 내폭(140 - 테두리 2) — 폭을 안 주면 이 값
 export const THUMB_H = 40         // 목업 .tool-th svg 높이
 const THUMB_SCALE = 0.65          // 가상 좌표 → 표시 픽셀 축소율 (라벨 글꼴도 함께 축소)
-// 목업처럼 어두운 칸 위에 흰 획으로 그린다 — 칸 바탕은 CSS(.ov-tool-th)가 준다.
-const INK = '#ffffff'
+// 밝은 칸 위에 어두운 획으로 그린다 — 칸 바탕은 CSS(.ov-tool-th)가 준다 (사용자 2026-12-03 「배경이 검은색이라 별로」 — 전엔 어두운 칸 · 흰 획).
+const INK = '#191F28'
 
 // 점 개수 규칙(1점=중앙, 2점=가로선, 3점+=사각 루프)이 안 맞는 프리셋만 명시 오버라이드.
 function thumbPoints(pid: PresetId, vw: number, vh: number): LonLat[] {
@@ -52,7 +52,7 @@ function canvasStyle(w: number, h: number = THUMB_H): React.CSSProperties {
 export function ToolIconThumb({ id, height = 56, width = THUMB_W }: { id: IconId; height?: number; width?: number }) {
   if (!TOOL_ICON[id]) return <PrimitiveThumb tool={id as PrimitiveTool} width={width} height={Math.min(height, THUMB_H)} />
   return (
-    <svg viewBox="0 0 24 24" width={height} height={height} fill="none" stroke="#fff" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" width={height} height={height} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
       {TOOL_ICON[id]}
     </svg>
   )
@@ -107,7 +107,8 @@ export function PresetThumb({ pid, width = THUMB_W, height = THUMB_H }: { pid: P
   return <canvas ref={ref} style={canvasStyle(width, height)} />
 }
 
-export function UnitThumb({ code, width = THUMB_W }: { code: string; width?: number }) {
+// side = 지금 놓일 피아 (사용자 2026-12-03 「적방책 때 왜 아군 아이콘만 나와? 근데 누르면 적군 아이콘」 — 미리보기가 'blue' 고정이었다)
+export function UnitThumb({ code, width = THUMB_W, side = 'blue' }: { code: string; width?: number; side?: 'blue' | 'red' }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const cv = ref.current
@@ -118,7 +119,8 @@ export function UnitThumb({ code, width = THUMB_W }: { code: string; width?: num
     const ctx = cv.getContext('2d')
     if (!ctx) return
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    drawMilitarySymbol(ctx, width / 2, THUMB_H / 2 + 2, 24, 'blue', buildSidc('blue', '16', code), 'normal')
-  }, [code, width])
+    ctx.clearRect(0, 0, width, THUMB_H)
+    drawMilitarySymbol(ctx, width / 2, THUMB_H / 2 + 2, side === 'red' ? 20 : 24, side, buildSidc(side, '16', code), 'normal') // 적 마름모는 세로로 커서 조금 작게
+  }, [code, width, side])
   return <canvas ref={ref} style={canvasStyle(width)} />
 }

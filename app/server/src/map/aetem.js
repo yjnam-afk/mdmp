@@ -2,8 +2,12 @@
 //   GET  /api/aetem/status        { enabled, kinds } — 화면이 분석 단추를 보일지 정한다
 //   POST /api/aetem/:kind         { bbox:[w,s,e,n], observers?:[[lng,lat]…], height_m?, range_m?, mobility? }
 //                                 → { type:'FeatureCollection', features } (경위도 GeoJSON · properties._group = 응답 안의 묶음 이름)
+//   문제지 「지형분석」 탭의 작전지역 분석 (히트맵 · 핵심지형 · 지형 효과) 은 map/terrain.js — 아래 aetemJson 으로 aetem /ocoka/* 를 부른다
 // 환경 변수:
 //   MDMP_AETEM_SERVER=http://<aetem>   aetem 지형 분석 서버 (교내망) — 없으면 503 (화면은 「분석 서버 없음」)
+//                                       설정 예 (사내 aetem 백엔드): MDMP_AETEM_SERVER=http://10.0.120.22:8000  — 서버를 켜기 전에 환경 변수로 준다
+//                                       (확인: GET http://10.0.120.22:8000/health → {"service":"aetem-adapter"}). 기본은 꺼짐 (값 없음).
+//                                       지형 자료는 평창 지역뿐 — 다른 지역의 작전지역은 「지형 자료 없음」 으로 답한다
 //   MDMP_AETEM_PATHS='{"viewshed":"/x"}' 분석마다 aetem 경로 (기본 아래 PATHS) — aetem 경로가 다르면 이것만 바꾼다
 //   MDMP_AETEM_TOKEN                    aetem 이 요구하면 Authorization: Bearer 로 보낸다
 //   MDMP_AETEM_TIMEOUT_MS               응답 기다림 (기본 60 s — 가시권 계산이 길다)
@@ -40,6 +44,34 @@ export function toFeatures(body, group = '') {
 
 export const aetem = express.Router();
 aetem.get('/aetem/status', need(), (_req, res) => res.json({ enabled: !!SERVER, kinds: KINDS }));
+// 문제지 「지형분석」 탭 (map/terrain.js) 이 쓰는 aetem 호출 — /ocoka/* (경로 앞에 /api 없음). 켜짐 여부 · JSON POST 하나.
+//   → { ok, status, body, why } (던지지 않는다 — why: 'off' 꺼짐 · 'nodata' 지형 자료 없는 지역 · 'timeout' · 'down' 연결 안 됨 · 'error')
+export const aetemOn = () => !!SERVER;
+export async function aetemJson(path, payload) {
+  if (!SERVER) return { ok: false, status: 503, body: null, why: 'off' };
+  try {
+    const r = await fetch(SERVER + path, {
+      method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { 'content-type': 'application/json', accept: 'application/json', ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}) },
+      body: JSON.stringify(payload)
+    });
+    const text = await r.text();
+    let body = null;
+    try { body = text ? JSON.parse(text) : null; } catch { /* 아래에서 */ }
+    if (!r.ok) {
+      const detail = body && typeof body.detail === 'string' ? body.detail : text.slice(0, 300);
+      console.error(`aetem ${path} ${r.status}: ${detail}`);
+      // 지형 자료가 없는 지역: 503 (OCOKA data unavailable) · 500 (자료 범위 밖 — Intersection is empty)
+      return { ok: false, status: r.status, body, why: r.status === 503 || /unavailable|Intersection is empty|No such file/i.test(detail) ? 'nodata' : 'error' };
+    }
+    if (!body || typeof body !== 'object') { console.error(`aetem ${path}: JSON 아님 — ` + text.slice(0, 200)); return { ok: false, status: 502, body: null, why: 'error' }; }
+    return { ok: true, status: r.status, body, why: '' };
+  } catch (e) {
+    const timeout = e.name === 'TimeoutError' || e.name === 'AbortError';
+    console.error(`aetem ${path}: ` + (e.cause?.code || e.message));
+    return { ok: false, status: timeout ? 504 : 502, body: null, why: timeout ? 'timeout' : 'down' };
+  }
+}
 aetem.post('/aetem/:kind', need(), async (req, res) => {
   const kind = req.params.kind;
   if (!PATHS[kind]) return res.status(404).json({ error: `없는 지형 분석입니다 (${kind})` });

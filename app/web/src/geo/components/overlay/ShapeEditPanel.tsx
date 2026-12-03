@@ -67,7 +67,7 @@ export default function ShapeEditPanel({ shape, layers, inGroup, existingUnitCod
           {shape.type === 'preset'
             ? <PresetThumb pid={shape.preset_id} width={264} />
             : shape.type === 'unit'
-              ? <UnitThumb code={shape.sidc.slice(10, 16)} width={264} />
+              ? <UnitThumb code={shape.sidc.slice(10, 16)} width={264} side={shape.side} />
               : <ToolIconThumb id={shape.type} height={64} />}
         </div>
         <div className="ov-prop-nmrow">

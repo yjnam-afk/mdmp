@@ -26,36 +26,47 @@ const HEADING = [
   ['issuing_unit', '발령 부대', '예: 제1보병여단'], ['order_number', '명령 번호', '예: 작전계획 제1호'],
   ['location', '발령 위치', '예: 한국, 강원, 평창군 (DG5065)'], ['dtg', '발령 일시', '예: 2026.12.1.(화) 10:00'],
   ['operation_name', '작전명', '예: 격멸1호'], ['classification', '비밀 등급', '예: 비밀'],
-  ['map_ref', '참조 지도', '예: MGRS 1:100,000 축척 지도 52S DG 32404 68498 …']
+  ['oral_change', '구두 명령 변경', '예: 구두 명령 변경 없음'],
+  ['map_ref', '참조 지도', '예: MGRS 1:100,000 축척 지도 52S DG 32404 68498 …'],
+  ['references', '관련근거', '예: 제1보병여단 작전명령 제1호']
 ];
+const WIDE = new Set(['map_ref', 'references']); // 긴 글 칸은 한 줄 전체
+// 학생 7단계 · 모범답안 (kind 'own') 의 발령 부대는 자기 부대 — 상급부대 예시 (제1보병여단) 가 그대로 보였다 (사용자 2026-12-03 「중대, 보병대대(증강), 연대 … 그거에 따라 바뀌는 게 있어야」).
+//   관련근거는 상급부대 명령이라 그대로. 과제 (작전 부대) 를 모르는 곳이라 제대까지는 맞추지 않는다
+const OWN_PH = { issuing_unit: '예: 제1대대' };
 const withHeader = (b, h) => {
   const clean = Object.fromEntries(Object.entries(h || {}).filter(([, v]) => typeof v === 'string' && v.trim()));
   return Object.keys(clean).length ? { ...b, header: clean } : b;
 };
 // folded: one line (발령 부대 명령 번호 · 참조 지도) and 표제 고치기 — the body comes first on a short (가로) screen;
 // extra (the host's controls: 저장 상태 · 우리 부대 · 크게 보기) sits at the end of that line
-function Heading({ value, onChange, readOnly, light, folded: fold0 = false, extra }) {
+function Heading({ value, onChange, readOnly, light, folded: fold0 = false, extra, onFold, own = false }) {
   const fg = light ? '#1A211D' : '#f1f5f9', sub = light ? '#59625C' : '#9a9aa0', line = light ? '#C2C9BF' : '#3d3f45', bg = light ? '#FFFFFF' : '#171a21';
   // 처음엔 펼침 — 접힌 한 줄로는 표제가 안 보였다 (교관 2026-10-30). 다만 이미 거의 다 쓴 표제 (넷 중 셋 이상) 는 접어서 연다 —
   //   펼친 표제가 7단계 화면 대부분을 차지해 명령 본문이 한 줄 남짓만 보였다 (화면 검수 2026-11-18)
-  const [folded, setFolded] = useState(() => fold0 && ['issuing_unit', 'order_number', 'dtg', 'operation_name'].filter((k) => String(value?.[k] || '').trim()).length >= 3);
+  // 끼워 넣은 편집기 (학생 7단계 · 모범답안 · 교관 문제지) 는 접어서 연다 (사용자 2026-12-03 「상단 영역이 너무 높아 콘텐츠가 좁다」 — 9칸을 펼치면 태블릿 한 화면을 다 차지해
+  //   본문이 첫 화면에 안 보였다). 접힌 한 줄에 발령 부대 · 명령 번호 · 작전명 · 일시 · 참조 지도 · 빈 칸 수를 보인다 (10-30 「접힌 한 줄로는 표제가 안 보였다」)
+  const [folded, setFolded0] = useState(() => fold0);
+  const setFolded = (v) => { setFolded0(v); onFold?.(v); };
+  const empty = HEADING.filter(([k]) => !String(value?.[k] || '').trim()).length;
   if (folded) {
-    const sum = [[value.issuing_unit, value.order_number].filter(Boolean).join(' '), value.map_ref].filter(Boolean).join(' · ');
+    const sum = [[value.issuing_unit, value.order_number].filter(Boolean).join(' '), value.operation_name, value.dtg, value.map_ref].filter(Boolean).join(' · ');
     return (
       <section aria-label="표제" style={{ marginBottom: 12, padding: '8px 14px', borderRadius: 10, border: `1px solid ${line}`, background: bg, color: fg, display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: 13, fontWeight: 700, flex: 'none' }}>표제</span>
         <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: sum ? fg : sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sum || '명령 번호 · 참조 지도 없음'}</span>
+        {!readOnly && empty > 0 && <span style={{ flex: 'none', fontSize: 12, color: '#B45309' }}>빈 칸 {empty}</span>}
         <button type="button" onClick={() => setFolded(false)} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${line}`, background: 'transparent', color: fg, fontSize: 13, cursor: 'pointer', flex: 'none' }}>{readOnly ? '표제 보기' : '표제 고치기'}</button>
         {extra}
       </section>
     );
   }
   return (
-    <section aria-label="표제" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 10, border: `1px solid ${line}`, background: bg, color: fg, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px 12px' }}>
+    <section aria-label="표제" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 10, border: `1px solid ${line}`, background: bg, color: fg, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px 12px' }}>
       <span style={{ gridColumn: '1 / -1', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center' }}><span style={{ flex: 1 }}>표제</span>{fold0 && <button type="button" onClick={() => setFolded(true)} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: `1px solid ${line}`, background: 'transparent', color: fg, fontSize: 12, cursor: 'pointer' }}>접기</button>}</span>
       {HEADING.map(([k, label, ph]) => (
-        <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: sub, gridColumn: k === 'map_ref' ? '1 / -1' : undefined }}>{label}
-          <input value={value[k] || ''} placeholder={ph} readOnly={readOnly} onChange={(e) => onChange({ ...value, [k]: e.target.value })}
+        <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: sub, gridColumn: WIDE.has(k) ? '1 / -1' : undefined }}>{label}
+          <input value={value[k] || ''} placeholder={(own && OWN_PH[k]) || ph} readOnly={readOnly} onChange={(e) => onChange({ ...value, [k]: e.target.value })}
             style={{ height: 38, boxSizing: 'border-box', padding: '0 10px', borderRadius: 6, border: `1px solid ${line}`, background: 'transparent', color: fg, fontSize: 14, fontFamily: 'inherit' }} />
         </label>
       ))}
@@ -70,6 +81,7 @@ const stamp = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())
 // picture laid over it — what was read from it is drawn as shapes)
 export default function OpordHost({ title = '작전명령서 작성', kind = 'own', bundle, onSave, readOnly = false, onClose, inline = false, embed = false, images, headingExtra, minBody = false }) {
   const [big, setBig] = useState(!inline && !embed);
+  const [headFolded, setHeadFolded] = useState(embed); // 표제가 접혀 있으면 본문 최소 높이를 풀어 한 화면에 (이중 스크롤 없이)
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } }));
   const [manual, setManual] = useState(() => normalizeManual(bundle?.manual_opord || defaultManual()));
   const [drawing, setDrawing] = useState(() => bundle?.drawing || null);
@@ -197,17 +209,18 @@ export default function OpordHost({ title = '작전명령서 작성', kind = 'ow
           {!embed && <button style={{ ...hb, background: '#248aff', borderColor: '#248aff', color: '#FFFFFF', fontWeight: 700 }} onClick={async () => { if (timer.current) await save(); onClose?.(); }}>닫기</button>}
           <input ref={fileRef} type="file" accept=".json,application/json" onChange={importJson} style={{ display: 'none' }} />
         </header>}
-        {/* a column: the 표제 row on top, the editor (.oed-work: 목차 · its own scroller) takes the rest — the 목차 stays put */}
+        {/* the editor (.oed-work: 목차 · its own scroller) fills the column; the 표제 sits at the top of the document INSIDE that scroller and scrolls away with it
+            (사용자 2026-12-03 「표제가 그리 중요한 게 아닌데 표제 아래로만 스크롤된 것도 별로다」 — 전엔 위에 고정된 줄이었다) */}
         <div className="oed-col" style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: 'flex', flexDirection: 'column' }}>
-          <Heading value={header} onChange={setHeader} readOnly={readOnly} light={light} folded={embed} extra={embed && !big ? <>
-            <span style={{ fontSize: 12, color: status.t === 'error' ? '#ef4444' : '#8B948C', flex: 'none' }} aria-live="polite">{msg || st}</span>
-            {headingExtra}
-            <BigButton onClick={() => setBig(true)} />
-          </> : null} />
           {/* minBody (학생 7단계만): 본문 칸은 최소 높이를 지킨다 — 펼친 표제가 태블릿에서 칸을 다 먹어 본문이 100px 남짓으로 눌렸다; 모자라면 표제가 위로 밀려 지나간다 */}
-          <div style={minBody ? { flex: '1 0 min(560px, 78vh)', minHeight: 'min(560px, 78vh)', display: 'flex', flexDirection: 'column' } : { display: 'contents' }}>
+          <div style={minBody ? { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' } : { display: 'contents' }}>
           <OpordManualEditor key={epoch} value={manual} onChange={readOnly ? () => {} : setManual} situationId="mdmp"
             openAnnex={openAnnex} onOpenAnnex={onOpenAnnex} annexCanvas={annexCanvas} opordKind={kind} light={light}
+            head={<Heading value={header} onChange={setHeader} readOnly={readOnly} light={light} folded={embed} onFold={setHeadFolded} own={kind === 'own'} extra={embed && !big ? <>
+              <span style={{ fontSize: 12, color: status.t === 'error' ? '#ef4444' : '#8B948C', flex: 'none' }} aria-live="polite">{msg || st}</span>
+              {headingExtra}
+              <BigButton onClick={() => setBig(true)} />
+            </> : null} />}
             drawingPersistence={drawingPersistence} sheetImage={(sid) => pics.map[sid] || images?.[sid] || pics.blank || undefined} sheetImageKey={pics.rev + ':' + Object.keys(images || {}).length} />
           </div>
         </div>

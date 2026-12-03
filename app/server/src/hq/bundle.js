@@ -32,8 +32,8 @@ export function checkBundle(raw) {
   const ids = new Set(layers.map((l) => l.id));
   const shapes = (d?.shapes || []).map((x) => (x.layer && ids.has(x.layer) ? x : { ...x, layer: 'layer_default' }));
   if (shapes.some((x) => x.layer === 'layer_default') && !ids.has('layer_default')) layers = [...layers, { id: 'layer_default', name: '투명도', visible: true, opacity: 1 }];
-  // 표제 (명령 번호 · 발령 부대 · 발령 위치 · 일시 · 작전명 · 참조 지도) — strings only
-  const H = ['classification', 'order_number', 'issuing_unit', 'location', 'dtg', 'operation_name', 'map_ref', 'map_corners'];
+  // 표제 (명령 번호 · 발령 부대 · 발령 위치 · 일시 · 작전명 · 참조 지도 · 구두 명령 변경 · 관련근거) — strings only
+  const H = ['classification', 'order_number', 'issuing_unit', 'location', 'dtg', 'operation_name', 'map_ref', 'map_corners', 'oral_change', 'references'];
   const header = b.header && typeof b.header === 'object' ? Object.fromEntries(H.filter((k) => typeof b.header[k] === 'string' && b.header[k].trim()).map((k) => [k, b.header[k].trim().slice(0, 300)])) : null;
   // 별지 그림 (문서에서 가져온 그림 · data/hqimg/<task>/<sheet>.jpg): { sheetId: revision }
   const sheetImages = b.sheetImages && typeof b.sheetImages === 'object' ? Object.fromEntries(Object.entries(b.sheetImages).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && (typeof v === 'string' || typeof v === 'number')).slice(0, 100)) : null;

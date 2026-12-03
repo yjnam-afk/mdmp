@@ -51,6 +51,148 @@ input, textarea, button, select { font-family: inherit; }
 /* 학생 지도 (pages/inst/TacMap student): 부호를 골라도 세부 속성 창 (ov-pane) 은 안 뜬다 — 교관 2026-10-29 「지도 상의 세부 속성 정보는 안 나와도 돼」 */
 .pb-student .ov-pane.at-right { display: none !important; }
 .pb-split { display: flex; gap: 10px; }
+/* 문제지 ③ 지형분석 패널 (pages/problem/TerrainPanel.jsx) — aetem 지형분석 카드의 모양을 우리 밝은 화면으로 (사용자 2026-12-03 「조금이라도 비슷하긴 해야할 것 아냐」):
+   밑줄 탭 (고른 탭 = 파란 글 + 파란 밑줄) · 핵심지형 표 (칸이 입력칸 티 없이 — 들어가면 그 칸만 파란 테) · 「세부 항목」 접기 · 새로고침 아이콘 · 뼈대 */
+/* 가독성 정리 (사용자 2026-12-03 「지형분석 폰트 정리, 디자인 정리, 가독성 얼릉 좀」): 글자 한 벌 (제목 15 · 본문 14 · 보조 13 · 표 머리 12) · 밑줄 탭 높이 44 · 줄 높이 44 이상 ·
+   카드 모서리 12 · 선 #E5E8EB · 숫자 · 좌표는 tabular-nums (다른 글꼴을 섞지 않는다) */
+.ta-tabs { display: flex; border-bottom: 1px solid #E5E8EB; overflow-x: auto; scrollbar-width: none; }
+.ta-tabs::-webkit-scrollbar { display: none; }
+.ta-tab { flex: 1 1 auto; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 6px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: #4E5968; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
+.ta-tab:hover { color: #191F28; }
+.ta-tab.on { color: #3182F6; border-bottom-color: #3182F6; font-weight: 700; }
+/* 번호 조각 — 지도 표식과 같은 모양 */
+.ta-num { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.ta-numbtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 44px; padding: 0; border: none; background: transparent; cursor: pointer; }
+/* 핵심지형 표 — grid 줄 (넓으면 한 줄 · 패널이 좁으면 고려사항이 둘째 줄로 내려가 머리 칸 · 좌표가 잘리지 않는다) */
+.ta-kt { container-type: inline-size; border: 1px solid #E5E8EB; border-radius: 12px; background: #FFFFFF; overflow: hidden; }
+.ta-kr { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.2fr) 70px 196px 36px; min-height: 44px; border-top: 1px solid #E5E8EB; font-size: 14px; color: #191F28; }
+.ta-kt.ro .ta-kr { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.2fr) 52px 160px; }
+.ta-kr > * { min-width: 0; display: flex; align-items: center; }
+.ta-kr.hd { min-height: 32px; border-top: none; background: #F9FAFB; font-size: 12px; font-weight: 600; color: #4E5968; }
+.ta-kr.hd > * { padding: 0 8px; white-space: nowrap; }
+.ta-kr.hd > .c-num { justify-content: center; padding: 0; }
+.ta-kr.on { background: #E8F3FF; }
+.ta-kr .c-grade .ta-txt { padding: 0 6px; }
+/* 패널 폭 640 아래 (1366 화면): 고려사항이 둘째 줄 */
+@container (max-width: 640px) {
+  .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 70px 196px 36px; }
+  .ta-kt.ro .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 52px 160px; }
+  .ta-kr > .c-num { grid-column: 1; grid-row: 1 / span 2; }
+  .ta-kr > .c-name { grid-column: 2; grid-row: 1; }
+  .ta-kr > .c-grade { grid-column: 3; grid-row: 1; }
+  .ta-kr > .c-mgrs { grid-column: 4; grid-row: 1; }
+  .ta-kr > .c-del { grid-column: 5; grid-row: 1; }
+  .ta-kr > .c-note { grid-column: 2 / -1; grid-row: 2; min-height: 36px; border-top: 1px dashed #E5E8EB; color: #4E5968; }
+  .ta-kr.hd > .c-num { grid-row: 1; }
+  .ta-kr.hd > .c-note { display: none; }
+  .ta-kr.hd > .c-name::after { content: ' · 고려사항'; white-space: pre; }
+}
+/* 패널 폭 500 아래 (1024 화면): 좌표도 둘째 줄 (고려사항 옆) — 지형명이 잘리지 않게 */
+@container (max-width: 500px) {
+  .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 90px 70px 36px; }
+  .ta-kt.ro .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 108px 52px; }
+  .ta-kr > .c-name { grid-column: 2 / span 2; }
+  .ta-kr > .c-grade { grid-column: 4; }
+  .ta-kr > .c-del { grid-column: 5; }
+  .ta-kr > .c-note { grid-column: 2; }
+  .ta-kr > .c-mgrs { grid-column: 3 / -1; grid-row: 2; border-top: 1px dashed #E5E8EB; }
+  .ta-kr.hd > .c-mgrs { display: none; }
+  .ta-kr.hd > .c-name::after { content: ' · 고려사항 · 좌표'; }
+}
+.ta-cell { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 100%; min-height: 36px; padding: 0 8px; border: none; outline: none; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; text-overflow: ellipsis; }
+select.ta-cell { padding: 0 0 0 4px; cursor: pointer; }
+.ta-cell:focus { background: rgba(49, 130, 246, 0.10); box-shadow: inset 0 0 0 1.5px #3182F6; }
+.ta-cell::placeholder { color: #B0B8C1; }
+.ta-mgrs { font-size: 13px; font-variant-numeric: tabular-nums; }
+input.ta-mgrs { flex: 1 1 auto; padding: 0 0 0 8px; }
+.ta-txt { display: block; width: 100%; box-sizing: border-box; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta-ico { flex: none; width: 32px; height: 36px; margin: 0 2px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: transparent; color: #6B7684; cursor: pointer; }
+.ta-ico:hover { background: #E8F3FF; color: #1957C2; }
+.ta-ico.ta-del:hover { background: #FFEEEE; color: #8A1420; }
+/* 번호 붙은 목록 (관측소 후보 · 병목 · 접근로) */
+.ta-nl { border: 1px solid #E5E8EB; border-radius: 12px; background: #FFFFFF; overflow: hidden; }
+.ta-nli { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; border: none; border-top: 1px solid #E5E8EB; background: transparent; color: #191F28; font-family: inherit; font-size: 14px; line-height: 1.5; text-align: left; }
+.ta-nli:first-child { border-top: none; }
+button.ta-nli { cursor: pointer; }
+button.ta-nli:hover { background: #F9FAFB; }
+.ta-nli.on { background: #E8F3FF; }
+.ta-nli-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; word-break: keep-all; }
+.ta-nli-main > b { font-weight: 600; }
+.ta-nli-main > span { font-size: 13px; color: #4E5968; }
+.ta-nli-val { flex: none; font-size: 13px; color: #4E5968; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 메모 — 낮게 시작해 글만큼 자란다 */
+.ta-memo { box-sizing: border-box; display: block; width: 100%; min-height: 58px; field-sizing: content; resize: vertical; padding: 8px 10px; border: 1px solid #E5E8EB; border-radius: 10px; background: #F9FAFB; color: #191F28; font-family: inherit; font-size: 14px; line-height: 1.5; }
+.ta-memo:focus { background: #FFFFFF; border-color: #3182F6; outline: none; }
+.ta-refresh { flex: none; width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #D1D6DB; border-radius: 10px; background: #FFFFFF; color: #4E5968; cursor: pointer; }
+.ta-refresh:hover { color: #191F28; background: #F9FAFB; }
+.ta-refresh:disabled { cursor: default; color: #3182F6; }
+.ta-refresh.spin svg { animation: taSpin 0.9s linear infinite; }
+@keyframes taSpin { to { transform: rotate(360deg); } }
+.ta-details > summary { width: fit-content; min-height: 28px; margin-bottom: 4px; font-size: 13px; line-height: 28px; color: #4E5968; cursor: pointer; }
+.ta-skel { border-radius: 8px; background: linear-gradient(90deg, #F2F4F6 25%, #E5E8EB 37%, #F2F4F6 63%); background-size: 400% 100%; animation: taSkel 1.4s ease infinite; }
+@keyframes taSkel { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+/* 지형분석 표 (pages/problem/TerrainPanel.jsx — 사용자 2026-12-03 「지도도 지도지만 나는 서식 영역도 문제야」 「제대로 ipb 해주고 가독력도 올려주고」):
+   번호 · 위치 · 분석 | 아군 영향 · 적 영향 · 활용. 본문 15 / 1.5 · 표 머리 13 굵게 회색 바탕 · 행 44 이상 · 칸 8 × 10 · 좌표 13 tabular 줄바꿈 없음 · 말줄임 없음 (행이 자란다).
+   한 행 = 앞 묶음 (.tt-a 번호 · 위치 · 분석) + 뒤 묶음 (.tt-b 아군 영향 · 적 영향 · 활용) + 지우기 (.tt-x). 표가 760px 보다 좁으면 (화면 배율 뒤의 실제 폭 — container) 뒤 묶음이 둘째 줄로 내려간다.
+   교관 칸 = 테두리 없는 글칸 (글만큼 자란다 · 들어가면 그 칸만 파란 안쪽 테) · 고른 행 = 연파랑 + 왼쪽 파란 띠 */
+.tt-wrap { container-type: inline-size; }
+.tt { border: 1px solid #E5E8EB; border-radius: 12px; background: #FFFFFF; overflow: clip; font-size: 15px; line-height: 1.5; color: #191F28; }
+.tt-r { display: flex; align-items: stretch; min-height: 44px; border-top: 1px solid #E5E8EB; }
+.tt-r.hd { position: sticky; top: 0; z-index: 2; box-shadow: 0 1px 0 #E5E8EB; min-height: 36px; border-top: none; background: #F2F4F6; font-size: 13px; font-weight: 600; color: #4E5968; }
+.tt-r.on { background: #E8F3FF; box-shadow: inset 3px 0 0 #3182F6; }
+.tt-r.pick { cursor: pointer; }
+.tt-a, .tt-b { display: grid; min-width: 0; align-items: stretch; }
+.tt-a { flex: var(--tt-a, 46) 1 0; }
+.tt-b { flex: var(--tt-b, 54) 1 0; }
+.tt-x { flex: 0 0 44px; display: flex; align-items: flex-start; justify-content: center; }
+.tt-c { min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; position: relative; word-break: keep-all; overflow-wrap: anywhere; }
+.tt-r.hd .tt-c { padding: 8px 10px; white-space: nowrap; justify-content: center; }
+.tt-c.num { align-items: center; }
+.tt-r.hd .tt-c.num { padding: 8px 0; }
+.tt-t { padding: 8px 10px; white-space: pre-wrap; }
+.tt-t:empty::before { content: '\200B'; }
+.tt-in { box-sizing: border-box; display: block; width: 100%; min-height: 44px; field-sizing: content; resize: none; overflow: hidden; margin: 0; padding: 8px 10px; border: none; outline: none; border-radius: 0; background: transparent; color: inherit; font: inherit; }
+.tt-in:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 0 0 1.5px #3182F6; }
+.tt-in::placeholder { color: #B0B8C1; }
+.tt-in.b { font-weight: 600; }
+.tt-name { font-weight: 600; }
+.tt-mgrs { padding: 0 10px 8px; margin-top: -6px; font-size: 13px; line-height: 1.5; color: #4E5968; font-variant-numeric: tabular-nums; white-space: nowrap; }
+input.tt-mgrs { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 0 0 10px; border: none; outline: none; background: transparent; font-family: inherit; color: #191F28; }
+input.tt-mgrs:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 0 0 1.5px #3182F6; }
+.tt-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #F2F4F6; color: #6B7684; font-size: 12px; font-weight: 600; line-height: 20px; white-space: nowrap; vertical-align: 1px; }
+.tt-tag.ord { background: #FFF3D6; color: #8A5A00; }
+.tt-numbtn { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: 44px; padding: 9px 0 6px; border: none; background: transparent; font-family: inherit; cursor: pointer; }
+.tt-numbtn:disabled { cursor: default; }
+.tt-ico { flex: none; width: 40px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: transparent; color: #6B7684; cursor: pointer; }
+.tt-ico:hover { background: #E8F3FF; color: #1957C2; }
+.tt-ico.del:hover { background: #FFEEEE; color: #8A1420; }
+.tt-wait::after { content: ''; position: absolute; left: 10px; right: 10px; top: 14px; height: 14px; border-radius: 7px; pointer-events: none; background: linear-gradient(90deg, #F2F4F6 25%, #E5E8EB 37%, #F2F4F6 63%); background-size: 400% 100%; animation: taSkel 1.4s ease infinite; }
+.tt-add { align-self: flex-start; height: 40px; padding: 0 14px; border: 1px solid #D1D6DB; border-radius: 10px; background: #FFFFFF; color: #191F28; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tt-add:hover { background: #F9FAFB; }
+.tt-sub { border-left: 1px solid #F2F4F6; }
+@container (max-width: 760px) {
+  .tt-r { flex-wrap: wrap; }
+  .tt-a { flex: 1 1 calc(100% - 44px); }
+  .tt:not(.ed) .tt-a { flex-basis: 100%; }
+  .tt-x { order: 2; }
+  .tt-b { order: 3; flex: 1 1 100%; margin-left: 52px; border-top: 1px dashed #E5E8EB; }
+  .tt-r.hd .tt-b { border-top-color: #D1D6DB; }
+  .tt-b > .tt-c:first-child { border-left: none; }
+}
+/* 지형분석 탭의 좌우 나눔: 지도 44 % · 표 56 % (실제 폭 1180px 아래 — 태블릿 가로 — 는 40 : 60). 지도는 그대로 있고 표만 세로로 넘긴다. 세로로 들면 위아래 (.pb-split) */
+.pb-ta { container-type: inline-size; }
+.pb-ta > .pb-ta-map { flex: 1 1 0; }
+@media (orientation: landscape) {
+  .pb-ta > .pb-ta-map { flex: 0 0 44%; }
+  @container (max-width: 1180px) { .pb-ta > .pb-ta-map { flex-basis: 40%; } }
+}
+/* 지도 아래 범례 띠 (지도를 가리지 않는다 — 13px 한 줄 · 좁으면 둘째 줄) */
+.ta-legend { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 24px; font-size: 13px; line-height: 20px; color: #4E5968; }
+.ta-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ta-concl { display: grid; grid-template-columns: max-content minmax(0, 1fr); border: 1px solid #E5E8EB; border-radius: 12px; overflow: hidden; font-size: 15px; line-height: 1.5; }
+.ta-concl > b { padding: 8px 12px; background: #F2F4F6; font-size: 13px; font-weight: 600; color: #4E5968; line-height: 22px; border-top: 1px solid #E5E8EB; white-space: nowrap; }
+.ta-concl > div { min-width: 0; border-top: 1px solid #E5E8EB; position: relative; }
+.ta-concl > :nth-child(-n+2) { border-top: none; }
 @media (orientation: portrait) { .pb-split { flex-direction: column; } }
 .pb-enemy-txt { flex: 1; }
 @media (orientation: portrait) {
@@ -208,11 +350,18 @@ input, textarea, button, select { font-family: inherit; }
 /* 문제지 칸: 지도는 정한 높이, 오른쪽 패널 (적 상황 글 · 적 부대) 은 그 아래로 이어지고 탭 전체가 스크롤. 둘이 높이를 나눠 쓰면
    지도가 줄지 않아 아래 글 상자를 덮었다 (사용자 2026-11-13 「적 상황 정보가 이상하다」) */
 .screen.split .pp .pb-split { flex-direction: column; overflow-y: auto; }
-.screen.split .pp .pb-split > div:first-child { flex: none !important; height: 320px; } /* !important: 칸의 인라인 flex 를 이긴다 (예전 규칙이 안 먹어 지도가 37px 넘쳤다) */
+.screen.split .pp .pb-split > div:first-child { flex: none !important; height: 320px; }
+/* 지형분석 탭 (학생): 지도 아래에 범례 띠가 붙어 지도가 낮아졌다 — 지도 칸을 더 높게 */
+.screen.split .pp .pb-split.pb-ta > div:first-child { height: 420px; } /* !important: 칸의 인라인 flex 를 이긴다 (예전 규칙이 안 먹어 지도가 37px 넘쳤다) */
 .screen.split .pp .pb-split > div:not(:first-child) { flex: none !important; min-height: 0 !important; overflow: visible !important; }
 .screen.split .pp .pb-head > .pb-sum { flex: 1 1 260px; }
 .screen.split .pp .pb-head > .pb-tabs { flex: 1 0 100%; order: 1; }
 .screen.split .pp .pb-head > .pb-tabs button { height: 36px !important; font-size: 13px !important; }
+/* 문제지 반쪽의 띠 줄이기 (사용자 2026-12-03 「상단 탭 영역들의 높이가 너무 높아서 콘텐츠 영역이 너무 좁더라」): 과제 요약의 첫 줄 (유형 · 과제명) 은
+   맨 위 머리줄에 이미 있으니 학생 반쪽에서는 숨기고 (약 −23px), 요약 · 탭 · 내용 사이 틈 8 · 10 → 6 (−6px). 교관 출제 화면의 문제지는 그대로 */
+.screen.split .pp .pb-head > .pb-sum > div:first-child { display: none; }
+.screen.split .pp .pb-head { gap: 6px; }
+.screen.split .pp > .pp-body > div:has(> .pb-head) { gap: 6px !important; }
 /* 경계 (pp-line — 모든 단계 같은 모양): 얇은 선 하나 · 끌면 왼쪽 칸 폭 (세로: 높이). 누를 자리는 선 양옆 9px (교관 2026-10-30 「가운데 문제지 버튼 이상 · 한 화면이어야」) */
 .screen.split .split-row > .pp-line { flex: none; width: 1px; background: #D1D6DB; position: relative; z-index: 70; cursor: col-resize; touch-action: none; }
 .screen.split .split-row > .pp-line::after { content: ''; position: absolute; top: 0; bottom: 0; left: -9px; right: -9px; }
@@ -230,7 +379,8 @@ input, textarea, button, select { font-family: inherit; }
 /* 접혔을 때 답안지가 2열로 흩어지지 않게 (교관 2026-10-30 「문제지 닫았을 때 UI가 이게 뭐야」) */
 @media (orientation: landscape) and (min-width: 1100px) { .screen.split .split-row > .pp-col.folded + .split-main main { column-count: 1 !important; } }
 /* 왼쪽 칸 머리줄 (문제지): 편집기 칸 머리줄 첫 줄과 같은 모양 · 높이 */
-.screen.split .pp-col > .ed-bar.pp-hd { height: auto; min-height: 46px; padding: 6px 10px; gap: 6px; }
+/* 머리줄 47 → 36px (사용자 2026-12-03 「상단 탭 영역들의 높이가 너무 높아서」): min-height 46 → 36 · 위아래 여백 6 → 0. 「접기」 단추는 34px 그대로 */
+.screen.split .pp-col > .ed-bar.pp-hd { height: auto; min-height: 36px; padding: 0 10px; gap: 6px; }
 .screen.split .pp-col > .ed-bar.pp-hd .ed-bar-x { height: 34px; min-width: 34px; padding: 0 10px; font-size: 13px; }
 @media (orientation: portrait) {
   .screen.split > .split-row { flex-direction: column; }
@@ -262,6 +412,9 @@ input, textarea, button, select { font-family: inherit; }
 @media (orientation: portrait) { .ia-steps button { padding: 0 7px !important; } }
 /* 모범답안 화면의 출제 단계 바: 세로 태블릿은 「문제 만들기」 · 「모범답안」 · 「배포」 글자를 숨기고 번호 · 표시만 — 1~7단계에 폭을 준다 (AuthorStages keyBar) */
 @media (orientation: portrait), (max-width: 900px) { .ia-steps .ia-k-name { display: none !important; } }
+/* 모범답안 화면의 1~7단계 단추 (AuthorStages .ia-k-step): 가로 화면은 번호 · 이름 한 줄 36px — 띠 70 → 50px (사용자 2026-12-03 「상단 탭 영역들의 높이가
+   너무 높아서 콘텐츠 영역이 너무 좁더라」). 세로 · 좁은 폭은 폭이 모자라 번호 위 · 이름 아래 두 줄 그대로 (2026-11-15 · 11-18) */
+@media (orientation: landscape) and (min-width: 901px) { .ia-steps .ia-k-step { flex-direction: row !important; height: 36px !important; padding: 0 4px !important; gap: 4px !important; } }
 /* 전투편성 편집기 (TaskOrg · DefTaskOrg): 도/서식 편집기처럼 전체 화면 — 단계 바 없음 (꼬리줄 「방책수립으로」), 제목 줄 · 꼬리줄 얇게 */
 .screen.scr-TaskOrg nav[aria-label="MDMP 단계"], .screen.scr-DefTaskOrg nav[aria-label="MDMP 단계"] { display: none !important; }
 .screen.scr-TaskOrg main, .screen.scr-DefTaskOrg main { padding: 6px 12px 8px !important; gap: 8px !important; }
@@ -321,7 +474,8 @@ input, textarea, button, select { font-family: inherit; }
 /* 한 화면 (교관 2026-10-30 「한 화면 같지 않은 ui」 「간격이 너무 좁다」): 왼쪽 · 오른쪽이 같은 바탕 위의 카드 — 왼쪽 칸 (문제지 · 편집기) 도 둥근 카드,
    가운데는 선 대신 바탕 틈 (끌기 손잡이는 틈 가운데 작은 막대), 접힌 문제지 띠도 둥근 카드 */
 .screen.split > .split-row { background: #F2F4F6; }
-.screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 10px 8px 10px 12px; box-sizing: border-box; background: transparent; }
+/* 문제지 칸 위 여백 10 → 6 (사용자 2026-12-03 「콘텐츠 영역이 너무 좁더라」) — 편집기 칸 (map-col) · 접힌 띠는 아래 제 규칙 (10) 그대로 */
+.screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 6px 8px 10px 12px; box-sizing: border-box; background: transparent; }
 .screen.split .pp-col > .ed-bar.pp-hd { border-radius: 16px 16px 0 0; }
 .screen.split .pp-col > .pp { border: 1px solid #D1D6DB; border-top: 0; border-radius: 0 0 16px 16px; overflow: hidden; background: #F9FAFB; }
 .screen.split .split-row > .pp-col.map-col { padding: 10px 8px 10px 6px; }
@@ -332,7 +486,7 @@ input, textarea, button, select { font-family: inherit; }
 .screen.split .split-row > .pp-col.folded { background: transparent; padding: 10px 0 10px 12px; box-sizing: border-box; }
 .screen.split .pp-col.folded > .pp-unfold { width: 34px; border-radius: 16px; }
 @media (orientation: portrait) {
-  .screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 10px 12px 8px; }
+  .screen.split .split-row > .pp-col:not(.folded), .screen.split .split-row > .pp-over > .pp-col { padding: 6px 12px 8px; } /* 위 여백 10 → 6 (2026-12-03) */
   .screen.split .split-row > .pp-col.map-col { padding: 6px 12px 8px; }
   .screen.split .split-row > .pp-line { width: auto; height: 6px; margin: -3px 0; }
   .screen.split .split-row > .pp-line::before { left: 50%; top: 1px; width: 44px; height: 4px; margin: 0 0 0 -22px; }

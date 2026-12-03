@@ -12,6 +12,7 @@ import GenDefMission from './gen/DefMission.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, roText } from './common.jsx';
 import { missionSentence } from '../../../shared/mdmp.js';
+import { echelonOf } from '../../../shared/echelon.js';
 
 // ── 상급부대 명령 원문 → 항(1. 상황 …) → 세부항(가. 나. …) → 문장 단위
 function parseOrder(text) {
@@ -271,8 +272,12 @@ function missionOf(Gen, def) {
     const sentence = missionSentence(m) || `${(m.who || '').trim() || W5_LABEL.who}은(는) ${(m.when || '').trim() || W5_LABEL.when} ${(m.where || '').trim() || W5_LABEL.where}에서 ${(m.what || '').trim() || W5_LABEL.what}하여 ${(m.why || '').trim() || W5_LABEL.why}한다.`;
     const prog = sub.progress?.[1];
     const done = prog && prog.have >= prog.req;
+    // 「누가」 제안: 문제지의 「우리 부대」 (있으면 「제1대대는」 꼴) 와 작전 부대의 제대 (「중대는 · 대대는 · 연대는」) — 전엔 어느 과제든 '대대는' 이었다
+    //   (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야」). 우리 부대가 없는 대대 과제는 전과 같은 글자
+    const whoOurs = String(task.brief?.oursUnit || '').trim();
+    const josa = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'; }; // 받침 있으면 「은」
     const sugg = {
-      who: [task.unit, '대대는'],
+      who: [whoOurs ? `${whoOurs}${josa(whoOurs)}` : task.unit, `${echelonOf(task.unit).self}는`],
       when: [(sub.steps.rcv || {}).tH].filter(Boolean),
       what: ess.map(([t]) => t.text).filter(Boolean),
       why: [m.tmtPurpose, ...tasks.map((t) => t.purpose)].map((x) => String(x || '').trim()).filter(Boolean) // 지금 화면은 과업 목적을 하나 (tmtPurpose) 에 쓴다 — 옛 과업마다 목적만 보아 새 답안에는 제안이 안 나왔다 (QA 2026-11-18)
@@ -312,7 +317,7 @@ function missionOf(Gen, def) {
         '[대대 과업 문장]': taskSub ? units(taskSub.units) : '',
         '[연대 임무 진술]': s2 ? parts(subsOf(s2.body)) : '',
         '가. 작전개념': conceptSub ? conceptSub.label : '',
-        '[연대장 의도 — 목적 · 핵심과업 · 최종상태]': conceptSub ? units(conceptSub.units) : '',
+        '[연대장 의도 — 목적 · 주요과업 · 최종상태]': conceptSub ? units(conceptSub.units) : '',
         '펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.': ro ? roText(ctx) : '문장 선택 → 명시과업',
         '과업 카드를 끌어와 지정': '「필수」로 지정',
         // 카드 번호는 「n. 제목」 — 화면마다 같은 규칙 (교관 2026-10-29)
@@ -358,7 +363,7 @@ function missionOf(Gen, def) {
           case 'div#66': return { className: 'msn-3' };
           case 'span#68': case 'span#70': case 'span#72': return { hidden: true }; // 영어 부제 — 줄이 빡빡했다
           case 'div#65': return nW === 5 ? { style: { ...S_STYLE.div65, color: C.ink } } : undefined;
-          case 'textarea:목적 · 핵심과업 · 최종상태': return field(m.intent, (x) => save({ intent: x }), ro);
+          case 'textarea:목적 · 주요과업 · 최종상태': return field(m.intent, (x) => save({ intent: x }), ro);
           case 'textarea:방책수립 방향': return field(m.guide2, (x) => save({ guide2: x }), ro);
           case 'textarea:지휘관 중요정보요구 · 아군 필수 보호정보': return field(m.ccir, (x) => save({ ccir: x }), ro);
           default: return undefined;

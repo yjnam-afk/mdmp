@@ -3,12 +3,12 @@ import express from 'express';
 import { one, all, run, now, J, P } from '../db.js';
 import { emit } from '../live.js';
 import { HttpError } from '../http.js';
-import { computeGrade, RUBRIC_DEFAULT, GRADES, cleanRubric, pubOpt, pubSample, topTenth } from '../../../shared/mdmp.js';
+import { computeGrade, GRADES, cleanRubric, pubOpt, pubSample, topTenth, verdictNew } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { allowSecond, ownsTask, secondFor } from '../accounts/scope.js';
 import { taskRow, taskOf, needOf, gradingStarted } from '../tasks/model.js';
 import { subRow, ownSub } from '../answers/model.js';
-import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf, shownToStudent, RELEASED_LOCK } from './model.js';
+import { gradeOf, gradeRow, statusOf, queueCounts, ensureSample, secondOf, shownToStudent, RELEASED_LOCK, rubricOf, rubricLocked, RUBRIC_LOCK } from './model.js';
 
 // 블라인드 채점 (출제 배포 설정) 은 결과 공개 전까지만 이름을 가린다 (사용자 2026-11-16 「나중에 보고 싶으면 어캄?」)
 const blindOf = (t, cfg) => pubOpt(cfg, 0) && t.status !== 'released';
@@ -34,7 +34,7 @@ grading.get('/tasks/:id/queue', need('instructor'), allowSecond, (req, res) => {
   const t = taskOf(req.params.id);
   // 2차 채점만 맡은 교관: 맡은 답안만 (출제 교관이 아니면 — accounts/scope.js)
   const mineOnly = !ownsTask(t, req.user);
-  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rubric = rubricOf(t);
   // 배포 설정: 2차 채점 표본 (마감 뒤 한 번 무작위로 골라 2차 요청) · 블라인드 채점 (이름을 보내지 않음)
   const cfg = P(t.config, {}), sampled = ensureSample(t), blind = blindOf(t, cfg), needCfg = needOf(cfg); // needCfg: 줄마다 과제 설정을 다시 읽지 않게 (need = 권한 함수와 겹치지 않게)
   const rows = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted' ORDER BY code, id", t.id).filter((s) => !mineOnly || secondFor(s.id, req.user.id)).map((s) => {
@@ -63,12 +63,12 @@ grading.get('/submissions/:id', need(), allowSecond, (req, res) => {
   res.json({ task: taskRow(t, req.user.role === 'instructor'), submission: { ...subRow(s, { full: true, history: record, blind }), statusLabel: hide ? '2차 필요' : statusOf(s), sample: ensureSample(t).has(s.id) }, blind, record, grade: hide ? blindFirst(gradeRow(gradeOf(s.id))) : gradeRow(gradeOf(s.id)), second: gradeRow(g2), aiJob: hide ? null : one('SELECT state, tries, error, next_at AS nextAt, updated_at AS updatedAt FROM ai_jobs WHERE submission_id = ?', s.id) || null, position: { index: ids.indexOf(s.id), total: ids.length, prev: ids[(ids.indexOf(s.id) - 1 + ids.length) % ids.length] ?? null, next: ids[(ids.indexOf(s.id) + 1) % ids.length] ?? null } });
 });
 // 단계 코멘트: { 영역 번호: 글 } — 빈 글은 뺀다
-const VERDICTS = ['일치', '부분', '누락', '상이'];
 const cleanAreaNotes = (o, n) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {})
   .filter(([k, v]) => Number(k) >= 0 && Number(k) < n && String(v ?? '').trim()).map(([k, v]) => [String(Number(k)), String(v).slice(0, 2000)]));
-// AI 판정 이견: { '영역|항목': { v: 교관 판정, note, s: 학생 답, k: 모범답안 } } — 판정도 사유도 없으면 뺀다 (이견 취소)
+// AI 판정 이견: { '영역|항목': { v: 교관 판정, note, s: 학생 답, k: 참고 답안 (모범답안) } } — 판정도 사유도 없으면 뺀다 (이견 취소)
+//   v = 충족 · 부분 충족 · 미흡 · 누락 (shared VERDICTS). 옛 낱말 (일치 · 부분 · 상이) 로 저장된 이견은 다음 저장 때 같은 뜻의 새 낱말로 옮겨 적는다 — 지워지지 않게 (2026-12-03)
 const cleanItemNotes = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 300).map(([key, x]) => {
-  const v = VERDICTS.includes(x?.v) ? x.v : '', note = String(x?.note ?? '').slice(0, 1000);
+  const v = verdictNew(x?.v), note = String(x?.note ?? '').slice(0, 1000);
   return [String(key).slice(0, 200), { v, note, s: String(x?.s ?? '').slice(0, 1500), k: String(x?.k ?? '').slice(0, 1500) }];
 }).filter(([key, x]) => /^\d+\|./.test(key) && (x.v || x.note.trim())));
 // 관리자 누적 (ai_feedback): 이 답안 · 차수의 줄을 지금 이견으로 바꾼다 — 그때의 AI 판정 · 근거를 함께
@@ -80,7 +80,7 @@ function logFeedback(t, s, kind, items, g, rubric, user) {
     const a = (ai?.items || []).find((y) => y.tab === area && y.item === item);
     run(`INSERT INTO ai_feedback (task_id, task_code, task_type, submission_id, sub_code, kind, area, area_name, item, ai_verdict, ai_note, ai_model, verdict, note, student_text, key_text, grader_id, at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, t.id, t.code, t.type, s.id, s.code, kind, area, rubric.areas[area]?.name || '', item,
-      a?.verdict || '', a?.note || '', ai?.model || '', x.v, x.note, x.s, x.k, user.id, at);
+      verdictNew(a?.verdict) || a?.verdict || '', a?.note || '', ai?.model || '', x.v, x.note, x.s, x.k, user.id, at);
   }
 }
 // 결과를 공개한 과제: 채점 · 루브릭은 잠근다 — 고치면 학생이 이미 본 점수가 소리 없이 바뀌었다 (점검 2026-11-20 Q-17 · 사용자 「ㅇㅇ」).
@@ -92,7 +92,7 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
   const s = ownSub(req);
   if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 채점합니다');
   const t = taskOf(s.task_id);
-  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rubric = rubricOf(t);
   const b = req.body || {};
   const kind = b.kind === 'second' ? 'second' : 'first';
   // 1차 = 출제 교관 · 2차 = 출제 교관이 맡긴 다른 교관 (사용자 2026-11-19 「2차 채점 요청을 다른 교관이 하게 해야하고」 — 원본 「평가자 간 일치도」)
@@ -146,6 +146,9 @@ grading.put('/submissions/:id/grade', need('instructor'), allowSecond, (req, res
 grading.put('/tasks/:id/rubric', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (t.status === 'released') throw new HttpError(409, RELEASED_LOCK);
+  // 배포한 과제의 채점 기준은 그때 것으로 굳는다 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야 하는거고」) — 전에는 진행 중 · 마감 과제도 교관이 채점을 시작하기 전이면 바꿀 수 있었다.
+  //   공개 예정 과제는 「배포 되돌리기」 로 출제 중이 되면 다시 고칠 수 있다
+  if (rubricLocked(t)) throw new HttpError(409, RUBRIC_LOCK + (t.status === 'scheduled' ? ' 공개 예정인 과제는 배포를 되돌리면 고칠 수 있습니다.' : ''));
   // 채점을 시작한 뒤 기준을 바꾸면 이미 매긴 점수가 알림 없이 다시 계산된다 (F1 — 검수 2026-11-20)
   if (gradingStarted(t.id)) throw new HttpError(409, '채점이 시작된 과제는 채점 기준을 바꿀 수 없습니다');
   const { rubric, error } = cleanRubric(req.body || {});

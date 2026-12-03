@@ -99,11 +99,11 @@
 .geo-root .ov-lay-star.is-on,
 .geo-root .ov-lay-star.is-on:hover { color: var(--etc-star); }
 /* 줄 왼쪽 썸네일 칸 — 목업 .lay-th. 그림칸(.ov-lay-th·.ov-grp-ic·.ov-tool-th·.ov-prop-th)은
-   흰 획으로 그리므로 바탕을 어두운 리터럴(#23272e = --bg-card 값)로 못박는다 — OPLAN 편집기
-   카드의 라이트(.oed-light) 안에서 반투명 흰 바탕이 흰 카드에 녹아 도형이 안 보였다(2026-09-11). */
+   어두운 획(toolThumbs INK)으로 그리므로 바탕을 흰 리터럴로 못박는다 (사용자 2026-12-03 「도형들 배경이 검은색이라
+   별로」 — 전엔 어두운 칸(#23272e) · 흰 획). 바탕과 획은 한 짝 — 한쪽만 바꾸면 도형이 안 보인다. */
 .geo-root .ov-lay-th {
   width: 34px; height: 22px; flex: none; display: grid; place-items: center;
-  border-radius: 6px; background: #23272e; color: #fff; overflow: hidden;
+  border-radius: 6px; background: #FFFFFF; color: #191F28; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden;
 }
 /* 레이어 칸의 그룹 머리 — 목업 `.lay-grp-hd`(이름 + 눈 한 줄). 두 줄 카드(.ov-grp-it)는
    그룹 옆칸 전용이다. */
@@ -143,7 +143,7 @@
 .geo-root .ov-grp-it:hover { background: var(--bg-hub); }
 .geo-root .ov-grp-ic {
   width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 6px;
-  background: #23272e; color: #fff;
+  color: var(--text-mute, #4E5968);
 }
 .geo-root .ov-grp-ic svg { width: 15px; height: 15px; }
 .geo-root .ov-grp-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -234,7 +234,7 @@
    더 짧다. 그림은 칸 안에서 줄어든다(아래 max-height). */
 .geo-root .ov-tool-th {
   height: 40px; margin-bottom: 6px; display: grid; place-items: center;
-  border-radius: 6px; background: #23272e; color: #fff; overflow: hidden;
+  border-radius: 6px; background: #FFFFFF; color: #191F28; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden;
 }
 .geo-root .ov-tool-th canvas,
 .geo-root .ov-tool-th svg { max-height: 100%; }
@@ -292,7 +292,7 @@
 .geo-root .ov-prop-hd { padding: 0 10px 14px; }
 .geo-root .ov-prop-th {
   width: 100%; height: 96px; display: grid; place-items: center;
-  border-radius: 8px; background: #23272e; color: #fff; overflow: hidden;
+  border-radius: 8px; background: #FFFFFF; color: #191F28; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden;
 }
 .geo-root .ov-prop-nmrow { margin-top: 11px; display: flex; align-items: center; gap: 8px; }
 .geo-root .ov-prop-nm { font-size: 15px; font-weight: 700; color: var(--text-strong); }
@@ -514,3 +514,22 @@
 .geo-root .ov-port .ov-pane.at-right .ov-prop-th { display: none; }
 .geo-root .ov-port .ov-pane-list:not(.is-layers) { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .geo-root .ov-port .ov-pane-list:not(.is-layers) .ov-tool-th { height: 40px; }
+/* 부대 서랍 맨 위 「아군 | 적군」 전환 — 회색 묶음 안 두 칸, 고른 칸이 밝게 뜬다 (흔한 두 칸 전환 모양 · 묶음 높이 40)
+   (사용자 2026-12-03 「편집기에서 아군 적군 다 필요한 경우는 부대 아이콘이 두 개 다 들어가야 하는 거 아냐?」) */
+.geo-root .ov-pane-side {
+  align-self: center; flex: none; box-sizing: border-box; width: calc(var(--pane-w) - 20px); margin: 0 0 10px;
+  display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg-card-dark);
+  border: 1px solid var(--line);
+}
+.geo-root .ov-pane-side-bt {
+  flex: 1 1 0; min-width: 0; height: 34px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--text-mute); font-size: 12.5px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.geo-root .ov-pane-side-bt.is-on {
+  background: var(--bg-header); color: var(--text); border-color: var(--line-2);
+  box-shadow: 0 1px 2px rgba(0,0,0,.18);
+}
+.geo-root .ov-pane-side-bt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 세로 태블릿 (아래에서 올라오는 칸): 칸 폭이 --pane-w 가 아니라 화면 폭이다 */
+.geo-root .ov-port .ov-pane-side { align-self: stretch; width: auto; margin: 0 10px 8px; }

@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { all, one, run, J, P, now } from '../db.js';
-import { answerItems, computeGrade, GRADES, learnPoints, learnKind, LEARN_POINTS } from '../../../shared/mdmp.js';
+import { answerItems, computeGrade, GRADES, learnPoints, learnKind, LEARN_POINTS, verdictNew } from '../../../shared/mdmp.js';
 import { drawingItems } from '../grading/drawText.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { coasOf } from '../grading/ai.js';
@@ -29,7 +29,7 @@ const ADVICE = [
   [/명령/, '지휘관 의도 · 작전개념 · 예하부대 과업이 서로 맞는지 확인할 것']
 ];
 const adviceOf = (name) => (ADVICE.find(([re]) => re.test(name)) || [null, '근거를 더 구체적으로 제시할 것'])[1];
-const GOOD = ['모범답안과 일치.', '상급부대 의도와 연결이 분명함.', '핵심 요소를 빠짐없이 씀.', '용어 · 부호 사용이 정확함.'];
+const GOOD = ['평가 기준을 빠짐없이 충족.', '상급부대 의도와 연결이 분명함.', '핵심 요소를 빠짐없이 씀.', '용어 · 부호 사용이 정확함.'];
 const OPEN = ['', '전반적으로 단계 간 연계가 좋음. ', '제한시간 안에 단계별 산출물을 고르게 작성함. ', '도/서식과 글의 내용이 대체로 맞음. ', '작성 분량은 충분하나 근거 제시가 약함. '];
 const DRAW_NOTE = { 'draw.org': '전투편성표에 배속 · 작전통제 구분이 빠짐', 'draw.c2': '통제선(PL) · 협조점 일부 누락', 'draw.maneuver': '주공 축선은 맞으나 예비대 위치가 없음', 'draw.fire': '표적 번호와 화력 협조선이 맞지 않음',
   'draw.intel': 'NAI 위치가 적 예상 접근로와 어긋남', 'draw.protect': '장애물 지대와 방호 대상이 연결되지 않음', 'draw.sustain': '보급로와 정비 지점 표시 누락' };
@@ -42,7 +42,7 @@ const nameOf = (a) => String(a.name || '').replace(/^\d+\s*/, ''); // 「1 계�
 const hash = (n) => { let x = Number(n) * 2654435761 % 4294967296; x ^= x >>> 13; return Math.abs(x); };
 
 function areaNote(name, gi, items, h) {
-  const good = uniqBy(items.filter((x) => x.verdict === '일치')).map((x) => base(x.item)), weak = uniqBy(items.filter((x) => x.verdict !== '일치')).map((x) => ({ ...x, item: base(x.item), note: short(x.note) }));
+  const good = uniqBy(items.filter((x) => verdictNew(x.verdict) === '충족')).map((x) => base(x.item)), weak = uniqBy(items.filter((x) => verdictNew(x.verdict) !== '충족')).map((x) => ({ ...x, item: base(x.item), note: short(x.note) }));
   const w = weak[0];
   for (let i = good.length - 1; i >= 0; i--) if (weak.some((x) => x.item === good[i])) good.splice(i, 1); // 방책마다 갈린 항목은 보완 쪽에만
   if (gi <= 2) return `${good.length ? good.slice(0, 2).map(q).join(' · ') + ' ' : ''}${GOOD[h % GOOD.length]}${w ? ` 다만 ${q(w.item)} — ${w.note || '표현을 더 구체적으로'}.` : ''}`;
@@ -73,7 +73,7 @@ export function enrichSample({ force = false } = {}) {
       if (!items.some((x) => String(x.key || '').startsWith('draw.'))) {
         for (const d of drawingItems(steps, overlaysOf(s.id), orgsOf(s.id))) {
           const bad = (h + d.key.length) % 5 === 0;
-          items.push({ tab: d.tab, key: d.key, item: d.label, verdict: bad ? '부분' : '일치', note: bad ? DRAW_NOTE[d.key] || '도/서식 일부 요소 누락' : '' });
+          items.push({ tab: d.tab, key: d.key, item: d.label, verdict: bad ? '부분 충족' : '충족', note: bad ? DRAW_NOTE[d.key] || '도/서식 일부 요소 누락' : '' });
           out.drawItems++;
         }
       }
@@ -92,7 +92,7 @@ export function enrichSample({ force = false } = {}) {
     if (force || !String(g.comment || '').trim() || tmpl.has(String(g.comment).trim())) {
       const ranked = areas.map((a, i) => ({ a, i, gi: scores[i] })).filter((x) => Number.isInteger(x.gi)).sort((x, y) => x.gi - y.gi);
       const best = ranked[0], worst = ranked[ranked.length - 1];
-      const bw = best && byTab(best.i).find((x) => x.verdict === '일치'), ww = worst && byTab(worst.i).find((x) => x.verdict !== '일치');
+      const bw = best && byTab(best.i).find((x) => verdictNew(x.verdict) === '충족'), ww = worst && byTab(worst.i).find((x) => verdictNew(x.verdict) !== '충족');
       const c = `${OPEN[h % OPEN.length]}잘한 점: ${best ? `${nameOf(best.a)}${bw ? ` — ${q(base(bw.item))}` : ''}` : '—'}. 보완할 점: ${worst && worst !== best ? `${nameOf(worst.a)} — ${ww ? `${q(base(ww.item))} ${short(ww.note) || ww.verdict}` : adviceOf(nameOf(worst.a))}` : '근거 제시'}.${r.capped ? ` 치명적 오류(${tags.join(', ')})로 등급 상한 적용.` : ''}`;
       run('UPDATE grades SET comment = ? WHERE id = ?', c, g.id); out.comments++;
     }
@@ -106,11 +106,11 @@ export function enrichSample({ force = false } = {}) {
     }
     // 4) AI 판정 이견 — AI 가 매긴 답안의 약 12 %
     if (ai?.items?.length && (force || !Object.keys(P(g.item_notes, {})).length) && h % 8 === 0) {
-      const weak = ai.items.find((x) => x.verdict === '부분' || x.verdict === '누락'), okay = ai.items.find((x) => x.verdict === '일치' && !String(x.key || '').startsWith('draw.'));
+      const weak = ai.items.find((x) => verdictNew(x.verdict) === '부분 충족' || verdictNew(x.verdict) === '누락'), okay = ai.items.find((x) => verdictNew(x.verdict) === '충족' && !String(x.key || '').startsWith('draw.'));
       const pickW = weak && (h % 2 === 0 || !okay);
       const it = pickW ? weak : okay;
       if (it) {
-        const v = pickW ? '일치' : '부분', note = pickW ? '표현만 다르고 핵심 요소(시간 · 장소 · 부대)는 갖춤' : '형식은 맞으나 목적(왜)이 빠짐';
+        const v = pickW ? '충족' : '부분 충족', note = pickW ? '표현만 다르고 핵심 요소(시간 · 장소 · 부대)는 갖춤' : '형식은 맞으나 목적(왜)이 빠짐';
         const sItem = answerItems(steps, coasOf(steps, overlaysOf(s.id)), def).find((x) => x.label === it.item), kItem = keyItems(s.task_id, def).find((x) => x.label === it.item);
         const x = { v, note, s: String(sItem?.text || '').slice(0, 1500), k: String(kItem?.text || '').slice(0, 1500) };
         run('UPDATE grades SET item_notes = ? WHERE id = ?', J({ [`${it.tab}|${it.item}`]: x }), g.id);

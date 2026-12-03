@@ -8,6 +8,9 @@ import { secondBlocks } from '../grading/model.js';
 import { mainCoaOf, answerItems, COMMON, computeGrade, pubOpt, STEPS } from '../../../shared/mdmp.js';
 import { drawingItems, toMgrs } from '../grading/drawText.js';
 import { problemText, coasOf, rubricHash } from '../grading/ai.js';
+import { verdictNew, verdictReason } from '../../../shared/mdmp.js';
+// 판정 낱말 (2026-12-03): 내보내는 값은 충족 · 부분 충족 · 미흡 · 누락 — 옛 낱말 (일치 · 부분 · 상이) 로 저장된 판정은 같은 뜻의 새 낱말로 옮겨 적는다 (DB 는 그대로 · 판정 방식은 run.prompt 로 가른다)
+const vNew = (v) => verdictNew(v) || v || null;
 import { isSample as isSampleTask } from '../seed/sampleSync.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
@@ -32,6 +35,8 @@ export const LEARN_RULES = [
   '평가 영역별로 AI 등급과 교관 등급이 모두 있는 경우만 비교합니다. 일치 여부와 함께 등급 차이(diff = AI 등급 순번 − 교관 등급 순번, 양수면 AI가 낮게 줌)를 기록합니다.',
   '1차·2차 채점마다 총점, 최종 등급, 치명적 오류 상한 적용 여부를 기록합니다. 학생이 받은 점수는 1차의 총점·등급입니다.',
   'AI 판정에는 모델, 프롬프트 판, 루브릭 지문, 설정값(run)을 함께 기록합니다. 이 기록이 생기기 전의 판정은 run 이 비어 있습니다.',
+  'AI 항목 판정은 충족 · 부분 충족 · 미흡 · 누락입니다(학생 답안이 평가 기준에 비추어 타당한지). 프롬프트 판이 valid/ 로 시작하지 않는 판정은 모범답안과 견주던 이전 방식의 결과이며, 그때의 낱말(일치 · 부분 · 상이)을 같은 뜻의 새 낱말(충족 · 부분 충족 · 미흡)로 옮겨 기록합니다. 모범답안은 참고 답안입니다.',
+  '채점 기준(루브릭)은 과제를 배포한 시점의 것입니다. 배포 뒤에는 바뀌지 않습니다.',
   '시연용 데이터에는 표시(synthetic)를 붙입니다. 샘플 과제의 답안(task)과 시연용으로 만든 AI 판정(ai, 모델 「seed」)을 따로 표시하며, 「실제 데이터만」 조건으로 빼고 내보낼 수 있습니다. 시연 과제의 교관 코멘트·학습 포인트·AI 판정 이견은 AI 항목 판정에서 만든 것이라 학습에 쓰지 않습니다.',
   '공통 지표에서 평가하지 않은 항목은 빈 값(null)입니다. 「양호」·「보완」만 값으로 기록합니다.',
   '학생과 교관의 아이디, 성명은 포함하지 않습니다. 과제 번호와 답안 번호만 기록하고, 채점 교관은 파일 안에서만 쓰는 익명 번호(교관1, 교관2 …)로 구분합니다.',
@@ -86,7 +91,7 @@ function learnSet(F = learnFilter()) {
       const aiIdx = ag && Number.isInteger(ag.gradeIndex) && ag.gradeIndex >= 0 ? ag.gradeIndex : null;
       const instIdx = Number.isInteger(inst) ? inst : null;
       const both = aiIdx !== null && instIdx !== null;
-      return { area: i, name: ar.name, weight: ar.w, comment: areaNotes[i] || null, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason ?? null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null, diff: both ? aiIdx - instIdx : null };
+      return { area: i, name: ar.name, weight: ar.w, comment: areaNotes[i] || null, ai: aiIdx === null ? null : GRADE_N[aiIdx], aiReason: ag?.reason != null ? verdictReason(ag.reason) : null, instructor: instIdx === null ? null : GRADE_N[instIdx], compared: both, agree: both ? aiIdx === instIdx : null, diff: both ? aiIdx - instIdx : null };
     });
     const cmp = out.filter((x) => x.compared), diff = cmp.some((x) => !x.agree);
     if ((F.agree === 'diff' && !diff) || (F.agree === 'same' && (!cmp.length || diff))) continue; // 일치 조건
@@ -99,7 +104,7 @@ function learnSet(F = learnFilter()) {
       // 정답 = 교관 평가 전부 (1차 = 학생 결과 · 2차 = 비교용)
       first: evalOf(fin, areas, anon), second: evalOf(g2.get(s.id), areas, anon),
       ai: ai ? { model: ai.model || null, at: ai.at || null, run: ai.run || null, areas: out.map((x) => ({ area: x.area, grade: x.ai, reason: x.aiReason })), fatal: ai.fatal || [],
-        items: (ai.items || []).map((it) => { const x = itemNotes[`${it.tab}|${it.item}`], seen = checked.has(it.tab); return { tab: it.tab, item: it.item, verdict: it.verdict, note: it.note, instructor: x ? { verdict: x.v || (seen ? '동의' : null), note: x.note || null } : { verdict: seen ? '동의' : null, note: null } }; }) } : null,
+        items: (ai.items || []).map((it) => { const x = itemNotes[`${it.tab}|${it.item}`], seen = checked.has(it.tab); return { tab: it.tab, item: it.item, verdict: vNew(it.verdict), note: it.note, instructor: x ? { verdict: vNew(x.v) || (seen ? '동의' : null), note: x.note || null } : { verdict: seen ? '동의' : null, note: null } }; }) } : null,
       agreement: ai ? out.map((x) => ({ area: x.area, compared: x.compared, agree: x.agree, diff: x.diff })) : null,
       // D6: 2차 채점 요청 — 교관이 켠 것 · 마감 때 자동 표본
       secondRequested: !!a.second_req, secondRequestBy: a.second_req ? (isSample(s) ? '표본' : '교관') : null,
@@ -160,8 +165,8 @@ adminData.get('/data', needAdmin(), (req, res) => {
 adminData.get('/data/ai-feedback', needAdmin(), (req, res) => {
   const anon = graderAnon();
   const rows = all('SELECT * FROM ai_feedback ORDER BY at, id').map((r) => ({ task: r.task_code, synthetic: isSampleTask(r.task_id), op: r.task_type, answer: r.sub_code, kind: r.kind === 'second' ? '2차' : '1차',
-    area: r.area, areaName: r.area_name, item: r.item, ai: { verdict: r.ai_verdict || null, note: r.ai_note || null, model: r.ai_model || null },
-    instructor: { verdict: r.verdict || null, note: r.note || null, grader: anon(r.grader_id) }, studentText: r.student_text || null, keyText: r.key_text || null, at: r.at }));
+    area: r.area, areaName: r.area_name, item: r.item, ai: { verdict: vNew(r.ai_verdict), note: r.ai_note || null, model: r.ai_model || null },
+    instructor: { verdict: vNew(r.verdict), note: r.note || null, grader: anon(r.grader_id) }, studentText: r.student_text || null, keyText: r.key_text || null, at: r.at }));
   res.json({ schema: 'mdmp-ai-feedback/2', exportedAt: now(), note: '교관이 AI 항목 판정에 이견을 낸 기록 (학생 비공개 · 데이터 수집용). 교관은 학습 데이터와 같은 익명 번호(교관1 …), 시연 과제는 synthetic', count: rows.length, rows });
 });
 // AI 학습 데이터 (사용자 2026-11-19 「교관의 평가도 다 데이터로 · 왜 지금은 점수만 내보내냐」 · 「ai학습을 위한 데이터가 학습데이터」):
@@ -230,7 +235,7 @@ function layerSet(F = learnFilter()) {
       grades: areas.map((ar, i) => ({ area: ar.name, instructor: Number.isInteger(sc[i]) ? GRADE_N[sc[i]] : null, ai: ai?.areas?.[i]?.grade ?? null, comment: notes[i] || null })), layers,
       // 교관 주석 (지도 위 표시 — 편집기 도형과 같은 모양) · AI 의 도/서식 항목 판정 (그림 → 글 비교)
       annotation: { type: 'FeatureCollection', features: (Array.isArray(ann.geo?.shapes) ? ann.geo.shapes : []).map(feature).filter(Boolean) },
-      aiDrawing: (ai?.items || []).filter((it) => /도\/서식|전투편성/.test(String(it.item))).map((it) => ({ item: it.item, verdict: it.verdict, note: it.note })) });
+      aiDrawing: (ai?.items || []).filter((it) => /도\/서식|전투편성/.test(String(it.item))).map((it) => ({ item: it.item, verdict: vNew(it.verdict), note: it.note })) });
   }
   return { tasks: [...tasks.values()], rows };
 }

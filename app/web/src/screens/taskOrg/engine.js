@@ -1,5 +1,6 @@
 import { createRef } from 'react';
-import { ECHS, symOf, DEFAULT, clean, subtreeEnd, sameUnits, latestOrg, writeDraft, isBelow } from './units.js';
+import { ECHS, symOf, defaultUnits, clean, subtreeEnd, sameUnits, latestOrg, writeDraft, isBelow } from './units.js';
+import { echelonOf } from '../../../../shared/echelon.js';
 import { CW, clampZ } from './layout.js';
 
 // ── edit engine (one per screen instance; reads the current state when called): 되돌리기 · 자동 저장 · 편제 트리 단추 · 확대 · 맞춤.
@@ -11,7 +12,8 @@ export function engine(self) {
   const info = () => self._info;
 
   E.msg = (text) => { clearTimeout(E.timer); self.setState({ msg: text }); E.timer = setTimeout(() => self.setState({ msg: null }), 4000); };
-  E.persist = (units) => { const i = info(); if (!i || i.readOnly) return; const base = i.saved ? i.saved.units : DEFAULT[i.def ? 'def' : 'atk']; writeDraft(i.sid, i.coa, sameUnits(units, base) ? null : units); E.auto(); };
+  // 기본 편성 = 작전 부대 (i.unit — 과제의 task.unit) 의 것: 중대 · 연대 과제도 「기본 편성 그대로」 를 제 편성과 견준다 (사용자 2026-12-03)
+  E.persist = (units) => { const i = info(); if (!i || i.readOnly) return; const base = i.saved ? i.saved.units : defaultUnits(i.unit, i.def); writeDraft(i.sid, i.coa, sameUnits(units, base) ? null : units); E.auto(); };
   // 자동 저장 (도/서식 편집기와 같은 규칙): 바뀌고 1.5초 뒤 이 방책의 자동 저장 버전으로; ✕ 닫기가 버전으로 고정한다 (fix). 기본 편성 그대로면 저장하지 않는다
   E.auto = () => { clearTimeout(E.autoT); E.autoT = setTimeout(() => E.autoSave(false), 1500); };
   E.autoSave = async (fix) => {
@@ -20,7 +22,7 @@ export function engine(self) {
     if (!i || i.readOnly || !ctx?.store) return;
     if (E.saving) { if (!fix) E.auto(); return; }
     const units = st().units, saved = latestOrg(ctx.sub.orgs, i.coa);
-    const same = saved ? sameUnits(units, saved.units) : sameUnits(units, DEFAULT[i.def ? 'def' : 'atk']);
+    const same = saved ? sameUnits(units, saved.units) : sameUnits(units, defaultUnits(i.unit, i.def));
     if (same && !(fix && saved?.auto)) return;
     E.saving = true;
     try { await ctx.store.saveOrg({ coa: i.coa, units: units.map(clean), auto: !fix }); writeDraft(i.sid, i.coa, null); }
@@ -73,7 +75,7 @@ export function engine(self) {
     const n = units.reduce((m, u) => Math.max(m, Number(String(u.id).replace(/\D/g, '')) || 0), -1) + 1;
     const parent = sel ? (asKid ? sel.id : sel.parent || null) : (lay()?.main || null);
     const pu = units.find((u) => u.id === parent) || null;
-    const pe = pu ? symOf(pu).echelon : '16';
+    const pe = pu ? symOf(pu, info()?.unit).echelon : echelonOf(info()?.unit).code; // 상급 없이 추가: 작전 부대의 제대 (대대 = '16' 그대로 · 중대 15 · 연대 17 — 사용자 2026-12-03)
     const ei = ECHS.findIndex(([c]) => c === pe);
     const echelon = ei > 0 ? ECHS[ei - 1][0] : ei === 0 ? ECHS[0][0] : '15';
     const u = { id: 'u' + n, name: '', role: '', rel: '편성', cmd: '', strength: '', mission: '', parent, support: '', echelon, branch: '121100', hq: false };

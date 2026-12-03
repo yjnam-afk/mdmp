@@ -1,12 +1,13 @@
-// ── AI 비교 (답안 평가): the 답안지 (is_key submission in the student form · else the 답안지 문서 key_bundle for 7단계) ↔ this
-// student's answer, item by item, by the company LLM (compare.js). Stored on the 1차 grade row (grades.ai) — a suggestion the
+// ── AI 비교 (답안 평가): this student's answer judged item by item against the task's 채점 기준 (루브릭 — 배포 시점에 굳힌 것) · 문제지, by the company LLM (compare.js).
+// The 답안지 (is_key submission in the student form · else the 답안지 문서 key_bundle for 7단계) goes along as 「참고 답안」 only — 없어도 돈다 (사용자 2026-12-03 「모범답안은 참고사항이고」). Stored on the 1차 grade row (grades.ai) — a suggestion the
 // instructor confirms on the screen; the instructor's own 등급 · 태그 are never written here. 교관 전용: the student result
 // (GET /tasks/:id/result) picks its fields and never includes it.
 import express from 'express';
 import { one, run, now, J, P } from '../db.js';
 import { emit } from '../live.js';
 import { HttpError } from '../http.js';
-import { RUBRIC_DEFAULT } from '../../../shared/mdmp.js';
+import { itemWeight, ITEM_KIND } from '../../../shared/mdmp.js';
+import { echelonOf, isBattalion } from '../../../shared/echelon.js';
 import { need } from '../accounts/session.js';
 import { ownsTask } from '../accounts/scope.js';
 import { taskOf } from '../tasks/model.js';
@@ -14,9 +15,10 @@ import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
 import crypto from 'node:crypto';
 import { compareAnswer, compareEnabled, llmUp, LLM_DOWN, aiMsg, PROMPT_VERSION, RUN_SETTINGS } from './compare.js';
-// 루브릭 지문 (영역 · 가중치 · 등급 기준 · 치명적 오류) — 같은 루브릭이면 같은 값 (admin/data.js 도 같은 함수)
-export const rubricHash = (rb) => crypto.createHash('sha1').update(JSON.stringify({ a: (rb?.areas || []).map((x) => [x.name, x.w, x.desc || '', x.levels || null]), f: rb?.fatal || [] })).digest('hex').slice(0, 12);
-import { gradeOf, gradeRow, KEY_MIN, keyHave, shownToStudent, RELEASED_LOCK } from './model.js';
+// 루브릭 지문 (영역 · 가중치 · 등급 기준 · 치명적 오류 · 항목 가중치) — 같은 루브릭이면 같은 값 (admin/data.js 도 같은 함수).
+//   항목 가중치 (w — 등급 계산에 쓰이는 값 그대로: 굳힌 것 · 교관이 바꾼 것 · 기본값) 도 넣는다 (2026-12-03 — 전에는 빠져 있어 가중치만 바꾼 루브릭이 같은 지문이었다. 그래서 그 전 결과의 지문과는 값이 다르다)
+export const rubricHash = (rb) => crypto.createHash('sha1').update(JSON.stringify({ a: (rb?.areas || []).map((x) => [x.name, x.w, x.desc || '', x.levels || null]), f: rb?.fatal || [], w: Object.keys(ITEM_KIND).sort().map((k) => itemWeight(rb, k)) })).digest('hex').slice(0, 12);
+import { gradeOf, gradeRow, KEY_MIN, keyHave, shownToStudent, RELEASED_LOCK, rubricOf } from './model.js';
 import { drawingItems } from './drawText.js';
 
 export const ai = express.Router();
@@ -25,13 +27,16 @@ export const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const s
 export const problemText = (t) => {
   const br = P(t.brief, {});
   const ours = (br.units || []).find((u) => u.unit && u.unit === br.oursUnit);
-  return [
+  const body = [
     t.scenario && `상황: ${t.scenario}`,
     t.area && `작전 지역: ${t.area}`,
     (t.hq_order || br.mission) && `상급부대 계획 · 명령 (${t.hq_order_no || ''}):\n${String(t.hq_order || br.mission).slice(0, 3500)}`,
     (t.enemy_info || br.enemy) && `적 상황:\n${String(t.enemy_info || br.enemy).slice(0, 1500)}`,
     ours && `우리 부대 (${ours.unit}) 과업:\n${String(ours.text || '').slice(0, 800)}`
   ].filter(Boolean).join('\n\n');
+  // 작전 부대 한 줄을 맨 앞에 — 중대 · 연대 과제에만 (대대 과제의 문제지 글 · 그 지문 (keyFill rev) 은 전과 같게) · 문제지가 비어 있으면 넣지 않는다
+  //   (빈 문제지 = 「문제지가 비어 있습니다」 그대로 — 사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」)
+  return body && t.unit && !isBattalion(t.unit) ? `작전 부대: ${t.unit} (${echelonOf(t.unit).level})\n\n${body}` : body;
 };
 async function runCompare(s, graderId) {
   if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 비교합니다');
@@ -44,14 +49,14 @@ async function runCompare(s, graderId) {
   // 도/서식만 그린 답안지도 비교한다 (그림 → 글, drawText.js)
   // 그림이 있다 = 실제로 비교할 그림 항목이 있다 (drawingItems 와 같은 기준 — 참고 도형 · 빈 편성만 있는 모범답안이 「완료 · 항목 0」 으로 굳었다)
   const keyDrawn = !!key && drawingItems(keySteps || {}, overlaysOf(key.id), orgsOf(key.id)).length > 0;
-  if (!keyFilled && !keyText && !keyDrawn) throw new HttpError(409, '답안지가 없습니다');
+  // 모범답안이 없어도 돈다 (전에는 409 「답안지가 없습니다」 — 모범답안이 기준이었다). 기준 = 루브릭 · 문제지, 모범답안은 참고 답안 (사용자 2026-12-03)
   if (!compareEnabled) throw new HttpError(503, '사내 AI 연결이 꺼져 있습니다 (MDMP_LLM_URL)');
   if (!(await llmUp(true))) throw new HttpError(503, LLM_DOWN);
-  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rubric = rubricOf(t);
   const steps = P(s.steps, {});
   const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
     draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
-  const ai = { at: now(), model: r.model, run: { prompt: PROMPT_VERSION, rubric: rubricHash(rubric), ...RUN_SETTINGS }, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : 'key_bundle' };
+  const ai = { at: now(), model: r.model, run: { prompt: PROMPT_VERSION, rubric: rubricHash(rubric), ...RUN_SETTINGS }, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : keyText ? 'key_bundle' : keyDrawn ? 'keydraw' : 'none' };
   const cur = gradeOf(s.id);
   if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
   else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, graderId, now(), J(ai));
@@ -104,7 +109,7 @@ async function aiTick() {
     else { setAiJob(s.id, 'done', r.errors?.length ? { tries, error: String(r.errors.join(' · ')).slice(0, 300) } : {}); tell('done'); }
   } catch (e) {
     if (e.status === 409 && /답안지/.test(e.message)) {
-      setAiJob(s.id, 'wait_key', { nextAt: aiLater(10) }); // 모범답안이 바뀌면 keyTouched 가 바로 깨운다 — 그 전에는 10분마다만
+      setAiJob(s.id, 'wait_key', { nextAt: aiLater(10) }); // (2026-12-03 부터 모범답안 없이도 돌아 이 갈래로 오지 않는다 — 옛 대기 줄은 위에서 그냥 다시 돈다)
       if (j.state !== 'wait_key') tell('wait_key');
     } else {
       const tries = j.tries + 1;

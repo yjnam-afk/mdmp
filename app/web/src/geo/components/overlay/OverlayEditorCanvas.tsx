@@ -3268,6 +3268,7 @@ export default function OverlayEditorCanvas({
             layers={layers}
             branchOptions={branchOptionsEn}
             customOptions={customOptions}
+            unitSide={unitConfig.side}
             onClose={() => openPane(null)}
             onPlaceKept={(key) => placeKept(key)}
             onPlaceTool={(id) => placeAtMapCenter(id)}
@@ -3306,6 +3307,10 @@ export default function OverlayEditorCanvas({
             allow={toolFilter}
             branchOptions={branchOptionsEn}
             customOptions={customOptions}
+            unitSide={unitConfig.side}
+            // 부대 서랍 맨 위 「아군 | 적군」 전환 — 「부대 설정」 상자의 피아 select 와 같은 값을 바꾼다
+            // (사용자 2026-12-03 「편집기에서 아군 적군 다 필요한 경우는 부대 아이콘이 두 개 다 들어가야 하는 거 아냐?」)
+            onUnitSide={(side) => setUnitConfig({ ...unitConfig, side })}
             onClose={() => openPane(null)}
             onSelect={pickTool}
             onSelectBranch={(code) => { setUnitConfig({ ...unitConfig, branch: code }); setTool('unit'); cancelDraft() }}

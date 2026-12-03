@@ -15,7 +15,7 @@ function aiOf(aiScores, areas) {
   return { ...r, total, gradeIndex: gi, grade: CUTS[gi]?.[1] || null, partial: keys.length };
 }
 import { need } from '../accounts/session.js';
-import { gradeOf, queueCounts, sampledOf, secondOf } from './model.js';
+import { gradeOf, queueCounts, sampledOf, secondOf, rubricOf } from './model.js';
 import { taskRow, taskOf } from '../tasks/model.js';
 
 export const stats = express.Router();
@@ -24,7 +24,7 @@ const pts = (g) => (g != null && GRADES[g] ? GRADES[g][1] : null);
 
 stats.get('/tasks/:id/stats', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
-  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rubric = rubricOf(t);
   const areas = rubric.areas;
   const rows = all("SELECT id, code FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id)
     .map((s) => ({ s, g: gradeOf(s.id) })).filter((x) => x.g && x.g.done)

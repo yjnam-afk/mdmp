@@ -16,10 +16,11 @@ import GenDefTaskOrg from './gen/DefTaskOrg.jsx';
 import { wire, texts } from '../dc/wire.js';
 import { C, roText } from './common.jsx';
 import { when } from '../data/api.js';
-import { ECHS, BRS, ECH_NAME, BR_NAME, symOf, sidcOf, REL, ROLES, DEFAULT, isAtt, PERS, persTotal, sameUnits, latestOrg, readDraft, PALM, readPalm, isBelow } from './taskOrg/units.js';
+import { ECHS, BRS, ECH_NAME, BR_NAME, symOf, sidcOf, REL, ROLES, defaultUnits, isAtt, PERS, persTotal, sameUnits, latestOrg, readDraft, PALM, readPalm, isBelow } from './taskOrg/units.js';
 import { Sym } from './taskOrg/Sym.jsx';
 import { layout } from './taskOrg/layout.js';
 import { engine } from './taskOrg/engine.js';
+import { echelonOf } from '../../../shared/echelon.js';
 import { TBTN, Tree } from './taskOrg/Tree.jsx';
 // 방책도 편집기 (Overlay 편제 판) · 7단계 (Order 전투편성표) 가 여기서 가져간다
 export { symOf, sidcOf, orgUnitsOf, treeRows } from './taskOrg/units.js';
@@ -43,7 +44,9 @@ function orgOf(Gen, def) {
     const E = (self._eng ||= engine(self));
     const saved = latestOrg(sub.orgs, coa);
     const units = s.units;
-    self._info = { sid: sub.id, coa, saved, readOnly, def };
+    // 작전 부대 (중대 · 보병대대(증강) · 연대) — 기본 편성 · 예시 글자 · 새 부대의 제대가 따른다 (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야」)
+    const unit = ctx.task?.unit;
+    self._info = { sid: sub.id, coa, saved, readOnly, def, unit };
     const L = layout(units);
     const vh = Math.round(Math.min(420, Math.max(160, L.contentH)));
     L.vh = vh;
@@ -52,7 +55,7 @@ function orgOf(Gen, def) {
     self._selId = selId;
     const cur = units.find((u) => u.id === selId) || null;
     const dirty = !saved || !sameUnits(units, saved.units);
-    const isDefault = !saved && sameUnits(units, DEFAULT[def ? 'def' : 'atk']);
+    const isDefault = !saved && sameUnits(units, defaultUnits(unit, def));
     const auto = !L.free;
     const sw = { snap: auto, palm: s.palm };
     const sBg = {}, sBd = {}, sText = {};
@@ -62,8 +65,8 @@ function orgOf(Gen, def) {
     const coas = (() => { const c = sub.steps?.coa?.coas; const l = Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']; return l.includes(coa) ? l : [...l, coa]; })();
     const hint = readOnly ? roText(ctx) : ''; // 조작 안내 문장 없음 (모바일 검수 2026-10-30)
     const canUndo = !readOnly && E.past.length > 0, canRedo = !readOnly && E.future.length > 0;
-    const sy = cur ? symOf(cur) : null;
-    const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u), [k]: val } : u)), null, { selId: cur.id });
+    const sy = cur ? symOf(cur, unit) : null;
+    const setSym = (k, val) => cur && E.commit(units.map((u) => (u.id === cur.id ? { ...u, ...symOf(u, unit), [k]: val } : u)), null, { selId: cur.id });
     const parentOpts = cur ? units.filter((u) => u.id !== cur.id && !isBelow(units, u.id, cur.id)) : [];
     const sibs = cur ? units.filter((u) => (u.parent || null) === (cur.parent || null)) : [], si = cur ? sibs.indexOf(cur) : -1;
     const sel = { height: 44, boxSizing: 'border-box', padding: '0 8px', border: '1px solid #D1D6DB', borderRadius: 10, fontSize: 14, color: '#191F28', background: '#FFFFFF', minWidth: 0, flex: '1 1 120px' };
@@ -157,7 +160,7 @@ function orgOf(Gen, def) {
               <div key="info" style={CARD}>
                 <div style={CARD_H}><span>부대 정보</span></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Sym sidc={sidcOf(cur)} size={44} />
+                  <Sym sidc={sidcOf(cur, unit)} size={44} />
                   <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur.name || '부대명 없음'}</span>
                     <span style={{ fontSize: 12, color: C.sub }}>{['아', ECH_NAME[sy.echelon] || sy.echelon, BR_NAME[sy.branch] || sy.branch, sy.hq ? '지휘소' : null].filter(Boolean).join(' · ')}</span>
@@ -178,7 +181,7 @@ function orgOf(Gen, def) {
                   </label>
                 </div>
                 <label style={LBL}>부대명
-                  <input ref={E.nameRef} aria-label="부대명" value={cur.name || ''} readOnly={readOnly} placeholder="예: 1중대" onChange={(e) => { if (!readOnly) E.setField(cur.id, 'name', e.target.value); }} style={INP} />
+                  <input ref={E.nameRef} aria-label="부대명" value={cur.name || ''} readOnly={readOnly} placeholder={`예: 1${echelonOf(unit).sub}`} onChange={(e) => { if (!readOnly) E.setField(cur.id, 'name', e.target.value); }} style={INP} />
                 </label>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   <div style={{ ...LBL, flex: '0 0 auto' }}>지휘소
@@ -236,7 +239,7 @@ function orgOf(Gen, def) {
     const saved = latestOrg(ctx.sub.orgs, coa);
     const draft = !ctx.readOnly ? readDraft(ctx.sub.id, coa) : null;
     const restore = draft && Array.isArray(draft.units) && (!saved || !sameUnits(draft.units, saved.units));
-    const units = restore ? draft.units : saved ? saved.units : DEFAULT[ctx.task.type === 'def' ? 'def' : 'atk'];
+    const units = restore ? draft.units : saved ? saved.units : defaultUnits(ctx.task.unit, ctx.task.type === 'def'); // 저장본 · 단말 초안이 없을 때만 — 작전 부대의 기본 편성 (사용자 2026-12-03)
     const pick = units[2] || units[0];
     return {
       units: units.map((u) => ({ ...u })), selId: pick ? pick.id : null, multi: [], pan: { x: 0, y: 0 }, zoom: 1, mode: 'view', collapsed: [], palm: readPalm(), editing: null, saving: false, nameFocus: false,

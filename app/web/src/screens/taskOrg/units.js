@@ -2,6 +2,7 @@
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
 import { ECH_WORD, BR_WORD } from '../../data/unitWords.js';
 import { ORG_DEFAULT } from '../../../../shared/mdmp.js';
+import { echelonOf, orgDefault } from '../../../../shared/echelon.js';
 
 // ── 부호: 제대 · 병과 (2525D 코드 — 편집기 unitOptions 의 부분집합 · 대대급 전투편성에 쓰는 것)
 export const ECHS = [['12', '분대'], ['14', '소대'], ['15', '중대'], ['16', '대대'], ['17', '연대'], ['18', '여단'], ['21', '사단']];
@@ -9,10 +10,12 @@ export const BRS = [['121100', '보병'], ['121102', '기계화보병'], ['12050
   ['140700', '공병'], ['111000', '통신'], ['130100', '방공'], ['140100', '화생방'], ['120600', '항공'], ['121900', '드론'], ['151000', '정보'], ['141200', '헌병'], ['161300', '의무'], ['161100', '정비'], ['163400', '보급'], ['163600', '수송']];
 export const ECH_NAME = Object.fromEntries(ECHS), BR_NAME = Object.fromEntries(BRS);
 // 안 적은 제대 · 병과는 부대명에서 (OrderDoc 전투편성표 칸과 같은 규칙 — data/unitWords.js)
-const echOfName = (n) => (ECH_WORD.find(([w]) => (n || '').includes(w)) || [null, '15'])[1];
+// 이름에 제대 글자도 없으면 작전 부대의 예하 제대 (중대 과제 = 소대 · 대대 = 중대 · 연대 = 대대 — 사용자 2026-12-03 「중대, 보병대대(증강), 연대 … 그거에 따라 바뀌는 게 있어야」).
+//   unit (과제의 작전 부대 글자) 을 안 넘기면 전과 같은 '15' (중대) — .map(symOf) 처럼 글자가 아닌 것이 넘어와도 같다
+const echOfName = (n, unit) => (ECH_WORD.find(([w]) => (n || '').includes(w)) || [null, typeof unit === 'string' ? echelonOf(unit).subCode : '15'])[1];
 const brOfName = (n) => (BR_WORD.find(([re]) => re.test(n || '')) || [null, '121100'])[1];
-export const symOf = (u) => ({ echelon: u.echelon || echOfName(u.name), branch: u.branch || brOfName(u.name), hq: typeof u.hq === 'boolean' ? u.hq : /본부/.test(u.name || '') });
-export const sidcOf = (u) => { const s = symOf(u); return buildSidc('blue', s.echelon, s.branch, s.hq); };
+export const symOf = (u, unit) => ({ echelon: u.echelon || echOfName(u.name, unit), branch: u.branch || brOfName(u.name), hq: typeof u.hq === 'boolean' ? u.hq : /본부/.test(u.name || '') });
+export const sidcOf = (u, unit) => { const s = symOf(u, unit); return buildSidc('blue', s.echelon, s.branch, s.hq); };
 export const REL = ['편성', '배속', '작전통제', '직접지원'];
 export const ROLES = {
   atk: ['지휘', '주공', '조공', '예비', '화력지원', '직접지원'],
@@ -24,6 +27,8 @@ export const chip = (role) => ROLE_COLOR[role] || ['#EADFCF', '#4A2E15'];
 // the prototype's organization (공격 / 방어)
 // 기본 편성은 shared/mdmp.js ORG_DEFAULT (서버의 모범답안 AI 채우기도 같은 것으로 전투편성 초안을 만든다)
 export const DEFAULT = ORG_DEFAULT;
+// 작전 부대별 기본 편성 (shared/echelon.js orgDefault — 중대 · 연대 과제는 그 제대의 편성, 대대 · 빈 값 · 모르는 값은 위 DEFAULT 그대로 — 사용자 2026-12-03)
+export const defaultUnits = (unit, def) => orgDefault(unit, def ? 'def' : 'atk');
 
 export const isAtt = (u) => (u.rel || '편성') !== '편성';
 export const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -44,13 +49,14 @@ export const persTotal = (u) => { const p = u.pers || {}; const v = PERS.map(([k
 
 // ── 편제 트리 줄 (aetem blueOrbat buildRows): 뿌리 (상급 없음) 부터 배열 순서대로, 접힌 줄의 예하는 건너뛴다
 // 이 방책의 전투편성 (방책도 편제 판 · TaskOrg 첫 화면과 같은 순서): 이 단말의 미저장 편집 → 저장본 → 기본 편성
-export function orgUnitsOf(sub, coa, def, readOnly) {
+//   unit = 과제의 작전 부대 (task.unit) — 안 넘기면 대대 편성 (전과 같다)
+export function orgUnitsOf(sub, coa, def, readOnly, unit) {
   const c = String(coa);
   const saved = latestOrg(sub?.orgs, c);
   const draft = !readOnly && sub ? readDraft(sub.id, c) : null;
   if (draft && Array.isArray(draft.units) && (!saved || !sameUnits(draft.units, saved.units))) return { units: draft.units, source: 'draft', version: saved?.version || 0 };
   if (saved) return { units: saved.units || [], source: 'saved', version: saved.version };
-  return { units: DEFAULT[def ? 'def' : 'atk'], source: 'default', version: 0 };
+  return { units: defaultUnits(unit, def), source: 'default', version: 0 };
 }
 export function treeRows(units, collapsed) {
   const by = new Map(units.map((u) => [u.id, u]));

@@ -7,7 +7,7 @@ import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
-import { gradeOf, sampledOf, secondOf, statusOf } from '../grading/model.js';
+import { gradeOf, sampledOf, secondOf, statusOf, rubricOf } from '../grading/model.js';
 import { taskRow, taskOf, changed, forStudent, targetStudents, toTask } from './model.js';
 import { liveBook, studentHasLearn, myAnswerOf } from '../grading/learn.js';
 
@@ -17,7 +17,7 @@ function releaseState(t) {
   const subs = all("SELECT * FROM submissions WHERE task_id = ? AND is_key = 0 AND status = 'submitted'", t.id);
   const total = targetStudents(t).length; // 대상 지정이 없으면 사용 중인 학생 전원 (비활성 제외)
   // 2차 채점: 교관이 직접 요청한 것만 「2차 필요」 로 센다 — 표본 2차는 남은 수 (sampleLeft) · 차이가 큰 답안 (review) 을 안내만 (grading/model.js 규칙)
-  const sampled = sampledOf(t.id), areas = P(t.rubric, RUBRIC_DEFAULT[t.type]).areas;
+  const sampled = sampledOf(t.id), areas = rubricOf(t).areas;
   // 상태는 답안 목록 · 홈 카드와 같은 statusOf 로 센다 — 따로 셌더니 AI 결과만 있는 답안 (교관이 손대지 않음) 이 여기서만 「채점 중」 이었다
   //   (D-02: 답안 목록 미채점 4 · 결과 공개 채점 중 4 — 사용자 2026-11-18 「채점 중. 여기... 지금 맞는거야?」)
   const n = { '완료': 0, '채점 중': 0, '2차 필요': 0, '미채점': 0 };
@@ -80,7 +80,7 @@ release.get('/tasks/:id/result', need('student'), (req, res) => {
   const s = one('SELECT * FROM submissions WHERE task_id = ? AND student_id = ?', t.id, req.user.id);
   if (!s || s.status !== 'submitted') throw new HttpError(404, '제출한 답안이 없습니다');
   const rel = P(t.release, {}), items = rel.items || {};
-  const rubric = P(t.rubric, RUBRIC_DEFAULT[t.type]);
+  const rubric = rubricOf(t);
   const excluded = (P(t.release, {}).excluded || []).includes(s.id); // 공개에서 제외된 답안 (위 POST)
   if (!s.result_seen_at) run('UPDATE submissions SET result_seen_at = ? WHERE id = ?', now(), s.id); // 결과를 열어 봄 → 학생 과제 목록의 「새 결과」 꺼짐
   const g = gradeOf(s.id);
@@ -117,7 +117,7 @@ release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   const { book, scope } = liveBook(t, true); // 교관이 보낸 것
   if (!book.length || scope < 1) throw new HttpError(404, '공개된 학습자료가 없습니다');
   const mineRow = one('SELECT id, status FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', t.id, req.user.id), mine = mineRow?.id;
-  res.json({ task: { ...taskRow(t), submitted: mineRow?.status === 'submitted' }, registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: P(t.rubric, RUBRIC_DEFAULT[t.type]) }); // task.submitted: 머리줄 「평가 결과」 를 보일지
+  res.json({ task: { ...taskRow(t), submitted: mineRow?.status === 'submitted' }, registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: rubricOf(t) }); // task.submitted: 머리줄 「평가 결과」 를 보일지
 });
 // 학습자료의 답안 하나를 학생 화면 그대로 (읽기 전용 · 이름 가림) — 사용자 2026-11-16 「학습 자료에서는 실제 답안지를 봐야하는거 아녀?」
 //   공개된 학습자료에 든 답안만 (위와 같은 확인)

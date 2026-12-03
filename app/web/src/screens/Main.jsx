@@ -13,6 +13,7 @@ import GenDefMain from './gen/DefMain.jsx';
 import { wire, field, texts } from '../dc/wire.js';
 import { C, Panel, Pre, parseDT, fmtDur, pressed, savedKinds, roText } from './common.jsx';
 import { LAYERS, needLayers } from '../../../shared/mdmp.js';
+import { echelonOf } from '../../../shared/echelon.js';
 import { hqBundle, enemySheets, aoSheets, hqImages, enemyImageSheets } from '../data/hq.js';
 import { GeoEditorMap, hqOverlays } from '../map/geo.jsx';
 import EnemyEval from '../pages/EnemyEval.jsx';
@@ -117,6 +118,8 @@ function mainOf(Gen, def) {
     // 최초 시간사용계획: 가용시간 = H시 − 수령 시각 → 대대 1/3 · 예하 중대 2/3
     const r = parseDT(d.tRecv), h = parseDT(d.tH);
     const avail = r !== null && h !== null ? h - r : null;
+    // 막대 · 원칙 글의 부대 이름은 작전 부대를 따른다 (중대 과제 = 「중대 계획수립 · 예하 소대 준비」 · 대대는 전과 같은 글자 — 사용자 2026-12-03 「중대, 보병대대(증강), 연대 … 그거에 따라 바뀌는 게 있어야」). 셈은 그대로
+    const ech = echelonOf(task.unit);
     // 막대는 「가용 시간 (H시 − 수령) 의 1/3 · 2/3」 — 가용 시간을 같이 보여 주고, 비현실적으로 짧으면 (3시간 미만) 확인하라고 알린다 (교관 2026-10-29 「8분 · 16분이 이해가 안 가」)
     const timeNote = d.tRecv && d.tH && (r === null || h === null) ? '수령 시각과 H시를 다시 고르세요.'
       : avail !== null && avail <= 0 ? 'H시가 수령 시각보다 앞섭니다.'
@@ -181,8 +184,8 @@ function mainOf(Gen, def) {
         '3시간': task.minutes % 60 ? fmtDur(task.minutes) : `${task.minutes / 60}시간`,
         // 1/3–2/3 원칙은 고정 — 학생이 고르는 것이 아니라 셈해서 보여 준다: 대대 계획 마감 = 작전명령 하달 시각 (교관 2026-10-29)
         '1/3 – 2/3 원칙 · 포함요소: 추후 확정': '', // 제목 아래 설명 줄로 ($after div#33)
-        '대대 계획수립 1/3': avail >= 180 ? `대대 계획수립 ${fmtDur(avail / 3)}` : undefined,
-        '예하 중대 준비 2/3': avail >= 180 ? `예하 중대 준비 ${fmtDur(avail * 2 / 3)}` : undefined,
+        '대대 계획수립 1/3': avail >= 180 ? `${ech.self} 계획수립 ${fmtDur(avail / 3)}` : ech.key === 'bn' ? undefined : `${ech.self} 계획수립 1/3`,
+        '예하 중대 준비 2/3': avail >= 180 ? `예하 ${ech.sub} 준비 ${fmtDur(avail * 2 / 3)}` : ech.key === 'bn' ? undefined : `예하 ${ech.sub} 준비 2/3`,
         '작성할 도/서식 8종': `작성할 도/서식 ${need.length}종`,
         '모든 전투수행기능의 도/서식을 작성합니다.': need.length < 7 ? '' : '모든 전투수행기능의 도/서식을 작성합니다.',
         '입력 내용은 단말에 자동 저장되고, 교내망 접속 시 동기화됩니다.': readOnly ? roText(ctx) : undefined
@@ -245,7 +248,7 @@ function mainOf(Gen, def) {
           ];
         }
         // 최초 시간사용계획: 1/3 – 2/3 원칙을 이름만이 아니라 뜻까지 한 줄로 (사용자 2026-11-20 「1/3-2/3원칙을 적어줘야 하는거 아녀?」)
-        if (key === 'div#33') return <span key="rule" style={{ fontSize: 13, lineHeight: 1.5, color: '#4E5968' }}><b style={{ fontWeight: 600, color: '#333D4B' }}>1/3 – 2/3 원칙</b> · 가용 시간(H시 − 명령 수령)의 1/3은 대대 계획수립, 2/3는 예하 부대 준비에 씁니다.</span>;
+        if (key === 'div#33') return <span key="rule" style={{ fontSize: 13, lineHeight: 1.5, color: '#4E5968' }}><b style={{ fontWeight: 600, color: '#333D4B' }}>1/3 – 2/3 원칙</b> · 가용 시간(H시 − 명령 수령)의 1/3은 {ech.self} 계획수립, 2/3는 예하 부대 준비에 씁니다.</span>;
         if (key === 'input:예: D-1 08:00') return <DTPick key="tRecv" value={d.tRecv} onChange={(x) => save({ tRecv: x })} readOnly={readOnly} label="상급부대 계획 · 명령 수령" />;
         if (key === 'input:예: D일 06:00' || key === 'input:예: D일 18:00 (진지 편성 완료)') return <DTPick key="tH" value={d.tH} onChange={(x) => save({ tH: x })} readOnly={readOnly} label={def ? '방어 준비 완료 (H시)' : '작전 개시 (H시)'} days={hDays.length ? hDays : (def ? DAYS_H_DEF : DAYS_H_ATK)} />;
         if (key === 'div#40' && (ruleLine || note2)) return (

@@ -115,7 +115,7 @@ export default class Mission extends DCLogic {
                     <div {...E("div#25", [])}>
                       {T("가. 작전개념", "가. 작전개념", [])}{' '}
                       <span style={{ background: "#C9E2FF" }} {...E("span#26", [])}>
-                        {T("[연대장 의도 — 목적 · 핵심과업 · 최종상태]", "[연대장 의도 — 목적 · 핵심과업 · 최종상태]", [])}
+                        {T("[연대장 의도 — 목적 · 주요과업 · 최종상태]", "[연대장 의도 — 목적 · 주요과업 · 최종상태]", [])}
                       </span>{A("span#26", [])}
                     </div>{A("div#25", [])}
                   </div>{A("div#17", [])}
@@ -289,7 +289,7 @@ export default class Mission extends DCLogic {
                   {T("Initial Commander's Intent", "Initial Commander's Intent", [])}
                 </span>{A("span#68", [])}
                 {' '}
-                <textarea placeholder="목적 · 핵심과업 · 최종상태" style={{ flex: "1", minHeight: "52px", boxSizing: "border-box", padding: "8px 10px", border: "1px solid #D1D6DB", borderRadius: "10px", fontSize: "14px", color: "#191F28", resize: "none" }} {...E("textarea:목적 · 핵심과업 · 최종상태", [])} />{A("textarea:목적 · 핵심과업 · 최종상태", [])}
+                <textarea placeholder="목적 · 주요과업 · 최종상태" style={{ flex: "1", minHeight: "52px", boxSizing: "border-box", padding: "8px 10px", border: "1px solid #D1D6DB", borderRadius: "10px", fontSize: "14px", color: "#191F28", resize: "none" }} {...E("textarea:목적 · 주요과업 · 최종상태", [])} />{A("textarea:목적 · 주요과업 · 최종상태", [])}
               </label>{A("label#67", [])}
               {' '}
               <label style={{ display: "flex", flexDirection: "column", gap: "3px", fontSize: "12px", color: "#4E5968", minHeight: "0" }} {...E("label#69", [])}>

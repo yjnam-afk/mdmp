@@ -1,7 +1,7 @@
 // 적 상황 자동 작성 (문제지 「적 상황 · 정보」 의 「자동 작성」 — 화면에 「AI」 라고 쓰지 않는다, 사용자 2026-11-19 「ai로 적상황을 더 채울 수 있는 방안」 · 「거기는 일단 상급 작전명령서의 내용이
 //   담기면 안됨」 → 「예상행동까지」):
 //   AI 에게 주는 것 = 이 과제에 이미 정리된 자료만 — 적 부대 표 (부대 · 제대 · 상위 부대 · 추정 · 위치를 우리 작전지역 기준 구역 · 방향 · 거리로) ·
-//   적 편제 (교리 표준편제 포함) · 우리 부대 · 구역 이름. 명령서 글 (본문 · 부록 · 1. 상황 가. 적군) 은 주지 않는다.
+//   적 편제 (교리 표준편제 포함) · 우리 부대 · 구역 이름. 명령서 글 (본문 · 부록) 도 근거로 준다 (2026-12-03 「발췌가 아니라 명령서 기반으로 작성」 — 전엔 주지 않았다).
 //   돌려받은 문장은 명령서 글과 다시 대 보고 (글자 10개 묶음이 절반 넘게 겹치면) 뺀다 — 모델이 지시를 어겨도 명령서 글이 들어가지 않게.
 //   저장하지 않는다: 화면이 빈 칸에 넣고 교관이 고친다 (배포 점검은 글이 있어야 — 그대로)
 import { P } from '../db.js';
@@ -11,10 +11,12 @@ import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN } from '../grading/com
 import { orderText } from './bundle.js';
 import { hqEditable } from './store.js';
 import { grams, copied } from './overlap.js';
+import { echelonOf } from '../../../shared/echelon.js';
 
-const SYSTEM = '너는 한국군 대대급 MDMP 교육의 교관 보조다. 교관이 학생장교에게 줄 「적 상황」 글의 초안을 쓴다. '
-  + '주어진 적 부대 목록 · 적 편제 · 구역 정보만 근거로 대대 정면 수준에서 정리한다. 목록에 없는 부대 · 지명 · 좌표 · 시각은 지어내지 않는다. '
-  + '상급부대 작전명령서의 문장을 옮기지 않는다 (명령서는 주어지지 않는다). 한국군 교리 용어로 짧게, 개조식으로 쓴다. '
+// 「대대급」 은 과제의 작전 부대대로 — 중대급 · 대대급 · 연대급 (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」). 대대 과제는 글자 그대로
+export const enemySystem = (unit) => `너는 한국군 ${echelonOf(unit).level} MDMP 교육의 교관 보조다. 교관이 학생장교에게 줄 「적 상황」 글의 초안을 쓴다. `
+  + '상급부대 작전명령서 (적 상황 · 정보 부록) 와 적 부대 목록 · 적 편제 · 구역 정보를 근거로, 우리 부대 정면 수준에서 다시 정리해 쓴다. 자료에 없는 부대 · 지명 · 좌표 · 시각은 지어내지 않는다. '
+  + '명령서의 문장을 그대로 옮기지 않는다 — 명령서는 상급부대 전체의 적 상황이므로, 그 가운데 우리 부대 작전지역 · 관심지역에 걸리는 것을 골라 우리 부대 관점의 새 문장으로 쓴다 (발췌 금지). 한국군 교리 용어로 짧게, 개조식으로 쓴다. '
   + '예상 행동은 적 편제 · 배치 · 교리 (ATP 7-100.2) 로 추정한 것이며 문장 끝에 「(추정)」 을 붙인다. 반드시 JSON 객체만 출력한다 (설명 · 코드펜스 금지).';
 
 // 점이 다각형 안에 있나 ([lng, lat] 고리)
@@ -71,18 +73,21 @@ export async function enemyDraft(id) {
   const t = taskOf(id);
   hqEditable(t);
   const f = facts(t);
-  if (!f.units.length && !f.oob.length) throw new HttpError(409, '적 부대 표나 적 편제가 비어 있어 채울 자료가 없습니다.');
+  const b0 = P(t.hq_bundle, {});
+  const order = [t.hq_order, b0.manual_opord ? orderText(b0) : ''].filter(Boolean).join('\n').slice(0, 12000);
+  if (!f.units.length && !f.oob.length && !order) throw new HttpError(409, '명령서 · 적 부대 표 · 적 편제가 모두 비어 있어 채울 자료가 없습니다.');
   if (!compareEnabled || !(await llmUp(true))) throw new HttpError(503, LLM_DOWN);
   const prompt = `우리 부대: ${f.ours} (${f.type} 작전)\n구역: ${f.zones.join(', ') || '없음'}\n\n`
     + `적 부대 목록 (지도 위 적 부호 — 위치는 우리 작전지역 가운데 기준):\n${JSON.stringify(f.units, null, 1)}\n\n`
     + `적 편제 (들여쓰기 = 예하):\n${f.oob.join('\n') || '없음'}\n\n`
-    + '위 자료로 대대 정면의 적 상황 초안을 쓴다. 칸마다 개조식 문장 1~4개 (자료가 없으면 빈 목록).\n'
+    + (order ? `상급부대 작전명령서 (근거 자료 — 문장을 옮기지 말고 내용만 쓴다):\n${order}\n\n` : '')
+    + '위 자료로 우리 부대 정면의 적 상황 초안을 쓴다. 칸마다 개조식 문장 1~4개 (자료가 없으면 빈 목록).\n'
     + '- inAo: 우리 작전지역 안의 적 — 규모 · 배치 (방향 · 거리) · 진지 · 추정 여부\n'
     + '- aoi: 관심지역 · 그 밖의 적 — 증원 · 예비대 · 화력 지원 부대\n'
     + '- capability: 적 편제 · 주요 화기로 본 능력 (화력 · 기동 · 장애물 · 정찰)\n'
     + '- likely: 예상 행동 1~2개, 끝에 「(추정)」\n'
     + '출력 형식 (JSON만): {"inAo":["…"],"aoi":["…"],"capability":["…"],"likely":["… (추정)"]}';
-  const j = parseJSON(await chat(SYSTEM, prompt, 1800));
+  const j = parseJSON(await chat(enemySystem(t.unit), prompt, 1800));
   if (!j || typeof j !== 'object') throw new HttpError(502, '자동 작성에 실패했습니다. 다시 시도하세요.');
   const corpus = grams(orderCorpus(t));
   let dropped = 0;

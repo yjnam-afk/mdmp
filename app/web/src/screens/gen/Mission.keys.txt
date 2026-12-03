@@ -42,7 +42,7 @@ text [연대 임무 진술]
 div#25
 text 가. 작전개념
 span#26
-text [연대장 의도 — 목적 · 핵심과업 · 최종상태]
+text [연대장 의도 — 목적 · 주요과업 · 최종상태]
 div#27
 text 펜으로 문장에 밑줄이나 형광 표시를 하면 아래 분석표로 옮겨집니다.
 div#28
@@ -128,7 +128,7 @@ label#67
 text 최초 지휘관 의도
 span#68
 text Initial Commander's Intent
-textarea:목적 · 핵심과업 · 최종상태
+textarea:목적 · 주요과업 · 최종상태
 label#69
 text 수정된 지휘관 계획지침
 span#70

@@ -1,10 +1,11 @@
 // 상급부대 작전명령서 — the oplan-bundle/1 order as a document (full-screen sheet):
 //   기본문  manual_opord.nodes → 1. 상황 / 가. 적군 / 1) … numbered as an order is written (1. 가. 1) 가) (1) (가))
 //   부록    manual_opord.annexDocRich (opara · table · inline unit symbols osym · odrawing = that 투명도 sheet on the map)
-//   투명도  every shown sheet on the map (the ported overlay editor, read-only, 레이어 panel to toggle sheets)
+//   투명도  따로 탭이 아니다 — 부록에 딸린 별지 (odrawing) 마다 「지도에서 보기」 → 그 별지 한 장이 전체 화면 지도 창 (SheetMap · 보기 전용) 으로
+//           (사용자 2026-12-03 「원문보기의 부록과 투명도를 분리하니 이상한데」 — 실제 명령서에서 투명도는 부록의 별지)
 // Lazy-load it: it pulls the map code. Students get only the shown sheets (GET /tasks/:id/hq filters them).
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { GeoEditorMap, GeoMap, hqOverlays, withAo } from '../map/geo.jsx';
+import { GeoEditorMap, GeoMap, withAo } from '../map/geo.jsx';
 import { drawMilitarySymbol } from '@geo/lib/editor/symbols';
 import { buildSidc } from '@geo/lib/sidc/sidcCode';
 import { amplifiersFromFields } from '@geo/lib/overlay/designation';
@@ -19,10 +20,11 @@ const mark = (d, i) => (MARK[d] || MARK[MARK.length - 1])(i);
 // ── 표제 (교관 2026-10-30 「표제가 제대로 안 보이는」): bundle.header — 없으면 heading (과제 정보: 상급부대 명령 번호 · 작전 지역 도엽)
 export function HeadingBlock({ h }) {
   const v = (k) => String(h?.[k] || '').trim();
-  if (!['issuing_unit', 'location', 'dtg', 'operation_name', 'order_number', 'map_ref', 'classification'].some(v)) return null;
+  if (!['issuing_unit', 'location', 'dtg', 'operation_name', 'order_number', 'map_ref', 'classification', 'oral_change', 'references'].some(v)) return null;
   return (
     <section aria-label="표제" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 0 12px', borderBottom: '1px solid #E5E8EB', marginBottom: 4 }}>
       {v('classification') && <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{v('classification')}</div>}
+      {v('oral_change') && <div style={{ fontSize: 14 }}>{v('oral_change')}</div>}
       <div style={{ alignSelf: 'flex-end', textAlign: 'right', fontSize: 14, lineHeight: 1.6 }}>
         {v('issuing_unit') && <div>{v('issuing_unit')}</div>}
         {v('location') && <div>{v('location')}</div>}
@@ -30,6 +32,7 @@ export function HeadingBlock({ h }) {
       </div>
       {(v('operation_name') || v('order_number')) && <div style={{ textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{[v('order_number'), v('operation_name') && `(${v('operation_name')})`].filter(Boolean).join(' ')}</div>}
       {v('map_ref') && <div style={{ fontSize: 14 }}>참조: {v('map_ref')}</div>}
+      {v('references') && <div style={{ fontSize: 14 }}>관련근거: {v('references')}</div>}
     </section>
   );
 }
@@ -37,8 +40,10 @@ export function HeadingBlock({ h }) {
 // ── 기본문
 function Node({ n, d, i }) {
   const kids = n.children || [];
-  const head = n.title || (kids.length ? n.body : '');
-  const text = n.title ? n.body : kids.length ? '' : n.body;
+  // 제목이 없고 아래 항이 있으면 body 의 첫 줄이 제목 · 나머지는 본문 (「작전개념\n여단은 …」 이 통째로 굵게 나왔다 — 검수 2026-12-03)
+  const nl = !n.title && kids.length ? String(n.body || '').indexOf('\n') : -1;
+  const head = n.title || (kids.length ? (nl < 0 ? n.body : String(n.body).slice(0, nl)) : '');
+  const text = n.title ? n.body : kids.length ? (nl < 0 ? '' : String(n.body).slice(nl + 1).trim()) : n.body;
   return (
     <div id={d === 0 ? 'od-' + n.id : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingLeft: d ? 18 : 0 }}>
       <div style={{ display: 'flex', gap: 8, fontSize: d ? 15 : 16, lineHeight: 1.7, fontWeight: head ? 700 : 400 }}>
@@ -96,7 +101,8 @@ function OrgCell({ c, side }) {
   return paras.map((p, k) => {
     if (p.some((x) => x.type === 'osym')) return <div key={k}><Inline c={p} /></div>;
     const lines = lineText(p).split('\n');
-    return <div key={k}>{lines.map((ln, j) => { const a = unitSym(ln, side); return <div key={j} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{a && <OSym a={a} />}<span>{ln}</span></div>; })}</div>;
+    const syms = lines.map((ln) => (/[·,]/.test(ln) ? null : unitSym(ln, side))), any = syms.some(Boolean);
+    return <div key={k} style={{ marginBottom: 4 }}>{lines.map((ln, j) => <div key={j} style={{ display: 'flex', alignItems: 'center', gap: 4, minHeight: syms[j] ? 30 : undefined }}>{syms[j] ? <OSym a={syms[j]} /> : any && ln.trim() && !/[·,]/.test(ln) ? <span aria-hidden style={{ flex: 'none', width: 72 }} /> : null}<span style={{ whiteSpace: /[·,]/.test(ln) ? 'normal' : 'nowrap' }}>{ln}</span></div>)}</div>;
   });
 }
 function Table({ t }) {
@@ -104,14 +110,14 @@ function Table({ t }) {
   const side = /적/.test(String(t.attrs?.title || '')) ? 'red' : 'blue';
   return (
     <div style={{ overflowX: 'auto' }}>
-      {t.attrs?.title && <div style={{ fontSize: 13, fontWeight: 700, margin: '4px 0' }}>{t.attrs.title}</div>}
-      <table style={{ borderCollapse: 'collapse', fontSize: 13, minWidth: '100%' }}>
+      {t.attrs?.title && <div style={{ fontSize: 14, fontWeight: 700, margin: '4px 0' }}>{t.attrs.title}</div>}
+      <table style={{ borderCollapse: 'collapse', fontSize: 14, minWidth: '100%' }}>
         <tbody>
           {(t.content || []).map((r, i) => (
             <tr key={i}>
               {(r.content || []).map((c, k) => {
                 const a = c.attrs || {};
-                return <td key={k} colSpan={a.colspan || 1} rowSpan={a.rowspan || 1} style={{ border: `1px solid ${C.input}`, padding: '4px 8px', textAlign: a.align || 'left', verticalAlign: a.valign || 'top', lineHeight: 1.5 }}>{org && i > 0 && k > 0 ? <OrgCell c={c.content} side={side} /> : <Inline c={c.content} />}</td>;
+                return <td key={k} colSpan={a.colspan || 1} rowSpan={a.rowspan || 1} style={{ border: `1px solid ${C.input}`, padding: '6px 8px', textAlign: a.align || 'left', verticalAlign: a.valign || 'top', lineHeight: 1.5, ...(i === 0 || (org && k === 0) ? { background: '#F2F4F6', fontWeight: 600, whiteSpace: i === 0 ? 'nowrap' : undefined } : {}) }}>{org && i > 0 && k > 0 ? <OrgCell c={c.content} side={side} /> : <Inline c={c.content} />}</td>;
               })}
             </tr>
           ))}
@@ -122,12 +128,14 @@ function Table({ t }) {
 }
 function Annexes({ doc, bundle, images }) {
   const [zoom, setZoom] = useState(null);
-  const shown = new Set((bundle.drawing?.layers || []).map((l) => l.id));
+  const [map, setMap] = useState(null); // 「지도에서 보기」 로 연 별지 { id, title }
+  const shown =new Set((bundle.drawing?.layers || []).map((l) => l.id));
   const counters = [];
   let annex = -1;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {zoom && <ImageZoom src={zoom.src} title={zoom.title} onClose={() => setZoom(null)} />}
+      {map && <SheetMap bundle={bundle} id={map.id} title={map.title} onClose={() => setMap(null)} />}
       {(doc?.content || []).map((b, k) => {
         if (b.type === 'table') return <Table key={k} t={b} />;
         if (b.type === 'odrawing') {
@@ -136,17 +144,19 @@ function Annexes({ doc, bundle, images }) {
           const pic = images?.[b.attrs.sheetId];
           return (
             <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{b.attrs.title || '투명도'}</span>
               {pic ? <button type="button" onClick={() => setZoom({ src: pic, title: b.attrs.title })} style={{ padding: 0, border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: '#FFFFFF', cursor: 'zoom-in' }}><img src={pic} alt={b.attrs.title || '투명도'} style={{ display: 'block', width: '100%', maxHeight: 420, objectFit: 'contain' }} /></button>
                 : bundle.sheetImages?.[b.attrs.sheetId] ? <span style={{ fontSize: 13, color: C.sub }}>그림 불러오는 중…</span>
                 : shown.has(id) && ov.length ? <div style={{ height: 300, borderRadius: 10, overflow: 'hidden', border: `1px solid ${C.line}` }}><GeoMap overlays={ov} height={300} static label={b.attrs.title} /></div>
                 : <span style={{ fontSize: 13, color: C.sub }}>{shown.has(id) ? '그린 내용 없음' : '비공개 투명도'}</span>}
+              {/* 투명도 탭 대신 별지마다 (사용자 2026-12-03 「원문보기의 부록과 투명도를 분리하니 이상한데」) — 공개된 층이고 도형이 있을 때만 (ov 는 그 층에 도형이 없으면 빈다 · 비공개 층엔 안 나온다) */}
+              {shown.has(id) && ov.length > 0 && <button type="button" onClick={() => setMap({ id, title: b.attrs.title })} style={{ alignSelf: 'flex-start', height: 38, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: '#FFFFFF', color: '#191F28', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>지도에서 보기</button>}
             </div>
           );
         }
         if (b.type !== 'opara') return null;
         const a = b.attrs || {};
         const d = a.indent || 0;
+        if (!a.body && String(a.pid || '').endsWith('#body')) return <div key={k} style={{ paddingLeft: 34, fontSize: 15, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}><Inline c={b.content} /></div>; // 번호 없는 본문 문단 — 부록 제목이 아니다 (검수 2026-12-03)
         if (!a.body) {
           // 부록 / 부록 안의 항목 제목
           if (d === 0) { annex += 1; counters.length = 0; return <h3 key={k} id={'od-' + (a.pid || 'anx' + annex)} style={{ margin: '18px 0 4px', fontSize: 17, borderBottom: `2px solid ${C.ink}`, paddingBottom: 4 }}>부록 「{KO[annex] || annex + 1}」 <Inline c={b.content} /></h3>; }
@@ -168,27 +178,51 @@ function Annexes({ doc, bundle, images }) {
 
 // a 별지 그림 full screen (pinch / wheel zoom is the browser's own on the image) · 닫기
 export function ImageZoom({ src, title, onClose }) {
+  const [z, setZ] = useState(1); // 1 = 화면 폭에 맞춤
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true); }, [onClose]);
+  const zb = { width: 44, height: 44, borderRadius: 10, border: '1px solid #4E5968', background: 'transparent', color: '#E5E8EB', fontSize: 18, cursor: 'pointer' };
   return (
     <div role="dialog" aria-label={title || '그림'} style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#191F28', display: 'flex', flexDirection: 'column' }}>
       <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, color: '#E5E8EB' }}>
         <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{title || '그림'}</span>
+        <button type="button" aria-label="작게" disabled={z <= 1} onClick={() => setZ((v) => Math.max(1, +(v - 0.5).toFixed(1)))} style={{ ...zb, opacity: z <= 1 ? 0.4 : 1 }}>−</button>
+        <span style={{ minWidth: 48, textAlign: 'center', fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>{Math.round(z * 100)}%</span>
+        <button type="button" aria-label="크게" disabled={z >= 4} onClick={() => setZ((v) => Math.min(4, +(v + 0.5).toFixed(1)))} style={{ ...zb, opacity: z >= 4 ? 0.4 : 1 }}>+</button>
         <button onClick={onClose} aria-label="닫기" style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #4E5968', background: 'transparent', color: '#E5E8EB', fontSize: 14, cursor: 'pointer' }}>✕ 닫기</button>
       </header>
-      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', touchAction: 'pan-x pan-y pinch-zoom' }}>
-        <img src={src} alt={title || '그림'} style={{ maxWidth: 'none', width: '100%', height: 'auto', background: '#FFFFFF' }} />
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', touchAction: 'pan-x pan-y pinch-zoom' }}>
+        <img src={src} alt={title || '그림'} style={{ display: 'block', maxWidth: 'none', width: `${z * 100}%`, height: 'auto', background: '#FFFFFF' }} />
       </div>
     </div>
   );
 }
 
-const TABS = ['기본문', '부록', '투명도'];
+// 별지 한 장을 전체 화면 지도로 (부록의 「지도에서 보기」) — 보기 전용 · 작전지역 · 지경선 참고 층과 함께. Esc 는 이 창만 닫는다 (ImageZoom 과 같은 방식)
+function SheetMap({ bundle, id, title, onClose }) {
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true); }, [onClose]);
+  const ov = withAo(bundle, [id]);
+  return (
+    <div role="dialog" aria-label={title || '투명도'} style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: font, color: C.ink }}>
+      <header style={{ height: 64, flex: 'none', boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #E5E8EB' }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title || '투명도'}</span>
+        <button type="button" onClick={onClose} aria-label="닫기" style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
+      </header>
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <GeoEditorMap key={id} overlays={ov} height="100%" chip="상급부대 투명도 · 보기 전용" docKey={'hq:' + id} label={title || '상급부대 투명도'} />
+      </div>
+    </div>
+  );
+}
+
+// 투명도 탭은 뺐다 — 부록의 별지마다 「지도에서 보기」 (사용자 2026-12-03 「원문보기의 부록과 투명도를 분리하니 이상한데」)
+const TABS = ['기본문', '부록'];
 // 목차 (inline 레일): the 항 of the 기본문, then each 부록 — click = scroll to that heading (the 작전명령 편집기's 목차 레일)
 function tocOf(o) {
   const out = (o.nodes || []).map((n, i) => ({ id: 'od-' + n.id, label: `${i + 1}. ${n.title || n.body || ''}`, num: String(i + 1) }));
   let annex = -1;
   for (const b of o.annexDocRich?.content || []) {
     const a = b.attrs || {};
-    if (b.type !== 'opara' || a.body || (a.indent || 0) !== 0) continue;
+    if (b.type !== 'opara' || a.body || (a.indent || 0) !== 0 || String(a.pid || '').endsWith('#body')) continue;
     annex += 1;
     const t = (b.content || []).map((x) => x.text || '').join('');
     out.push({ id: 'od-' + (a.pid || 'anx' + annex), annex: true, label: `부록 「${KO[annex] || annex + 1}」 ${t}`, num: KO[annex] || String(annex + 1) });
@@ -208,7 +242,8 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
   const view = viewProp !== undefined ? viewProp : viewState;
   const setView = (k) => { setViewState(k); onView?.(k); };
   const o = bundle.manual_opord || {};
-  const ov = hqOverlays(bundle);
+  // 제목: 올린 파일 이름 (…_최종.hwpx) 대신 발령 부대 · 명령 번호 (없으면 받은 제목에서 확장자만 뗀다)
+  const docTitle = [head?.issuing_unit, head?.order_number].filter((x) => String(x || '').trim()).join(' ') || String(title || '작전명령').replace(/\.(hwpx?|pdf|docx?|json|odt|rtf)$/i, '').replace(/_/g, ' ');
   useEffect(() => { if (inline) return undefined; const k = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, inline]);
   // 목차 띠 (태블릿 — 펼침 메뉴 대신 늘 보이는 왼쪽 띠, 번호만 — 본문 폭을 살린다 2026-10-28): 항 1~5 · 부록 가~마, 누르면 그 제목으로
   // 스크롤, 스크롤에 따라 지금 읽는 항이 강조되고 그 이름이 제목 줄에 나온다
@@ -281,25 +316,25 @@ export default function OrderDoc({ bundle, title, onClose, taskId, inline = fals
   }
   return (
     <div role={inline ? 'region' : 'dialog'} aria-label="상급부대 작전명령" style={inline ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, display: 'flex', fontFamily: font, color: C.ink } : { position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(25,31,40,0.5)', display: 'flex', justifyContent: 'center', fontFamily: font, color: C.ink }}>
-      <div style={{ width: inline ? '100%' : 'min(960px, 100%)', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 10 : 0, overflow: 'hidden' }}>
+      <div style={{ width: '100%', height: '100%', background: '#FFFFFF', display: 'flex', flexDirection: 'column', borderRadius: inline ? 10 : 0, overflow: 'hidden' }}>
         <header style={{ borderBottom: '1px solid #E5E8EB', height: inline ? 40 : 64, flex: 'none', background: '#FFFFFF', color: '#191F28', display: 'flex', alignItems: 'center', gap: 8, padding: inline ? '0 10px' : '0 24px' }}>
           {/* 제목 한 줄 · 설명은 오른쪽 회색 (사용자 2026-11-12 「탑바 … 일관성있게」 — 작은 윗줄 + 제목 두 줄이었다) */}
-          {!inline && <FrameTitle title={title || '작전명령'} sub={`상급부대 계획 · 명령${bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}`} />}
-          {TABS.map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${tab === t ? '#E8F3FF' : '#D1D6DB'}`, background: tab === t ? '#E8F3FF' : 'transparent', color: tab === t ? '#1B64DA' : '#191F28', fontSize: 14, fontWeight: tab === t ? 700 : 500, cursor: 'pointer' }}>{t}{t === '투명도' ? ` ${ov.length}` : ''}</button>)}
+          {!inline && <FrameTitle title={docTitle} sub={`상급부대 계획 · 명령${bundle.exported_at ? ` · ${bundle.exported_at.slice(0, 10)}` : ''}`} />}
+          {/* 탭 = 회색 묶음 · 고른 칸 흰색 (문제지 탭과 같은 모양 — 낱개 테두리 단추 넷이 「닫기」 와 구분되지 않았다) */}
+          <div role="tablist" aria-label="문서 보기" style={{ flex: 'none', display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: '#F2F4F6' }}>
+            {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: 'none', background: tab === t ? '#FFFFFF' : 'transparent', boxShadow: tab === t ? '0 1px 2px rgba(0,0,0,.12)' : 'none', color: tab === t ? '#191F28' : '#6B7684', fontSize: 14, fontWeight: tab === t ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer' }}>{t}</button>)}
+          </div>
           {inline && <span style={{ flex: 1 }} />}
-          <button aria-label="닫기" onClick={onClose} style={{ height: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, cursor: 'pointer' }}>닫기</button>
+          <button type="button" aria-label="닫기" onClick={onClose} style={{ flex: 'none', height: 44, padding: '0 14px', marginLeft: 8, borderRadius: 10, border: '1px solid #D1D6DB', background: 'transparent', color: '#191F28', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>✕ 닫기</button>
         </header>
-        {tab === '투명도' ? (
-          <div style={{ flex: 1, minHeight: 0 }}>
-            {ov.length ? <GeoEditorMap overlays={ov} height="100%" chip="상급부대 투명도 · 보기 전용" docKey="hq" label="상급부대 투명도" /> : <p style={{ padding: 24, color: C.sub }}>투명도 없음</p>}
+        {/* 투명도 탭 · 「별지」 고르기는 뺐다 — 부록의 별지마다 「지도에서 보기」 (사용자 2026-12-03 「원문보기의 부록과 투명도를 분리하니 이상한데」) */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '20px 28px 40px' }}>
+          <div style={{ maxWidth: tab === '기본문' ? 860 : 1040, margin: '0 auto' }}>
+          {tab === '기본문'
+            ? <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}><HeadingBlock h={head} />{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
+            : o.annexDocRich ? <Annexes doc={o.annexDocRich} bundle={bundle} images={images} /> : <p style={{ color: C.sub }}>부록 없음</p>}
           </div>
-        ) : (
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '20px 28px 40px' }}>
-            {tab === '기본문'
-              ? <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}><HeadingBlock h={head} />{(o.nodes || []).map((n, i) => <Node key={n.id || i} n={n} d={0} i={i} />)}</div>
-              : o.annexDocRich ? <Annexes doc={o.annexDocRich} bundle={bundle} images={images} /> : <p style={{ color: C.sub }}>부록 없음</p>}
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ import { okLL, geoOne, mergeBrief } from './bundle.js';
 import { hqEditable, imgDir, saveSheetImages, saveHq } from './store.js';
 import { drawArea } from './area.js';
 import { readOrderGeo, DOC_EXT, parseDoc, gatherPart, importReport } from './importDoc.js';
-import { figJobs, figureJob } from './figures.js';
+import { figJobs, figureJob, figReset } from './figures.js';
 import { enemyDraft } from './enemyDraft.js';
 import { ipbDraft } from './ipbDraft.js';
 
@@ -46,6 +46,7 @@ hq.post('/tasks/:id/hq/import', need('instructor'), express.raw({ type: () => tr
     } else if (DOC_EXT.has(ext)) {
       const { nodes, header, annexDoc, annexes, images, geoText } = await parseDoc(req.body, ext);
       const was = P(taskOf(t.id).hq_bundle, null);
+      figReset(t.id); // 돌던 도식 판독은 옛 문서의 것
       const sheetImages = saveSheetImages(t.id, images);
       const bundle = { format: 'oplan-bundle/1', kind: 'higher', ...(header && Object.keys(header).length ? { header } : {}),
         manual_opord: { nodes, ...(annexDoc ? { annexDocRich: annexDoc, annexes: annexes || [] } : {}) }, ...(sheetImages ? { sheetImages } : {}) };
@@ -69,6 +70,7 @@ hq.delete('/tasks/:id/hq', need('instructor'), (req, res) => {
   const br = P(t.brief, {});
   for (const k of ['enemyOob', 'enemyUnplaced', 'aoManual', 'aoiManual', 'oursUnit', 'enemySheets']) delete br[k];
   run("UPDATE tasks SET hq_bundle = NULL, hq_meta = NULL, hq_show = '[]', brief = ? WHERE id = ?", J(br), t.id);
+  figReset(t.id);
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
   changedTask(t);
   res.json(taskRow(taskOf(t.id), true));
@@ -100,6 +102,7 @@ hq.post('/tasks/:id/hq/from/:src', need('instructor'), (req, res) => {
   const s = taskRaw(req.params.src); // 시나리오 보관함은 교관끼리 같이 쓴다 (다른 교관 과제의 상급부대 명령도 가져온다 — 학생 답안 · 채점은 아님)
   if (!s.hq_bundle) throw new HttpError(404, '상급부대 계획이 없습니다');
   // the 별지 그림 come along (their own copy — the source task may change its document later)
+  figReset(t.id);
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
   if (fs.existsSync(imgDir(s.id))) fs.cpSync(imgDir(s.id), imgDir(t.id), { recursive: true });
   run('UPDATE tasks SET scenario = ?, hq_order_no = ?, area = ? WHERE id = ?', t.scenario.trim() ? t.scenario : s.scenario, s.hq_order_no || t.hq_order_no, s.area || t.area, t.id);

@@ -122,7 +122,7 @@ function overlayOf(Gen, def) {
     // (교관 2026-10-30 「편집기에 오브젝트 안 올라간다」); 그리기는 편집기 자체 도구로, 편제 배치만 mark
     const tool = ro || embedded ? null : s.pick ? 'mark' : s.dt || (s.mode ? MODE_TOOL[s.mode] : null) || null;
     // 편제 판 (기동 방책도): 이 방책의 전투편성 · 지도에 놓인 부대 (oobId 링크) 수
-    const org = s.type === 'friendly' ? orgUnitsOf(sub, s.coa, def, ctx.readOnly) : null;
+    const org = s.type === 'friendly' ? orgUnitsOf(sub, s.coa, def, ctx.readOnly, ctx.task?.unit) : null;
     const placed = {};
     if (org) for (const sh of (ed.handle.current?.getValue?.()?.shapes) || ed.last?.shapes || s.value?.shapes || []) if (sh && sh.type === 'unit' && sh.oobId) placed[sh.oobId] = (placed[sh.oobId] || 0) + 1;
     const usePalette = s.mode === 'symbol' || s.mode === 'line';

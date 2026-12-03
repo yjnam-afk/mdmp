@@ -7,7 +7,7 @@ import './overlayEditorPane.css'
 
 const TH_W = 264
 const TH_H = 96
-const INK = '#ffffff'
+const INK = '#191F28'
 
 function GroupThumb({ members }: { members: OverlayShape[] }) {
   const ref = useRef<HTMLCanvasElement>(null)

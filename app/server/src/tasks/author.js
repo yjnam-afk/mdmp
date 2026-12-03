@@ -4,7 +4,7 @@ import express from 'express';
 import fs from 'node:fs';
 import { one, all, run, now, J, P } from '../db.js';
 import { emit } from '../live.js';
-import { HttpError } from '../http.js';
+import { HttpError, asyncRoute } from '../http.js';
 import { need } from '../accounts/session.js';
 import { defaultRubric } from '../grading/rubrics.js';
 import { BRIEF_KEYS, okLL } from '../hq/bundle.js';
@@ -13,6 +13,11 @@ import { drawArea, DEPTH_KEYS } from '../hq/area.js';
 import { importReport } from '../hq/importDoc.js';
 import { taskRow, taskOf, isBeforeOpen, changed, changedTask, onClosed } from './model.js';
 import { subRow } from '../answers/model.js';
+import { UNITS, echelonOf } from '../../../shared/echelon.js';
+import { freezeRubric, unfreezeRubric } from '../../../shared/mdmp.js';
+import { terrainSave } from '../map/terrainShape.js';
+import { avenueSave } from '../../../shared/avenueRows.js';
+import { terrainDir } from '../map/terrain.js';
 
 export const author = express.Router();
 
@@ -23,6 +28,9 @@ function taskFields(b, t) {
   for (const [k, max] of Object.entries(TEXT)) if (b[k] !== undefined) {
     const v = String(b[k] ?? '').trim();
     if (v.length > max) throw new HttpError(400, `${k} 입력이 너무 깁니다`);
+    // 작전 부대는 셋 중 하나 (중대 · 보병대대(증강) · 연대 — shared/echelon.js UNITS · 화면 글자 · 기본 편성 · AI 지시문이 이 값으로 갈린다, 사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 ·
+    //   그거에 따라 바뀌는 게 있어야 하는 거 아녀?」). 빈 값 · 이미 저장된 옛 값 (그대로 다시 보낸 것) 은 통과
+    if (k === 'unit' && v && !UNITS.includes(v) && !(t && v === String(t.unit ?? ''))) throw new HttpError(400, `작전 부대는 ${UNITS.join(' · ')} 중 하나입니다`);
     out[COLS[k]] = v;
   }
   if (b.type !== undefined) {
@@ -48,7 +56,10 @@ function taskFields(b, t) {
   return out;
 }
 // 문제지 IPB 자료: 정해진 칸만 · 글 4000자 · 고가치표적 행 60개 (칸마다 200자)
-const IPB_FIELDS = { area: [], enemy: [], terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'bmnt', 'rise', 'set', 'eent', 'mrise', 'mset', 'moon', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [] };
+//   지형분석은 글 칸 (탭마다 메모) 에 더해 aetem 닮은 구조 자료: kt (핵심지형 표 행 40개) · ktGone (지운 자동 후보) · an (분석 결과 — 범례 · 지형 효과 · 관측소 후보 · 병목 · 접근로 선.
+//   히트맵 그림은 파일 — map/terrain.js) — 모양 · 크기는 map/terrainShape.js terrainSave (사용자 2026-12-03 「가장 중요한 영역은 여전히 텍스트필드잖아」)
+// 접근로 탭 (사용자 2026-12-03 「접근로는 따로 보여줘야 하는 정보가 많지 않나?」): avenue = 기준 폭 · 표 행 · 명령서 원문 · 분석 지문 — shared/avenueRows.js avenueSave (지도 도형은 파일 — map/avenues.js)
+const IPB_FIELDS = { area: [], enemy: [], avenue: [], terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'bmnt', 'rise', 'set', 'eent', 'mrise', 'mset', 'moon', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [], civil: ['area', 'struct', 'cap', 'org', 'people', 'event', 'effect'] };
 const ipbOf = (x) => {
   if (!x || typeof x !== 'object') throw new HttpError(400, 'IPB 자료가 올바르지 않습니다');
   const out = {};
@@ -57,13 +68,18 @@ const ipbOf = (x) => {
     if (!v || typeof v !== 'object') continue;
     const o = { on: !!v.on };
     for (const f of fs) if (v[f] != null) o[f] = String(v[f]).slice(0, 4000);
+    if (k === 'terrain') Object.assign(o, terrainSave(v));
+    if (k === 'avenue') Object.assign(o, avenueSave(v));
     if (k === 'hvt') o.rows = (Array.isArray(v.rows) ? v.rows : []).slice(0, 60).map((r) => Object.fromEntries(['cat', 'name', 'loc', 'note'].map((f) => [f, String(r?.[f] ?? '').slice(0, 200)])));
     out[k] = o;
   }
   return out;
 };
 const CODE_PREFIX = { def: 'D-', atk: 'A-' };
-const DEFAULT_TITLE = { def: '대대 방어 작전명령', atk: '대대 공격 작전명령' };
+// 기본 제목 = 작전 부대 + 유형 (중대 공격 작전명령 · 대대 방어 작전명령 · 연대 … — 사용자 2026-12-03 작전 부대별). 대대 · 빈 값 · 모르는 값은 전과 같이 「대대 …」
+const defaultTitle = (type, unit) => `${echelonOf(unit).self} ${type === 'def' ? '방어' : '공격'} 작전명령`;
+// 교관이 고치지 않은 제목인가 — 그 유형의 기본 제목 (어느 작전 부대 것이든: 전에 만든 중대 · 연대 과제는 제목이 「대대 …」 였다)
+const isDefaultTitle = (title, type) => UNITS.some((u) => title === defaultTitle(type, u));
 const nextCode = (type) => {
   const used = new Set(all('SELECT code FROM tasks').map((x) => x.code));
   for (let i = 1; ; i++) { const c = CODE_PREFIX[type === 'def' ? 'def' : 'atk'] + String(i).padStart(2, '0'); if (!used.has(c)) return c; }
@@ -74,12 +90,12 @@ author.post('/tasks', need('instructor'), (req, res) => {
   const f = taskFields({ ...b, type }, null);
   const r = run(`INSERT INTO tasks (code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, status, targets, created_by, created_at)
     VALUES (?, ?, ?, '보병학교', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
-  nextCode(type), f.title || DEFAULT_TITLE[type], type, f.unit || '보병대대(증강)', f.minutes || 180,
-  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type)), f.targets || '[]', req.user.id, now());
+  nextCode(type), f.title || defaultTitle(type, f.unit), type, f.unit || '보병대대(증강)', f.minutes || 180,
+  f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type, f.unit || '보병대대(증강)')), f.targets || '[]', req.user.id, now());
   changed(r.lastInsertRowid, 'instructor');
   res.json(taskRow(taskOf(r.lastInsertRowid), true));
 });
-author.put('/tasks/:id', need('instructor'), (req, res) => {
+author.put('/tasks/:id', need('instructor'), asyncRoute(async (req, res) => {
   const t = taskOf(req.params.id);
   const b = req.body || {};
   // once students write, the scenario is fixed; only the deadline / limit / targets can change
@@ -148,12 +164,28 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
     const was = P(t.config, {});
     f.config = J({ ...(live ? { ...b.config, outputs: was.outputs, layers: was.layers } : b.config), ...(was.sampled ? { sampled: was.sampled } : {}) }); // 고른 2차 채점 표본은 그대로
   }
+  // 작전 부대 (이번에 바꿨으면 새 값) — 기본 제목 · 기본 채점 기준이 따라간다 (사용자 2026-12-03 작전 부대별)
+  const nu = f.unit !== undefined ? f.unit : t.unit;
+  // 채점 기준을 통째로 바꾸는 것 (유형 · 작전 부대 변경) 은 출제 중 (draft) 에만 — 공개 예정 과제는 이미 배포한 것이라 기준이 굳었다 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야」)
+  const draft = t.status === 'draft';
   if (b.type && !live && b.type !== t.type) {
     const nt = b.type === 'def' ? 'def' : 'atk';
-    f.rubric = J(defaultRubric(nt));
+    if (!draft) throw new HttpError(409, '배포한 과제는 작전 유형을 바꿀 수 없습니다. 배포를 되돌린 뒤 바꾸세요');
+    f.rubric = J(defaultRubric(nt, nu));
     // 유형을 바꾸면 기본 제목 · 번호도 따라간다 (D-06 이 공격인데 「대대 방어 작전명령」 이던 버그 — 사용자 2026-11-13). 교관이 고친 제목 · 번호는 그대로
-    if (b.title === undefined && t.title === DEFAULT_TITLE[t.type]) f.title = DEFAULT_TITLE[nt];
+    if (b.title === undefined && isDefaultTitle(t.title, t.type)) f.title = defaultTitle(nt, nu);
     if (t.code.startsWith(CODE_PREFIX[t.type])) f.code = nextCode(nt);
+  } else if (!live && f.unit !== undefined && f.unit !== t.unit) {
+    // 작전 부대만 바꿨다: 기본 제목이면 「중대 … / 연대 …」 로 따라간다 (유형 바꿀 때와 같은 방식 · 교관이 고친 제목은 그대로)
+    if (b.title === undefined && isDefaultTitle(t.title, t.type)) f.title = defaultTitle(t.type, nu);
+    // 채점 기준: 교관이 손대지 않은 기본값 (옛 작전 부대의 기본값과 글자가 같고 from.edited 가 아님) 이고 학생 답안이 없을 때만 새 작전 부대의 기본값으로 — 고친 것은 그대로
+    if (draft && b.rubric === undefined && !one('SELECT id FROM submissions WHERE task_id = ? AND is_key = 0 LIMIT 1', t.id)) {
+      const cur = P(t.rubric, null);
+      if (cur && !cur.from?.edited && JSON.stringify(cur) === JSON.stringify(defaultRubric(t.type, t.unit))) {
+        const nr = defaultRubric(t.type, nu);
+        if (JSON.stringify(nr) !== JSON.stringify(cur)) f.rubric = J(nr);
+      }
+    }
   }
   if (b.closeAt !== undefined) {
     if (b.closeAt !== null && Number.isNaN(Date.parse(b.closeAt))) throw new HttpError(400, '마감 시각이 올바르지 않습니다');
@@ -162,10 +194,10 @@ author.put('/tasks/:id', need('instructor'), (req, res) => {
   }
   const keys = Object.keys(f);
   if (keys.length) { run(`UPDATE tasks SET ${keys.map((k) => k + ' = ?').join(', ')} WHERE id = ?`, ...keys.map((k) => f[k]), t.id); changedTask(t); }
-  // 우리 부대가 바뀌면 작전지역 · 관심지역도 그 대대 구역으로
-  if (oursChanged) drawArea(t.id);
+  // 우리 부대가 바뀌면 작전지역 · 관심지역도 그 대대 구역으로 — 다 그린 뒤에 답한다 (전엔 기다리지 않아 선택 칸은 새 부대인데 지도는 옛 작전지역이었다 — 2026-12-03)
+  if (oursChanged) await drawArea(t.id).catch((e) => console.error('drawArea', t.id, e.message));
   res.json(taskRow(taskOf(t.id), true));
-});
+}));
 // check list shown by 과제 출제 before 배포
 // step = 고치는 출제 단계 (0 과제 · 1 문제지) — 화면이 이름으로 가르지 않게 (출제 점검 · 과제 현황 카드 · 배포 막기가 같은 목록)
 export function authorChecks(t) {
@@ -200,7 +232,7 @@ export function keyComplete(t) {
 // 배포를 막는 것 모두 (과제 현황 출제 중 카드 · 출제 화면 배포 단계 · 배포 요청이 같은 기준): 서버 필수 항목 + 루브릭 (가중치 합계 100% · 치명적 오류 하나 이상)
 //   + 모범답안 다 쓰기 (사용자 2026-11-13 「아직 작성 안 된 상태에서 배포가 되네???」 — 모범답안이 비어 AI 비교 · 채점 기준이 없는 과제가 나갔다)
 export function publishMissing(t) {
-  const rub = P(t.rubric, defaultRubric(t.type));
+  const rub = P(t.rubric, defaultRubric(t.type, t.unit));
   return [...authorChecks(t).filter((k) => !k.ok).map((k) => k.name),
     ...((rub.areas || []).reduce((n, x) => n + (Number(x.w) || 0), 0) === 100 ? [] : ['루브릭 가중치']), ...((rub.fatal || []).length ? [] : ['치명적 오류 기준']),
     ...(keyComplete(t) ? [] : ['모범답안'])];
@@ -218,14 +250,19 @@ author.post('/tasks/:id/publish', need('instructor'), (req, res) => {
   //   때까지 학생이 계속 쓰고 낼 수 있었다 (코드 점검 2026-11-13). 따로 준 마감이 있으면 그것
   const closeAt = b.closeAt ? iso(b.closeAt) : new Date(Date.parse(openAt) + Math.max(30, Number(t.minutes) || 0) * 60000).toISOString();
   if (closeAt <= openAt) throw new HttpError(400, '공개 · 마감 시각을 확인하세요 (마감은 공개 뒤)');
-  run('UPDATE tasks SET status = ?, open_at = ?, close_at = ? WHERE id = ?', openAt <= now() ? 'open' : 'scheduled', openAt, closeAt, t.id);
+  // 배포 = 채점 기준을 굳히는 순간 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야 하는거고」): 과제 루브릭에 그때의 항목 가중치 · 항목 종류 · 명령 평가표 줄을 함께 붙인다 (shared freezeRubric).
+  //   이 뒤로 템플릿 · 기본값 · 켤 때 옮기기 · 교관 편집이 이 과제의 기준을 바꾸지 못한다. 공개 예정을 다시 배포 (시각만 고침) 하면 처음 굳힌 것 그대로
+  const rb0 = P(t.rubric, null) || defaultRubric(t.type, t.unit);
+  const rubric = rb0.pub ? rb0 : freezeRubric(rb0, t.type, now());
+  run('UPDATE tasks SET status = ?, open_at = ?, close_at = ?, rubric = ? WHERE id = ?', openAt <= now() ? 'open' : 'scheduled', openAt, closeAt, J(rubric), t.id);
   changed(t.id, undefined, true);
   res.json(taskRow(taskOf(t.id), true));
 });
 author.post('/tasks/:id/unpublish', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   if (t.status !== 'scheduled') throw new HttpError(409, '공개 예정인 과제만 되돌릴 수 있습니다');
-  run("UPDATE tasks SET status = 'draft' WHERE id = ?", t.id);
+  // 출제 중으로 돌아가면 굳힌 채점 기준을 풀어 다시 고칠 수 있다 (다시 배포할 때 그때 것으로 굳는다)
+  run("UPDATE tasks SET status = 'draft', rubric = ? WHERE id = ?", J(unfreezeRubric(P(t.rubric, null) || defaultRubric(t.type, t.unit))), t.id);
   changed(t.id, 'all'); // 출제 중으로 돌아감 — 학생 목록에서 빠지게
   res.json(taskRow(taskOf(t.id), true));
 });
@@ -247,6 +284,7 @@ author.delete('/tasks/:id', need('instructor'), (req, res) => {
   run('DELETE FROM questions WHERE task_id = ?', t.id);
   run('DELETE FROM tasks WHERE id = ?', t.id);
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
+  fs.rmSync(terrainDir(t.id), { recursive: true, force: true }); // 지형분석 히트맵 그림
   emit('task', { taskId: t.id, status: 'deleted' }, t.status === 'draft' ? 'instructor' : 'all');
   res.json({ ok: true });
 });

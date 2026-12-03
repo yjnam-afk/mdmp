@@ -139,7 +139,7 @@ export const DEFAULT_NODE_TEXT: Record<string, string> = {
   'exec-concept': '작전개념', 'exec-tasks': '예하부대 과업', 'exec-coord': '협조지시',
   'sig-cmd': '지휘', 'sig-net': '통신',
   // 소속부대 초안이 더하는 지휘관 의도 줄(FP-051 W2, ownDraftSeed) — 핵심과업 라벨과, 지휘관 칸이 비었을 때의 빈칸 표시.
-  'exec-keytasks': '핵심과업', 'own-exec-purpose': '지휘관 입력', 'own-exec-keytasks': '지휘관 입력',
+  'exec-keytasks': '주요과업', 'own-exec-purpose': '지휘관 입력', 'own-exec-keytasks': '지휘관 입력',
 }
 // 워터마크 제거한 실제 본문 — 기본 텍스트를 그대로 두면 빈 것으로 본다.
 // 옛 워터마크('대대장 의도' → 2026-08-18 '지휘관 의도' 개칭)가 남은 저장본도 빈 것으로.
@@ -152,6 +152,7 @@ function realBody(nd: ManualNode): string {
   if (nd.id === 'sit-mlcoa' && b === '적 최가능 방책') return ''   // 옛 워터마크(2026-09-28 교범 표기 통일)
   if (nd.id === 'sit-attach' && b === '지휘 및 지원관계') return ''  // 옛 워터마크(2026-10-08 '배속 및 파견', FP-051 W16-A)
   if (nd.id === 'sit-bde-intent' && b === '여단장 의도') return ''
+  if (nd.id === 'exec-keytasks' && b === '핵심과업') return ''   // 옛 줄 이름 (2026-12-03 「주요과업」 으로 통일)
   return b
 }
 
@@ -678,7 +679,7 @@ export interface AnnexCanvas {
   store: OverlayEditorStore
 }
 
-export default function OpordManualEditor({ value, onChange, situationId, openAnnex, onOpenAnnex, annexCanvas, opordKind = 'higher', docCms, gazetteer, light = false, drawingPersistence, sheetImage, sheetImageKey }: {
+export default function OpordManualEditor({ value, onChange, situationId, openAnnex, onOpenAnnex, annexCanvas, opordKind = 'higher', head, docCms, gazetteer, light = false, drawingPersistence, sheetImage, sheetImageKey }: {
   value: ManualOpord
   onChange: (m: ManualOpord) => void
   situationId: string
@@ -687,6 +688,7 @@ export default function OpordManualEditor({ value, onChange, situationId, openAn
   annexCanvas: AnnexCanvas
   opordKind?: 'higher' | 'own'             // 문서 구분 — 부록 오버레이 id 분리(annexOverlayId)
   light?: boolean                          // 편집기 카드 라이트 테마(목업 oplan-theme) — 상위 헤더 버튼이 쥔다
+  head?: React.ReactNode                  // 문서 맨 위 (스크롤 안) 에 놓는 것 — MDMP 앱의 표제 (본문과 함께 스크롤된다)
   docCms?: ControlMeasureLike[]            // 문서 통제수단(추출분) — 도면 '통제수단 불러오기' 원천
   gazetteer?: GazetteerEntry[]             // 문서 지명 좌표(contents.gazetteer) — 도면 「OPLAN 지명」 참조 레이어
   drawingPersistence?: OverlayPersistence  // MDMP port — the drawing loads / saves through the host (the plan file), not /api/overlays
@@ -871,6 +873,7 @@ export default function OpordManualEditor({ value, onChange, situationId, openAn
       {toc}
       <div className="oed-shell">
       <div ref={scrollerRef} onScroll={onScroll} className="oed-scroll">
+      {head ? <div className="oed-head" style={{ padding: '12px 16px 0' }}>{head}</div> : null}
       {/* 본문 1~5항 — 노션형 단일 문서 편집기 하나. 항 헤딩(osec)은 문서 안 고정 블록. */}
       <OpordDocEditor doc={mainDoc} light={light} onDocChange={onMainDoc} onReset={() => setResetAsk(true)} />
 
@@ -928,6 +931,11 @@ export default function OpordManualEditor({ value, onChange, situationId, openAn
           setCmImportMsg(add.length ? `${add.length}개 불러옴` : '새로 불러올 통제수단 없음')
         }
         const cmCandidates = (docCms?.length ?? 0) + tableControlMeasures(value).length
+        // 「통제수단 불러오기」 단추 · 결과 안내 · 「좌표표로 추출」 안내 글을 화면에서 숨긴다 —
+        // 작전계획 도구에서 딸려 온 것으로 이 앱의 교관 · 학생이 알 필요 없다. 기능 코드와
+        // 저장 때 좌표표로 뽑는 동작은 그대로 (사용자 2026-12-03 「통제수단이 부록의 편집기에
+        // 왜 있느냐」 「뭔 소린지도 모르겠는데 왜 여기저기 적혀 있는 거야」). 되살리려면 true.
+        const showCmImport: boolean = false
         return (
           <Modal
             title={<span style={{ whiteSpace: 'nowrap' }}>{`${label} 도면`}</span>}
@@ -935,12 +943,14 @@ export default function OpordManualEditor({ value, onChange, situationId, openAn
               <input value={a.title} placeholder="제목 (예: 작전투명도)"
                 onChange={(e) => setTitle(e.target.value)}
                 className="odr-title" style={{ ...darkInputStyle, width: 240 }} />
-              <span className="fs-xs t-faint odr-hint">이름 붙은 통제수단 도형이 저장 시 좌표표로 추출됩니다</span>
-              <Button variant="run" onClick={importDocCms} disabled={cmCandidates === 0}
-                title="문서의 통제수단(추출분·좌표표 작성분)을 도형으로 변환해 이 도면에 덧붙입니다 — 같은 이름은 건너뜁니다.">
-                통제수단 불러오기{cmCandidates ? ` ${cmCandidates}` : ''}
-              </Button>
-              {cmImportMsg && <span className="fs-xs t-accent">{cmImportMsg}</span>}
+              {showCmImport && <>
+                <span className="fs-xs t-faint odr-hint">이름 붙은 통제수단 도형이 저장 시 좌표표로 추출됩니다</span>
+                <Button variant="run" onClick={importDocCms} disabled={cmCandidates === 0}
+                  title="문서의 통제수단(추출분·좌표표 작성분)을 도형으로 변환해 이 도면에 덧붙입니다 — 같은 이름은 건너뜁니다.">
+                  통제수단 불러오기{cmCandidates ? ` ${cmCandidates}` : ''}
+                </Button>
+                {cmImportMsg && <span className="fs-xs t-accent">{cmImportMsg}</span>}
+              </>}
             </>}
             onClose={() => { setCmImportMsg(null); onOpenAnnex(null) }}
             width="92vw" height="88vh"

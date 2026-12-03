@@ -23,7 +23,7 @@
 // 답안 품질: full (모든 단계 산출물) · weak (4단계 도표 · 일부 도/서식 · 6단계 조정 · 7단계 협조지시 빠짐) · draft (1 · 2단계만, 미제출)
 import { run, one, now, J, tx } from '../db.js';
 import { hashPw, INIT_PW } from '../accounts/password.js';
-import { RUBRIC_DEFAULT, MAP_LAYERS } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, MAP_LAYERS, rubricFor } from '../../../shared/mdmp.js';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -122,7 +122,7 @@ function applyDef(s, coas, full) {
   s.msn.must = 'D일 18:00까지 진지 편성 완료 · 철수는 연대장 승인';
   s.msn.mustNot = '연대 승인 없는 철수 금지 · 연대 장애물 지대 밖 지뢰 매설 금지';
   s.msn.facts = '사실: 적 기계화보병 2개 대대 접근 · 진지 공사 30% / 가정: 하천선은 도섭 불가';
-  s.msn.intent = full ? '목적: 주방어지역 확보 · 핵심과업: 경계지역에서 적 약화, EA 1에서 격멸, 역습 · 최종상태: FEBA 회복, 적 기계화부대 격멸' : '목적: 주방어지역 확보 · 핵심과업: EA 1에서 적 격멸';
+  s.msn.intent = full ? '목적: 주방어지역 확보 · 주요과업: 경계지역에서 적 약화, EA 1에서 격멸, 역습 · 최종상태: FEBA 회복, 적 기계화부대 격멸' : '목적: 주방어지역 확보 · 주요과업: EA 1에서 적 격멸';
   if (s.msn.ccir) s.msn.ccir = 'PIR: 적 주공 접근로 (A · B) · 공격준비사격 시각 · FFIR: 장애물 구축 진척 / EEFI: 역습 부대 위치';
   if (!s.coa) return;
   const cells = { 1: ['1중대 · 전초선 운용, 적 전투력 약화', '2중대 · BP 1에서 접근로 A 차단, EA 1 격멸', '3중대 · 예비진지, 역습 준비'], 2: ['1중대 · 접근로 B 감시', '2중대 · 종심 방어', '3중대 · 측방 역습'], 3: ['정찰대 · 전방 감시', '전 중대 선형 방어', '전차소대 · 역습'] };
@@ -165,7 +165,7 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
     tasks: [{ kind: '명시', text: def ? 'D일 18:00까지 방어진지 편성' : 'D일 06:00 LD 통과', essential: true }, { kind: '명시', text: def ? 'EA 1에서 적 저지 · 격멸' : '목표 1 확보', essential: true }, { kind: '추정', text: def ? '전초선 철수 통제' : '하천 도하 지점 확보', essential: false }],
     must: 'H시 · PL 1 통과 시각 준수 · FSCL 준수', mustNot: '목표 북쪽 2km 이상 진출 금지 · 민가 지역 포병 사격 금지', facts: '사실: 적 예비 1개 중대 북쪽 고지 / 가정: 교량은 파괴되어 사용 불가',
     who: '대대는', when: def ? 'D일 18:00까지' : 'D일 06:00', where: def ? 'FEBA 일대' : '목표 1', what: def ? '방어진지를 편성하여 적 공격을 저지 · 격멸' : 'LD를 통과하여 공격 · 확보', why: '사단 주공의 북쪽 측방을 보호',
-    intent: full ? '목적: 사단 측방 보호 · 핵심과업: 하천 도하, 목표 1 확보 · 최종상태: 목표 1 확보, 역습 대비 완료' : '목적: 사단 측방 보호 · 핵심과업: 하천 도하, 목표 1 확보',
+    intent: full ? '목적: 사단 측방 보호 · 주요과업: 하천 도하, 목표 1 확보 · 최종상태: 목표 1 확보, 역습 대비 완료' : '목적: 사단 측방 보호 · 주요과업: 하천 도하, 목표 1 확보',
     ccir: 'PIR: 적 예비대 이동 여부 · FFIR: 도하 장비 가용 여부 / EEFI: 도하 지점 · 시각',
     guide2: GUIDE2[def ? 'def' : 'atk']
   };
@@ -292,7 +292,10 @@ export function seedDemo(opts = {}) {
       // QA 상태 조합 (app/qa/QA-checklist.md 2-1 · 사용자 2026-11-18 「QA」): 사전 열람 공개 예정 · 학습자료를 보내지 않은 결과 공개
       { id: 11, code: 'A-06', title: '대대 공격 작전명령 (6차)', type: 'atk', status: 'scheduled', open: 4 * DAY, close: 4 * DAY + 180, key: true, preview: true, students: [] },
       { id: 12, code: 'D-06', title: '대대 방어 작전명령 (6차)', type: 'def', status: 'released', open: -5 * DAY, close: -5 * DAY + 180, released: -4 * DAY, key: true, noLearn: true, students: active,
-        plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) }
+        plan: (k) => ({ quality: k % 5 === 4 ? 'weak' : 'full', grade: 'done' }) },
+      // 작전 부대별 예시 (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」): 중대 · 연대 과제 하나씩 — 출제 중 · 문서 없음 (unit 을 주지 않은 과제는 전과 같이 보병대대(증강))
+      { id: 13, code: 'A-07', title: '중대 공격 작전명령', type: 'atk', unit: '중대', status: 'draft', draft: true, students: [] },
+      { id: 14, code: 'D-07', title: '연대 방어 작전명령', type: 'def', unit: '연대', status: 'draft', draft: true, students: [] }
     ];
     // --many: 과제가 100개 넘게 쌓인 화면 확인용 — 지난 2년의 결과 공개 과제 120개. 껍데기가 아니라 본 샘플과 같은 경로
     //   (모범답안 · 답안 6건 · 교관 채점 완료 · AI 판정 · 학습자료) — 답안 없는 과제를 열면 「모범답안 없음」 이 떴다 (2026-11-11)
@@ -303,10 +306,10 @@ export function seedDemo(opts = {}) {
     }
     for (const P0 of PLAN) {
       if (only && (!only.has(P0.id) || one('SELECT id FROM tasks WHERE id = ?', P0.id))) continue;
-      const { type, id: tid } = P0, T = TEXT[type], rubric = RUBRIC_DEFAULT[type];
+      const { type, id: tid } = P0, T = TEXT[type], rubric = P0.unit ? rubricFor(type, P0.unit) : RUBRIC_DEFAULT[type]; // 중대 · 연대 예시 과제는 그 작전 부대의 채점 기준 (검토 2026-12-03)
       run(`INSERT INTO tasks (id, code, title, type, school, unit, minutes, scenario, hq_order_no, area, hq_order, enemy_info, current_eval, rubric, open_at, close_at, status, targets, release, released_at, created_by, created_at, brief, config, inst_note)
         VALUES (?, ?, ?, ?, '보병학교', ?, 180, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?)`,
-        tid, P0.code, P0.title, type, T.unit, P0.draft ? '' : T.scenario, P0.draft ? '' : T.hqOrderNo, T.area, P0.draft ? '' : T.hqOrder, P0.draft ? '' : T.enemy, T.current, J(rubric),
+        tid, P0.code, P0.title, type, P0.unit || T.unit, P0.draft ? '' : T.scenario, P0.draft ? '' : T.hqOrderNo, T.area, P0.draft ? '' : T.hqOrder, P0.draft ? '' : T.enemy, P0.unit ? '' : T.current, J(rubric), // 중대 · 연대 예시는 현행작전평가 (대대 전투력 글) 도 비운다
         P0.open != null ? iso(P0.open) : null, P0.close != null ? iso(P0.close) : null, P0.status, J(P0.targets || []),
         P0.status === 'released' ? J({ items: { grade: true, areas: true, common: true, comment: true, ann: true, learn: true }, missing: 'exclude' }) : '{}', P0.released != null ? iso(P0.released) : null,
         tid % 2 ? 101 : 102, iso(-12 * DAY + tid), J(P0.draft ? {} : { ...T.brief, enemy: T.enemy }), P0.draft ? '' : '방책은 도하 지점 · 접근로로 차이가 나야 한다. 예비대 투입 시점의 근거를 본다.');
@@ -393,7 +396,7 @@ export function seedDemo(opts = {}) {
   });
   fixFatalAll(); // 치명적 오류 태그가 있는 예시 답안은 답안 · AI 판정도 그 오류에 맞게
   if (!only || opts.student) studentKinds();
-  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 12 (결과 공개 4 · 진행 중 3 · 마감 2 · 공개 예정 2 · 작성 중) · 시연 학생 stu03 샘플');
+  console.log(only ? `개발용 샘플: 과제 ${[...only].join(', ')} 만 더함 (이미 있으면 건너뜀)` : '개발용 샘플: 교관 4 (관리자 · 일반 · 비활성 · 첫 로그인 전) · 학생 30 · 과제 14 (결과 공개 4 · 진행 중 3 · 마감 2 · 공개 예정 2 · 작성 중 3 — 중대 · 연대 예시 포함) · 시연 학생 stu03 샘플');
 }
 
 // 시연 학생 stu03 첫 화면에 과제 상태가 다 보이게 (사용자 2026-11-16 「학생 메인에 샘플 종류 별로 다 넣어봐」):

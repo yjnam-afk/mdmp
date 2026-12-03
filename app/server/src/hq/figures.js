@@ -91,8 +91,14 @@ function mergeEnemyTree(oob, tree) {
 // ── 별지 그림 판독 (figureRead · 사내 AI): 그림마다 지도 맞춤 (교관이 손으로 맞춘 것은 그대로) · 부대 부호 (ids auto-fig-…) — one job per
 // task at a time, its state in memory (GET /tasks/:id/hq/figures: none | running | done (report) | failed (error))
 export const figJobs = new Map();
+// 문서가 바뀌면 (다시 가져오기 · 빼기 · 보관함에서 가져오기) 돌던 판독은 낡은 것 — 그 사이 그림 파일이 지워져 python 「No such file」 이 가져오기 결과 창에 그대로 떴고,
+//   새 문서의 판독은 「이미 도는 중」 이라 시작도 안 됐다 (사용자 2026-12-03 「오류났네」). 세대 번호로 낡은 결과 · 오류를 버리고, 끝나면 새 문서로 다시 돈다
+const figGen = new Map(), figAgain = new Map();
+export const figReset = (id) => { figGen.set(id, (figGen.get(id) || 0) + 1); if (figJobs.get(id)?.state !== 'running') figJobs.delete(id); };
 export async function figureJob(id, { force = false } = {}) {
-  if (figJobs.get(id)?.state === 'running') return;
+  if (figJobs.get(id)?.state === 'running') { figAgain.set(id, { force }); return; }
+  const gen = figGen.get(id) || 0, stale = () => (figGen.get(id) || 0) !== gen;
+  figAgain.delete(id);
   figJobs.set(id, { state: 'running', at: now() });
   const onProgress = (progress) => { const job = figJobs.get(id); if (job?.state === 'running') job.progress = progress; };
   changed(id, 'instructor');
@@ -107,6 +113,7 @@ export async function figureJob(id, { force = false } = {}) {
       for (const [sid, g] of Object.entries(ob?.sheetGeo || {})) { const file = path.join(imgDir(o.id), sid + '.jpg'); if (fs.existsSync(file)) others.push({ file, corners: g.corners }); }
     }
     const r = await readFigures(checkBundle(b0), imgDir(id), P(taskOf(id).brief, {}).units, { shapes: !libraryFor(b0.header), others: others.slice(0, 60), onProgress, force });
+    if (stale()) throw new Error('stale');
     // onto the order as it is now (the editors may have saved meanwhile)
     const t = taskOf(id);
     if (!isBeforeOpen(t) || !t.hq_bundle) throw new HttpError(409, '그 사이 과제가 바뀌었습니다');
@@ -123,7 +130,7 @@ export async function figureJob(id, { force = false } = {}) {
       const mid = (ps) => ps.reduce((m, p) => [m[0] + p[0] / ps.length, m[1] + p[1] / ps.length], [0, 0]);
       const c = mid(libAo.points);
       const near = r.sectors.slice().sort((x, y) => Math.hypot(...mid(x.ao).map((v, k) => v - c[k])) - Math.hypot(...mid(y.ao).map((v, k) => v - c[k])))[0];
-      r.sectors = [{ unit: near.unit, ao: libAo.points.map((p) => [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)]) }];
+      r.sectors = r.sectors.map((x) => (x === near ? { unit: near.unit, ao: libAo.points.map((p) => [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)]) } : x)); // 나머지 대대의 판독 구역은 남긴다 (전엔 하나만 남겨 제2대대를 고르면 작전지역이 사라졌다 — 2026-12-03)
     }
     // 부록 가 전투편성의 그림 (표 · 조직도) → 전투편성표 (aetem 과업편성표 판독 — 부호 osym 칸). 교관: 「편제 이미지로 넣지 말라」
     onProgress({ stage: 'tables' });
@@ -140,7 +147,13 @@ export async function figureJob(id, { force = false } = {}) {
     drawArea(id);
     figJobs.set(id, { state: 'done', at: now(), cached: !!r.cacheHit, report: r.report, sectors: r.sectors.map((x) => x.unit), library: !!libraryFor(b.header), taskOrg: org ? org.report : null });
   } catch (e) {
-    figJobs.set(id, { state: 'failed', at: now(), error: e.message || String(e) });
+    if (stale()) figJobs.delete(id); // 낡은 판독의 오류는 알리지 않는다
+    else figJobs.set(id, { state: 'failed', at: now(), error: plain(e.message || String(e)) });
   }
+  const again = figAgain.get(id); figAgain.delete(id);
   changed(id, 'instructor');
+  // 도는 사이 문서가 바뀌었으면 새 문서로 다시 (그림이 있을 때만)
+  if (again || stale()) { const b = P(taskOf(id)?.hq_bundle, null); if (b?.sheetImages) return figureJob(id, again || {}); }
 }
+// 화면에 내는 오류 글: 프로그램 오류 원문 (Command failed … Traceback) 은 서버 기록에만
+function plain(m) { if (!/Command failed|Traceback|\.py\b/.test(m)) return m; console.error('도식 판독 오류 (원문)', m); return '그림을 읽는 중 오류가 났습니다. 「도식 다시 읽기」 를 눌러 주세요.'; }

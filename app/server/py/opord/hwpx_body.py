@@ -86,8 +86,49 @@ def hwpx_paragraphs(path: str, tables: bool = False) -> list[str]:
     return [_para_text(p, tables) for p in _top_paragraphs(zipfile.ZipFile(path))]
 
 
+# 표제의 나머지 칸 (사용자 2026-12-03 「표제가 작전명령서 업로드할 때 왜 안 채워지는지」 — 발령 부대 · 명령 번호 · 참조 지도만 뽑았다):
+#   비밀 등급 · 구두 명령 변경 · 발령 위치 · 발령 일시 · 작전명 · 관련근거. 머리 (첫 '1.' 앞) 의 짧은 줄에서 꼴이 분명한 것만 —
+#   못 찾으면 비워 둔다 (교관이 표제 칸에서 채운다). 표 안에 여러 칸이 한 줄로 붙어 올 수 있어 줄 전체가 아니라 맞는 부분만 뽑는다.
+_CLASS_RE = re.compile(r"((?:군사|훈련|연습)?\s*(?:[ⅠⅡⅢ]|[1-3I]{1,3})\s*급\s*비밀|대\s*외\s*비|평\s*문)")
+_ORAL_RE = re.compile(r"(구두\s*명령[^.;\n]{0,24}?(?:없음|있음|변경[^.;\n]{0,10}))")
+_DTG_RE = re.compile(r"((?:20)?\d{2}\s*[.년]\s*\d{1,2}\s*[.월]\s*\d{1,2}\s*[.일]?\s*(?:\([월화수목금토일]\))?\s*(?:\d{1,2}\s*[:시]\s*\d{0,2}\s*분?)?|\d{6}\s*[A-Z]?\s*(?:[A-Z]{3}|\d{1,2}\s*월)\s*(?:20)?\d{2})")
+_OPNAME_RE = re.compile(r"작전\s*명\s*[:：]?\s*[「『\"']?([^」』\"'\n;]{1,30})")
+_LOC_RE = re.compile(r"((?:대한민국|한국)\s*[,，]?\s*[가-힣 ,，]{2,30}(?:\(\s*(?:52\s?S\s?)?[A-HJ-NP-Z]{2}\s?\d{3,5}\s?\d{0,5}\s*□?\s*\))?)")
+_REFS_RE = re.compile(r"(?:관련\s*근거|참고\s*문헌|근거\s*문서)\s*[:：]?\s*(.+)")
+# 참조 지도의 좌표 묶음 (「MGRS 1:100,000 축척 지도 52S DG 32404 68498; …」) — 발령 위치 · 일시를 찾기 전에 걷어 낸다
+_MAPREF_CHUNK_RE = re.compile(r"(?:참조\s*[:：]\s*)?(?:MGRS\s*)?(?:1\s*:\s*[\d,]+\s*축척\s*지도)?\s*(?:(?:52\s?S\s?)?[A-HJ-NP-Z]{2}\s?\d{5}\s?\d{5}\s*;?\s*)+")
+# 「작전명:」 표기 없이 발령 일시 바로 뒤에 붙은 작전명 (「… 10:00격멸1호」)
+_OPNAME_TAIL_RE = re.compile(r"\d{1,2}\s*[:시]\s*\d{2}\s*분?\s*([가-힣A-Za-z]{2,12}\s?\d{0,3}\s?호?)\s*$")
+
+
+def _header_extras(head: dict[str, str], lines: list[str]) -> None:
+    for text in lines:
+        t = re.sub(r"\s+", " ", text).strip()
+        if not t or len(t) > 600:
+            continue
+        # 표 칸이 한 줄로 붙어 오는 문서 (실제 올린 문서 2026-12-03: 「작전계획 제1호원본제1보병여단참조 : MGRS … 52746한국, 강원,
+        #   평창군(DG5065□)2026. 12. 1.(화) 10:00격멸1호」) — 참조 지도의 좌표 묶음을 걷어 낸 글에서 발령 위치 · 일시 · 작전명을 찾는다
+        t2 = _MAPREF_CHUNK_RE.sub(" ", t)
+        for key, rx, cut in (("classification", _CLASS_RE, 20), ("oral_change", _ORAL_RE, 40), ("dtg", _DTG_RE, 40),
+                             ("operation_name", _OPNAME_RE, 30), ("location", _LOC_RE, 60), ("references", _REFS_RE, 120)):
+            if key in head:
+                continue
+            m = rx.search(t2 if key in ("location", "dtg") else t)
+            if not m:
+                continue
+            v = m.group(1).strip(" ,;·")
+            if v.count("(") != v.count(")"):
+                v = v.strip("()")
+            if len(v) >= 2:
+                head[key] = v[:cut]
+        if "operation_name" not in head:
+            mo = _OPNAME_TAIL_RE.search(t2)
+            if mo and not re.search(r"작전\s*(?:계획|명령)", mo.group(1)):
+                head["operation_name"] = mo.group(1).strip()[:30]
+
+
 def hwpx_header(paras: list[str]) -> dict[str, str]:
-    """문서 머리(첫 '1.' 앞)의 발령 부대 · 명령 번호 · 참조 지도."""
+    """문서 머리(첫 '1.' 앞)의 발령 부대 · 명령 번호 · 참조 지도 (+ 비밀 등급 · 구두 명령 변경 · 발령 위치 · 일시 · 작전명 · 관련근거)."""
     head: dict[str, str] = {}
     seen: list[str] = []
     at = 0
@@ -109,6 +150,7 @@ def hwpx_header(paras: list[str]) -> dict[str, str]:
             head["map_ref"] = re.sub(r"\s+", " ", r.group(1)).strip()[:120]
             at = len(seen)
         seen.append(text)
+    _header_extras(head, seen)
     # 참조 지도 모서리: 참조 줄과 그다음 두 줄 (모서리가 줄을 넘는다)
     if "map_ref" in head:
         tail = " ".join(seen[at:at + 3])

@@ -57,6 +57,7 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
   //   비어 있어도 자리를 보이고 「미작성」 (검수 Q-33 2026-11-20 「표제는 입력했을 때만 표시 · 출처 줄 · 준비명령이 맨 위」)
   const H = o0.doc?.header || {};
   const hv = (k) => String(H[k] || '').trim();
+  const sent = sub?.status === 'submitted'; // 제출본: 새 표제 칸 (구두 명령 변경 · 관련근거, 2026-12-03) 은 값이 있을 때만
   const miss = (label) => <span style={{ fontSize: 13, fontWeight: 400, color: C.warn }}>{label} 미작성</span>;
   const P =({ t, children }) => <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}><div style={{ fontSize: 15, fontWeight: 700 }}>{t}</div>{children}</div>;
   const body = (x, pad = 14) => <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.6, paddingLeft: pad, color: filled(x) ? C.ink : C.warn }}>{filled(x) ? x : '미작성'}</div>;
@@ -65,11 +66,13 @@ export function OrderPreviewBody({ task, sub, def = task?.type === 'def' }) {
         {/* 순서 = 작전명령서: 표제 → 1~5항 → 부록 · 출처 줄은 맨 아래 · 준비명령은 1단계 산출물이라 뺐다 (사용자 2026-11-20 「빼」) */}
         <section aria-label="표제" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 0 12px', borderBottom: `1px solid ${C.line}`, marginBottom: 12 }}>
           <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{hv('classification') || miss('비밀 등급')}</div>
+          {(hv('oral_change') || !sent) && <div style={{ fontSize: 14 }}>{hv('oral_change') || miss('구두 명령 변경')}</div>}
           <div style={{ alignSelf: 'flex-end', textAlign: 'right', fontSize: 14, lineHeight: 1.6 }}>
             {[['issuing_unit', '발령 부대'], ['location', '발령 위치'], ['dtg', '발령 일시']].map(([k, n]) => <div key={k}>{hv(k) || miss(n)}</div>)}
           </div>
           <div style={{ textAlign: 'center', fontSize: 17, fontWeight: 700 }}>{hv('order_number') || miss('명령 번호')} {hv('operation_name') ? `(${hv('operation_name')})` : miss('작전명')}</div>
           <div style={{ fontSize: 14 }}>참조: {hv('map_ref') || miss('참조 지도')}</div>
+          {(hv('references') || !sent) && <div style={{ fontSize: 14 }}>관련근거: {hv('references') || miss('관련근거')}</div>}
         </section>
         <P t="1. 상황">{body(situationText(o))}</P>
         <P t="2. 임무">{body(mission)}</P>

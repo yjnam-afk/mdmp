@@ -1038,7 +1038,11 @@ export default function OpordDocEditor({ doc, sections = true, compact = false, 
         <div className="oed-subbar">
           <span className="ui-info oed-info" tabIndex={0} aria-label="표 편집 도움말">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" width="11" height="11"><line x1="12" y1="10.5" x2="12" y2="17" /><line x1="12" y1="6.6" x2="12" y2="6.7" /></svg>
-            <span className="ui-tip">셀을 끌어 선택하면 여러 칸을 고를 수 있습니다 — M 병합 · S 병합 해제.<br />표 제목이 '좌표표'·'고가치표적'·'핵심표적'이면 저장 시 통제수단·IPB 로 연동됩니다.</span>
+            <span className="ui-tip">셀을 끌어 선택하면 여러 칸을 고를 수 있습니다 — M 병합 · S 병합 해제.
+              {/* 「표 제목이 '좌표표'·'고가치표적'·'핵심표적'이면 저장 시 통제수단·IPB 로 연동됩니다.」 는 숨김 —
+                  작전계획 도구에서 딸려 온 안내로 이 앱의 교관 · 학생이 알 필요 없다. 연동 동작은 그대로
+                  (사용자 2026-12-03 「뭔 소린지도 모르겠는데 왜 여기저기 적혀 있는 거야」). */}
+            </span>
           </span>
           <span className="oed-sublabel">표 제목</span>
           <input className="oed-mini" value={tableTitle} placeholder="표 제목" onChange={(e) => setTitle(e.target.value)} />
