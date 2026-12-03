@@ -238,9 +238,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     dzTimer.current = setTimeout(() => { edit({ brief: { ...brief, zoneDepths: n } }); setDz(null); }, 600);
   };
   const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 };
-  // IPB ③~⑤ (pages/problem/IpbTabs — brief.ipb) · 광명제원은 작전지역 가운데
+  // IPB ③~⑤ (pages/problem/IpbTabs — brief.ipb)
   const setIpb = (k, v) => edit({ brief: { ...brief, ipb: { ...(brief.ipb || {}), [k]: v } } });
-  const aoCenter = aoShape?.points?.length ? [aoShape.points.reduce((s, p) => s + p[0], 0) / aoShape.points.length, aoShape.points.reduce((s, p) => s + p[1], 0) / aoShape.points.length] : null;
   // 작전지역 편집 (ipb_ao) · 적 상황 편집 (the 적 sheets) — the order's 투명도 are edited in its 부록 도면 (열기)
   const editSheets = (label, only) => editable && <button style={{ ...btn(false), flex: 'none' }} onClick={() => setPop({ label, only })}>{label}</button>;
   // 지도 크게 보기: the same map full screen (닫기)
@@ -339,7 +338,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
         {tab === 3 && <TerrainTab v={brief.ipb?.terrain} set={(v) => setIpb('terrain', v)} editable={editable} />}
-        {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} center={aoCenter} />}
+        {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} />}
         {tab === 5 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} oob={brief.enemyOob || []} />}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>

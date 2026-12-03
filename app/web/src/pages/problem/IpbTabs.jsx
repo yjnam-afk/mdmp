@@ -58,65 +58,29 @@ export function TerrainTab({ v = {}, set, editable }) {
   );
 }
 
-// ── 광명제원 (aetem illumination 처럼 오프라인 천문 계산): 해 (BMNT · 일출 · 일몰 · EENT = 항해박명 -12°) · 월광 (%) — 작전지역 가운데 · 작전 일자
-const rad = Math.PI / 180;
-function sunTimes(date, lng, lat) {
-  // NOAA 간이식 — 분 단위 정확도 (현지 시각 KST +9)
-  const d = new Date(date + 'T12:00:00Z');
-  const n = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
-  const g = 2 * Math.PI / 365 * (n - 1);
-  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-  const at = (alt) => {
-    const c = (Math.sin(alt * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec));
-    if (c < -1 || c > 1) return [null, null];
-    const ha = Math.acos(c) / rad;
-    const noon = 720 - 4 * lng - eq + 540; // KST 분
-    return [noon - 4 * ha, noon + 4 * ha];
-  };
-  const [rise, set] = at(-0.833), [bmnt, eent] = at(-12);
-  return { bmnt, rise, set, eent };
-}
-const hm = (m) => (m == null ? '—' : `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, '0')}:${String(Math.round(((m % 60) + 60) % 60) % 60).padStart(2, '0')}`);
-function moonLight(date) {
-  const days = (Date.parse(date + 'T12:00:00Z') - Date.UTC(2000, 0, 6, 18, 14)) / 864e5;
-  const age = ((days % 29.530588) + 29.530588) % 29.530588;
-  return { pct: Math.round((1 - Math.cos(2 * Math.PI * age / 29.530588)) / 2 * 100), age: Math.round(age) };
-}
-export const illumination = (date, center) => {
-  if (!date || !center) return null;
-  const s = sunTimes(date, center[0], center[1]);
-  return { BMNT: hm(s.bmnt), 일출: hm(s.rise), 일몰: hm(s.set), EENT: hm(s.eent), 월광: `${moonLight(date).pct}% (월령 ${moonLight(date).age}일)` };
-};
-
-// ④ 기상 — aetem 기상 분석 항목 (시계 · 안개 · 바람 · 기온 · 습도 · 강우 · 강설 · 결빙 · 구름 · 작전 영향) + 광명제원 (작전 일자 → 자동)
+// ④ 기상 — 교관이 직접 입력 (사용자 2026-12-03 「기상은 광명제원으로 말고… aetem에서 가져올 필요가 없다」 — 자동 계산 · 가져오기 없음)
+//   광명제원 칸 (BMNT · 일출 · 일몰 · EENT · 월출 · 월몰 · 월광) + 기상 요소 (aetem 기상 분석 항목) + 작전 영향
+const LIGHT = [['bmnt', 'BMNT'], ['rise', '일출'], ['set', '일몰'], ['eent', 'EENT'], ['mrise', '월출'], ['mset', '월몰'], ['moon', '월광']];
 const WX = [['vis', '시계', '예: 8 km · 새벽 안개'], ['wind', '바람', '예: 북서 3 m/s'], ['temp', '기온', '예: 최저 -5 ℃ · 최고 4 ℃'], ['hum', '습도', '예: 60 %'],
   ['rain', '강우', '예: 없음'], ['snow', '강설 · 결빙', '예: 하천 결빙 없음'], ['cloud', '구름', '예: 운량 40 % · 저운고 1,500 m']];
-export function WeatherTab({ v = {}, set, editable, center }) {
-  const il = illumination(v.date, center);
+export function WeatherTab({ v = {}, set, editable }) {
+  const field = ([k, n, ph]) => (!editable && !filled(v[k]) ? null : (
+    <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span style={lbl}>{n}</span>
+      {editable ? <input value={v[k] || ''} placeholder={ph} onChange={(e) => set({ ...v, [k]: e.target.value })} aria-label={n} style={{ ...box, height: 40, padding: '0 10px' }} />
+        : <div style={read}>{v[k]}</div>}
+    </label>));
   return (
     <Shell title="④ 기상" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}>
       <div style={panel}>
         <b style={{ fontSize: 14 }}>광명제원</b>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, ...lbl }}>작전 일자
-          {editable ? <input type="date" value={v.date || ''} onChange={(e) => set({ ...v, date: e.target.value })} style={{ ...box, width: 180, height: 40, padding: '0 8px' }} />
-            : <b style={{ color: C.ink }}>{v.date || '—'}</b>}
-        </label>
-        {il ? (
-          <table style={{ borderCollapse: 'collapse', fontSize: 14 }}>
-            <tbody><tr>{Object.keys(il).map((k) => <th key={k} style={{ padding: '6px 10px', fontSize: 12, fontWeight: 600, color: C.sub, background: '#F2F4F6', textAlign: 'left' }}>{k}</th>)}</tr>
-              <tr>{Object.values(il).map((x, i) => <td key={i} style={{ padding: '6px 10px', borderBottom: `1px solid ${C.line}`, fontVariantNumeric: 'tabular-nums' }}>{x}</td>)}</tr></tbody>
-          </table>
-        ) : <span style={lbl}>{center ? '작전 일자 없음' : '작전지역 없음'}</span>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
+          {[['date', '일자', '12.3.'], ...LIGHT.map(([k, n]) => [k, n, k === 'moon' ? '예: 35 %' : '00:00'])].map(field)}
+        </div>
       </div>
       <div style={panel}>
         <b style={{ fontSize: 14 }}>기상 요소</b>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
-          {WX.map(([k, n, ph]) => (!editable && !filled(v[k]) ? null : (
-            <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span style={lbl}>{n}</span>
-              {editable ? <input value={v[k] || ''} placeholder={ph} onChange={(e) => set({ ...v, [k]: e.target.value })} aria-label={n} style={{ ...box, height: 40, padding: '0 10px' }} />
-                : <div style={read}>{v[k]}</div>}
-            </label>)))}
+          {WX.map(field)}
         </div>
         <Text label="작전 영향" value={v.effect} editable={editable} onChange={(x) => set({ ...v, effect: x })} rows={4} />
       </div>

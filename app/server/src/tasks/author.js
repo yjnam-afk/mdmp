@@ -48,7 +48,7 @@ function taskFields(b, t) {
   return out;
 }
 // 문제지 IPB 자료: 정해진 칸만 · 글 4000자 · 고가치표적 행 60개 (칸마다 200자)
-const IPB_FIELDS = { terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [] };
+const IPB_FIELDS = { terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'bmnt', 'rise', 'set', 'eent', 'mrise', 'mset', 'moon', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [] };
 const ipbOf = (x) => {
   if (!x || typeof x !== 'object') throw new HttpError(400, 'IPB 자료가 올바르지 않습니다');
   const out = {};
