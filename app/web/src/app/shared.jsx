@@ -55,12 +55,34 @@ export function ErrorPage({ kind = 'notFound', detail = '', tech = '' }) {
 // 화면에서 받은 오류 (api 의 ApiError · fetch 오류) 를 알맞은 오류 화면으로
 export const Problem = ({ error }) => <ErrorPage kind={errorKind(error)} detail={error?.message} />;
 
-// 화면을 그리다 난 오류 (코드 오류) — 흰 화면 대신 「화면 오류」. 주소가 바뀌면 (key) 다시 그린다
+// 서버에 새 화면이 올라간 뒤 열려 있던 페이지가 지워진 옛 화면 파일 (assets/*-해시.js · .css) 을 찾다 404 (사용자 2026-12-03 「가끔씩 로그인 후에 화면 페이지 오류」
+//   「새 과제 출제할 때도」 — 스테이징 재배포 · 이 PC 자동 업데이트 직후 열려 있던 로그인 화면) → 오류 화면 대신 페이지를 새로 읽어 새 파일을 받는다.
+//   30초 안에 또 나면 (새로 읽어도 안 되는 경우) 되풀이하지 않고 「화면 오류」
+const STALE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS|Failed to load module script/i;
+const RELOAD_KEY = 'mdmp.bundleReload';
+const canReload = () => { try { return Date.now() - (Number(sessionStorage.getItem(RELOAD_KEY)) || 0) > 30000; } catch { return false; } };
+// 옛 화면 파일 오류면 새로 읽는다 (읽기 시작했으면 true)
+export function reloadIfStale(e) {
+  if (!STALE.test(String(e?.message || e || '')) || !canReload()) return false;
+  try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch { /* 저장 불가 */ }
+  window.location.reload();
+  return true;
+}
+
+// 화면을 그리다 난 오류 (코드 오류) — 흰 화면 대신 「화면 오류」. 주소가 바뀌면 (key) 다시 그린다 · 옛 화면 파일 오류는 새로 읽는 동안 「불러오는 중」
 export class ErrorBoundary extends Component {
-  constructor(p) { super(p); this.state = { error: null }; }
-  static getDerivedStateFromError(error) { return { error }; }
-  componentDidCatch(error, info) { console.error('화면 오류', error, info?.componentStack); }
-  render() { return this.state.error ? <ErrorPage kind="crash" tech={`${new Date().toLocaleString('ko-KR')} · ${window.location.pathname} · ${String(this.state.error?.message || '').slice(0, 200)}`} /> : this.props.children; }
+  constructor(p) { super(p); this.state = { error: null, reloading: false }; }
+  static getDerivedStateFromError(error) { return { error, reloading: STALE.test(String(error?.message || '')) && canReload() }; }
+  componentDidCatch(error, info) {
+    if (this.state.reloading && reloadIfStale(error)) return;
+    console.error('화면 오류', error, info?.componentStack);
+  }
+  render() {
+    const { error, reloading } = this.state;
+    if (!error) return this.props.children;
+    if (reloading) return <Loading />;
+    return <ErrorPage kind="crash" tech={`${new Date().toLocaleString('ko-KR')} · ${window.location.pathname} · ${String(error?.message || '').slice(0, 200)}`} />;
+  }
 }
 
 export function useQuery() { const loc = useLocation(); return useMemo(() => Object.fromEntries(new URLSearchParams(loc.search)), [loc.search]); }

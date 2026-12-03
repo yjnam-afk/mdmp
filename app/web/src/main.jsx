@@ -7,6 +7,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { BASE, ROLE } from './role.js';
 import { markSvg, MARK_BG } from './pages/TopBar.jsx';
+import { reloadIfStale } from './app/shared.jsx';
 import './styles.css';
 
 // 브라우저 탭 아이콘 = 앱 로고 (교관 화면 = 남색 · 그 밖 = 파랑) — index.html 은 빈 아이콘 (학생 · 교관 묶음이 같은 index.html)
@@ -18,6 +19,9 @@ import './styles.css';
 
 // a service worker left by the previous app would keep serving the old screens — remove it
 if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+
+// 새 화면이 올라간 뒤 옛 화면 파일을 미리 받다 실패 (vite:preloadError) — 화면 오류 대신 새로 읽기 (app/shared reloadIfStale)
+window.addEventListener('vite:preloadError', (e) => { if (reloadIfStale(e.payload || e)) e.preventDefault(); });
 
 // 태블릿 화면 맞춤: the screens are drawn in px for a tablet — 세로 800 wide · 가로 1280×800. The whole page is zoomed so
 // that design fills the device (same proportions on a larger or smaller screen); heights use calc(100dvh / var(--z)).
