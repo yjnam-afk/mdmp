@@ -6,7 +6,7 @@ import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { computeGrade, RUBRIC_DEFAULT, learnKind, learnPoints, mainCoaOf } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
-import { taskRow, taskOf, toTask } from '../tasks/model.js';
+import { taskRow, taskOf, toTask, rubricOut } from '../tasks/model.js';
 import { overlaysOf } from '../answers/model.js';
 import { gradeOf, rubricOf } from './model.js';
 
@@ -81,7 +81,7 @@ export function studentHasLearn(t) {
 learn.get('/tasks/:id/learn/preview', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);
   const { book, compares, scope } = liveBook(t);
-  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: false })), compares, rubric: rubricOf(t) });
+  res.json({ task: taskRow(t), registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: false })), compares, rubric: rubricOut(t) }); // 학생이 받는 것과 같게 — 굳힌 표 (pub) 없이 (검수 2026-12-03)
 });
 learn.get('/tasks/:id/learn', need('instructor'), (req, res) => {
   const t = taskOf(req.params.id);

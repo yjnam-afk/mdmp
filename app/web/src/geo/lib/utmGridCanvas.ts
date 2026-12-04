@@ -92,8 +92,16 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
   // 건너뛴다 (세로 태블릿에서 「965 · 262」 「95 · 946」 이 겹쳤다 — 2026-10-30)
   type Pend = { text: string; x: number; y: number; align: CanvasTextAlign; bold: boolean; side: 't' | 'b' | 'l' | 'r' }
   const pend: Pend[] = []
-  const edgeTag = (text: string, pt: { x: number; y: number }, bold: boolean) => {
+  // axis: 'e' 동거리 선 (세로선) · 'n' 북거리 선 (가로선). 지도를 돌리지 않았을 때 (격자가 화면과 20° 안으로 나란할 때) 는 군용 지도처럼
+  //   동거리 숫자는 위 · 아래 변에만, 북거리 숫자는 좌 · 우 변에만 놓는다 — 격자 수렴각 때문에 모서리 가까운 세로선이 옆 변으로 나가면서
+  //   북거리 눈금 줄 (64 · 63 · 62) 사이에 동거리 숫자 (40) 가 끼어 찍혔다 (문제지 지형분석 지도 검수 2026-12-03). 돌린 지도에서는 전처럼 선이 나가는 변에 놓는다
+  let aligned = false
+  const edgeTag = (text: string, pt: { x: number; y: number }, bold: boolean, axis?: 'e' | 'n') => {
     const eps = 1.5
+    if (aligned && axis) {
+      const horiz = pt.y <= eps || pt.y >= H - eps
+      if (axis === 'e' ? !horiz : horiz) return
+    }
     const len = bold ? rulTick[0] : rulTick[1], alpha = bold ? 0.62 : 0.26
     if (pt.y <= eps) { tick(pt.x, 0, 't', len, alpha); pend.push({ text, x: pt.x, y: RULER - rulTagT, align: 'center', bold, side: 't' }) }
     else if (pt.y >= H - eps) { tick(pt.x, 0, 'b', len, alpha); pend.push({ text, x: pt.x, y: H - RULER + rulTagB, align: 'center', bold, side: 'b' }) }
@@ -127,6 +135,7 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
   // px/km 는 실측(1km 떨어진 두 점의 화면 거리) — 외접 bbox 폭 나눗셈은 회전 시 부풀어 간격이 튄다.
   const pxA = toScreen(midE, midN), pxB = toScreen(midE + 1000, midN)
   const pxPerKm = Math.hypot(pxB.x - pxA.x, pxB.y - pxA.y) || 1
+  { const deg = Math.abs(Math.atan2(pxB.y - pxA.y, pxB.x - pxA.x)) * 180 / Math.PI; aligned = deg < 20 }
   const step = pxPerKm >= 40 ? 1000 : gridStepFor(rangeE, rangeN)
   // 축당 격자선 상한. 줌이 튀는 프레임에선 귀퉁이 역투영이 폭주해 범위가 수천 km 로
   // 잡히는데, 그때 1km 격자를 곧이곧대로 돌면 한 축에 수십만 줄 → 프레임 하나가 몇 초씩
@@ -145,14 +154,14 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
       const seg = clipToScreen(toScreen(e, sw.northing), toScreen(e, ne.northing))
       if (!seg) continue
       gridSeg(seg[0], seg[1])
-      if (labelFine) { edgeTag(fineLabel(e), seg[0], false); edgeTag(fineLabel(e), seg[1], false) }
+      if (labelFine) { edgeTag(fineLabel(e), seg[0], false, 'e'); edgeTag(fineLabel(e), seg[1], false, 'e') }
     }
     for (let n = Math.ceil(sw.northing / fine) * fine, i = 0; n <= ne.northing && i < MAX_LINES; n += fine, i++) {
       if (n % 1000 === 0) continue
       const seg = clipToScreen(toScreen(sw.easting, n), toScreen(ne.easting, n))
       if (!seg) continue
       gridSeg(seg[0], seg[1])
-      if (labelFine) { edgeTag(fineLabel(n), seg[0], false); edgeTag(fineLabel(n), seg[1], false) }
+      if (labelFine) { edgeTag(fineLabel(n), seg[0], false, 'n'); edgeTag(fineLabel(n), seg[1], false, 'n') }
     }
   }
   const line = (major: boolean) => { ctx.strokeStyle = major ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.4)'; ctx.lineWidth = major ? 1.6 : 0.8 }
@@ -161,14 +170,14 @@ export function drawUtmGrid(ctx: CanvasRenderingContext2D, map: maplibregl.Map, 
     if (!seg) continue
     line(e % 10000 === 0)
     gridSeg(seg[0], seg[1])
-    edgeTag(gridLabel(e), seg[0], true); edgeTag(gridLabel(e), seg[1], true)
+    edgeTag(gridLabel(e), seg[0], true, 'e'); edgeTag(gridLabel(e), seg[1], true, 'e')
   }
   for (let n = Math.ceil(sw.northing / step) * step, i = 0; n <= ne.northing && i < MAX_LINES; n += step, i++) {
     const seg = clipToScreen(toScreen(sw.easting, n), toScreen(ne.easting, n))
     if (!seg) continue
     line(n % 10000 === 0)
     gridSeg(seg[0], seg[1])
-    edgeTag(gridLabel(n), seg[0], true); edgeTag(gridLabel(n), seg[1], true)
+    edgeTag(gridLabel(n), seg[0], true, 'n'); edgeTag(gridLabel(n), seg[1], true, 'n')
   }
   flushTags()
   ctx.restore()

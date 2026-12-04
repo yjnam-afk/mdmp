@@ -100,7 +100,9 @@ const Field = ({ label, grow, children }) => (
 
 // 적 편제만 보인다 — 「적 부대」 (배치 표) 는 여단 적 작전예상도의 부호를 뽑은 것이라 뺐다 (사용자 2026-11-23 · 문제지 ③ 지도와 같이).
 //   text = 적 상황 글 (교관이 쓴 것) — 주면 편제 위에
-export default function EnemyEval({ brief = {}, style, editable = false, onOob, onUnits, onPick, text = '' }) {
+// fold: 적 편제 표를 접어 둔다 (문제지 적 상황 — 여단 전체 편제는 참고 자료 · 사용자 2026-12-04 「ipb에 텍스트가 엄청 많네. 중요도를 보고서 접힘 처리」)
+export default function EnemyEval({ brief = {}, style, editable = false, onOob, onUnits, onPick, text = '', fold = false }) {
+  const [open, setOpen] = useState(!fold);
   const oob = brief.enemyOob || [], units = brief.enemyUnits || [];
   const nPlaced = units.filter((u) => u.lnglat).length, nPend = units.length - nPlaced;
   // 적 부대 표가 주 화면 · 편제 트리는 참고로 접어 둔다 (사용자 2026-11-12: 적 상황 = 지도 위 적 배치 · 규모 · 전투력, 글은 명령서에)
@@ -189,11 +191,12 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
       {String(text || '').trim() && <div style={{ flex: 'none', maxHeight: 160, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(text).trim()}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', minHeight: 40 }}>
         {/* 적 부대 | 적 편제 — 한 덩어리 탭 (「적 편제 참고 ▸」 회색 단추는 잘 안 보였다 — 사용자 2026-11-19) */}
-        <b style={{ fontSize: 14, color: C.ink, flex: 'none' }}>적 편제 {oob.length}</b>
+        {fold ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={{ height: 40, padding: '0 10px', marginLeft: -10, border: 'none', borderRadius: 10, background: 'transparent', fontSize: 14, fontWeight: 700, color: C.ink, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none' }}>적 편제 {oob.length}<span aria-hidden="true" style={{ fontSize: 11, color: C.sub }}>{open ? '▼' : '▶'}</span></button>
+          : <b style={{ fontSize: 14, color: C.ink, flex: 'none' }}>적 편제 {oob.length}</b>}
         <span style={{ flex: 1, fontSize: 12, color: C.sub, textAlign: 'right' }}>{at === 'units' ? <>지도 위 {nPlaced}{nPend ? ` · 미배치 ${nPend}` : ''}</> : '교리 = ATP 7-100.2 표준편제'}</span>
       </div>
       {/* 높이 제한 없이 모두 펼친다 — 작은 칸 안 스크롤이라 2~3줄만 보였다 (사용자 2026-11-19 「적부대에 기본으로 나오는게 세줄」) · 스크롤은 바깥 칸 하나 */}
-      <div style={{ flex: 'none', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
+      {open && <div style={{ flex: 'none', border: `1px solid ${C.input}`, borderRadius: 10, background: '#FFFFFF' }}>
         {/* 적 편제 — 세로 들여쓰기 나무 (연대 ▸ 대대 ▸ 중대 …) */}
         {at === 'oob' && !eo.length && none('적 편제 없음')}
         {/* 적 편제 = 제대별 칸 표 (교수 요청 2026-12-03 「하이라키 구조의 편제 말고 테이블 형태로」 → 「제대별 칸 표」): 칸 = 단계 (연대 | 대대 | 중대 | 소대 …) ·
@@ -269,7 +272,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
             ))}</tbody>
           </table>
         )}
-      </div>
+      </div>}
 
       {/* 고른 부대 (aetem 인스펙터) — 칸을 벗어나면 저장 */}
       {editable && su && (
@@ -319,7 +322,7 @@ export default function EnemyEval({ brief = {}, style, editable = false, onOob, 
           {bad && <span role="alert" style={{ fontSize: 12, color: '#8A1420' }}>MGRS 형식이 아닙니다.</span>}
         </div>
       )}
-      {editable && (
+      {editable && open && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
           {at === 'oob'
             // 어디에 추가되는지 (사용자 2026-11-19 「하단의 적 부대 추가는 어디 추가여??」): 편제 = 나무에 (고른 부대 예하) · 적 부대 = 표에 미배치 줄 → 📍 로 적 작전예상도에 부호

@@ -7,37 +7,25 @@ import { one, run, now, J, P } from '../db.js';
 import { emit } from '../live.js';
 import { HttpError } from '../http.js';
 import { itemWeight, ITEM_KIND } from '../../../shared/mdmp.js';
-import { echelonOf, isBattalion } from '../../../shared/echelon.js';
 import { need } from '../accounts/session.js';
 import { ownsTask } from '../accounts/scope.js';
-import { taskOf } from '../tasks/model.js';
+import { taskOf, needOf } from '../tasks/model.js';
 import { overlaysOf, orgsOf } from '../answers/model.js';
 import { orderText } from '../hq/bundle.js';
 import crypto from 'node:crypto';
 import { compareAnswer, compareEnabled, llmUp, LLM_DOWN, aiMsg, PROMPT_VERSION, RUN_SETTINGS } from './compare.js';
+import { problemText, oursTasks } from './problem.js';
+export { problemText } from './problem.js'; // 문제지 글 (problem.js — 상급부대 명령 전문 · 적 편성 · 현재 평가 · 교관이 켠 IPB 자료)
 // 루브릭 지문 (영역 · 가중치 · 등급 기준 · 치명적 오류 · 항목 가중치) — 같은 루브릭이면 같은 값 (admin/data.js 도 같은 함수).
-//   항목 가중치 (w — 등급 계산에 쓰이는 값 그대로: 굳힌 것 · 교관이 바꾼 것 · 기본값) 도 넣는다 (2026-12-03 — 전에는 빠져 있어 가중치만 바꾼 루브릭이 같은 지문이었다. 그래서 그 전 결과의 지문과는 값이 다르다)
+//   항목 가중치 (w — 등급 계산에 쓰이는 값 그대로: 굳힌 것 · 교관이 바꾼 것 · 기본값) 도 넣는다 (2026-12-03 — 전에는 빠져 있어 가중치만 바꾼 루브릭이 같은 지문이었다. 그래서 그 전 결과의 지문과는 값이 다르다 —
+//   결과에 지문의 판 (run.rubricV = RUBRIC_HASH_V) 을 함께 남겨, 판이 없는 옛 결과의 지문을 「루브릭이 달라졌다」 로 읽지 않게 한다 · 내보내기 admin/data.js 도 판을 함께 싣는다)
+export const RUBRIC_HASH_V = 2;
 export const rubricHash = (rb) => crypto.createHash('sha1').update(JSON.stringify({ a: (rb?.areas || []).map((x) => [x.name, x.w, x.desc || '', x.levels || null]), f: rb?.fatal || [], w: Object.keys(ITEM_KIND).sort().map((k) => itemWeight(rb, k)) })).digest('hex').slice(0, 12);
 import { gradeOf, gradeRow, KEY_MIN, keyHave, shownToStudent, RELEASED_LOCK, rubricOf } from './model.js';
 import { drawingItems } from './drawText.js';
 
 export const ai = express.Router();
 export const coasOf = (steps, overlays) => { const c = steps?.coa?.coas; const set = new Set(Array.isArray(c) && c.length ? c.map(String) : ['1', '2', '3']); for (const o of overlays) if (o.coa !== 'common') set.add(String(o.coa)); return [...set].sort(); };
-// 문제지 글 (AI 비교 · 치명적 오류 확인이 함께 본다): 상황 · 상급부대 명령 · 적 상황 · 우리 부대 과업
-export const problemText = (t) => {
-  const br = P(t.brief, {});
-  const ours = (br.units || []).find((u) => u.unit && u.unit === br.oursUnit);
-  const body = [
-    t.scenario && `상황: ${t.scenario}`,
-    t.area && `작전 지역: ${t.area}`,
-    (t.hq_order || br.mission) && `상급부대 계획 · 명령 (${t.hq_order_no || ''}):\n${String(t.hq_order || br.mission).slice(0, 3500)}`,
-    (t.enemy_info || br.enemy) && `적 상황:\n${String(t.enemy_info || br.enemy).slice(0, 1500)}`,
-    ours && `우리 부대 (${ours.unit}) 과업:\n${String(ours.text || '').slice(0, 800)}`
-  ].filter(Boolean).join('\n\n');
-  // 작전 부대 한 줄을 맨 앞에 — 중대 · 연대 과제에만 (대대 과제의 문제지 글 · 그 지문 (keyFill rev) 은 전과 같게) · 문제지가 비어 있으면 넣지 않는다
-  //   (빈 문제지 = 「문제지가 비어 있습니다」 그대로 — 사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」)
-  return body && t.unit && !isBattalion(t.unit) ? `작전 부대: ${t.unit} (${echelonOf(t.unit).level})\n\n${body}` : body;
-};
 async function runCompare(s, graderId) {
   if (s.status !== 'submitted') throw new HttpError(409, '제출된 답안만 비교합니다');
   const t = taskOf(s.task_id);
@@ -55,8 +43,9 @@ async function runCompare(s, graderId) {
   const rubric = rubricOf(t);
   const steps = P(s.steps, {});
   const r = await compareAnswer({ task: t, rubric, steps, coas: coasOf(steps, overlaysOf(s.id)), keySteps: keyFilled ? keySteps : null, keyCoas: key ? coasOf(keySteps, overlaysOf(key.id)) : null, keyText,
-    draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t) });
-  const ai = { at: now(), model: r.model, run: { prompt: PROMPT_VERSION, rubric: rubricHash(rubric), ...RUN_SETTINGS }, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : keyText ? 'key_bundle' : keyDrawn ? 'keydraw' : 'none' };
+    draw: { overlays: overlaysOf(s.id), orgs: orgsOf(s.id) }, keyDraw: key ? { overlays: overlaysOf(key.id), orgs: orgsOf(key.id) } : null, problem: problemText(t),
+    need: needOf(P(t.config, {})), oursTasks: oursTasks(t) }); // need = 과제가 요구하는 도/서식 층 (누락을 세는 범위 — 참고 답안이 아니라 과제가 정한다)
+  const ai = { at: now(), model: r.model, run: { prompt: PROMPT_VERSION, rubric: rubricHash(rubric), rubricV: RUBRIC_HASH_V, ...RUN_SETTINGS, maxTokens: r.maxTokens || RUN_SETTINGS.maxTokens }, items: r.items, areas: r.areas, fatal: r.fatal, skipped: r.skipped, errors: r.errors, calls: r.calls, source: keyFilled ? 'keysub' : keyText ? 'key_bundle' : keyDrawn ? 'keydraw' : 'none' };
   const cur = gradeOf(s.id);
   if (cur) run('UPDATE grades SET ai = ? WHERE id = ?', J(ai), cur.id);
   else run("INSERT INTO grades (submission_id, grader_id, kind, updated_at, ai) VALUES (?, ?, 'first', ?, ?)", s.id, graderId, now(), J(ai));
@@ -77,7 +66,7 @@ ai.post(['/submissions/:id/compare', '/answers/:id/compare'], need('instructor')
 });
 
 // ── 자동 AI 채점 (사용자 2026-11-10 「교관이 모범답안과 루브릭을 가지고 자동 ai 채점」): 제출되면 ai_jobs 에 한 줄 (answers/routes.js) → 한 번에 한 답안씩 사내 AI 로 비교.
-//   결과는 교관이 누른 「AI 비교」 와 똑같이 grades.ai — 제안일 뿐 등급은 교관이 확인해야 들어간다. 모범답안이 없으면 기다렸다가 생기면 시작 (wait_key),
+//   결과는 교관이 누른 「AI 비교」 와 똑같이 grades.ai — 제안일 뿐 등급은 교관이 확인해야 들어간다. 모범답안이 없어도 돈다 (2026-12-03 — 전에는 모범답안을 기다렸다 · 옛 wait_key 줄은 그냥 다시 돈다),
 //   AI 서버가 안 되면 간격을 늘려 다시 (AI_RETRY 분, 다 쓰면 failed — 교관의 「AI 비교」 는 그대로 쓸 수 있다)
 const AI_RETRY = [1, 5, 15, 30, 60];
 const aiLater = (min) => new Date(Date.now() + min * 60000).toISOString();
@@ -108,14 +97,9 @@ async function aiTick() {
     if (r.errors?.length && tries <= AI_RETRY.length) { setAiJob(s.id, 'queued', { tries, error: String(r.errors.join(' · ')).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
     else { setAiJob(s.id, 'done', r.errors?.length ? { tries, error: String(r.errors.join(' · ')).slice(0, 300) } : {}); tell('done'); }
   } catch (e) {
-    if (e.status === 409 && /답안지/.test(e.message)) {
-      setAiJob(s.id, 'wait_key', { nextAt: aiLater(10) }); // (2026-12-03 부터 모범답안 없이도 돌아 이 갈래로 오지 않는다 — 옛 대기 줄은 위에서 그냥 다시 돈다)
-      if (j.state !== 'wait_key') tell('wait_key');
-    } else {
-      const tries = j.tries + 1;
-      if (tries > AI_RETRY.length) { setAiJob(s.id, 'failed', { tries, error: aiMsg(e).slice(0, 300) }); tell('failed'); }
-      else { setAiJob(s.id, 'queued', { tries, error: aiMsg(e).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
-    }
+    const tries = j.tries + 1;
+    if (tries > AI_RETRY.length) { setAiJob(s.id, 'failed', { tries, error: aiMsg(e).slice(0, 300) }); tell('failed'); }
+    else { setAiJob(s.id, 'queued', { tries, error: aiMsg(e).slice(0, 300), nextAt: aiLater(AI_RETRY[tries - 1]) }); tell('queued'); }
   } finally { aiRunning = false; }
 }
 // 서버를 켤 때 (index.js): 채점 중에 꺼진 답안은 다시 대기열로 · 5초마다 한 답안

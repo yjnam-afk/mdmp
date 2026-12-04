@@ -20,9 +20,10 @@ import { ROLE } from '../../role.js';
 import { tacLayersFor, enemyImagesFor, isRedUnit } from '../../data/tacLayers.js';
 import TacMap from './TacMap.jsx';
 import ImportProgress from './ImportProgress.jsx';
-import { TerrainTab } from './TerrainPanel.jsx';
-import { useTerrain } from './TerrainAnalysis.jsx';
-import { AvenueTab, useAvenue } from './AvenueTab.jsx';
+import { TerrainHead, TerrainBody, terrainTabs } from './TerrainPanel.jsx';
+import { useTerrain, ringKeyOf, tbRows } from './TerrainAnalysis.jsx';
+import { useAvenue } from './AvenueTab.jsx';
+import { ROWS_V } from '../../../../shared/terrainRows.js';
 import { IPB_TABS, TAB_KEYS, ipbOn, Include, WeatherTab, HvtTab, CivilTab, autoTried, ipbEmpty, ipbMerge, hvtNeedsFill } from './IpbTabs.jsx';
 
 // 교관만 여는 창 (시나리오 보관함 · 적 상황 편집) — 학생 앱 빌드에는 들어가지 않는다 (src/role.js)
@@ -110,7 +111,7 @@ function ImportReport({ report, onClose }) {
 // student: 학생 문제지 반쪽 (pages/student/ProblemPane.jsx) 이 이 같은 화면을 보기 전용으로 쓴다 — 교관이 출제에서 본 그대로 (교관 2026-10-29
 //   「교관 문제출제 영역이 변경되었는데 왜 학생쪽은 이렇게 나오나」). 머리 줄은 시나리오명 입력 · 문서 메뉴 대신 과제 요약 (유형 · 시나리오명 ·
 //   작전 부대 · 상급부대 명령 · 작전 지역 · 제한시간 — 1단계 답안지의 요약 카드가 이리로) + 「접기」 (onFold). 편집 단추 · 입력은 글로.
-export default function ProblemSheet({ task, editable, edit, setTask, rerender, student = false, onFold, tab0 = 0, onTab }) {
+export default function ProblemSheet({ task, editable, edit: editProp, setTask, rerender, student = false, onFold, tab0 = 0, onTab }) {
   const [tab, setTabState] = useState(Math.min(TABS.length - 1, tab0));
   const setTab = (i) => { setTabState(i); onTab?.(i); };
   if (student) editable = false;
@@ -120,17 +121,18 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const [busy, setBusy] = useState(false);
   // 적 상황 AI 초안 (서버 enemyDraft — 명령서 글 없이 적 부대 표 · 적 편제로): 'busy' | 알림 글
   const [enDraft, setEnDraft] = useState('');
-  const draftEnemy = async () => {
-    setEnDraft('busy');
-    try { const r = await api.post(`/tasks/${task.id}/hq/enemy-draft`); edit({ enemyInfo: r.text }, true); setEnDraft(''); }
-    catch (e) { setEnDraft(e.message); }
-  };
   // the editor is mounted once per document: a new one (가져오기 · 보관함 · 빼기) bumps epoch; its own saves don't remount it
   const [epoch, setEpoch] = useState(0);
   const [menu, setMenu] = useState(false);
   const fileRef = useRef(null);
   const mounted = useRef(-1);
   const brief = task.brief || {};
+  // 뒤에서 도는 자동 입력 (지형분석 · 접근로 · IPB 탭 · 적 상황 글) 은 가장 최근의 brief 위에 합친다 — edit 는 brief 를 통째로 바꾸므로, 결과 둘이 화면이 다시 그려지기 전에
+  //   잇달아 오면 앞의 것이 지워졌다. 지형분석을 탭을 열기 전부터 뒤에서 돌리면서 (사용자 2026-12-04 「지형분석 왜이리 느려?」) 이런 겹침이 잦아진다.
+  //   brief 를 바꾸는 모든 편집이 briefRef 를 곧바로 고친다 (다음 그림을 기다리지 않는다)
+  const briefRef = useRef(brief), seenBrief = useRef(brief);
+  if (seenBrief.current !== brief) { seenBrief.current = brief; briefRef.current = brief; }
+  const edit = (patch, now) => { if (patch.brief) briefRef.current = patch.brief; editProp(patch, now); };
   // 학생: 교관이 넣지 않은 탭이 기억돼 있으면 첫 탭으로
   const tabFor = (k) => k !== 'civil' || task.unit === '연대'; // 민간요소 탭은 작전 부대가 연대일 때만 (사용자 2026-12-03 「민간요소는 연대 이상에만」)
   useEffect(() => { if ((student && TAB_KEYS[tab] && !ipbOn(brief, TAB_KEYS[tab])) || !tabFor(TAB_KEYS[tab])) setTab(0); }, [student, tab, task.unit, JSON.stringify(brief.ipb || null)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -192,20 +194,16 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const figRunning = fig?.state === 'running';
   // 자동 작성을 기본으로 (사용자 2026-12-03 「자동 작성은 그냥 일단 디폴트로」 「적상황에 계속 있어?」): 문서가 있고 도식 판독이 끝났으면 빈 적 상황 · IPB 탭을
   //   탭을 열지 않아도 차례로 채운다 — 과제 · 칸마다 한 번 (실패해도 되풀이하지 않는다 · 교관이 쓴 칸은 그대로 · 단추는 다시 채울 때 쓴다)
-  const live = useRef({}); live.current = { task, brief, edit };
+  const live = useRef({}); live.current = { task, get brief() { return briefRef.current; }, edit };
   useEffect(() => {
     if (!editable || student || !hq || hq.hasOrder === false || !fig || figRunning || busy) return undefined; // 도식 판독 상태를 받은 뒤 · 판독이 끝난 뒤 (적 부대 표가 그때 채워진다)
     let off = false;
     (async () => {
       const once = (k) => { const key = task.id + ':' + k; if (autoTried.has(key)) return false; autoTried.add(key); return true; };
-      if (!filled(live.current.task.enemyInfo) && once('enemy')) {
-        setEnDraft('busy');
-        try { const r = await api.post('/tasks/' + task.id + '/hq/enemy-draft'); if (!off && !filled(live.current.task.enemyInfo)) live.current.edit({ enemyInfo: r.text }, true); setEnDraft(''); } catch { setEnDraft(''); }
-      }
       for (const [k] of IPB_TABS) {
         if (off) return;
-        if (k === 'avenue' /* 접근로는 글 자동 작성이 아니라 지형 계산 — 탭을 열 때 (useAvenue) */ || (k === 'civil' && task.unit !== '연대') || !(k === 'hvt' ? hvtNeedsFill(live.current.brief.ipb?.hvt) : ipbEmpty(k, live.current.brief.ipb?.[k])) || !once(k)) continue;
-        try { const r = await api.post('/tasks/' + task.id + '/hq/ipb-draft/' + k); const b = live.current.brief; if (!off) live.current.edit({ brief: { ...b, ipb: { ...(b.ipb || {}), [k]: ipbMerge(k, b.ipb?.[k], r) } } }); await new Promise((res) => setTimeout(res, 300)); } catch { /* 채울 자료가 없거나 AI 가 꺼져 있다 — 탭의 「자동 작성」 단추가 까닭을 알린다 */ }
+        if ((k === 'civil' && task.unit !== '연대') || !(k === 'hvt' ? hvtNeedsFill(live.current.brief.ipb?.hvt, live.current.brief.enemyUnits || []) : ipbEmpty(k, live.current.brief.ipb?.[k])) || !once(k)) continue;
+        try { const r = await api.post('/tasks/' + task.id + '/hq/ipb-draft/' + k); const b = live.current.brief; if (!off) live.current.edit({ brief: { ...b, ipb: { ...(b.ipb || {}), [k]: ipbMerge(k, b.ipb?.[k], r, b.enemyUnits || []) } } }); await new Promise((res) => setTimeout(res, 300)); } catch { /* 채울 자료가 없거나 AI 가 꺼져 있다 — 탭의 「자동 작성」 단추가 까닭을 알린다 */ }
       }
     })();
     return () => { off = true; };
@@ -216,13 +214,20 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const tabState = (i) => {
     const k = TAB_KEYS[i], ipb = brief.ipb || {};
     if (k && !ipbOn(brief, k)) return { s: 'off', why: '' };
-    if ((i <= 2 && figRunning) || (i === 2 && enDraft === 'busy') || (k === 'terrain' && typeof ta !== 'undefined' && ta?.working) || (k === 'avenue' && typeof av !== 'undefined' && (av?.working || av?.busy))) return { s: 'busy', why: '' };
+    if ((i <= 2 && figRunning) || (i === 2 && enDraft === 'busy') || (k === 'terrain' && ((typeof ta !== 'undefined' && ta?.working) || (typeof av !== 'undefined' && av?.working)))) return { s: 'busy', why: '' };
     const miss = [];
     if (i === 0) { if (!hq) miss.push('명령서'); if (!filled(brief.mission)) miss.push('임무'); if (!filled(task.hqOrderNo)) miss.push('명령 번호'); }
     else if (k === 'area') { if (typeof aoShape === 'undefined' || !aoShape) miss.push('지도의 작전지역'); }
     else if (k === 'enemy') { if (!filled(task.enemyInfo)) miss.push('적 상황 글'); if (!(brief.enemyUnits || []).some((u) => Array.isArray(u.lnglat))) miss.push('지도에 놓인 적 부대'); }
-    else if (k === 'terrain') { const v = ipb.terrain || {}; if (!v.an) miss.push('지형 분석 결과'); else if (typeof ta !== 'undefined' && ta?.note) miss.push(ta.note); if (!(v.kt || []).length) miss.push('중요지형지물'); }
-    else if (k === 'avenue') { const r = ipb.avenue?.rows || []; if (!r.length) miss.push('접근로'); else if (r.some((x) => !x.cls)) miss.push('접근로 구분 (주 · 보조)'); }
+    // 지형분석: 지금 작전지역의 분석이 있고 (작전지역을 고친 뒤의 옛 분석은 아니다) · 표마다 한 줄 이상 · 접근로가 하나 이상일 때만 녹색
+    else if (k === 'terrain') {
+      const v = ipb.terrain || {}, rk = typeof aoShape !== 'undefined' && aoShape ? ringKeyOf(aoShape.points) : '', cur = !!v.an && (!rk || v.an.ring === rk) && v.an.rv === ROWS_V;
+      if (!cur) miss.push(v.an ? '지금 작전지역의 지형 분석 결과' : '지형 분석 결과');
+      else for (const [x, n] of [['O', '관측·사계'], ['C', '은폐·엄폐'], ['Ob', '장애물']]) if (!tbRows(v, x, v.an).length) miss.push(n + ' 표의 행');
+      if (!(v.kt || []).length) miss.push('중요지형지물');
+      // 접근로: 지금 작전지역 · 적 부대 · 목표로 받은 것이 하나 이상 (작전지역을 바꾼 뒤의 옛 접근로는 세지 않는다 — useAvenue 가 감춘 것은 av.rows 에 없다)
+      if (!(typeof av !== 'undefined' && av ? av.rows : v.av?.rows || []).length) miss.push('접근로');
+    }
     else if (k === 'weather') { const v = ipb.weather || {}; if (!filled(v.date)) miss.push('일자'); if (!['bmnt', 'rise', 'set', 'eent'].some((x) => filled(v[x]))) miss.push('광명제원'); }
     else if (k === 'hvt') { if (!(ipb.hvt?.rows || []).length) miss.push('표적'); }
     else if (k === 'civil') { const v = ipb.civil || {}; if (!Object.entries(v).some(([x, y]) => x !== 'on' && (Array.isArray(y) ? y.length : filled(y)))) miss.push('민간요소 내용'); }
@@ -266,6 +271,28 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const aoShapes = (bundle?.drawing?.shapes || []).filter((x) => x.layer === 'ipb_ao' && x.type === 'polygon');
   const aoShape = aoShapes.find((x) => x.id === 'auto-z-ao') || aoShapes.find((x) => /^auto-fig-ao/.test(x.id) && !/aoi/.test(x.id)) || aoShapes.find((x) => /작전지역/.test(x.label?.text || ''));
   const aoiShape = aoShapes.find((x) => x.id === 'auto-z-aoi' || x.id === 'auto-fig-aoi') || aoShapes.find((x) => /관심지역/.test(x.label?.text || ''));
+  // 적 상황 글 = 우리 부대 기준 (사용자 2026-12-04 「적상황도 우리 부대 기준으로 나와야 하는거 아녀?」 → 「ㅇㅇ」): 자동 작성은 우리 부대를 골라 작전지역이 그려진 뒤에만
+  //   (전엔 문서만 있으면 바로 — 우리 부대가 없거나 1대대 짐작 작전지역으로 썼다). 우리 부대 · 작전지역이 바뀌면 교관이 고치지 않은 자동 글 (brief.enemyAuto) 만 다시 쓴다
+  // 적 부대 (그림 판독이 바뀌면 — 2026-12-04) 도 지문에 넣는다: 교관이 고치지 않은 자동 글은 새 적 부대로 다시 쓴다
+  const enUnits = (brief.enemyUnits || []).map((u) => `${u.id}:${u.unit}`).join('|');
+  const enKey = brief.oursUnit && aoShape?.points?.length >= 3 ? `${brief.oursUnit}|${aoShape.points.length}|${aoShape.points[0].map((v) => Number(v).toFixed(4)).join(',')}|${enUnits.length}:${[...enUnits].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36)}` : '';
+  useEffect(() => {
+    if (!editable || student || !hq || hq.hasOrder === false || !fig || figRunning || busy || !enKey) return undefined;
+    const cur = String(task.enemyInfo || '').trim(), auto = brief.enemyAuto;
+    const untouched = !cur || (auto && cur === String(auto.text || '').trim());
+    if (!untouched || (cur && auto?.key === enKey)) return undefined;
+    const k = task.id + ':enemy:' + enKey;
+    if (autoTried.has(k)) return undefined;
+    autoTried.add(k);
+    let off = false;
+    setEnDraft('busy');
+    api.post('/tasks/' + task.id + '/hq/enemy-draft').then((r) => {
+      const L = live.current, now = String(L.task.enemyInfo || '').trim(), a = L.brief.enemyAuto;
+      if (!off && (!now || (a && now === String(a.text || '').trim()))) L.edit({ enemyInfo: r.text, brief: { ...L.brief, enemyAuto: { key: enKey, text: r.text } } }, true);
+      setEnDraft('');
+    }).catch(() => setEnDraft(''));
+    return () => { off = true; };
+  }, [task.id, editable, student, !!hq, !!fig, figRunning, busy, enKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // 「작전지역 그리기」 = 네모를 놓고 곧바로 편집 지도 (사용자 2026-12-03 「작전지역 그리기는 지도 위에서 해야 하는 거 아냐?」):
   //   편집 지도는 서버가 다시 그린 도형 (aoShape) 의 꼭짓점을 잡으므로, 저장 → 문서가 다시 와 aoShape 가 생긴 뒤에 연다.
   //   20초 안에 안 오면 (저장 실패 등) 표시를 내린다 — 나중에 다른 까닭으로 도형이 생겼을 때 편집 지도가 갑자기 열리지 않게
@@ -290,7 +317,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   const bnOf = (u) => String(u || '').match(/(\d+)\s*대대/)?.[1] || null;
   // 자동으로 작전지역이 안 나오는 부대 = 지경선으로 닫힌 대대 구역도, 그림에서 읽은 구역도 없는 부대 (대대가 아닌 부대 포함) — 교관이 직접 그린다.
   //   (전엔 지경선만 보고 「투명도에 면 없음」 이라 붙였다 — 사용자 2026-12-03 「뭔 소리야」 → 「직접 그리기」)
-  const uk = (u) => String(u || '').replace(/s+/g, '').replace(/^제/, '');
+  const uk = (u) => String(u || '').replace(/\s+/g, '').replace(/^제/, '');
   const figHas = (u) => (bundle?.sectors || []).some((x) => uk(x.unit) === uk(u));
   const faceless = (u) => !!bundle && (az || (bundle.sectors || []).length > 0) && !figHas(u) && !(bnOf(u) && az?.battalions?.includes(bnOf(u)));
   const unitOpts = units.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{faceless(u.unit) ? ' · 작전지역 직접 그리기' : ''}</option>);
@@ -309,17 +336,23 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
   };
   const panel = { background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 };
   // IPB ③~⑥ (pages/problem/IpbTabs — brief.ipb)
-  const setIpb = (k, v) => edit({ brief: { ...brief, ipb: { ...(brief.ipb || {}), [k]: v } } });
+  const setIpb = (k, v) => { const b = briefRef.current; edit({ brief: { ...b, ipb: { ...(b.ipb || {}), [k]: v } } }); };
   // 지형분석 (aetem 닮은 탭 · 표 · 히트맵 — TerrainAnalysis.jsx): 패널 · 작은 지도 · 큰 지도가 같은 상태를 쓴다. 탭을 열면 작전지역으로 자동 분석 (교관 · 고칠 수 있을 때만 — 사용자 2026-12-03)
-  const ta = useTerrain({ taskId: task.id, v: brief.ipb?.terrain, set: (v) => setIpb('terrain', v), ring: aoShape?.points || null, aoi: aoiShape?.points || null, editable: !!editable && !student, active: tab === 3 && !!bundle });
+  //   배포된 과제 (공개 예정 포함 — editable 이 꺼진다) · 학생 · 모범답안 화면에서는 다시 분석하지도, AI 로 채우지도 않는다 (저장된 것만 본다)
+  const avHold = useRef(false), avHoldS = useRef(false);
+  // 지형분석 · 접근로 분석은 지형분석 탭을 열기 전부터 뒤에서 돈다 — 우리 부대를 골라 작전지역이 생기고 도식 판독이 끝나면 (사용자 2026-12-04 「지형분석 왜이리 느려?」 → 「ㅇㅇ」:
+  //   aetem 경로 계산이 유형마다 4~13초라 탭을 연 뒤에 시작하면 1분 가까이 기다렸다). 학생 · 배포된 과제는 그대로 (editable 이 꺼져 돌지 않는다)
+  const taActive = !!bundle && (tab === 3 || (!!editable && !student && !!aoShape && !!fig && !figRunning && !busy));
+  const ta = useTerrain({ taskId: task.id, v: brief.ipb?.terrain, set: (v) => setIpb('terrain', v), ring: aoShape?.points || null, aoi: aoiShape?.points || null, editable: !!editable && !student, active: taActive, hold: avHold, holdS: avHoldS });
   // 접근로 번호를 적 쪽 끝에 붙이려고 적 부대 (붉은 부호) 의 한가운데를 넘긴다 (없으면 선의 첫 점)
   const redPts = (bundle?.drawing?.shapes || []).filter(isRedUnit).map((x) => x.lnglat || x.points?.[0]).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
   // sector = 책임지역 경계 (지경선을 따라가는 면 — ipb_zones 의 auto-z-sector): 지형분석 지도의 굵은 실선 (사용자 2026-12-03 「아니 저 사각형은 뭐냐고」 — 각진 작전지역 선은 가는 점선 「분석 범위」 로)
-  const taMap = { taskId: task.id, v: brief.ipb?.terrain, ta, sector: (bundle?.drawing?.shapes || []).find((x) => x.id === 'auto-z-sector' && x.layer === 'ipb_zones' && x.type === 'polygon')?.points || null, enemy: redPts.length ? [redPts.reduce((s, p) => s + p[0], 0) / redPts.length, redPts.reduce((s, p) => s + p[1], 0) / redPts.length] : null };
-  // 접근로 (지형분석 다음의 독립 탭 — AvenueTab.jsx · 사용자 2026-12-03 「접근로는 따로 보여줘야 하는 정보가 많지 않나?」 「접근로는 보병 기계병 등등등 따로 해야지」):
-  //   패널 · 작은 지도 · 큰 지도가 같은 상태를 쓴다. 탭을 열면 책임지역 · 적 부대 · 기준이 바뀌었을 때만 자동으로 다시 계산한다 (교관 · 고칠 수 있을 때만)
-  const av = useAvenue({ taskId: task.id, v: brief.ipb?.avenue, set: (v) => setIpb('avenue', v), bundle, units: brief.enemyUnits, type: task.type, editable: !!editable && !student, active: tab === 4 && !!bundle });
-  const avMap = { av, area: av.area };
+  // 접근로 (지형분석의 마지막 하위 탭 — AvenueTab.jsx · 사용자 2026-12-03 「접근로를 왜 탭으로 뺐지..? 지형분석 안에 있어야지」 「접근로는 보병 기계병 등등등 따로 해야지」):
+  //   자료는 brief.ipb.terrain.av · 지형분석 탭을 열면 지형 분석 뒤에 이동 수단마다 차례로 받는다 (교관 · 고칠 수 있을 때만). 다른 하위 탭의 지도에도 기준 유형 (기계화) 의 접근로를 가는 선으로 깐다
+  const av = useAvenue({ taskId: task.id, v: brief.ipb?.terrain, ta, bundle, units: brief.enemyUnits, type: task.type, editable: !!editable && !student, active: taActive, hasMap: !!hq && !!bundle });
+  avHold.current = av.hold; avHoldS.current = av.holdS;
+  const avMap = { av, area: av.area, kt: brief.ipb?.terrain?.kt || [] };
+  const taMap = { taskId: task.id, v: brief.ipb?.terrain, ta, av, sector: (bundle?.drawing?.shapes || []).find((x) => x.id === 'auto-z-sector' && x.layer === 'ipb_zones' && x.type === 'polygon')?.points || null, enemy: redPts.length ? [redPts.reduce((s, p) => s + p[0], 0) / redPts.length, redPts.reduce((s, p) => s + p[1], 0) / redPts.length] : null };
   // 작전지역 편집 (ipb_ao) · 적 상황 편집 (the 적 sheets) — the order's 투명도 are edited in its 부록 도면 (열기)
   const editSheets = (label, only) => editable && <button style={{ ...btn(false), flex: 'none' }} onClick={() => setPop({ label, only })}>{label}</button>;
   // 지도 크게 보기: the same map full screen (닫기)
@@ -391,7 +424,6 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
         ))}
       </div>
       </div>
-      {!student && editable && tabState(tab).s === 'warn' && <span style={{ fontSize: 13, color: '#B45309', display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59F00', flex: 'none' }} />확인 필요 · {tabState(tab).why}</span>}
       {err && <span role="alert" style={{ fontSize: 12, color: C.red }}>{err}</span>}
       {/* 진행 표시 = 단계 · 막대 그림 (사용자 2026-12-03 「텍스트 로딩은 극혐」 — 전엔 「본문 저장 완료 · 별지 그림 읽는 중 (1/4장 …)」 글 한 줄) */}
       <ImportProgress busy={busy} fig={fig} />
@@ -424,40 +456,28 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
           </div>
         </>}
         {/* 작전지역 지도 · 적 상황 (aetem IPB 1/5 · 2/5): 전술 지도 (명령서의 투명도 + 작전지역 · 관심지역) | 오른쪽 패널 — 세로로 들면 위아래 */}
-        {tab === 3 && (
+        {/* 지형분석: 머리 한 줄 (제목 · 하위 탭 · 새로고침 · 문제지에 넣기) 은 좌우 나눔 밖 위에 한 번만 — 모든 하위 탭에서 같은 자리 (검수 2026-12-03 「하위 탭 줄의 자리가 접근로와 나머지 탭 사이에 뒤바뀜」).
+            그 아래는 모든 하위 탭이 같은 좌우 나눔: 지도 44 % (태블릿 가로 폭에서는 40 %) : 표 56 % — 지도는 그대로 있고 표만 세로로 넘긴다 (사용자 2026-12-03 「서식 영역도 문제야」).
+            접근로 하위 탭 (사용자 2026-12-03 「접근로를 왜 탭으로 뺐지..? 지형분석 안에 있어야지」) 도 같은 나눔 — 같은 지도가 접근로 그림으로 바뀐다 (지도와 표가 늘 한 화면) */}
+        {tab === 3 && <>
+          <TerrainHead v={brief.ipb?.terrain} set={(v) => setIpb('terrain', v)} editable={editable} ta={ta} av={av} />
           <div className="pb-split pb-ta" style={{ flex: 1, minHeight: 0 }}>
-            {/* 지도 44 % : 표 56 % (태블릿 가로 폭에서는 40 : 60 — styles.css .pb-ta) — 지도는 그대로 있고 표만 세로로 넘긴다 (사용자 2026-12-03 「서식 영역도 문제야」) */}
-            <div className="pb-ta-map" style={{ minWidth: 0, minHeight: 280, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, flex: 'none' }}>지형분석 지도</span>
+            <div className="pb-ta-map" style={{ minWidth: 0, minHeight: 240, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {!hq ? map([], '지형분석 지도') : !bundle ? wait
-                : <TacMap key={3} student={student} bundle={bundle} layers={terrainLayers} docKey={'tac' + task.id + ':3:' + (hq.savedAt || '')} label="지형분석 지도"
-                    analysis={taMap /* 고른 탭의 히트맵 · 범례 · 핵심지형 표식 — 학생 문제지도 같은 지도 (저장된 분석 · 읽기 전용) */} pick={ta.pick}
+                : <TacMap key={3} student={student} bundle={bundle} layers={terrainLayers} docKey={'tac' + task.id + ':3:' + (hq.savedAt || '')} label={ta.tab === 'A' ? '접근로 지도' : '지형분석 지도'}
+                    analysis={ta.tab === 'A' ? null : taMap /* 고른 탭의 히트맵 · 범례 · 번호 표식 — 학생 문제지도 같은 지도 (저장된 분석 · 읽기 전용) */}
+                    avenue={ta.tab === 'A' ? avMap : null} pick={ta.tab === 'A' ? av.pick : ta.pick}
                     onBig={() => setBig({ tac: terrainLayers, label: '지형분석 지도', imgs: [], terrain: true })} />}
             </div>
             <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-              <TerrainTab v={brief.ipb?.terrain} set={(v) => setIpb('terrain', v)} editable={editable} taskId={task.id} ta={ta} canPick={!!hq && !!bundle} attack={task.type !== 'def'} />
+              <TerrainBody v={brief.ipb?.terrain} editable={editable} ta={ta} av={av} canPick={!!hq && !!bundle} attack={task.type !== 'def'} student={student} />
             </div>
           </div>
-        )}
-        {/* 접근로: 왼쪽 지도 (그 유형의 통합장애물도 밑그림 + 접근로 넓은 화살표) | 오른쪽 표 · 상세 — 지형분석 탭과 같은 나눔 (.pb-ta) */}
-        {tab === 4 && (
-          <div className="pb-split pb-ta" style={{ flex: 1, minHeight: 0 }}>
-            <div className="pb-ta-map" style={{ minWidth: 0, minHeight: 280, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, flex: 'none' }}>접근로 지도</span>
-              {!hq ? map([], '접근로 지도') : !bundle ? wait
-                : <TacMap key={4} student={student} bundle={bundle} layers={terrainLayers} docKey={'tac' + task.id + ':4:' + (hq.savedAt || '')} label="접근로 지도" avenue={avMap}
-                    onBig={() => setBig({ tac: terrainLayers, label: '접근로 지도', imgs: [], avenue: true })} />}
-            </div>
-            <div className="pb-side" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-              <AvenueTab v={brief.ipb?.avenue} set={(v) => setIpb('avenue', v)} editable={!!editable && !student} av={av} />
-            </div>
-          </div>
-        )}
-        {tab === 5 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} taskId={task.id} />}
-        {tab === 6 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} oob={brief.enemyOob || []} taskId={task.id} />}
-        {tab === 7 && tabFor('civil') && <CivilTab v={brief.ipb?.civil} set={(v) => setIpb('civil', v)} editable={editable} taskId={task.id} />}
+        </>}
+        {tab === 4 && <WeatherTab v={brief.ipb?.weather} set={(v) => setIpb('weather', v)} editable={editable} taskId={task.id} />}
+        {tab === 5 && <HvtTab v={brief.ipb?.hvt} set={(v) => setIpb('hvt', v)} editable={editable} units={brief.enemyUnits || []} taskId={task.id} />}
+        {tab === 6 && tabFor('civil') && <CivilTab v={brief.ipb?.civil} set={(v) => setIpb('civil', v)} editable={editable} taskId={task.id} />}
         {/* 작전지역 · 적 상황도 「문제지에 넣기」 (기본 켬) */}
-        {(tab === 1 || tab === 2) && editable && <div style={{ display: 'flex', justifyContent: 'flex-end', flex: 'none' }}><Include editable on={ipbOn(brief, TAB_KEYS[tab])} onChange={(on) => setIpb(TAB_KEYS[tab], { on })} /></div>}
         {(tab === 1 || tab === 2) && (
           <div className="pb-split" style={{ flex: 1, minHeight: 0 }}>
             {/* ③ 적 상황 · 정보에는 지도를 두지 않는다 여단 적 작전예상도는 ① 명령서 별지로만 — 학생이 2단계에서 직접 그릴 적 방책처럼 보였다 (사용자 2026-11-23) */}
@@ -481,16 +501,15 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
               {tab === 1 ? <>
                 <div style={panel}>
                   {/* 「작전지역 그리기」 · 「작전지역 편집」 단추는 지도 위로 옮겼다 (aoActions — 사용자 2026-12-03) · 여기는 결과 글과 「자동 시드로 되돌리기」 만 */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>작전지역 식별</b></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ flex: 1, fontSize: 15 }}>작전지역 식별</b>{/* 「문제지에 넣기」 는 이 제목 줄에 (혼자 한 줄을 쓰던 것 — 사용자 2026-12-04) */}{editable && <Include editable on={ipbOn(brief, 'area')} onChange={(on) => setIpb('area', { on })} />}</div>
                   {editable && brief.aoManual && <button type="button" onClick={() => { setAoEdit(null); edit({ brief: { ...brief, aoManual: null } }); }} style={{ ...btn(false), height: 36, fontSize: 13 }}>자동 시드로 되돌리기</button>}
                   {/* aetem: 작전지역 (AO) 고리 n지점 · 책임지역 = 지경선으로 자른 면 (구역은 이 면에서) */}
-                  <span style={{ fontSize: 13, color: aoShape ? C.ink : C.sub }}>{aoShape ? `${aoShape.label?.text || '작전지역'} · ${aoShape.points.length}지점${brief.aoManual ? ' · 직접 고침' : ' · 자동 시드'}` : brief.oursUnit && faceless(brief.oursUnit) ? '자동 작전지역 없음 · 지도 위 「작전지역 그리기」 로 직접 그리세요' : '작전지역 없음'}</span>
+                  <span style={{ fontSize: 13, color: aoShape ? C.ink : C.sub }}>{aoShape ? `${aoShape.label?.text || '작전지역'} · ${aoShape.points.length}지점${brief.aoManual ? ' · 직접 고침' : ' · 자동 시드'}` : brief.oursUnit && faceless(brief.oursUnit) ? '자동 작전지역 없음 · 지도 위 「작전지역 그리기」 로 직접 그리세요' : !brief.oursUnit && units.length ? '우리 부대를 고르면 그 부대의 작전지역을 그립니다' : '작전지역 없음'}</span>
                   {/* 근사 작전지역 (지경선 · 「작전지역은 …연하는」 문구가 없어 과업 좌표 · 지도 모서리로) — aetem 시드 사슬과 같음 */}
                   {!student && az?.error && <span role="alert" style={{ fontSize: 12, color: '#C24700' }}>※ {az.error}</span>}
                   {aoShape && !brief.aoManual && az?.guess &&<span style={{ fontSize: 12, color: '#C24700' }}>※ {az.guess.note}</span>}
-                  {aoShape && !student && !brief.oursUnit && <span style={{ fontSize: 12, color: C.sub }}>우리 부대 미선택: 제1대대 기준</span>}
-                  {az?.sectorKm2 != null && <span style={{ fontSize: 12, color: C.sub }}>제{az.battalion}대대 책임지역 {az.sectorKm2} km²</span>}
-                  {az && !aoShape && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#C24700' }}>※ {w}</span>)}
+                  {az?.sectorKm2 != null && az.battalion && <span style={{ fontSize: 12, color: C.sub }}>제{az.battalion}대대 책임지역 {az.sectorKm2} km²</span>}
+                  {az && !aoShape && brief.oursUnit && az.warnings?.map((w, i) => <span key={i} role="alert" style={{ fontSize: 12, color: '#C24700' }}>※ {w}</span>)}
                   {az && !aoShape && az.battalions?.length > 0 && <span style={{ fontSize: 12, color: C.sub }}>면이 닫히는 대대 {az.battalions.map((x) => '제' + x + '대대').join(', ')}</span>}
                   {student && brief.oursUnit && <span style={{ fontSize: 13, color: C.sub }}>우리 부대 <b style={{ color: C.ink }}>{brief.oursUnit}</b></span>}
                   {!student && units.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.sub }}>우리 부대
@@ -532,6 +551,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   {/* 적 상황 편집: 표에서 바로 (aetem 적 상황 패널) — 적 편제 → brief.enemyOob · 적 부대 배치 → 적 작전예상도의 적 부호 */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
                     <b style={{ flex: 1, fontSize: 15 }}>적 상황</b>
+                    {editable && <Include editable on={ipbOn(brief, 'enemy')} onChange={(on) => setIpb('enemy', { on })} />}
                     {/* AI 초안: 빈 칸이면 바로 · 글이 있으면 바꿀지 묻는다 (사용자 2026-11-19 「ai로 적상황을 더 채울 수 있는 방안」 → 「예상행동까지」) */}
                     {/* 단추 없음 — 늘 자동 입력 (사용자 2026-12-03 「무조건 자동 입력인데 왜 버튼을 만들어」) · 채우는 동안 고리만 */}
                     {editable && enDraft === 'busy' && <svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="자동 입력 중"><circle cx="12" cy="12" r="9" fill="none" stroke="#E5E8EB" strokeWidth="3" /><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#3182F6" strokeWidth="3" strokeLinecap="round"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.9s" repeatCount="indefinite" /></path></svg>}
@@ -546,7 +566,8 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
                   ) : filled(task.enemyInfo || brief.enemy) ? (
                     <div style={{ maxHeight: 140, overflowY: 'auto', padding: '8px 10px', borderRadius: 10, background: '#F2F4F6', fontSize: 14, lineHeight: 1.6, color: C.ink, whiteSpace: 'pre-wrap' }}>{String(task.enemyInfo || brief.enemy).trim()}</div>
                   ) : !student && <span style={{ fontSize: 13, color: C.sub }}>적 상황 글 없음</span>}
-                  <EnemyEval brief={brief} editable={editable} style={{ flex: 'none' }}
+                  {/* 우리 관심지역의 적 (사용자 2026-12-04 「적상황도 우리 부대 기준으로」): 적 작전예상도의 적 부대 가운데 우리 작전지역 · 관심지역 안 — 밖은 수만 */}
+                  <EnemyEval brief={brief} editable={editable} fold style={{ flex: 'none' }}
                     onOob={(list) => edit({ brief: { ...brief, enemyOob: list } })} />
                 </div>
               </>}
@@ -575,7 +596,7 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
       {big && (
         <BigView title={big.label} onClose={() => setBig(null)} z={60}>
             {/* 크게에도 지도에 맞춘 별지 그림 (적 상황판) — 빈 목록을 넘겨 크게 열면 도식이 사라졌다 (사용자 2026-11-12 「도식 크게 열기할 때 안 나오는데?」) */}
-            {big.tac ? <TacMap full student={student} bundle={bundle} layers={big.tac} images={big.imgs} extra={big.terrain ? null : big.extra || null} analysis={big.terrain ? taMap : null} avenue={big.avenue ? avMap : null} pick={big.terrain ? ta.pick : null} docKey={'pbbig' + task.id + big.label + (hq?.savedAt || '')} label={big.label} />
+            {big.tac ? <TacMap full student={student} bundle={bundle} layers={big.tac} images={big.imgs} extra={big.terrain ? null : big.extra || null} analysis={big.terrain && ta.tab !== 'A' ? taMap : null} avenue={big.terrain && ta.tab === 'A' ? avMap : null} subtabs={big.terrain ? { ...taMap, tabs: terrainTabs(brief.ipb?.terrain, ta.an, !!editable && !student, av) } : null} pick={big.terrain ? (ta.tab === 'A' ? av.pick : ta.pick) : null} docKey={'pbbig' + task.id + big.label + (hq?.savedAt || '')} label={big.label} />
               : <GeoEditorMap key={'big' + big.label + (hq?.savedAt || '')} overlays={withAo(bundle, big.ids)} images={big.imgs} height="100%" chip={big.label} docKey={'pbbig' + task.id + big.label} label={big.label} />}
         </BigView>
       )}
@@ -585,3 +606,4 @@ export default function ProblemSheet({ task, editable, edit, setTask, rerender, 
     </div>
   );
 }
+

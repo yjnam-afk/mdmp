@@ -47,11 +47,11 @@ aetem.get('/aetem/status', need(), (_req, res) => res.json({ enabled: !!SERVER, 
 // 문제지 「지형분석」 탭 (map/terrain.js) 이 쓰는 aetem 호출 — /ocoka/* (경로 앞에 /api 없음). 켜짐 여부 · JSON POST 하나.
 //   → { ok, status, body, why } (던지지 않는다 — why: 'off' 꺼짐 · 'nodata' 지형 자료 없는 지역 · 'timeout' · 'down' 연결 안 됨 · 'error')
 export const aetemOn = () => !!SERVER;
-export async function aetemJson(path, payload) {
+export async function aetemJson(path, payload, ms = TIMEOUT_MS) { // ms = 이 호출만 더 기다릴 때 (접근로 — 보병 · 침투 경로는 수십 초 걸린다)
   if (!SERVER) return { ok: false, status: 503, body: null, why: 'off' };
   try {
     const r = await fetch(SERVER + path, {
-      method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS),
+      method: 'POST', signal: AbortSignal.timeout(ms),
       headers: { 'content-type': 'application/json', accept: 'application/json', ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}) },
       body: JSON.stringify(payload)
     });

@@ -31,7 +31,8 @@ import { toGeo } from './seedGeo.js';
 import { seedLearnSample } from './seedLearn.js';
 import { syncSample, sampleAreas } from './sampleSync.js';
 import { dropKeyAi } from '../grading/keyFill.js';
-import { varySteps, aiCompare, commentFrom } from './answerVary.js';
+import { aiCompare, commentFrom } from './answerVary.js';
+import { tierSteps, tierOf } from './answerTiers.js';
 import { fixFatalAll } from './fatalFix.js';
 import { checkBundle, metaOf } from '../hq/bundle.js';
 const HQ_FILE = new URL('../../seed/hq-700-def.json', import.meta.url); // 700여단 방어 작전계획 (oplan-bundle/1)
@@ -153,7 +154,7 @@ function applyDef(s, coas, full) {
 // 2단계 수정된 지휘관 계획지침 (모범답안 · 학생 답안 같은 글 — 비어 있으면 모든 답안이 「누락」 이었다)
 const GUIDE2 = { atk: '도하는 B1 한 지점에 집중 · 예비대는 PL 1 통과 후 투입 준비 · 적 포병 대응을 화력 우선순위 1로', def: '경계지역은 PL 2까지 운용 · EA 1에 장애물과 화력 집중 · 역습은 적 주공이 장애물에 걸려 정지할 때' };
 // ── 답안 (steps) — shared/mdmp.js stepOutputs 의 필수 산출물 기준에 맞춘다
-function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
+export function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   const def = type === 'def', full = quality === 'full', draft = quality === 'draft';
   const rcv = {
     guide: def ? '경계지역에서 적 전투력 약화 · EA 1 장애물과 화력 통합 · 역습 시점은 대대장이 결심' : '목표 1 조기 확보 · 하천 도하 시 연막과 화력 집중 · 예비대는 도하 후 투입 준비',
@@ -162,9 +163,11 @@ function stepsFor(type, k, quality, coas = ['1', '2', '3']) {
   };
   const msn = {
     problem: def ? '적 기계화부대를 EA 1에서 저지하면서 역습 시점을 확보해야 한다' : '하천 도하 간 적 포병 대응을 최소화하면서 목표 1을 조기에 확보해야 한다',
-    tasks: [{ kind: '명시', text: def ? 'D일 18:00까지 방어진지 편성' : 'D일 06:00 LD 통과', essential: true }, { kind: '명시', text: def ? 'EA 1에서 적 저지 · 격멸' : '목표 1 확보', essential: true }, { kind: '추정', text: def ? '전초선 철수 통제' : '하천 도하 지점 확보', essential: false }],
+    // 문제지 「나. 귀 대대 과업」 을 모두 (2026-12-04 — 둘만 적어 모든 답안 · 모범답안이 명시과업 「문제지 4개 중 2개」 였다)
+    tasks: def ? [{ kind: '명시', text: 'D일 18:00까지 방어진지 편성', essential: true }, { kind: '명시', text: 'EA 1에서 적 저지 · 격멸', essential: true }, { kind: '명시', text: '전초선 운용', essential: false }, { kind: '명시', text: '역습으로 FEBA 회복', essential: true }, { kind: '추정', text: '전초선 철수 통제', essential: false }]
+      : [{ kind: '명시', text: 'D일 06:00 LD 통과', essential: true }, { kind: '명시', text: '목표 1 확보 후 역습 대비', essential: true }, { kind: '명시', text: 'PL 1(하천선) 07:30까지 도하', essential: true }, { kind: '추정', text: '하천 도하 지점 확보', essential: false }],
     must: 'H시 · PL 1 통과 시각 준수 · FSCL 준수', mustNot: '목표 북쪽 2km 이상 진출 금지 · 민가 지역 포병 사격 금지', facts: '사실: 적 예비 1개 중대 북쪽 고지 / 가정: 교량은 파괴되어 사용 불가',
-    who: '대대는', when: def ? 'D일 18:00까지' : 'D일 06:00', where: def ? 'FEBA 일대' : '목표 1', what: def ? '방어진지를 편성하여 적 공격을 저지 · 격멸' : 'LD를 통과하여 공격 · 확보', why: '사단 주공의 북쪽 측방을 보호',
+    who: '대대는', when: def ? 'D일 18:00까지' : 'D일 06:00', where: def ? 'FEBA 일대' : '목표 1', what: def ? '방어진지를 편성하여 적 공격을 저지 · 격멸' : 'LD를 통과하여 공격 · 확보', why: def ? '주방어지역을 확보' : '사단 주공의 북쪽 측방을 보호', // 방어 답안에 공격 목적이 들어가 있었다 (2026-12-04 — 문제지 「주방어지역을 확보한다」)
     intent: full ? '목적: 사단 측방 보호 · 주요과업: 하천 도하, 목표 1 확보 · 최종상태: 목표 1 확보, 역습 대비 완료' : '목적: 사단 측방 보호 · 주요과업: 하천 도하, 목표 1 확보',
     ccir: 'PIR: 적 예비대 이동 여부 · FFIR: 도하 장비 가용 여부 / EEFI: 도하 지점 · 시각',
     guide2: GUIDE2[def ? 'def' : 'atk']
@@ -334,7 +337,7 @@ export function seedDemo(opts = {}) {
         const submitted = p.quality !== 'draft' && !p.unsubmitted; // unsubmitted: 많이 썼지만 아직 안 냄
         const code = String(k).padStart(3, '0'); // 답안 번호는 숫자만 (answers/routes.js 와 같은 규칙)
         const steps = stepsFor(type, k, p.quality);
-        const marks = varySteps(steps, type, k, p.quality, rnd); // 모범답안에서 몇 군데 바꿈 (AI 판정은 그 차이대로)
+        const marks = p.quality === 'draft' ? {} : tierSteps(steps, type, k, tierOf(p.quality, k), rnd); // 수준별 (우수 · 보통 · 미흡) 로 바꿈 — AI 판정은 그 차이대로 (answerTiers)
         const times = { rcv: 8, msn: Math.round(mins * 0.25), coa: Math.round(mins * 0.22), war: Math.round(mins * 0.18), dec: 8, ord: Math.max(5, mins - 16 - Math.round(mins * 0.65)) };
         const r = run('INSERT INTO submissions (task_id, student_id, code, status, steps, step_times, history, started_at, updated_at, submitted_at) VALUES (?, ?, ?, ?, ?, ?, \'[]\', ?, ?, ?)',
           tid, sid0, code, submitted ? 'submitted' : 'draft', J(steps), J(times), iso(start), iso(submitted ? end : -30), submitted ? iso(end) : null);
@@ -342,13 +345,13 @@ export function seedDemo(opts = {}) {
         addDrawings(sid, type, k, p.quality, (i) => iso(start + 20 + i * 5));
         if (!submitted) continue;
         // AI 채점: 완료 (grades.ai) · 실패 · 모범답안 대기 — 큐 (ai_jobs) 에 상태
-        const ai = (p.ai === 'done' || P0.status === 'released' || P0.status === 'closed') ? aiCompare(type, steps, keySteps, p.quality, rubric, marks, now()) : null;
+        const ai = (p.ai === 'done' || P0.status === 'released' || P0.status === 'closed') ? aiCompare(type, steps, keySteps, p.quality, rubric, marks, now(), { tier: tierOf(p.quality, k), rnd }) : null;
         if (p.ai || ai) run('INSERT INTO ai_jobs (submission_id, state, tries, error, next_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', sid, ai ? 'done' : p.ai,
           p.ai === 'failed' ? 6 : 0, p.ai === 'failed' ? '사내 AI 서버에 연결할 수 없습니다 (ECONNREFUSED)' : null, p.ai === 'wait_key' ? iso(1) : null, iso(end), iso(end + 5));
         // 교관 채점: done 완료 · progress 채점 중 · second 2차 필요 (1차 완료 + 2차 요청) · none 미채점 (AI 만 있으면 grades 줄에 ai 만)
         if (p.grade && p.grade !== 'none') {
-          const base = p.quality === 'full' ? (k % 4 === 0 ? 1 : k % 4 === 1 ? 0 : 2) : 5;
-          const scores = p.grade === 'progress' ? { 0: 2, 1: 3 } : Object.fromEntries(rubric.areas.map((_, a) => [a, Math.min(7, Math.max(0, (ai?.areas?.[a]?.gradeIndex ?? base) + (rnd() < 0.6 ? 0 : rnd() < 0.5 ? 1 : -1)))]));
+          const base = { good: k % 4 === 0 ? 1 : 0, mid: 3, poor: 5 }[tierOf(p.quality, k)]; // 답안 수준 (answerTiers) 과 같은 등급대
+          const scores = p.grade === 'progress' ? { 0: 2, 1: 3 } : Object.fromEntries(rubric.areas.map((_, a) => [a, Math.min(7, Math.max(0, base + (rnd() < 0.6 ? 0 : rnd() < 0.5 ? 1 : -1)))]));
           const tags = p.quality === 'weak' && p.grade !== 'progress' ? [rubric.fatal[0]] : [];
           const done = p.grade !== 'progress';
           const second = p.grade === 'second' || (P0.status === 'released' && k % 9 === 2);

@@ -21,7 +21,7 @@ import { C, mono, Frame, Notice, Loading, S2, ScoreLine } from '../pages/ui.jsx'
 // 승인된 방책은 data/answer.js approvedCoaOf (학생 평가 결과 · 학습자료도 쓴다)
 
 // AI 채점 상태 글 — 미리보기 「AI 예상」 칸 (AI 결과가 없을 때)
-const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['모범답안 대기', S2.sub], failed: ['실패', S2.red] };
+const AI = { done: ['완료', S2.blue], queued: ['대기', S2.sub], running: ['채점 중', S2.orange], wait_key: ['대기', S2.sub], failed: ['실패', S2.red] };
 const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S2.red, '미채점': S2.sub };
 // 답안 · 단계별 산출물 · 상태 · 점수 (평가는 오른쪽 미리보기의 단추 하나) — AI 채점 칸은 뺐다: 거의 늘 「완료」 라 정보가 없었다.
 //   완료가 아닌 답안만 이름 아래 「AI 채점 실패」 같은 한 줄 · 거르기 「AI 미완료」 (사용자 2026-11-16 「AI 채점은 무조건 완료 상태 아냐?」 → 「ㅇㅇ」)
@@ -29,7 +29,7 @@ const ST_COLOR = { '완료': S2.green, '채점 중': S2.orange, '2차 필요': S
 // 점수 / 배점 · 등급 두 칸 = 학생 평가 결과의 「평가 영역별 결과」 표와 같은 모양 (사용자 2026-11-16 「점수/배점, 등급처럼 해달라는 요청」)
 const COLS = 'minmax(110px, 1fr) 156px 84px 96px 64px';
 const gradeChip = (g, capped) => { const gi = CUTS.findIndex((x) => x[1] === g); const ok = gi >= 0 && gi <= PASS_INDEX; return { padding: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 600, fontFamily: mono, whiteSpace: 'nowrap', background: gi < 0 ? '#F2F4F6' : ok && !capped ? '#DFF5EA' : ok ? '#FFF4E5' : '#FFE5E7', color: gi < 0 ? '#333D4B' : ok && !capped ? '#027648' : ok ? '#C24700' : '#8A1420' }; };
-const AI_NOTE = { queued: ['AI 채점 대기', S2.sub], running: ['AI 채점 중', S2.sub], wait_key: ['AI 모범답안 대기', S2.sub], failed: ['AI 채점 실패', S2.red] };
+const AI_NOTE = { queued: ['AI 채점 대기', S2.sub], running: ['AI 채점 중', S2.sub], wait_key: ['AI 채점 대기', S2.sub], failed: ['AI 채점 실패', S2.red] };
 // 머리 칸을 누르면 그 칸으로 정렬 (사용자 2026-11-16 「AI 채점 열 정렬도 안 되고」) — 한 번 더 누르면 반대로
 const ST_ORDER = ['미채점', '채점 중', '2차 필요', '완료'];
 const SORTS = {
@@ -38,23 +38,6 @@ const SORTS = {
   score: (r) => (r.score === null ? -1 : r.score)
 };
 
-const KEY_MIN = 8; // server/src/grading/model.js 와 같은 값
-// 모범답안 안내 — 없거나 덜 썼을 때만 한 줄 (조회만 · ?peek=1 — 조회가 빈 답안지를 만들어 AI 가 그것과 비교했다)
-function KeyNotice({ taskId, waiting }) {
-  const [sub, setSub] = useState(null);
-  useEffect(() => { api.get(`/tasks/${taskId}/keysub?peek=1`).then((r) => setSub(r.submission || false)).catch(() => {}); }, [taskId]);
-  const prog = sub?.progress || [];
-  const have = prog.reduce((n, p) => n + p.have, 0), req = prog.reduce((n, p) => n + p.req, 0);
-  // 실제로 모범답안을 기다리는 답안 (AI 「모범답안 대기」) 이 있을 때만 — 답안이 없는 과제에서도 떴다 (2026-11-11)
-  if (!waiting || sub === null || have >= KEY_MIN) return null;
-  return (
-    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: '#FFF4E5', fontSize: 14, color: '#8A4B00' }}>
-      <span style={{ flex: 1 }}>AI 채점 대기 {waiting}건, 모범답안 {have ? `${have}/${req} 작성, ${KEY_MIN}개 이상 필요` : '없음'}</span>
-      <a href={`/k/${taskId}/Main`} onClick={() => { try { sessionStorage.setItem('mdmp.keyBack.' + taskId, `/i/${taskId}/InstQueue`); } catch { /* 비공개 창 */ } }}
-        style={{ ...S2.soft({ height: 36, fontSize: 14, padding: '0 12px', background: '#FFFFFF' }), display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>모범답안 쓰기</a>
-    </div>
-  );
-}
 
 // 2차 채점 안내: 차이가 크면 협의 필요 · 마쳤으면 2차 점수 · 남았으면 표본 / 요청 (req) — 답안 줄 · 고른 답안 머리가 같이 쓴다
 const secondNote = (r, req = '2차 채점 요청') => (r.review ? `협의 필요, 2차 ${r.score2}점` : r.second === 'done' ? (r.score2 != null ? `2차 ${r.score2}점` : '2차 채점 마침') : r.second === 'wait' ? `${r.sample ? '2차 표본 남음' : req}${r.secondName ? ` · ${r.secondName}` : r.secondTo == null ? ' · 교관 미지정' : ''}` : ''); // 맡긴 교관 (사용자 2026-11-19 「2차 채점 요청을 다른 교관이」)
@@ -153,7 +136,6 @@ function Queue() {
       {/* 한 덩어리 — Frame 본문은 가로에서 두 단으로 흐른다 (styles.css .l2f > main), 첫 자식은 전체 폭 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {err && <Notice kind="error">{err}</Notice>}
-        <KeyNotice taskId={task.id} waiting={rows.filter((r) => r.ai === 'wait_key').length} />
         {/* 거르기 단추가 많으면 그 안에서 줄을 바꾼다 — 오른쪽 제출 · 평균 · 이름 보기는 첫 줄에 그대로 */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -14,6 +14,7 @@ import { COA_FW, STEPS, filled, decRank } from '../../../shared/mdmp.js';
 import { echelonOf, orgDefault } from '../../../shared/echelon.js';
 import { chat, parseJSON, compareEnabled, llmUp, LLM_DOWN, aiMsg } from './compare.js';
 import { problemText } from './ai.js';
+import { problemRev } from './problem.js'; // 「문제지가 바뀌었는가」 지문은 옛 식 그대로 (problem.js — 문제지 글을 넓혀도 이미 채운 모범답안이 다시 채워지지 않게 · 2026-12-03)
 import { drawKey } from './keyDraw.js';
 import { keyTouched } from '../answers/model.js';
 import { refsFor, refsText } from './doctrine.js';
@@ -66,6 +67,9 @@ const readSnap = (id) => { try { return JSON.parse(fs.readFileSync(snapFile(id),
 const writeSnap = (id, s) => { fs.mkdirSync(path.dirname(snapFile(id)), { recursive: true }); fs.writeFileSync(snapFile(id), JSON.stringify(s)); };
 // 참고 교범 (grading/doctrine.js — 사용자 2026-11-19 「aetem에서 사용하는 교리들」): 마지막 AI 채우기가 단계마다 참고한 조항 { at, steps: { rcv: [{ b, p, ko, why }] … } }
 const refsFile = (id) => path.join(DATA_DIR, 'keyai', `${Number(id)}.refs.json`);
+// 과제를 지울 때 · 새 과제를 만들 때 이 번호의 기록을 치운다 — 과제 번호는 「가장 큰 번호 + 1」 이라 맨 끝 과제를 지우고 새로 만들면 같은 번호가 다시 나와,
+//   지운 과제의 기록 (rev) 을 물려받아 새 과제에 「명령서 변경됨」 이 떴다 (사용자 2026-12-04 「새 과제인데 왜 명령서 변경됨으로 뜨지?」)
+export const forgetKeyAi = (id) => { keyFillJobs.delete(Number(id)); for (const f of [snapFile(id), refsFile(id)]) fs.rmSync(f, { force: true }); };
 // 옛 기록의 시간사용계획 근거는 걸러 낸다 (2026-11-20 — 시간 칸에는 교범을 달지 않는다)
 const NO_REF = '시간사용계획';
 export const readRefs = (id) => { let r; try { r = JSON.parse(fs.readFileSync(refsFile(id), 'utf8')); } catch { return null; }
@@ -130,7 +134,7 @@ const STEP_N = STEPS.reduce((o, st) => ({ ...o, [st.key]: o[st.key] ? o[st.key].
 // 지금 문제지가 AI 가 채울 때의 것과 다른가 (화면이 저절로 다시 채운다)
 export function keyStale(t) { // t = 과제 줄 (이미 읽은 것)
   const s = readSnap(t.id);
-  return !!s && s.rev !== hash(problemText(t));
+  return !!s && s.rev !== hash(problemRev(t));
 }
 
 function prompt1(ctx) {
@@ -247,7 +251,7 @@ async function runFill(taskId) {
   writeRefs(t.id, record()); // 칸별 (items) · 조항 (dict) 까지
 
   // 지금 답안지 위에 (그 사이 교관이 쓴 것 · 빈 칸만)
-  const rev = hash(problem), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;
+  const rev = hash(problemRev(t)), snap = readSnap(t.id), stale = !!snap && snap.rev !== rev;
   const keptK = [];
   const cur = stale ? unAi(P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {}), snap.st, keptK) : P(one('SELECT steps FROM submissions WHERE id = ?', s.id).steps, {});
   // 다시 채운 뒤 화면에 알릴 「직접 고친 칸」 — 단계마다 칸 수 ([{ step, n }])

@@ -837,11 +837,26 @@ export function rubricToDefault(rb, type, opt = {}) {
 //    — 같은 판정이면 늘 같은 등급. 항목 가중치: 핵심 항목 기본값 (아래) · 교관이 출제 › 채점 기준에서 바꿈 (rubric.itemW { 항목: 0~3 }, 0 = 등급에 안 넣음)
 //    판정 낱말 (사용자 2026-12-03 「내가 원하는것도 모범답안과 같은가가 아냐. 타당한가가 맞아」): 「모범답안과 같은가」 를 묻던 일치 · 부분 · 상이 대신
 //    평가 기준을 채웠는가 — 충족 (기준을 채움 · 모범답안과 달라도) · 부분 충족 (타당하나 빠진 요소가 있거나 모호함) · 미흡 (문제지 · 자기 앞 단계 · 교리와 어긋남) · 누락 (쓰지 않음).
-//    점수는 전과 같은 모양 (1 · 0.5 · 0 · 0). 저장된 옛 판정 (grades.ai · item_notes · ai_feedback 의 일치 · 부분 · 상이) 은 DB 를 고치지 않고 읽을 때 verdictNew 한 곳에서 새 낱말로 옮긴다
+//    저장된 옛 판정 (grades.ai · item_notes · ai_feedback 의 일치 · 부분 · 상이) 은 DB 를 고치지 않고 읽을 때 verdictNew 한 곳에서 새 낱말로 옮긴다
 export const VERDICTS = ['충족', '부분 충족', '미흡', '누락'];
 export const VERDICT_OLD = { '일치': '충족', '부분': '부분 충족', '상이': '미흡' };
 export const verdictNew = (v) => VERDICT_OLD[v] || (VERDICTS.includes(v) ? v : '');
-export const VERDICT_SCORE = { '충족': 1, '부분 충족': 0.5, '미흡': 0, '누락': 0 };
+//    점수 (2026-12-03 검수): 부분 충족 = 0.84 — 지시문 · 루브릭이 「B 수준 = 부분 충족」 이라 하는데 0.5 면 전부 부분 충족인 영역이 50% = F 였다 (옛 「부분 일치」 의 점수를 새 낱말에 그대로 붙인 모순).
+//    0.84 = 전부 부분 충족이면 B (CUTS 82 ~ 85). 핵심 항목 (가중치 3) 이 미흡 · 누락이면 그 영역은 C 를 넘지 못한다 (VERDICT_CORE_CAP — 루브릭 C · D 줄 「임무진술이 상급부대 과업과 다르거나 …」 「방책 · 도/서식이 없다」:
+//    임무진술을 통째로 틀려도 다른 항목 점수로 B 가 나왔다). 이 두 값은 배포할 때 과제 루브릭에 함께 굳는다 (rubric.pub.score — 아래 freezeRubric · 사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야」).
+//    교수님 기준 확인 전의 값이다 (인수인계 문서 「사용자에게 물어야 하는 것」)
+export const VERDICT_SCORE = { '충족': 1, '부분 충족': 0.84, '미흡': 0, '누락': 0 };
+export const VERDICT_CORE_CAP = 'C';
+// 과제 루브릭의 점수 환산: 굳힌 것 (rubric.pub.score) 이 있으면 그것, 없으면 지금 값
+// 교관이 채점 기준에 적는 환산 (사용자 2026-12-04 「이것도 채점 기준에 적어야 해? 그럼 적도록 하면 안되나?」): rubric.score = { partial: 부분 충족 점수 (충족 = 100 의 몇 %, 0 ~ 100 정수), coreCap: 핵심 항목 미흡 · 누락 때 영역 상한 ('' = 없음 · B · C · D) }.
+//   없으면 위 기본값. 배포할 때 pub.score 로 굳는다 (freezeRubric)
+export const SCORE_CAPS = ['', 'B', 'C', 'D'];
+export const rubricScore = (rubric) => {
+  const s = rubric?.score, p = Number(s?.partial);
+  return { partial: s && Number.isInteger(p) && p >= 0 && p <= 100 ? p : Math.round(VERDICT_SCORE['부분 충족'] * 100), coreCap: s && SCORE_CAPS.includes(s.coreCap) ? s.coreCap : VERDICT_CORE_CAP };
+};
+const scoreOf = (rubric) => { const r = rubricScore(rubric); return { v: { ...VERDICT_SCORE, '부분 충족': r.partial / 100 }, coreCap: r.coreCap }; };
+export const verdictScoring = (rubric) => { const s = rubric?.pub?.score; const ok = s && s.v && VERDICTS.every((k) => Number.isFinite(s.v[k])); return ok ? { v: s.v, coreCap: CUTS.some((c) => c[1] === s.coreCap) ? s.coreCap : '' } : scoreOf(rubric); };
 // 저장된 영역 판정 수 { 일치: 3, … } → 새 낱말 · 저장된 근거 글 「가중 득점 80% (일치 3 · 부분 1 · 누락 0 · 상이 0)」 → 새 낱말 (화면 · 내보내기가 쓴다)
 export const verdictCounts = (c) => { const o = Object.fromEntries(VERDICTS.map((k) => [k, 0])); for (const [k, n] of Object.entries(c || {})) { const v = verdictNew(k); if (v) o[v] += Number(n) || 0; } return o; };
 export const verdictReason = (t) => String(t || '').replace(/\(일치 (\d+) · 부분 (\d+) · 누락 (\d+) · 상이 (\d+)\)/, '(충족 $1 · 부분 충족 $2 · 미흡 $4 · 누락 $3)');
@@ -850,7 +865,7 @@ export const aiResultNew = (ai) => (ai && typeof ai === 'object' ? { ...ai,
   items: (ai.items || []).map((x) => ({ ...x, verdict: verdictNew(x.verdict) || x.verdict })),
   areas: Object.fromEntries(Object.entries(ai.areas || {}).map(([k, a]) => [k, a && typeof a === 'object' ? { ...a, ...(a.counts ? { counts: verdictCounts(a.counts) } : {}), ...(a.reason != null ? { reason: verdictReason(a.reason) } : {}) } : a])) } : ai);
 // AI 비교 지시문의 판 (server grading/compare.js 가 결과 grades.ai.run.prompt 에 남긴다) — 지시문을 바꾸면 올린다. 교관 채점 화면이 이 값과 다른 결과를 「이전 방식 판정」 으로 알린다
-export const AI_PROMPT_VERSION = 'valid/2026-12-03';
+export const AI_PROMPT_VERSION = 'valid/2026-12-03b';
 // ── 채점 항목의 종류 (사용자 2026-12-03 「다양한 답안지가 나올 수 있는거 아냐? 이거 객관식이 아니잖아」): 항목마다 무엇에 비추어 판정하는가 — [종류, 기준 한 줄]
 //    fact = 상급부대 명령에서 정해진 것 (문제지와 대조 — 다르면 미흡) · judge = 학생이 판단하는 것 (타당하면 모범답안과 달라도 충족) · form = 형식 요소 (빠진 요소) ·
 //    mixed = 사실 부분은 문제지와, 판단 부분은 타당성으로 · none = 채점하지 않음 (가중치 0 — 칸 수만 세는 표 · 계산값 · 번호뿐인 항목).
@@ -859,21 +874,21 @@ export const ITEM_KIND = {
   'rcv.guide': ['judge', '문제지 상황 · 가용 시간에 맞는 계획 방식 · 시간 배분'],
   'rcv.time': ['fact', '명령 수령 시각 · H시가 상급부대 명령의 시각과 같은가'],
   'rcv.wno': ['mixed', '상급부대가 준 임무 (작전 종류 · 시간 · 장소) 를 그대로 반영 · 예하부대 준비 지시가 있는가'],
-  'msn.essential': ['mixed', '상급부대 명령의 명시 · 추정 과업에서 나왔고 상급부대 의도를 달성하는 과업인가'],
-  'msn.specified': ['fact', '상급부대 명령이 우리 부대에 준 과업과 같은가 (빠진 과업 · 없는 과업)'],
+  'msn.essential': ['mixed', '상급부대 명령의 명시 · 추정 과업에서 나왔고 상급부대 의도를 달성하는 과업인가 · 임무의 핵심 과업이 빠지지 않았는가'],
+  'msn.specified': ['fact', '상급부대 명령이 우리 부대에 준 과업을 빠짐없이 옮겼는가 — 문제지의 우리 부대 과업을 하나씩 세어 대조 (빠진 과업 · 문제지에 없는 과업)'],
   'msn.implied': ['judge', '임무 · 상황에서 타당하게 추정한 과업인가'],
   'msn.tmt': ['judge', '전술임무과업 · 목적이 임무와 맞는가'],
-  'msn.must': ['fact', '상급부대 명령의 준수사항 (제한사항) 과 같은가'],
-  'msn.mustNot': ['fact', '상급부대 명령의 금지사항 (제한사항) 과 같은가'],
+  'msn.must': ['fact', '상급부대 명령이 반드시 하라고 정한 것 (시간 제한 · 승인권 · 통제 — 명령의 어느 항에 있든) 에서 나왔는가 — 문제지에 그 근거가 있으면 같은 것으로 본다'],
+  'msn.mustNot': ['fact', '상급부대 명령이 금지 · 제한한 것 (명령의 어느 항에 있든) 에서 나왔는가 — 문제지에 그 근거가 있으면 같은 것으로 본다'],
   'msn.facts': ['mixed', '사실은 문제지와 같은가 · 가정은 상황에 비추어 타당한가'],
   'msn.mission': ['mixed', '누가 · 언제 · 어디서 · 무엇을 · 왜 다섯 요소가 있는가 · 부대 · 시간 · 장소 · 과업이 상급부대 명령과 같은가'],
   'msn.problem': ['judge', '임무 달성을 막는 문제를 상황에 맞게 짚었는가'],
-  'msn.intent': ['judge', '상급부대 지휘관 의도 안에 있고 목적 · 주요과업 · 최종상태가 임무와 이어지는가'],
+  'msn.intent': ['judge', '요소: 목적 · 주요과업 · 최종상태 — 셋이 다 있고 상급부대 지휘관 의도 안에서 임무와 이어지는가'],
   'msn.guide2': ['judge', '임무분석 결과에 맞는 계획지침인가'],
   'msn.ccir': ['judge', '결심에 필요한 정보요구가 상황에 맞는가'],
   'coa.cp': ['mixed', '피아 전력이 문제지 (우리 부대 · 적 상황) 와 같은가 · 비율 계산과 평가가 타당한가'],
   'coa.cells': ['judge', '임무 · 지휘관 의도를 달성하는 틀인가 · 실행 가능한가'],
-  'coa.concept': ['judge', '임무 · 지휘관 의도를 달성하는가 · 문제지 상황에서 실행 가능한가 · 다른 방책과 뚜렷이 다른가'],
+  'coa.concept': ['judge', '요소: 누가 (어느 부대) · 어디서 · 무엇을 하는지 — 임무 · 지휘관 의도를 달성하는가 · 문제지 상황에서 실행 가능한가 · 다른 방책과 뚜렷이 다른가'],
   'draw.org': ['mixed', '배속 · 파견 부대가 상급부대 명령과 같은가 · 빠진 예하부대가 없는가 · 편성이 작전개념과 맞는가'],
   'draw.friendly': ['judge', '기동 도식이 작전개념과 맞는가 · 작전지역 안인가'],
   'draw.fire': ['judge', '화력 계획이 작전개념 · 적 상황과 맞는가'],
@@ -892,14 +907,14 @@ export const ITEM_KIND = {
   'dec.total': ['none', ''],
   'dec.recommend': ['judge', '건의 방책이 비교 결과와 이어지고 근거가 있는가'],
   'dec.approved': ['none', ''],
-  'dec.decision': ['judge', '결심이 4 · 5단계 결과와 이어지고 근거 · 받아들이는 위험이 있는가'],
-  'dec.adjust': ['judge', '조정 · 보완 사항이 워게임 · 비교에서 나온 약점을 고치는가'],
+  'dec.decision': ['judge', '요소: 승인한 방책 + 결심의 근거 (+ 받아들이는 위험 · 결심 조건) — 4 · 5단계 결과와 이어지는가'],
+  'dec.adjust': ['judge', '조정 · 보완 사항이 워게임 · 비교에서 나온 약점을 고치는가 — 고칠 것이 없으면 「없음」 과 그 까닭을 쓴 것도 충족 (빈 칸은 누락)'],
   'ord.head': ['form', '표제 요소 (비밀등급 · 구두 명령 변경 · 부대 · 지휘소 위치 · 일시 · 관련근거 · 참조 지도) 가 빠지지 않았는가'],
   'ord.situation': ['fact', '적 상황 · 상급부대 임무와 의도 · 배속/파견 부대가 상급부대 명령과 같은가'],
-  'ord.mission': ['mixed', '2단계 임무진술과 같은가 · 상급부대가 준 과업과 맞는가 · 간결 · 명확한가'],
-  'ord.intent': ['judge', '승인한 방책 · 상급부대 의도와 맞는가'],
-  'ord.keytasks': ['judge', '적 위협을 어떻게 처리할지가 상급부대 의도와 맞는가'],
-  'ord.endstate': ['judge', '적 · 아군의 최종상태가 상급부대 의도와 맞는가'],
+  'ord.mission': ['mixed', '요소: 누가 · 언제 · 어디서 · 무엇을 · 왜 — 2단계 임무진술과 같은가 · 부대 · 시간 · 장소 · 과업이 상급부대 명령과 맞는가'],
+  'ord.intent': ['judge', '요소: 작전의 목적 (왜 · 상급부대 의도와의 관계) — 승인한 방책 · 상급부대 의도와 맞는가'],
+  'ord.keytasks': ['judge', '요소: 임무 달성에 꼭 해야 할 과업들 (적 위협마다 어떻게 처리하는지) — 상급부대 의도 · 승인한 방책과 맞는가'],
+  'ord.endstate': ['judge', '요소: 적의 상태 + 아군의 상태 (+ 지형) — 둘 다 있고 상급부대 의도와 맞는가'],
   'ord.concept': ['judge', '승인한 방책의 작전개념을 구체화했는가 · 지역별 (또는 주공 · 조공 · 예비별) · 기능별 계획이 있는가'],
   'ord.subTasks': ['judge', '모든 예하 · 배속 부대에 과업이 있고 작전개념과 맞는가'],
   'ord.coord': ['mixed', '상급부대가 준 통제수단 · 시간과 같은가 · CCIR · 교전규칙 등 협조 사항이 있는가'],
@@ -943,6 +958,8 @@ const LP_TAG = { '의도–실시 불일치': 0, '필수과업 누락': 0, '통�
 const LP_COMMON = { atk: [[0, 3], [1, 5], [4, 1]], def: [[0, 3], [1, 5]] };
 // 학습 포인트 (학습자료 후보가 달고 오는 값): 채점 결과에서 — 우수 사례는 잘한 주제 (AI 항목이 거의 일치 · 공통 지표 양호) 둘까지,
 //   전형적 오류는 틀린 주제 (치명적 오류 태그 · AI 항목 부분 · 누락이 많은 주제 · 공통 지표 보완) 셋까지 (사용자 2026-11-16 「어디서 걸러졌으니 학습포인트를 달고 오는 거잖아」)
+// 학습 포인트의 주제별 잘함 · 못함 비율은 전과 같은 셈 (부분 충족 = 절반) — 영역 등급 환산 (VERDICT_SCORE) 과 따로다
+const LP_SCORE = { '충족': 1, '부분 충족': 0.5, '미흡': 0, '누락': 0 };
 export function learnPoints(type, { items, common, tags } = {}, bad = false) {
   const t = type === 'def' ? 'def' : 'atk', P = LEARN_POINTS[t];
   const st = P.map(() => ({ n: 0, ok: 0 }));
@@ -950,7 +967,7 @@ export function learnPoints(type, { items, common, tags } = {}, bad = false) {
     const v = x && verdictNew(x.verdict); // 옛 낱말 (일치 · 부분 · 상이) 로 저장된 판정도 같이 센다
     if (!v) continue;
     const m = LP_KEYS.find(([k]) => String(x.key || '').startsWith(k));
-    if (m) { st[m[1]].n += 1; st[m[1]].ok += VERDICT_SCORE[v]; }
+    if (m) { st[m[1]].n += 1; st[m[1]].ok += LP_SCORE[v]; }
   }
   const out = [];
   if (bad) for (const g of tags || []) if (g in LP_TAG) out.push(LP_TAG[g]);
@@ -977,7 +994,7 @@ export const ITEM_WEIGHT_DEFAULT = {
 //   배포된 과제는 배포할 때 굳힌 가중치 (rubric.pub.itemW — 아래 freezeRubric) 가 먼저 — 나중에 위 기본값을 바꿔도 그 과제의 AI 등급 계산은 그대로 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야」)
 export const itemWeight = (rubric, key) => { const b = itemBase(key); const p = rubric?.pub?.itemW?.[b]; if (Number.isInteger(p) && p >= 0 && p <= 3) return p; const v = rubric?.itemW?.[b]; return Number.isInteger(v) && v >= 0 && v <= 3 ? v : ITEM_WEIGHT_DEFAULT[b] ?? 1; };
 // ── 배포 시점의 채점 기준 굳히기 (사용자 2026-12-03 「문제지에 적용된 시점의 루브릭이 반영되어야 하는거고」): 과제를 배포하는 순간 (server tasks/author.js publish) 과제 루브릭에
-//    pub = { at, itemW (모든 항목의 가중치 — 기본값을 풀어 쓴 것), kind (항목 종류 · 기준 표), eval (7단계 AI 가 기준으로 받는 명령 평가표 본문 줄) } 을 붙인다.
+//    pub = { at, itemW (모든 항목의 가중치 — 기본값을 풀어 쓴 것), kind (항목 종류 · 기준 표), eval (7단계 AI 가 기준으로 받는 명령 평가표 본문 줄), score (판정 → 점수 환산 · 핵심 항목 상한) } 을 붙인다.
 //    영역 · 가중치 · 설명 · 수준 문장 · 치명적 오류는 원래 과제마다 따로 가진 사본이고, 코드에 있던 기준 (위 표들) 까지 함께 굳혀 나중에 코드 기본값 · 템플릿을 바꿔도 이 과제의 채점은 그대로다.
 //    pub 이 있는 루브릭은 고칠 수 없다 (서버 PUT /tasks/:id/rubric · 켤 때 옮기기가 건너뜀). 배포를 되돌리면 (unpublish) pub 을 떼어 다시 고칠 수 있다
 export const orderEvalRows = (type) => orderEvalGraded(type).rows.map((r) => ({ id: r.id, group: r.group, item: r.item, text: r.text, pts: r.pts, deduct: r.deduct || '' }));
@@ -985,7 +1002,7 @@ export const unfreezeRubric = (rb) => { const { pub: _pub, ...rest } = rb || {};
 export function freezeRubric(rb, type, at) {
   const rest = unfreezeRubric(rb);
   const bases = [...new Set([...Object.keys(ITEM_KIND), ...Object.keys(ITEM_WEIGHT_DEFAULT), ...Object.keys(rest.itemW || {})])];
-  return { ...rest, pub: { at, itemW: Object.fromEntries(bases.map((b) => [b, itemWeight(rest, b)])), kind: Object.fromEntries(Object.entries(ITEM_KIND).map(([k, v]) => [k, [...v]])), eval: orderEvalRows(type) } };
+  return { ...rest, pub: { at, itemW: Object.fromEntries(bases.map((b) => [b, itemWeight(rest, b)])), kind: Object.fromEntries(Object.entries(ITEM_KIND).map(([k, v]) => [k, [...v]])), eval: orderEvalRows(type), score: scoreOf(rest) } };
 }
 // 7단계 AI 비교가 기준으로 받는 평가표 줄: 굳힌 것이 있으면 그것, 없으면 (출제 중 · 굳히기 전) 지금 평가표
 export const rubricEval = (rb, type) => (Array.isArray(rb?.pub?.eval) ? rb.pub.eval : orderEvalRows(type));
@@ -1001,21 +1018,28 @@ export function weightItems(def = false) {
   }
   return out.sort((a, b) => a.tab - b.tab);
 }
-// [{tab, key, verdict}] (한 영역) → { pct, gradeIndex, counts } — 가중치 0 인 항목은 빼고, 남은 것이 없으면 null
+// [{tab, key, verdict}] (한 영역) → { pct, gradeIndex, counts, capped } — 가중치 0 인 항목은 빼고, 남은 것이 없으면 null
+//   capped = 미흡 · 누락인 핵심 항목 (가중치 3) 의 key 들 — 하나라도 있으면 등급은 상한 (verdictScoring coreCap · 기본 C) 을 넘지 못한다. pct 는 가중 득점 그대로
 export function verdictGrade(items, rubric) {
   let sum = 0, got = 0;
   const counts = Object.fromEntries(VERDICTS.map((k) => [k, 0]));
+  const sc = verdictScoring(rubric), capped = [];
   for (const x of items) {
     const v = verdictNew(x.verdict); // 옛 낱말로 저장된 판정도 같은 점수로
     if (!v) continue;
     counts[v] += 1;
     const w = itemWeight(rubric, x.key);
-    sum += w; got += w * VERDICT_SCORE[v];
+    sum += w; got += w * sc.v[v];
+    if (w >= 3 && (v === '미흡' || v === '누락')) capped.push(x.key);
   }
   if (!sum) return null;
   const pct = Math.round((got / sum) * 100);
   const name = CUTS.find((c) => pct >= c[0])[1];
-  return { pct, gradeIndex: GRADES.findIndex((g) => g[0] === name), counts };
+  let gi = GRADES.findIndex((g) => g[0] === name);
+  const capI = capped.length && sc.coreCap ? GRADES.findIndex((g) => g[0] === sc.coreCap) : -1;
+  const hit = capI >= 0 && gi < capI;
+  if (hit) gi = capI;
+  return { pct, gradeIndex: gi, counts, capped: hit ? capped : [] };
 }
 
 // ── 루브릭 매트릭스 (교관 2026-11-01 「루브릭은 매트릭스처럼」): 줄 = 평가 영역 (가중치 · 설명), 칸 = 등급 수준 — 영역마다 수준 설명
@@ -1035,6 +1059,7 @@ export function cleanRubric(b = {}) {
   return { rubric: {
     areas: areas.map((a) => ({ name: String(a.name).trim().slice(0, 30), w: a.w, desc: String(a.desc || '').trim().slice(0, 300), ...lv(a) })), fatal,
     ...(Object.keys(itemW).length ? { itemW } : {}),
+    ...(b.score && typeof b.score === 'object' ? { score: rubricScore(b) } : {}),
     ...(b.from && typeof b.from === 'object' && Number.isInteger(b.from.id) ? { from: { id: b.from.id, name: String(b.from.name || '').slice(0, 60), edited: !!b.from.edited } } : {})
   } };
 }

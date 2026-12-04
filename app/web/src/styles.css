@@ -57,78 +57,19 @@ input, textarea, button, select { font-family: inherit; }
    카드 모서리 12 · 선 #E5E8EB · 숫자 · 좌표는 tabular-nums (다른 글꼴을 섞지 않는다) */
 .ta-tabs { display: flex; border-bottom: 1px solid #E5E8EB; overflow-x: auto; scrollbar-width: none; }
 .ta-tabs::-webkit-scrollbar { display: none; }
-.ta-tab { flex: 1 1 auto; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 6px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: #4E5968; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
+.ta-tab { flex: 0 0 auto; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: #4E5968; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
 .ta-tab:hover { color: #191F28; }
 .ta-tab.on { color: #3182F6; border-bottom-color: #3182F6; font-weight: 700; }
 /* 번호 조각 — 지도 표식과 같은 모양 */
-.ta-num { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
-.ta-numbtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 44px; padding: 0; border: none; background: transparent; cursor: pointer; }
-/* 핵심지형 표 — grid 줄 (넓으면 한 줄 · 패널이 좁으면 고려사항이 둘째 줄로 내려가 머리 칸 · 좌표가 잘리지 않는다) */
-.ta-kt { container-type: inline-size; border: 1px solid #E5E8EB; border-radius: 12px; background: #FFFFFF; overflow: hidden; }
-.ta-kr { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.2fr) 70px 196px 36px; min-height: 44px; border-top: 1px solid #E5E8EB; font-size: 14px; color: #191F28; }
-.ta-kt.ro .ta-kr { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.2fr) 52px 160px; }
-.ta-kr > * { min-width: 0; display: flex; align-items: center; }
-.ta-kr.hd { min-height: 32px; border-top: none; background: #F9FAFB; font-size: 12px; font-weight: 600; color: #4E5968; }
-.ta-kr.hd > * { padding: 0 8px; white-space: nowrap; }
-.ta-kr.hd > .c-num { justify-content: center; padding: 0; }
-.ta-kr.on { background: #E8F3FF; }
-.ta-kr .c-grade .ta-txt { padding: 0 6px; }
-/* 패널 폭 640 아래 (1366 화면): 고려사항이 둘째 줄 */
-@container (max-width: 640px) {
-  .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 70px 196px 36px; }
-  .ta-kt.ro .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 52px 160px; }
-  .ta-kr > .c-num { grid-column: 1; grid-row: 1 / span 2; }
-  .ta-kr > .c-name { grid-column: 2; grid-row: 1; }
-  .ta-kr > .c-grade { grid-column: 3; grid-row: 1; }
-  .ta-kr > .c-mgrs { grid-column: 4; grid-row: 1; }
-  .ta-kr > .c-del { grid-column: 5; grid-row: 1; }
-  .ta-kr > .c-note { grid-column: 2 / -1; grid-row: 2; min-height: 36px; border-top: 1px dashed #E5E8EB; color: #4E5968; }
-  .ta-kr.hd > .c-num { grid-row: 1; }
-  .ta-kr.hd > .c-note { display: none; }
-  .ta-kr.hd > .c-name::after { content: ' · 고려사항'; white-space: pre; }
-}
-/* 패널 폭 500 아래 (1024 화면): 좌표도 둘째 줄 (고려사항 옆) — 지형명이 잘리지 않게 */
-@container (max-width: 500px) {
-  .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 90px 70px 36px; }
-  .ta-kt.ro .ta-kr { grid-template-columns: 46px minmax(0, 1fr) 108px 52px; }
-  .ta-kr > .c-name { grid-column: 2 / span 2; }
-  .ta-kr > .c-grade { grid-column: 4; }
-  .ta-kr > .c-del { grid-column: 5; }
-  .ta-kr > .c-note { grid-column: 2; }
-  .ta-kr > .c-mgrs { grid-column: 3 / -1; grid-row: 2; border-top: 1px dashed #E5E8EB; }
-  .ta-kr.hd > .c-mgrs { display: none; }
-  .ta-kr.hd > .c-name::after { content: ' · 고려사항 · 좌표'; }
-}
-.ta-cell { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 100%; min-height: 36px; padding: 0 8px; border: none; outline: none; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; text-overflow: ellipsis; }
-select.ta-cell { padding: 0 0 0 4px; cursor: pointer; }
-.ta-cell:focus { background: rgba(49, 130, 246, 0.10); box-shadow: inset 0 0 0 1.5px #3182F6; }
-.ta-cell::placeholder { color: #B0B8C1; }
-.ta-mgrs { font-size: 13px; font-variant-numeric: tabular-nums; }
-input.ta-mgrs { flex: 1 1 auto; padding: 0 0 0 8px; }
-.ta-txt { display: block; width: 100%; box-sizing: border-box; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ta-ico { flex: none; width: 32px; height: 36px; margin: 0 2px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: transparent; color: #6B7684; cursor: pointer; }
-.ta-ico:hover { background: #E8F3FF; color: #1957C2; }
-.ta-ico.ta-del:hover { background: #FFEEEE; color: #8A1420; }
-/* 번호 붙은 목록 (관측소 후보 · 병목 · 접근로) */
-.ta-nl { border: 1px solid #E5E8EB; border-radius: 12px; background: #FFFFFF; overflow: hidden; }
-.ta-nli { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; border: none; border-top: 1px solid #E5E8EB; background: transparent; color: #191F28; font-family: inherit; font-size: 14px; line-height: 1.5; text-align: left; }
-.ta-nli:first-child { border-top: none; }
-button.ta-nli { cursor: pointer; }
-button.ta-nli:hover { background: #F9FAFB; }
-.ta-nli.on { background: #E8F3FF; }
-.ta-nli-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; word-break: keep-all; }
-.ta-nli-main > b { font-weight: 600; }
-.ta-nli-main > span { font-size: 13px; color: #4E5968; }
-.ta-nli-val { flex: none; font-size: 13px; color: #4E5968; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* 메모 — 낮게 시작해 글만큼 자란다 */
-.ta-memo { box-sizing: border-box; display: block; width: 100%; min-height: 58px; field-sizing: content; resize: vertical; padding: 8px 10px; border: 1px solid #E5E8EB; border-radius: 10px; background: #F9FAFB; color: #191F28; font-family: inherit; font-size: 14px; line-height: 1.5; }
-.ta-memo:focus { background: #FFFFFF; border-color: #3182F6; outline: none; }
+.ta-num { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; color: #FFFFFF; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.ta-num.hollow { background: #FFFFFF; border: 2px solid currentColor; padding: 0 5px; }
+.ta-legend .ta-num { min-width: 22px; height: 22px; padding: 0 6px; }
+.ta-legend .ta-num.hollow { padding: 0 4px; }
 .ta-refresh { flex: none; width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #D1D6DB; border-radius: 10px; background: #FFFFFF; color: #4E5968; cursor: pointer; }
 .ta-refresh:hover { color: #191F28; background: #F9FAFB; }
 .ta-refresh:disabled { cursor: default; color: #3182F6; }
 .ta-refresh.spin svg { animation: taSpin 0.9s linear infinite; }
 @keyframes taSpin { to { transform: rotate(360deg); } }
-.ta-details > summary { width: fit-content; min-height: 28px; margin-bottom: 4px; font-size: 13px; line-height: 28px; color: #4E5968; cursor: pointer; }
 .ta-skel { border-radius: 8px; background: linear-gradient(90deg, #F2F4F6 25%, #E5E8EB 37%, #F2F4F6 63%); background-size: 400% 100%; animation: taSkel 1.4s ease infinite; }
 @keyframes taSkel { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
 /* 지형분석 표 (pages/problem/TerrainPanel.jsx — 사용자 2026-12-03 「지도도 지도지만 나는 서식 영역도 문제야」 「제대로 ipb 해주고 가독력도 올려주고」):
@@ -159,8 +100,17 @@ button.ta-nli:hover { background: #F9FAFB; }
 .tt-mgrs { padding: 0 10px 8px; margin-top: -6px; font-size: 13px; line-height: 1.5; color: #4E5968; font-variant-numeric: tabular-nums; white-space: nowrap; }
 input.tt-mgrs { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 0 0 10px; border: none; outline: none; background: transparent; font-family: inherit; color: #191F28; }
 input.tt-mgrs:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 0 0 1.5px #3182F6; }
-.tt-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #F2F4F6; color: #6B7684; font-size: 12px; font-weight: 600; line-height: 20px; white-space: nowrap; vertical-align: 1px; }
-.tt-tag.ord { background: #FFF3D6; color: #8A5A00; }
+.tt-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #F2F4F6; color: #4E5968; font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; vertical-align: 1px; }
+.tt-tag.ord { background: #FFF3E0; color: #C24700; }
+/* 교관이 고칠 수 있는 표 칸 = 흰 바탕 · 옅은 테두리 칸 (사용자 2026-12-04 「ipb 분석 탭들이.. 누르면 입력 가능하다는 느낌이 안 드는데」 → 「ㅇㅇ」 —
+   테두리 없는 투명 칸이라 글로만 보였고, 마우스가 없는 태블릿에는 올렸을 때의 바탕도 없었다). 기상 · 고가치표적 탭의 입력칸과 같은 테두리 색 · 모서리 */
+.tt-c > textarea.tt-in, .tt-c > div > textarea.tt-in, .ta-concl textarea.tt-in, .av-det textarea.tt-in, .tt-c > input.tt-mgrs, .tt-sub2 > input.tt-mgrs, .tt-c > select.tt-sel {
+  margin: 4px; width: calc(100% - 8px); min-height: 40px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #D1D6DB; border-radius: 8px; }
+.tt-c > input.tt-mgrs, .tt-c > select.tt-sel { height: 40px; }
+.tt-sub2 > input.tt-mgrs { width: auto; flex: 1 1 0; min-width: 132px; margin: 4px; } /* 좌표 칸 = 옆 「지역 밖」 꼬리표와 한 줄 — 숫자 끝이 잘렸다 · 왼쪽 끝은 위 지형명 칸과 같게 (4px) */
+.tt-sub2 > .tt-tag { margin: 0 4px 0 0; }
+.tt-c > textarea.tt-in:focus, .tt-c > div > textarea.tt-in:focus, .ta-concl textarea.tt-in:focus, .av-det textarea.tt-in:focus, .tt-c > input.tt-mgrs:focus, .tt-sub2 > input.tt-mgrs:focus, .tt-c > select.tt-sel:focus {
+  background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #3182F6; }
 .tt-numbtn { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: 44px; padding: 9px 0 6px; border: none; background: transparent; font-family: inherit; cursor: pointer; }
 .tt-numbtn:disabled { cursor: default; }
 .tt-ico { flex: none; width: 40px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: transparent; color: #6B7684; cursor: pointer; }
@@ -175,9 +125,14 @@ input.tt-mgrs:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 
   .tt-a { flex: 1 1 calc(100% - 44px); }
   .tt:not(.ed) .tt-a { flex-basis: 100%; }
   .tt-x { order: 2; }
-  .tt-b { order: 3; flex: 1 1 100%; margin-left: 52px; border-top: 1px dashed #E5E8EB; }
+  .tt-b { order: 3; flex: 1 1 100%; margin-left: var(--tt-bl, 52px); border-top: 1px dashed #E5E8EB; }
   .tt-r.hd .tt-b { border-top-color: #D1D6DB; }
   .tt-b > .tt-c:first-child { border-left: none; }
+  /* 두 줄로 접힐 때 위 · 아래 줄의 칸 경계를 맞춘다 (사용자 2026-12-04 「디자인 좀 챙겨봐. 막 줄도 안 맞고 삐져나오고」):
+     아래 줄은 지우기 칸 (44) 앞에서 끝나고 (위 줄과 같은 오른쪽 끝) · 위 줄의 첫 칸 폭 = 아래 줄 한 칸 폭 (--tt-an) */
+  .tt.ed .tt-b { margin-right: 44px; }
+  .tt-a[style*="--tt-an"] { grid-template-columns: var(--tt-an) !important; }
+  .tt-b[style*="--tt-bn"] { grid-template-columns: var(--tt-bn) !important; }
 }
 /* 지형분석 탭의 좌우 나눔: 지도 44 % · 표 56 % (실제 폭 1180px 아래 — 태블릿 가로 — 는 40 : 60). 지도는 그대로 있고 표만 세로로 넘긴다. 세로로 들면 위아래 (.pb-split) */
 .pb-ta { container-type: inline-size; }
@@ -188,8 +143,17 @@ input.tt-mgrs:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 
 }
 /* 지도 아래 범례 띠 (지도를 가리지 않는다 — 13px 한 줄 · 좁으면 둘째 줄) */
 .ta-legend { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 24px; font-size: 13px; line-height: 20px; color: #4E5968; }
-.ta-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ta-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* 큰 지도 위의 범례 (어두운 조각) */
+.ta-legend.dark { align-self: flex-start; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; background: rgba(25, 31, 40, 0.9); color: #F2F4F6; pointer-events: none; }
+/* 접근로 하위 탭: 패널이 폭을 다 쓴다 (지도는 패널 안 — pages/problem/avenue.css) */
+.ta-legend.dark .ta-num:not(.hollow) { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
+.pb-ta-wide { min-width: 0; }
 .ta-concl { display: grid; grid-template-columns: max-content minmax(0, 1fr); border: 1px solid #E5E8EB; border-radius: 12px; overflow: hidden; font-size: 15px; line-height: 1.5; }
+/* 접어 둔 칸 (지형 평가 결론의 「명령서」 서술 — 사용자 2026-12-04 「중요도를 보고서 접힘 처리」): 첫 줄만 · 끝에 「펼치기 ▶」 */
+.ta-fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: none; border-top: 1px solid #E5E8EB; background: #FFFFFF; font: inherit; color: #4E5968; text-align: left; cursor: pointer; }
+.ta-fold > span:first-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ta-fold-more { flex: none; font-size: 13px; font-weight: 600; color: #1957C2; }
 .ta-concl > b { padding: 8px 12px; background: #F2F4F6; font-size: 13px; font-weight: 600; color: #4E5968; line-height: 22px; border-top: 1px solid #E5E8EB; white-space: nowrap; }
 .ta-concl > div { min-width: 0; border-top: 1px solid #E5E8EB; position: relative; }
 .ta-concl > :nth-child(-n+2) { border-top: none; }
@@ -352,7 +316,7 @@ input.tt-mgrs:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 
 .screen.split .pp .pb-split { flex-direction: column; overflow-y: auto; }
 .screen.split .pp .pb-split > div:first-child { flex: none !important; height: 320px; }
 /* 지형분석 탭 (학생): 지도 아래에 범례 띠가 붙어 지도가 낮아졌다 — 지도 칸을 더 높게 */
-.screen.split .pp .pb-split.pb-ta > div:first-child { height: 420px; } /* !important: 칸의 인라인 flex 를 이긴다 (예전 규칙이 안 먹어 지도가 37px 넘쳤다) */
+.screen.split .pp .pb-split.pb-ta > div:first-child { height: clamp(240px, 40vh, 420px); } /* !important: 칸의 인라인 flex 를 이긴다 (예전 규칙이 안 먹어 지도가 37px 넘쳤다) */
 .screen.split .pp .pb-split > div:not(:first-child) { flex: none !important; min-height: 0 !important; overflow: visible !important; }
 .screen.split .pp .pb-head > .pb-sum { flex: 1 1 260px; }
 .screen.split .pp .pb-head > .pb-tabs { flex: 1 0 100%; order: 1; }

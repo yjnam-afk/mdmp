@@ -70,7 +70,7 @@
   - 다후보(점-대-점): 최대 5개, 겹침 ≤ 60 % (150 m 버퍼), 길이 ≤ 후보1 × 1.5, 경계 300 m 안 비율 ≤ 30 % (:409-417). 주석: "교리 수치가 아니라 탐색 조정값이다" (:408).
   - 같은 회랑 판정: 서로 표본의 80 % 이상이 150 m 안 (`app/services/coa/candidates.py:62-69`).
 - **주 / 보조**: 폭이나 제대가 아니라 순위로 정함. 최단 가족(family 1) = main, 나머지 = supporting (`dynamic_aoa.py:1250`). 적 → 아군 다회랑은 "cost 최저 회랑을 주타격 방향(main), 나머지를 보조타격 방향(supporting)" (`dynamic_aoa.py:10`).
-- **침투로**: 별도 탭(infil). 도보 은폐 비용면 = 1 + 6 × (1 − suit), suit = 0.75 은폐 + 0.10 엄폐 + 0.15 사각, 35° 초과 차단 (`terrain_engine/infil/conceal_cost.py:25-53`).
+- **침투로**: 별도 탭(infil). 도보 은폐 비용면 = 1 + 6 × (1 − suit), suit = 0.75 은폐 + 0.10 엄폐 + 0.15 사각, 35° 초과 차단 (`terrain_engine/infil/conceal_cost.py:25-53`). **단, 이 면은 핵심지형 사슬(kt_infiltration) 전용이라 `/approach/dynamic` 에서 고를 수 없다.** 침투로 탭과 우리 문제지가 실제로 부르는 것은 `pedestrian` + `dismounted_infiltration` 비용 래스터(`cost_pedestrian_dismounted_infiltration.tif`)이고 aetem 이 적은 가중치는 0.05 / 0.14 / 0.05 / 0.76(은폐 0.76)이다 (`app/routers/ocoka_region.py:449-452`, `frontend/src/pages/planning/IpbDashboard.tsx:167`). 문제지의 침투로 기준 줄은 이 값만 쓴다 (2026-12-03 검수에서 바로잡음).
 - 보병 도로 우선: 도로 10 m 안 칸 비용 × 0.3, 도보 후보의 도로 이용 비율 ≥ 70 % (`terrain_engine/spatial/road_pref.py:24-27`).
 - **접근로가 수용하는 제대 판정: 없음.** 접근로 폭으로 "대대급 / 연대급 접근로"를 정하는 코드가 없음. `road_min_width_m`(도로 최소 폭)만 속성으로 실림.
 - 정면 · 종심 (지형 기준이 아니라 배치 기준):

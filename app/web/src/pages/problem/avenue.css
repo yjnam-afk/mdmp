@@ -1,112 +1,131 @@
-/* 문제지 「접근로」 탭 (AvenueTab.jsx) — 사용자 2026-12-03 「접근로는 따로 보여줘야 하는 정보가 많지 않나?」 「접근로는 보병 기계병 등등등 따로 해야지」.
-   가독 규칙 (화면설계 3장): 본문 15px · 표 머리 13px 회색 바탕 36px · 행 최소 44px · 터치 대상 40px 이상 · 말줄임 없음 (글이 길면 행이 자란다) · 가로 스크롤 없음.
-   교관 칸은 테두리 없는 자동 높이 글칸 (들어갔을 때만 파란 안쪽 테). 색은 뜻이 있을 때만: 적 접근로 적색 · 아군 청색 · 애로 주황 · 통제 지형 호박색. */
-.av-wrap { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; min-width: 0; font-size: 15px; line-height: 1.5; color: #191F28; }
+/* 문제지 「지형분석」 탭의 머리 · 몸 · 접근로 하위 탭 (TerrainPanel.jsx · AvenueTab.jsx) — 사용자 2026-12-03 「접근로를 왜 탭으로 뺐지..? 지형분석 안에 있어야지」 「접근로는 보병 기계병 등등등 따로 해야지」.
+   디자인 (사용자 2026-12-03 「uiux, 디자인 검수도 포함시켜. 폰트가 갑자기 크거나 작거나, 줄간격 안 맞거나, 색깔이 이상하거나.. 전부 안됨」) — 지형분석의 모든 하위 탭이 한 벌:
+   글자 = 본문 15 / 1.5 · 절 제목 15 · 700 (탭 제목 「③ 지형분석」 15 · 700 보다 크지 않다) · 보조 글 · 표 머리 · 꼬리표 · 번호 조각 13 — 세 가지뿐 (15 · 14 (단추) · 13) · 글꼴 한 가지 (숫자는 tabular-nums)
+   표 = styles.css .tt-* (행 44 이상 · 선 #E5E8EB · 모서리 12) · 단추 · 선택 상자 높이 40 · 모서리 10 · 꼬리표 모서리 8 · 간격 4 / 8 / 12 / 16
+   색 = 앱의 것만 (#191F28 · #4E5968 · #6B7684 · #D1D6DB · #E5E8EB · #F2F4F6 · #3182F6 · 삭제 #8A1420 · 명령서 꼬리표 #C24700 / #FFF3E0) + 번호 표식의 정해진 색 (A 적 · B 주황 · OP 녹 · K 갈 · C 청 — 평가 등급의 점도 이 색) */
 
-/* 부대 유형 나눔 단추 — 흔한 모양 (회색 묶음 · 고른 칸 흰색). dark = 큰 지도 위 */
-.av-seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: #F2F4F6; align-self: stretch; }
-.av-seg > button { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 12px; border: none; border-radius: 9px; background: transparent; color: #6B7684; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+/* ── 머리 한 줄: 「③ 지형분석」 · 하위 탭 · 새로고침 · 문제지에 넣기 (모든 하위 탭에서 같은 자리 · 같은 폭 — 좁으면 탭 줄이 둘째 줄로) ── */
+.ta-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.ta-head > b { flex: none; font-size: 15px; line-height: 1.5; font-weight: 700; color: #191F28; }
+.ta-head > .ta-tabs { flex: 1 1 420px; min-width: 0; }
+/* 몸 (표가 놓이는 흰 카드) */
+.ta-body { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid #E5E8EB; border-radius: 12px; background: #FFFFFF; font-size: 15px; line-height: 1.5; color: #191F28; }
+/* 기준 줄 (표 아래 회색 상자 — 값의 출처) */
+.ta-crit { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #F2F4F6; font-size: 13px; line-height: 1.5; color: #4E5968; word-break: keep-all; }
+.ta-crit > b { font-weight: 600; }
+
+/* ── 표 공통 보탬 (지형분석의 모든 표) ── */
+/* 고칠 수 있는 칸임을 보인다 (사용자 2026-12-03 「지형분석 내 값들은 수정 불가능한 값으로 표현되는데」 — 테 없는 글칸이라 그냥 글로 보였다): 칸 사이 옅은 세로줄 · 가리키면 옅은 바탕 · 빈 칸에는 흐린 안내 글 */
+.tt.ed .tt-in:hover, .tt.ed .tt-sel:hover, .tt.ed input.tt-mgrs:hover, .ta-concl .tt-in:hover { background: #F9FAFB; }
+.tt.ed .tt-in:focus, .tt.ed .tt-sel:focus, .tt.ed input.tt-mgrs:focus, .ta-concl .tt-in:focus { background: rgba(49, 130, 246, 0.08); }
+.tt.ed .tt-a > .tt-c + .tt-c, .tt.ed .av-r > .tt-c + .tt-c { border-left: 1px solid #F2F4F6; }
+/* 읽기 전용 (학생 문제지): 영향 칸이 모두 빈 행은 그 줄을 접는다 (좁은 표에서 빈 둘째 줄이 남지 않게) */
+.tt-r.nob > .tt-b > .tt-c { visibility: hidden; }
+@container (max-width: 760px) { .tt-r.nob > .tt-b { display: none; } }
+/* 지우기 × — 이웃 탭 (고가치표적 · 기상) 과 같은 색 */
+.tt-ico.del { color: #8A1420; }
+/* 표 안 선택 상자 (구분 · 등급) — 글칸과 같은 높이 · 테 없음 */
+.tt-sel { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; padding: 0 4px 0 8px; border: none; outline: none; border-radius: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.tt-sel.b { font-weight: 600; }
+.tt-sel:focus { box-shadow: inset 0 0 0 1.5px #3182F6; }
+/* 지형명 아래 좌표 줄 (교관: 입력 + 자리 찍기) */
+.tt-sub2 { margin-top: -4px; flex-wrap: wrap; }
+.tt-sub2 > input.tt-mgrs { flex: 1 1 108px; min-width: 108px; height: 40px; font-size: 13px; color: #4E5968; }
+.tt-sub2 > .tt-tag { flex: none; margin: 0 4px 0 0; }
+.tt-sub2 > .tt-ico { height: 40px; }
+
+/* 지도에서 자리를 찍는 동안에는 번호 조각이 누름을 가로채지 않는다 (조각 위를 눌러도 그 자리가 찍힌다) */
+.tac-box.picking .maplibregl-marker, .tac-box.picking .maplibregl-marker * { pointer-events: none !important; }
+
+/* ── 접근로 하위 탭 ── */
+.av-wrap { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.av-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* 나눔 단추 — 문제지 탭 줄과 같은 모양 (회색 묶음 모서리 12 · 고른 칸 흰색 모서리 9 · 높이 40 · 14px). sm = 표 제목 줄 오른쪽 (관측·사계의 보기) */
+.av-seg { align-self: flex-start; max-width: 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: #F2F4F6; box-sizing: border-box; }
+.av-seg > button { flex: 0 0 auto; min-width: 0; height: 40px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; color: #6B7684; font: inherit; font-size: 14px; line-height: 1; font-weight: 500; white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .av-seg > button[aria-selected="true"] { background: #FFFFFF; color: #191F28; font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-.av-seg > button > i { font-style: normal; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: #8B95A1; }
-.av-seg.dark { background: rgba(25, 31, 40, 0.85); align-self: flex-start; }
-.av-seg.dark > button { flex: none; color: #E5E8EB; height: 40px; }
-.av-seg.dark > button[aria-selected="true"] { background: #1957C2; color: #FFFFFF; box-shadow: none; }
-.av-seg.dark > button > i { color: inherit; opacity: 0.7; }
+.av-seg > button.off { color: #6B7684; opacity: 0.7; }
+.av-seg > button > i { font-style: normal; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: inherit; }
+.av-seg.sm { align-self: center; }
+.av-obj { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding-right: 2px; }
+.av-obj-t { flex: 1 1 200px; min-width: 0; padding: 8px 10px; word-break: keep-all; }
+.av-obj > .av-btn { margin: 2px 0; }
+.av-ai b { margin-right: 8px; font-size: 13px; font-weight: 600; color: #4E5968; }
+.av-mute { color: #4E5968; }
+/* 작은 단추 (목표 옮기기 · 하차 지점 옮기기) — 「+ 행 추가」 (.tt-add) 와 같은 모양 */
+.av-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px solid #D1D6DB; border-radius: 10px; background: #FFFFFF; color: #191F28; font: inherit; font-size: 14px; line-height: 1; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.av-btn:hover { background: #F9FAFB; }
+.av-btn:disabled, .tt-add:disabled { color: #6B7684; opacity: 0.6; cursor: default; }
+.av-btn > svg { color: #6B7684; }
+.av-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #F2F4F6; color: #4E5968; font-size: 13px; line-height: 1.5; word-break: keep-all; }
+.av-sech { display: flex; align-items: baseline; gap: 6px; font-size: 15px; line-height: 1.5; font-weight: 700; color: #191F28; }
+.av-sech > span { font-size: 13px; font-weight: 500; color: #4E5968; font-variant-numeric: tabular-nums; }
+.av-under { display: flex; align-items: center; gap: 12px; }
+
+/* 접근로 표 · 평가 표의 한 행 = 격자 (.av-r) + 지우기 (.tt-x) + 그 아래 줄 (상세 .av-det · 적 이용 / 아군 대응 .av-ai) */
+.av-row, .av-erow { flex-wrap: wrap; }
+.av-r { flex: 1 1 100%; min-width: 0; display: grid; align-items: stretch; }
+.av-t1.ed .av-r { flex-basis: calc(100% - 44px); } /* 지우기 × 칸 (44) 옆 — 상세 줄 (.av-det) 은 그 아래 줄로 넘어간다 */
+.av-nums { display: contents; }
+.tt-r.hd .tt-c.r { text-align: right; align-items: flex-end; }
+/* 수치 칸: 첫 줄 값 (15 · 600) · 둘째 줄 시간 (13) — 이름 칸의 첫 줄 · 둘째 줄과 같은 높이에 놓인다 (위 여백 8 · 줄 22.5 / 19.5) */
+.av-n { padding: 8px 10px; text-align: right; align-items: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.av-n > i { display: none; font-style: normal; font-size: 13px; color: #4E5968; }
+.av-n > b { font-weight: 600; }
+.av-n > span { font-size: 13px; line-height: 1.5; color: #4E5968; min-height: 19.5px; }
+/* 이름 칸의 둘째 줄: 근거 꼬리표 · 출발 → 목표 · 경고 · 하차 (보조 글 13 — 칸 안에서 줄바꿈) */
+.av-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 0 10px 8px; font-size: 13px; line-height: 1.5; color: #4E5968; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tt:not(.ed) .av-sub { margin-top: -6px; }
+/* 이름 글칸은 한 줄 높이만 (둘째 줄과 겹치지 않게 — 들어가면 글칸 바탕이 둘째 줄의 꼬리표를 덮었다) */
+.av-t1 .av-r .tt-in.b { min-height: 36px; padding-bottom: 4px; }
+.av-sub > .tt-tag { margin-left: 0; white-space: normal; }
+/* 고른 접근로의 상세 (행 아래 — 이름표 | 값) */
+.av-det { flex: 1 1 100%; order: 5; margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); border-top: 1px dashed #D1D6DB; font-variant-numeric: tabular-nums; }
+.av-det > dt { padding: 8px 10px 8px 16px; font-size: 13px; line-height: 22px; font-weight: 600; color: #4E5968; white-space: nowrap; }
+.av-det > dd { margin: 0; min-width: 0; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; word-break: keep-all; overflow-wrap: anywhere; }
+.av-det > dd:has(> div > .tt-in), .av-det > dd.av-ft { padding: 0; }
+.av-det > dd > div { flex: 1 1 0; min-width: 0; }
+.av-det > dd.av-ft > span { flex: none; color: #6B7684; }
+.av-det > dd > .av-btn { margin-left: auto; }
+.av-det .tt-in { min-height: 40px; }
+.av-k { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+/* 평가 표: 접근로 하나 = 등급 조각 한 줄 (점 + 양호 / 보통 / 불량 · 그 아래 잰 값 13) + 적 이용 · 아군 대응 한 줄 */
+.av-ev { padding: 0 0 6px; }
+.av-grade { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px 0; font-weight: 600; white-space: nowrap; }
+.av-grade.none { color: #6B7684; font-weight: 400; }
+.av-grade.ed { position: relative; padding: 0; width: 100%; }
+.av-grade.ed > select { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 2px 0 28px; border: none; outline: none; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.av-grade.ed > select:hover { background: #F9FAFB; }
+.av-grade.ed > select:focus { background: rgba(49, 130, 246, 0.08); box-shadow: inset 0 0 0 1.5px #3182F6; }
+.av-grade.ed > .av-gdot { position: absolute; left: 10px; top: 15px; pointer-events: none; }
+.av-gdot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.av-fig { padding: 0 10px; font-size: 13px; line-height: 1.5; color: #4E5968; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.av-ai { flex: 1 1 calc(100% - 52px); order: 5; min-width: 0; display: grid; margin-left: 52px; border-top: 1px dashed #E5E8EB; }
+.av-ai > .tt-c { flex-direction: row; align-items: flex-start; }
+.av-ai > .tt-c + .tt-c { border-left: 1px solid #F2F4F6; }
+.av-ai b { flex: none; margin: 0; padding: 8px 0 8px 10px; line-height: 22px; white-space: nowrap; }
+.av-ai > .tt-c > div { flex: 1 1 0; min-width: 0; }
+.av-cap { font-size: 13px; line-height: 1.5; color: #4E5968; word-break: keep-all; }
+
+/* 좁은 자리 (학생 문제지 반쪽 · 모범답안 화면 · 세로 화면 — 실제 폭 600px 아래): 접근로 표는 수치 칸이 둘째 줄로 (이름표: 값) · 평가 표의 적 이용 / 아군 대응은 위아래로.
+   전에는 한 줄을 고집해 이름 칸이 글자 한 칸 폭으로 줄고 글자가 세로로 쌓였다 (검수 2026-12-03) */
+@container (max-width: 600px) {
+  .av-t1 .av-r { grid-template-columns: 52px max-content minmax(0, 1fr) !important; }
+  .av-t1 .tt-r.hd .av-nums { display: none; }
+  .av-t1 .av-nums { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 10px 8px; }
+  .av-t1 .av-n { flex-direction: row; align-items: baseline; gap: 6px; padding: 0; text-align: left; }
+  .av-t1 .av-n > i { display: inline; }
+  .av-t1 .av-n > span { min-height: 0; }
+  .av-ai { grid-template-columns: minmax(0, 1fr) !important; }
+  .av-ai > .tt-c + .tt-c { border-left: none; border-top: 1px dashed #E5E8EB; }
+  .av-ev .av-grade:not(.ed) { padding-left: 6px; padding-right: 2px; gap: 4px; }
+  .av-ev .av-grade.ed > select { padding-left: 22px; }
+  .av-ev .av-grade.ed > .av-gdot { left: 6px; }
+  .av-fig { padding: 0 6px; }
+}
 
 /* 상급부대 판단 — 명령서 원문 그대로 */
-.av-hq { margin: 0; padding: 10px 12px; border-radius: 10px; background: #F7F8FA; display: flex; flex-direction: column; gap: 6px; }
+.av-hq { margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .av-hq > figcaption { font-size: 13px; font-weight: 600; color: #4E5968; }
-.av-hq > blockquote { margin: 0; padding-left: 10px; border-left: 3px solid #D1D6DB; font-size: 14px; line-height: 1.55; color: #333D4B; }
-.av-note { font-size: 13px; line-height: 1.5; color: #6B7684; }
-
-/* 도는 동안: 뼈대 행 (글자 로딩 없음) */
-.av-skel { display: flex; flex-direction: column; gap: 6px; }
-.av-skel > i { display: block; height: 44px; border-radius: 8px; background: linear-gradient(90deg, #F2F4F6 25%, #E9ECEF 37%, #F2F4F6 63%); background-size: 400% 100%; animation: av-sk 1.4s ease infinite; }
-@keyframes av-sk { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
-
-/* 비교 표: 번호 · 구분 · 대표 폭 · 최소 폭 · 길이 · 기동로 · 애로 · 수용 제대 (· 지우기) — 실측 폭이 먼저, 제대는 끝 */
-.av-tb { border: 1px solid #E5E8EB; border-radius: 10px; overflow: hidden; background: #FFFFFF; }
-.av-r { display: grid; grid-template-columns: 72px 86px 76px 72px 68px 52px minmax(56px, 1fr) 112px 44px; align-items: stretch; min-height: 48px; border-top: 1px solid #F2F4F6; cursor: pointer; }
-.av-tb.ro .av-r { grid-template-columns: 72px 86px 76px 72px 68px 52px minmax(56px, 1fr) 96px; }
-.av-r.hd { min-height: 36px; border-top: none; background: #F2F4F6; cursor: default; font-size: 13px; font-weight: 600; color: #4E5968; }
-.av-r > span { display: flex; align-items: center; min-width: 0; padding: 0 8px; box-sizing: border-box; }
-.av-r > .c-num, .av-r > .c-del { padding: 0; justify-content: center; }
-.av-r > .c-w, .av-r > .c-min, .av-r > .c-km, .av-r > .c-mc { justify-content: flex-end; font-variant-numeric: tabular-nums; }
-.av-r.hd > .c-w, .av-r.hd > .c-min, .av-r.hd > .c-km, .av-r.hd > .c-mc { justify-content: flex-end; }
-.av-r > .c-w.wide { grid-column: span 2; justify-content: flex-start; }
-.av-r > .c-cls { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 2px 4px; }
-.av-r > .c-ech { padding: 0 4px; }
-.av-r:not(.hd):hover { background: #FAFBFC; }
-.av-r.on { background: #EEF5FF; box-shadow: inset 3px 0 0 #3182F6; }
-.av-txt { font-size: 15px; white-space: nowrap; }
-.av-txt.mute { color: #6B7684; white-space: normal; }
-.av-basis { padding-left: 6px; font-size: 12px; line-height: 14px; color: #8B95A1; white-space: nowrap; }
-.av-basis.ord { color: #1957C2; }
-.av-tb.ro .av-r > .c-cls { padding: 2px 8px; }
-.av-tb.ro .av-basis { padding-left: 0; }
-.av-numbtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 44px; padding: 0; border: none; background: transparent; cursor: pointer; }
-/* 번호 조각 「기 A1」: 주 = 채움 · 보조 = 옅은 채움 · 침투 = 점선 테 (지도의 띠와 같은 뜻) */
-.av-num { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 52px; height: 26px; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: #FFFFFF; background: var(--c); border: 2px solid var(--c); }
-.av-num.sub { color: var(--c); background: color-mix(in srgb, var(--c) 14%, #FFFFFF); }
-.av-num.inf { color: var(--c); background: #FFFFFF; border-style: dashed; }
-.av-sel { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; padding: 0 2px 0 4px; border: none; outline: none; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
-.av-sel:focus { background: rgba(49, 130, 246, 0.10); box-shadow: inset 0 0 0 1.5px #3182F6; }
-.av-ico { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: none; border-radius: 8px; background: transparent; color: #8B95A1; cursor: pointer; }
-.av-ico:hover { background: #F2F4F6; color: #4E5968; }
-.av-refresh { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid #D1D6DB; border-radius: 10px; background: #FFFFFF; color: #4E5968; cursor: pointer; flex: none; }
-.av-refresh:disabled { opacity: 0.45; cursor: default; }
-.av-under { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.av-add { height: 40px; padding: 0 14px; border: 1px solid #D1D6DB; border-radius: 10px; background: #FFFFFF; color: #191F28; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; flex: none; }
-.av-cap { font-size: 13px; color: #6B7684; }
-
-/* 고른 접근로 상세 */
-.av-det { border: 1px solid #E5E8EB; border-radius: 10px; background: #FFFFFF; overflow: hidden; }
-.av-det > header { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 8px 12px; background: #F7F8FA; border-bottom: 1px solid #E5E8EB; font-size: 15px; }
-.av-kv { font-size: 13px; color: #4E5968; font-variant-numeric: tabular-nums; }
-.av-kv > b { color: #191F28; }
-.av-grid { display: grid; grid-template-columns: 92px minmax(0, 1fr); }
-.av-grid > b { display: flex; align-items: flex-start; gap: 6px; padding: 10px 8px 10px 12px; font-size: 13px; font-weight: 600; color: #4E5968; border-top: 1px solid #F2F4F6; line-height: 22px; }
-.av-grid > div { min-width: 0; padding: 4px 8px 4px 0; border-top: 1px solid #F2F4F6; display: flex; align-items: center; }
-.av-grid > b:first-of-type, .av-grid > b:first-of-type + div { border-top: none; }
-.av-cell { box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 36px; padding: 7px 8px; border: none; outline: none; border-radius: 6px; resize: none; overflow: hidden; background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 22px; }
-.av-cell:focus { background: rgba(49, 130, 246, 0.10); box-shadow: inset 0 0 0 1.5px #3182F6; }
-.av-cell::placeholder { color: #B0B8C1; }
-.av-ro { padding: 7px 8px; font-size: 15px; line-height: 22px; white-space: pre-wrap; }
-.av-ft { gap: 4px; }
-.av-ft > span[aria-hidden] { color: #8B95A1; flex: none; }
-.av-km { flex: none; padding: 0 8px; font-size: 13px; color: #4E5968; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.av-list { margin: 0; padding: 6px 8px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-.av-list > li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-.av-tag { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 8px; border-radius: 999px; color: #FFFFFF; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.av-mgrs { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #4E5968; white-space: nowrap; }
-
-/* 기준 (유형마다): 기준 폭 · 도보 경사 기준 */
-.av-set { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 10px; background: #F7F8FA; }
-.av-widths { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #4E5968; }
-.av-widths > b { font-weight: 600; color: #333D4B; }
-.av-widths > b > small { font-size: 12px; font-weight: 500; color: #6B7684; }
-.av-widths > label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.av-w { box-sizing: border-box; width: 64px; height: 40px; padding: 0 8px; border: 1px solid #D1D6DB; border-radius: 8px; background: #FFFFFF; color: #191F28; font: inherit; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
-.av-w:focus { outline: none; border-color: #3182F6; box-shadow: 0 0 0 2px rgba(49, 130, 246, 0.2); }
-.av-wv { color: #191F28; font-weight: 600; font-variant-numeric: tabular-nums; }
-.av-reset { height: 40px; padding: 0 12px; border: 1px solid #D1D6DB; border-radius: 8px; background: #FFFFFF; color: #4E5968; font: inherit; font-size: 13px; cursor: pointer; }
-
-/* 좁은 패널 (태블릿 가로 1024): 기동로 수 열은 상세로 (표는 가로 스크롤 없이) */
-@container (max-width: 640px) {
-  .av-r { grid-template-columns: 68px 78px 68px 64px 62px minmax(48px, 1fr) 104px 40px; }
-  .av-tb.ro .av-r { grid-template-columns: 68px 78px 68px 64px 62px minmax(48px, 1fr) 92px; }
-  .av-r > .c-mc { display: none; }
-  .av-r > span { padding: 0 6px; }
-  .av-txt, .av-sel { font-size: 14px; }
-}
-@container (max-width: 520px) {
-  .av-r { grid-template-columns: 64px 74px 62px 58px minmax(44px, 1fr) 96px 40px; }
-  .av-tb.ro .av-r { grid-template-columns: 64px 74px 62px 58px minmax(44px, 1fr) 84px; }
-  .av-r > .c-km { display: none; }
-}
-
-/* 지도 아래 범례 띠 (지도를 가리지 않는다) */
-.av-legend { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 24px; font-size: 13px; line-height: 20px; color: #4E5968; }
-.av-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.av-legend.dark { padding: 6px 10px; border-radius: 10px; background: rgba(25, 31, 40, 0.85); color: #E5E8EB; }
-.av-sw { display: inline-block; box-sizing: border-box; width: 18px; height: 12px; border-radius: 3px; flex: none; }
+.av-hq > blockquote { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid #D1D6DB; word-break: keep-all; }

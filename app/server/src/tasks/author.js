@@ -16,8 +16,9 @@ import { subRow } from '../answers/model.js';
 import { UNITS, echelonOf } from '../../../shared/echelon.js';
 import { freezeRubric, unfreezeRubric } from '../../../shared/mdmp.js';
 import { terrainSave } from '../map/terrainShape.js';
-import { avenueSave } from '../../../shared/avenueRows.js';
 import { terrainDir } from '../map/terrain.js';
+import { forgetKeyAi } from '../grading/keyFill.js';
+import { figReset } from '../hq/figures.js';
 
 export const author = express.Router();
 
@@ -58,8 +59,9 @@ function taskFields(b, t) {
 // 문제지 IPB 자료: 정해진 칸만 · 글 4000자 · 고가치표적 행 60개 (칸마다 200자)
 //   지형분석은 글 칸 (탭마다 메모) 에 더해 aetem 닮은 구조 자료: kt (핵심지형 표 행 40개) · ktGone (지운 자동 후보) · an (분석 결과 — 범례 · 지형 효과 · 관측소 후보 · 병목 · 접근로 선.
 //   히트맵 그림은 파일 — map/terrain.js) — 모양 · 크기는 map/terrainShape.js terrainSave (사용자 2026-12-03 「가장 중요한 영역은 여전히 텍스트필드잖아」)
-// 접근로 탭 (사용자 2026-12-03 「접근로는 따로 보여줘야 하는 정보가 많지 않나?」): avenue = 기준 폭 · 표 행 · 명령서 원문 · 분석 지문 — shared/avenueRows.js avenueSave (지도 도형은 파일 — map/avenues.js)
-const IPB_FIELDS = { area: [], enemy: [], avenue: [], terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'bmnt', 'rise', 'set', 'eent', 'mrise', 'mset', 'moon', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [], civil: ['area', 'struct', 'cap', 'org', 'people', 'event', 'effect'] };
+// 접근로는 지형분석 안 (사용자 2026-12-03 「접근로를 왜 탭으로 뺐지..? 지형분석 안에 있어야지」): terrain.av = 표 행 · 목표 · 분석 지문 — terrainSave 가 shared/avenueRows.js avenueSave 로 (지도 도형은 파일 — map/avenues.js).
+//   전에 따로 저장하던 brief.ipb.avenue (독립 탭 · 자체 폭 계산의 행) 는 받지 않는다 — 다음 저장 때 사라진다
+const IPB_FIELDS = { area: [], enemy: [], terrain: ['obs', 'cover', 'obst', 'key', 'avenue', 'sum'], weather: ['date', 'bmnt', 'rise', 'set', 'eent', 'mrise', 'mset', 'moon', 'vis', 'wind', 'temp', 'hum', 'rain', 'snow', 'cloud', 'effect'], hvt: [], civil: ['area', 'struct', 'cap', 'org', 'people', 'event', 'effect'] };
 const ipbOf = (x) => {
   if (!x || typeof x !== 'object') throw new HttpError(400, 'IPB 자료가 올바르지 않습니다');
   const out = {};
@@ -69,8 +71,8 @@ const ipbOf = (x) => {
     const o = { on: !!v.on };
     for (const f of fs) if (v[f] != null) o[f] = String(v[f]).slice(0, 4000);
     if (k === 'terrain') Object.assign(o, terrainSave(v));
-    if (k === 'avenue') Object.assign(o, avenueSave(v));
-    if (k === 'hvt') o.rows = (Array.isArray(v.rows) ? v.rows : []).slice(0, 60).map((r) => Object.fromEntries(['cat', 'name', 'loc', 'note'].map((f) => [f, String(r?.[f] ?? '').slice(0, 200)])));
+    // unit = 지도의 적 부대 id (brief.enemyUnits — 위치는 그 부대에서 · IpbTabs HvtTab) · loc = 예전 줄의 손으로 쓴 좌표 (읽기만)
+    if (k === 'hvt') o.rows = (Array.isArray(v.rows) ? v.rows : []).slice(0, 60).map((r) => Object.fromEntries(['cat', 'name', 'unit', 'loc', 'note'].map((f) => [f, String(r?.[f] ?? '').slice(0, 200)])));
     out[k] = o;
   }
   return out;
@@ -92,6 +94,8 @@ author.post('/tasks', need('instructor'), (req, res) => {
     VALUES (?, ?, ?, '보병학교', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
   nextCode(type), f.title || defaultTitle(type, f.unit), type, f.unit || '보병대대(증강)', f.minutes || 180,
   f.scenario || '', f.hq_order_no || '', f.area || '', f.hq_order || '', f.enemy_info || '', f.current_eval || '', J(defaultRubric(type, f.unit || '보병대대(증강)')), f.targets || '[]', req.user.id, now());
+  // 같은 번호로 지운 과제가 남긴 모범답안 AI 기록 · 별지 그림 판독 상태가 있으면 치운다 (번호 다시 쓰기 — keyFill.js forgetKeyAi)
+  forgetKeyAi(r.lastInsertRowid); figReset(Number(r.lastInsertRowid));
   changed(r.lastInsertRowid, 'instructor');
   res.json(taskRow(taskOf(r.lastInsertRowid), true));
 });
@@ -141,7 +145,7 @@ author.put('/tasks/:id', need('instructor'), asyncRoute(async (req, res) => {
     // 적 상황 투명도: the sheets the instructor marked (ids) — students see them under 적 상황 · 정보
     // 적 편제 (적 상황 편집 — 표에서 고친 것): [{ unit, echelon, count, note, depth, source }]
     if (b.brief.enemyOob !== undefined) o.enemyOob = (Array.isArray(b.brief.enemyOob) ? b.brief.enemyOob : []).slice(0, 80).map((u) => ({ unit: String(u?.unit ?? '').slice(0, 60), echelon: String(u?.echelon ?? '').slice(0, 6),
-      count: Math.max(1, Math.min(99, Number(u?.count) || 1)), note: String(u?.note ?? '').slice(0, 120), depth: Math.max(0, Math.min(4, Number(u?.depth) || 0)), ...(u?.source === 'doctrine' ? { source: 'doctrine' } : {}) })).filter((u) => u.unit.trim());
+      count: Math.max(1, Math.min(99, Number(u?.count) || 1)), note: String(u?.note ?? '').slice(0, 120), depth: Math.max(0, Math.min(4, Number(u?.depth) || 0)), ...(['doctrine', 'chart'].includes(u?.source) ? { source: u.source } : {}) })).filter((u) => u.unit.trim()); // chart = 편제도에서 읽은 줄 (지우면 교관이 고친 줄로 보여 다시 읽기가 막히고 교리 줄이 한 번 더 펼쳐졌다 — 2026-12-04)
     // 책임지역 구역 깊이 (작전지역 분석 — aetem zone_depths): { security_depth_km, mba_depth_km, forward_limit_km } (빈 값 = 기본 계산)
     // 운용자 작전지역 · 관심지역 (전술 지도에서 정점을 끌어 고친 것 — aetem 작전지역 편집 · 관심지역 편집): [[lng, lat]…] | null (자동 계산으로)
     for (const k of ['aoManual', 'aoiManual']) if (b.brief[k] !== undefined) {
@@ -151,6 +155,8 @@ author.put('/tasks/:id', need('instructor'), asyncRoute(async (req, res) => {
     if (b.brief.zoneDepths !== undefined) o.zoneDepths = Object.fromEntries(DEPTH_KEYS.map((k) => [k, Number(b.brief.zoneDepths?.[k])]).filter(([, v]) => Number.isFinite(v) && v > 0 && v < 50));
     // IPB ③ 지형분석 · ④ 기상 · ⑤ 고가치표적 (문제지 선택 자료 — web pages/problem/IpbTabs): { terrain|weather|hvt: { on, 글 칸…, rows? } }
     if (b.brief.ipb !== undefined) o.ipb = ipbOf(b.brief.ipb);
+    // 적 상황 자동 글의 기준 (우리 부대 · 작전지역) 과 그 글 — 우리 부대를 바꾸면 교관이 고치지 않은 자동 글만 다시 쓴다 (web ProblemSheet · 사용자 2026-12-04 「적상황도 우리 부대 기준으로」)
+    if (b.brief.enemyAuto !== undefined) o.enemyAuto = b.brief.enemyAuto && typeof b.brief.enemyAuto === 'object' ? { key: String(b.brief.enemyAuto.key ?? '').slice(0, 200), text: String(b.brief.enemyAuto.text ?? '').slice(0, 8000) } : null;
     if (b.brief.enemySheets !== undefined) o.enemySheets = Array.isArray(b.brief.enemySheets) ? b.brief.enemySheets.map(String).slice(0, 100) : null;
     // 3. 실시 · 예하부대 과업: [{ unit, text }] · 우리 부대 = oursUnit (one of them) — ours keeps that unit's 과업 text
     if (b.brief.units !== undefined) o.units = (Array.isArray(b.brief.units) ? b.brief.units : []).slice(0, 40).map((u) => ({ unit: String(u?.unit ?? '').slice(0, 80), text: String(u?.text ?? '').slice(0, 8000) }));
@@ -176,6 +182,8 @@ author.put('/tasks/:id', need('instructor'), asyncRoute(async (req, res) => {
     if (b.title === undefined && isDefaultTitle(t.title, t.type)) f.title = defaultTitle(nt, nu);
     if (t.code.startsWith(CODE_PREFIX[t.type])) f.code = nextCode(nt);
   } else if (!live && f.unit !== undefined && f.unit !== t.unit) {
+    // 공개 예정 (배포함) 과제의 작전 부대는 바꿀 수 없다 — 굳힌 기준은 그대로인데 제목 · AI 지시문의 제대만 바뀌어 기준과 채점 맥락이 어긋났다 (검수 2026-12-03 · 유형 변경과 같은 규칙)
+    if (!draft) throw new HttpError(409, '배포한 과제는 작전 부대를 바꿀 수 없습니다. 배포를 되돌린 뒤 바꾸세요');
     // 작전 부대만 바꿨다: 기본 제목이면 「중대 … / 연대 …」 로 따라간다 (유형 바꿀 때와 같은 방식 · 교관이 고친 제목은 그대로)
     if (b.title === undefined && isDefaultTitle(t.title, t.type)) f.title = defaultTitle(t.type, nu);
     // 채점 기준: 교관이 손대지 않은 기본값 (옛 작전 부대의 기본값과 글자가 같고 from.edited 가 아님) 이고 학생 답안이 없을 때만 새 작전 부대의 기본값으로 — 고친 것은 그대로
@@ -285,6 +293,7 @@ author.delete('/tasks/:id', need('instructor'), (req, res) => {
   run('DELETE FROM tasks WHERE id = ?', t.id);
   fs.rmSync(imgDir(t.id), { recursive: true, force: true });
   fs.rmSync(terrainDir(t.id), { recursive: true, force: true }); // 지형분석 히트맵 그림
+  forgetKeyAi(t.id); figReset(t.id); // 모범답안 AI 기록 · 별지 그림 판독 상태 (번호를 다시 쓰면 새 과제가 물려받았다)
   emit('task', { taskId: t.id, status: 'deleted' }, t.status === 'draft' ? 'instructor' : 'all');
   res.json({ ok: true });
 });

@@ -134,14 +134,20 @@ export async function drawArea(id) {
   // 우리 부대를 골랐는데 이름에 「n대대」 가 없으면 (정보중대 · 포병대대 · 본부중대 …) 지경선의 대대 면을 쓰지 않는다 — 제1대대 면이 그 부대 이름표를 달고 그려져
   //   「바꿔도 안 바뀐다」 로 보였다 (사용자 2026-12-03). 그런 부대는 그림 판독 구역 · 교관이 그린 작전지역만
   const noBn = !!String(br.oursUnit || '').trim() && !/(\d+)\s*대대/.test(String(br.oursUnit));
-  const sector = !noBn && z?.sector?.length >= 3 ? openRing(z.sector) : null;
+  // 우리 부대를 고르기 전에는 작전지역을 그리지 않는다 (사용자 2026-12-04 「우리 부대 선택하기 전에 왜 1대대로 작전지역이 나오지?」 → 「ㅇㅇ」) —
+  //   전엔 「제1대대 기준」 으로 1대대 면을 작전지역 · 구역으로 그려, 지형분석 · 접근로도 그 면으로 먼저 돌았다. 지경선이 나눈 대대 면은 모두 회색 후보로만
+  const picked = !!String(br.oursUnit || '').trim();
+  const sector = picked && !noBn && z?.sector?.length >= 3 ? openRing(z.sector) : null;
+  const cand = (ring, i, name, how) => ({ id: 'auto-cand' + i, type: 'polygon', layer: 'ipb_ao', points: ring, style: { stroke: '#6b7280', stroke_width: 2, stroke_dasharray: '6 4', fill_opacity: 0 }, label: lb(`${name} 구역 (${how} — 우리 부대를 고르세요)`, '#4b5563') });
   const oursFig = (b.sectors || []).find((x) => unitKey(x.unit) === unitKey(br.oursUnit));
   if (sector) {
     const ao = br.aoManual?.length >= 3 ? br.aoManual : simplifyRing(sector);
     area = [{ id: 'auto-z-aoi', type: 'polygon', layer: 'ipb_ao', points: openRing(z.aoi || aoiOf(sector, km || 0.01)), style: AOI_ST, label: lb(`${unit} 관심지역 (AOI)`, '#8a6620') },
       { id: 'auto-z-ao', type: 'polygon', layer: 'ipb_ao', points: ao, style: AO_ST, label: lb(`${unit} 작전지역 (AO)`, '#2b6da8') }];
     zones = zoneShapes(z, sector);
-  } else if (b.sectors?.length && (oursFig || !String(br.oursUnit || '').trim() || !(br.aoManual?.length >= 3))) {
+  } else if (!picked && !(br.aoManual?.length >= 3) && Object.keys(z?.sectors || {}).length) {
+    area = Object.entries(z.sectors).filter(([, r]) => r?.length >= 3).map(([n, r], i) => cand(openRing(r), i, `제${n}대대`, '지경선'));
+  } else if (b.sectors?.length && (oursFig || !picked || !(br.aoManual?.length >= 3))) {
     const ours = oursFig;
     area = ours
       ? [{ id: 'auto-fig-aoi', type: 'polygon', layer: 'ipb_ao', points: aoiOf(ours.ao, km || 0.01), style: AOI_ST, label: lb(`${ours.unit} 관심지역 (AOI)`, '#8a6620') },
@@ -149,7 +155,7 @@ export async function drawArea(id) {
       // 우리 부대를 아직 안 골랐으면 그림 판독이 자른 대대 구역을 모두 후보로 (회색 점선 · 대대 이름) — 고르면 그 대대 것만 작전지역이 된다.
       // 골랐는데 그 대대 구역이 없으면 아무것도 그리지 않는다 (다른 대대 면을 우리 것처럼 보이지 않게)
       : !String(br.oursUnit || '').trim()
-        ? b.sectors.map((x, i) => ({ id: 'auto-fig-cand' + i, type: 'polygon', layer: 'ipb_ao', points: x.ao, style: { stroke: '#6b7280', stroke_width: 2, stroke_dasharray: '6 4', fill_opacity: 0 }, label: lb(`${x.unit} 구역 (그림 판독 — 우리 부대를 고르세요)`, '#4b5563') }))
+        ? b.sectors.map((x, i) => cand(x.ao, i, x.unit, '그림 판독'))
         : [];
   } else if (br.aoManual?.length >= 3) {
     // 경계선 (작전투명도 선 · 그림 판독 구역) 이 없고 작전지역 꼭짓점만 있을 때 — 명령서 글 「작전지역은 …을 연하는」 (importDoc · aoFromText) 이나
@@ -158,7 +164,7 @@ export async function drawArea(id) {
       { id: 'auto-t-ao', type: 'polygon', layer: 'ipb_ao', points: br.aoManual, style: AO_ST, label: lb(`${unit} 작전지역 (AO)`, '#2b6da8') }];
   // 우리 부대를 골랐으면 「지도 모서리 기준」 근사 (지도 전체 네모) 는 쓰지 않는다 — 구역이 없는 부대를 고르면 지도 전체가 그 부대 작전지역으로 그려지고
   //   「작전지역 그리기」 단추도 안 나왔다 (사용자 2026-12-03 「1대대 외 직접 그리기 지역들은 제대로 작동을 안 하는데」). 과업 좌표 기준 근사만 남긴다
-  } else if (!noBn && (guess = aoGuess(b, br, bn)) && (guess.src !== 'corners' || !String(br.oursUnit || '').trim() || (guess = null))) {
+  } else if (picked && !noBn && (guess = aoGuess(b, br, bn)) && (guess.src !== 'corners' || (guess = null))) { // 근사는 고른 부대의 과업 좌표로만 (지도 모서리 네모는 쓰지 않는다)
     area = [{ id: 'auto-t-aoi', type: 'polygon', layer: 'ipb_ao', points: br.aoiManual?.length >= 3 ? br.aoiManual : aoiOf(guess.pts, km || 0.01), style: AOI_ST, label: lb(`${unit} 관심지역 (AOI)`, '#8a6620') },
       { id: 'auto-t-ao', type: 'polygon', layer: 'ipb_ao', points: guess.pts, style: AO_ST, label: lb(`${unit} 작전지역 (AO · 근사)`, '#2b6da8') }];
   }
@@ -172,9 +178,9 @@ export async function drawArea(id) {
   }
   d.layers = (d.layers || []).filter((l) => l.id !== 'ipb_zones' || d.shapes.some((x) => x.layer === 'ipb_zones'));
   // 늘 남긴다 (면이 없어도 — 경고문 · 면이 닫히는 대대 목록을 화면이 보여 준다)
-  const aoZones = zx ? { battalion: bn, source: 'operator', aoSource: zx.ao_source, aoiSource: br.aoiManual ? 'operator' : 'auto', aoPts: usedRing.length, sectorPts: usedRing.length, sectorKm2: zx.sector_area_km2 ?? null, aoiPts: 0,
+  const aoZones = zx ? { battalion: picked ? bn : null, source: 'operator', aoSource: zx.ao_source, aoiSource: br.aoiManual ? 'operator' : 'auto', aoPts: usedRing.length, sectorPts: usedRing.length, sectorKm2: zx.sector_area_km2 ?? null, aoiPts: 0,
     params: zx.params, zones: (zx.zones || []).map((q) => ({ kind: q.kind, label: q.label, area_km2: q.area_km2, color: q.color })), warnings: zx.warnings || [], battalions: Object.keys(z?.sectors || {}), guess: null }
-    : z ? { battalion: bn, source: sector ? z.sector_source : 'none', aoSource: z.ao_source, aoiSource: br.aoiManual ? 'operator' : 'auto',
+    : z ? { battalion: picked ? bn : null, source: sector ? z.sector_source : 'none', aoSource: z.ao_source, aoiSource: br.aoiManual ? 'operator' : 'auto',
     aoPts: area.find((x) => x.id === 'auto-z-ao')?.points.length ?? 0, sectorPts: sector ? sector.length : 0, sectorKm2: sector ? z.sector_area_km2 : null, aoiPts: sector ? (z.aoi || []).length : 0,
     params: z.params, zones: sector ? (z.zones || []).map((q) => ({ kind: q.kind, label: q.label, area_km2: q.area_km2, color: q.color })) : [], warnings: z.warnings || [], battalions: Object.keys(z.sectors || {}), guess: guess ? { src: guess.src, note: guess.note } : null }
     : runError ? { battalion: bn, source: 'none', zones: [], warnings: [], battalions: [], error: runError, guess: guess ? { src: guess.src, note: guess.note } : null } : null;

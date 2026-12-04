@@ -15,7 +15,7 @@ import { echelonOf } from '../../../shared/echelon.js';
 
 // 「대대급」 은 과제의 작전 부대대로 — 중대급 · 대대급 · 연대급 (사용자 2026-12-03 「중대, 보병대대(증강), 연대 있잖아 · 그거에 따라 바뀌는 게 있어야 하는 거 아녀?」). 대대 과제는 글자 그대로
 export const enemySystem = (unit) => `너는 한국군 ${echelonOf(unit).level} MDMP 교육의 교관 보조다. 교관이 학생장교에게 줄 「적 상황」 글의 초안을 쓴다. `
-  + '상급부대 작전명령서 (적 상황 · 정보 부록) 와 적 부대 목록 · 적 편제 · 구역 정보를 근거로, 우리 부대 정면 수준에서 다시 정리해 쓴다. 자료에 없는 부대 · 지명 · 좌표 · 시각은 지어내지 않는다. '
+  + '상급부대 작전명령서 (적 상황 · 정보 부록) 와 적 부대 목록 · 적 편제 · 구역 정보를 근거로, 우리 부대 정면 수준에서 다시 정리해 쓴다. 자료에 없는 부대 · 지명 · 좌표 · 시각 · 장비는 지어내지 않는다 (장비 · 구경은 자료에 적힌 이름 그대로 — 예: 자료가 「122mm 자주포」 면 「122mm 곡사포」 라고 바꾸지 않는다). '
   + '명령서의 문장을 그대로 옮기지 않는다 — 명령서는 상급부대 전체의 적 상황이므로, 그 가운데 우리 부대 작전지역 · 관심지역에 걸리는 것을 골라 우리 부대 관점의 새 문장으로 쓴다 (발췌 금지). 한국군 교리 용어로 짧게, 개조식으로 쓴다. '
   + '예상 행동은 적 편제 · 배치 · 교리 (ATP 7-100.2) 로 추정한 것이며 문장 끝에 「(추정)」 을 붙인다. 반드시 JSON 객체만 출력한다 (설명 · 코드펜스 금지).';
 
@@ -90,9 +90,16 @@ export async function enemyDraft(id) {
   const j = parseJSON(await chat(enemySystem(t.unit), prompt, 1800));
   if (!j || typeof j !== 'object') throw new HttpError(502, '자동 작성에 실패했습니다. 다시 시도하세요.');
   const corpus = grams(orderCorpus(t));
+  // 장비 · 구경은 자료에 있는 것만 (사용자 2026-12-04 「해결해」 — 「122mm 곡사포」 처럼 명령서 · 편제 · 그림 어디에도 없는 장비를 썼다):
+  //   「122mm 곡사포」 꼴의 말마다 그 숫자와 장비 이름이 함께 든 자료 줄 (명령서 문장 · 편제 줄 · 적 부대 이름) 이 있어야 한다. 없으면 그 말만 뺀다
+  const br0 = P(t.brief, {});
+  const facts0 = [...orderCorpus(t).split(/[.\n]/), ...(br0.enemyOob || []).map((u) => `${u.unit} ${u.note || ''}`), ...(br0.enemyUnits || []).map((u) => String(u.unit || ''))].map((x) => x.replace(/\s+/g, ''));
+  const known = (n, w) => facts0.some((x) => x.includes(n) && x.includes(w));
+  const ground = (x) => x.replace(/(\d+(?:\.\d+)?)\s*(?:mm|㎜|밀리)\s*([가-힣]{2,6})/g, (m, n, w) => (known(n, w) ? m : '\u0000'))
+    .replace(/\s*[,·]\s*\u0000|\u0000\s*[,·]\s*/g, '').replace(/\u0000/g, '').replace(/\s{2,}/g, ' ').trim();
   let dropped = 0;
   const blocks = SECTIONS.map(([k, head]) => {
-    const lines = (Array.isArray(j[k]) ? j[k] : typeof j[k] === 'string' ? [j[k]] : []).map((x) => String(x || '').replace(/^[-•·\s]+/, '').trim()).filter(Boolean).slice(0, 4)
+    const lines = (Array.isArray(j[k]) ? j[k] : typeof j[k] === 'string' ? [j[k]] : []).map((x) => ground(String(x || '').replace(/^[-•·\s]+/, '').trim())).filter((x) => /[가-힣]{2}/.test(x) && x.length >= 8).slice(0, 4) /* 장비를 빼고 「보유」 만 남은 줄은 버린다 */
       .map((x) => (k === 'likely' && !/추정\)?\s*$/.test(x) ? `${x} (추정)` : x));
     const kept = lines.filter((x) => { const c = copied(x, corpus); if (c) dropped++; return !c; });
     return kept.length ? `${head}\n${kept.map((x) => `  - ${x}`).join('\n')}` : '';

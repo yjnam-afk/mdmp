@@ -1,7 +1,7 @@
 // 예시 답안을 실제처럼: 학생 답안을 모범답안에서 몇 군데 바꾸고, AI 판정은 실제로 다른 곳에만 부분 · 누락 · 상이를 단다
 //   (사용자 2026-11-16 「좀 리얼하게 답안지도 좀 다르게 해 놓고 다르다고 표시하면 안 되냐」 「모범답안 · 학생 답안 · 답안 평가 내 답안 다 싱크가 맞아야 해」)
 //   varySteps → 바꾼 항목 { key: { verdict, note } } · aiCompare → grades.ai 와 같은 모양 · commentOf → 채점 코멘트
-import { answerItems, verdictGrade, GRADES, fatalItemsOf, ITEM_WEIGHT_ZERO, itemBase, verdictNew } from '../../../shared/mdmp.js';
+import { answerItems, verdictGrade, GRADES, fatalItemsOf, ITEM_WEIGHT_ZERO, ITEM_KIND, itemBase, verdictNew } from '../../../shared/mdmp.js';
 
 // 영역 등급 (grades.ai.areas) = 항목 판정 × 가중치 (shared verdictGrade)
 function areasOf(items, rubric, areas = {}) {
@@ -71,7 +71,11 @@ function diffNote(keyText, text) {
 }
 
 // AI 판정 (grades.ai 와 같은 모양): 바꾼 항목만 부분 · 상이 (설명 없으면 모범답안과 비교) · 빈 칸은 누락 · 나머지는 일치
-export function aiCompare(type, steps, keySteps, quality, rubric, marks, at) {
+// 시연용 AI 가 실제 AI 보다 후했다 (2026-12-04 실측 — 우수 · 보통 · 미흡 답안 24개를 사내 AI 로: 바꾸지 않은 칸에도 우수 약 15 % · 보통 · 미흡 약 30 % 를 부분 충족으로 판정).
+//   extra = { tier, rnd } 를 주면 바꾸지 않은 칸 (가중치 있는 글 칸) 의 그만큼을 부분 충족으로 — 시연 DB 의 AI 예상 등급이 교관 등급대와 비슷하게
+const LOOSE = { good: 0.2, mid: 0.45, poor: 0.45 }; // 판단 항목 (ITEM_KIND judge) 만 — 사실 항목은 문제지와 같으면 충족이다
+const LOOSE_NOTE = ['요소는 있으나 구체성이 부족함 (부대 · 시간 · 장소 중 일부가 없음)', '근거가 앞 단계 결과와 분명히 이어지지 않음', '타당하나 조건 · 기준이 구체적이지 않음'];
+export function aiCompare(type, steps, keySteps, quality, rubric, marks, at, extra = null) {
   const def = type === 'def';
   const keyText = Object.fromEntries(answerItems(keySteps || {}, keySteps?.coa?.coas || ['1'], def).map((x) => [x.key, x.text]));
   const items = answerItems(steps, steps.coa?.coas || ['1'], def).map((x) => {
@@ -83,6 +87,7 @@ export function aiCompare(type, steps, keySteps, quality, rubric, marks, at) {
       if (!m.note && kt === x.text) verdict = '충족';
       else { verdict = m.verdict; note = m.note || (kt ? diffNote(kt, x.text) : '평가 기준에 비추어 내용이 부족함'); }
     }
+    if (extra && verdict === '충족' && !m && ITEM_KIND[itemBase(x.key)]?.[0] === 'judge' && extra.rnd() < (LOOSE[extra.tier] || 0)) { verdict = '부분 충족'; note = LOOSE_NOTE[Math.floor(extra.rnd() * LOOSE_NOTE.length)]; }
     return { tab: x.tab, key: x.key, item: x.label, verdict, note };
   });
   const areas = areasOf(items, rubric);

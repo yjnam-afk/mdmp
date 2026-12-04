@@ -4,12 +4,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { C } from '../ui.jsx';
 import { api } from '../../data/api.js';
-import { mgrsToLngLat } from '@geo/lib/utm';
+import { mgrsToLngLat, latLonToMgrs } from '@geo/lib/utm';
 
-// 접근로는 지형분석 다음의 독립 탭 (사용자 2026-12-03 「접근로는 따로 보여줘야 하는 정보가 많지 않나? 다른 오코카랑 같이 탭으로 묶여도 되나」) — AvenueTab.jsx · brief.ipb.avenue
-export const IPB_TABS = [['terrain', '지형분석'], ['avenue', '접근로'], ['weather', '기상'], ['hvt', '고가치표적'], ['civil', '민간요소']];
+// 접근로는 문제지의 독립 탭이 아니다 — 지형분석 탭 안의 마지막 하위 탭 (사용자 2026-12-03 「접근로를 왜 탭으로 뺐지..? 지형분석 안에 있어야지」) — AvenueTab.jsx · brief.ipb.terrain.av · 「문제지에 넣기」 도 지형분석과 하나
+export const IPB_TABS = [['terrain', '지형분석'], ['weather', '기상'], ['hvt', '고가치표적'], ['civil', '민간요소']];
 // 「문제지에 넣기」 는 상급부대 명령 말고 모든 탭 (사용자 2026-12-03 「작전지역부터다 ipb 아냐?」) — 작전지역 · 적 상황은 기본 켬 (전부터 학생에게 보이던 탭)
-export const TAB_KEYS = [null, 'area', 'enemy', 'terrain', 'avenue', 'weather', 'hvt', 'civil'];
+export const TAB_KEYS = [null, 'area', 'enemy', 'terrain', 'weather', 'hvt', 'civil'];
 const DEFAULT_ON = new Set(['area', 'enemy']);
 export const ipbOn = (brief, k) => { const v = brief?.ipb?.[k]?.on; return v == null ? DEFAULT_ON.has(k) : !!v; };
 
@@ -44,11 +44,14 @@ export function Auto({ taskId, kind, onResult, empty }) {
 }
 // 탭이 비었는지 · 자동 작성 결과를 빈 칸에만 합치기 (문제지가 탭을 열지 않고 채울 때 — ProblemSheet)
 export const ipbEmpty = (k, v = {}) => (k === 'hvt' ? !(v.rows || []).length : !({ terrain: OCOKA, weather: [...LIGHT, ...WX, ['date'], ['effect']], civil: ASCOPE }[k] || []).some(([f]) => filled(v[f])));
-export const ipbMerge = (k, v = {}, r = {}) => (k === 'hvt' ? { ...v, rows: hvtMerge(v.rows || [], r.rows || []) } : fillEmpty(v, r.fields));
-// 고가치표적 합치기: 새 표적은 덧붙이고, 이미 있는 표적 (같은 이름) 의 빈 위치만 채운다 (교관이 쓴 칸은 그대로)
-export const hvtMerge = (rows, add) => [...rows.map((x) => { const y = add.find((z) => z.name === x.name); return y && !String(x.loc || '').trim() && String(y.loc || '').trim() ? { ...x, loc: y.loc } : x; }), ...add.filter((x) => !rows.some((y) => y.name === x.name))];
-// 고가치표적이 다시 채울 만한 상태인가: 행이 없거나, 행은 있는데 위치가 하나도 없다
-export const hvtNeedsFill = (v = {}) => !(v.rows || []).length || !(v.rows || []).some((x) => String(x.loc || '').trim());
+export const ipbMerge = (k, v = {}, r = {}, units) => (k === 'hvt' ? { ...v, rows: hvtMerge(v.rows || [], r.rows || [], units) } : fillEmpty(v, r.fields));
+// 고가치표적 합치기: 새 표적은 덧붙이고, 이미 있는 표적 (같은 이름) 이 아직 지도의 적 부대에 이어지지 않았으면 잇는다 (교관이 고른 것은 그대로)
+//   units = 지금 지도의 적 부대 (brief.enemyUnits) — 그림을 다시 읽어 적 부대가 바뀌면 옛 부대를 가리키는 줄은 이어지지 않은 줄이다 (2026-12-04)
+//   예전 줄의 글 좌표 (loc) 는 이어진 것으로 치지 않는다 — 보관함 적 부호 자리에서 옮긴 값이라 그림을 읽은 뒤에는 맞지 않았다
+const placedOf = (x, units) => !!x.unit && (!units || units.some((u) => u?.id === x.unit));
+export const hvtMerge = (rows, add, units) => [...rows.map((x) => { const y = add.find((z) => z.name === x.name); return y && !placedOf(x, units) && y.unit ? { ...x, unit: y.unit } : x; }), ...add.filter((x) => !rows.some((y) => y.name === x.name))];
+// 고가치표적이 다시 채울 만한 상태인가: 행이 없거나, 행은 있는데 어느 것도 지도의 적 부대에 이어지지 않았다
+export const hvtNeedsFill = (v = {}, units) => !(v.rows || []).length || !(v.rows || []).some((x) => placedOf(x, units));
 const fillEmpty = (v, fields) => ({ ...v, ...Object.fromEntries(Object.entries(fields || {}).filter(([k]) => !filled(v[k]))) });
 
 // 「문제지에 넣기」 — 켜고 끄기 = 단추 + 확인란 (단추 규칙 ②)
@@ -125,7 +128,7 @@ const WX = [['vis', '시계', '예: 8 km · 새벽 안개'], ['wind', '바람', 
   ['rain', '강우', '예: 없음'], ['snow', '강설 · 결빙', '예: 하천 결빙 없음'], ['cloud', '구름', '예: 운량 40 % · 저운고 1,500 m']];
 export function WeatherTab({ v = {}, set, editable, taskId }) {
   const field = ([k, n, ph]) => (!editable && !filled(v[k]) ? null : (
-    <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span style={lbl}>{n}</span>
+    <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, ...(k === 'date' ? { gridColumn: 'span 2' } : {}) }}><span style={lbl}>{n}</span>
       {editable ? <input value={v[k] || ''} placeholder={ph} onChange={(e) => set({ ...v, [k]: e.target.value })} aria-label={n} style={{ ...box, height: 40, padding: '0 10px' }} />
         : <div style={read}>{v[k]}</div>}
     </label>));
@@ -134,7 +137,8 @@ export function WeatherTab({ v = {}, set, editable, taskId }) {
       tools={editable && <Auto taskId={taskId} kind="weather" empty={![...LIGHT, ...WX, ['date'], ['effect']].some(([k]) => filled(v[k]))} onResult={(r) => set(fillEmpty(v, r.fields))} />}>
       <div style={panel}>
         <b style={{ fontSize: 14 }}>광명제원</b>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
+        {/* 일자는 두 칸 폭 (「12. 2(수) ~ 12. 5(토)」 가 잘렸다) · 나머지 일곱 칸과 한 줄 (월광만 다음 줄로 떨어졌다 — 사용자 2026-12-04 「줄도 안 맞고」) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8 }}>
           {[['date', '일자', '12.3.'], ...LIGHT.map(([k, n]) => [k, n, k === 'moon' ? '예: 35 %' : '00:00'])].map(field)}
         </div>
       </div>
@@ -149,44 +153,66 @@ export function WeatherTab({ v = {}, set, editable, taskId }) {
   );
 }
 
-// ⑤ 고가치표적 — aetem HVT 표 (범주 · 표적명칭 · 위치 · 비고). 「적 편제에서 채우기」 = 편제 이름으로 범주를 짐작한 행 (교관이 고친다)
+// ⑤ 고가치표적 — aetem HVT 표 (범주 · 표적명칭 · 위치 · 비고). 줄 차례 = 적에게 중요한 차례 (ATP 5-0.2-1 2-293).
+//   위치는 표에 따로 적지 않는다 — 줄을 지도의 적 부대 (적 상황 탭 · brief.enemyUnits) 에 잇고 그 부대의 좌표를 보여 준다. 지도에 없는 표적은 「지도에 없음」
+//   (사용자 2026-12-04 「진짜 좌표 필요없어?」 「적은 상급작전명령서 기준이잖아?」 → 위치의 출처는 명령서 적 상황판 하나). 예전 줄의 손으로 쓴 좌표 (loc) 는 읽기만.
+//   「적 편제에서 채우기」 단추는 뺐다 — 자동 입력이 채운다 (단추 없이 늘 자동 · 사용자 2026-12-03). 글칸은 글만큼 자란다 (비고가 잘려 보였다 — 사용자 2026-12-04 「삐져나오고」)
 const CAT = ['지휘통제', '정보', '기동', '화력', '방호', '작전지속지원'];
-const catOf = (name) => (/지휘|사령|본부|통신/.test(name) ? '지휘통제' : /정찰|정보|전자/.test(name) ? '정보' : /포병|포대|박격|방사포|자주포|화력/.test(name) ? '화력'
-  : /방공|대공|고사|화학|공병/.test(name) ? '방호' : /보급|정비|의무|군수|수송/.test(name) ? '작전지속지원' : /전차|기계화|기보/.test(name) ? '기동' : '');
-export function HvtTab({ v = {}, set, editable, oob = [], taskId }) {
+const mgrsLL = (ll) => (Array.isArray(ll) ? latLonToMgrs(Number(ll[1]), Number(ll[0])) || '' : '');
+export function HvtTab({ v = {}, set, editable, units = [], taskId }) {
   const rows = v.rows || [];
-  const [pick, setPick] = useState(null);
   const put = (l) => set({ ...v, rows: l });
-  const fromOob = () => put([...rows, ...oob.map((u) => ({ cat: catOf(u.unit), name: u.unit, loc: '', note: u.note || '' })).filter((r) => r.cat && !rows.some((x) => x.name === r.name))]);
-  const cell = { padding: '6px 8px', borderBottom: `1px solid ${C.line}`, fontSize: 13, verticalAlign: 'middle', textAlign: 'left' };
-  const head = { ...cell, fontSize: 12, fontWeight: 600, color: C.sub, background: '#F2F4F6' };
-  const inp = { ...box, height: 36, padding: '0 8px', fontSize: 13 };
+  const placed = units.filter((u) => u?.id && Array.isArray(u.lnglat));
+  const byId = new Map(placed.map((u) => [u.id, u]));
+  // 예전 줄 (좌표를 글로 적은 것 — loc): 그 좌표 200 m 안의 지도 부대로 잇는다 (고르면 unit 으로 저장)
+  const near = (t) => { const ll = filled(t) ? mgrsToLngLat(String(t).trim()) : null; return ll ? placed.find((x) => Math.hypot((x.lnglat[0] - ll[0]) * 88, (x.lnglat[1] - ll[1]) * 111) < 0.2) || null : null; };
+  const cell = { padding: '6px 4px', borderBottom: `1px solid ${C.line}`, fontSize: 14, verticalAlign: 'top', textAlign: 'left' };
+  const head = { ...cell, padding: '8px 4px', fontSize: 13, fontWeight: 600, color: C.sub, background: '#F2F4F6', verticalAlign: 'middle' };
+  const inp = { ...box, minHeight: 40, padding: '8px 10px', fontSize: 14 };
+  const sel = { ...inp, height: 40, padding: '0 8px' };
+  const area = { ...inp, display: 'block', resize: 'none', overflow: 'hidden', fieldSizing: 'content' };
+  const sub = { display: 'block', padding: '4px 2px 0', fontSize: 13, color: C.sub, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
+  const txt = { padding: '8px 2px', whiteSpace: 'pre-wrap', wordBreak: 'keep-all', overflowWrap: 'anywhere' };
   return (
     <Shell title="⑤ 고가치표적" on={!!v.on} setOn={(on) => set({ ...v, on })} editable={editable}
-      tools={editable && <>
-        {oob.length > 0 && <button type="button" onClick={fromOob} style={lineBtn}>적 편제에서 채우기</button>}
-        <Auto taskId={taskId} kind="hvt" empty={hvtNeedsFill(v)} onResult={(r) => put(hvtMerge(rows, r.rows || []))} />
-      </>}>
+      tools={editable && <Auto taskId={taskId} kind="hvt" empty={hvtNeedsFill(v, units)} onResult={(r) => put(hvtMerge(rows, r.rows || [], units))} />}>
       <div style={panel}>
         {!rows.length ? <span style={lbl}>고가치표적 없음</span> : (
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-            <thead><tr><th style={{ ...head, width: 44 }}>번호</th><th style={{ ...head, width: 130 }}>범주</th><th style={head}>표적명칭</th><th style={{ ...head, width: '22%' }}>위치</th><th style={{ ...head, width: '24%' }}>비고</th>{editable && <th style={{ ...head, width: 40 }} />}</tr></thead>
+            <thead><tr>
+              <th style={{ ...head, width: 44, paddingLeft: 8 }}>번호</th><th style={{ ...head, width: 132 }}>범주</th><th style={{ ...head, width: '24%' }}>표적명칭</th>
+              <th style={{ ...head, width: '24%' }}>위치 (지도의 적 부대)</th><th style={head}>비고</th>{editable && <th style={{ ...head, width: 44 }} />}
+            </tr></thead>
             <tbody>{rows.map((r, i) => {
               const ch = (p) => put(rows.map((x, k) => (k === i ? { ...x, ...p } : x)));
+              const u = r.unit ? byId.get(r.unit) || null : near(r.loc), at = u ? mgrsLL(u.lnglat) : '';
               return (
-                <tr key={i} onClick={() => setPick(i)} style={{ background: pick === i && editable ? '#F9FAFB' : undefined }}>
-                  <td style={{ ...cell, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</td>
-                  <td style={cell}>{editable ? <select value={r.cat || ''} onChange={(e) => ch({ cat: e.target.value })} style={inp} aria-label="범주"><option value="">—</option>{CAT.map((c) => <option key={c}>{c}</option>)}</select> : r.cat}</td>
-                  <td style={cell}>{editable ? <input value={r.name || ''} onChange={(e) => ch({ name: e.target.value })} style={inp} aria-label="표적명칭" /> : r.name}</td>
-                  <td style={cell}>{editable ? <input value={r.loc || ''} placeholder="52S DG …" onChange={(e) => ch({ loc: e.target.value })} style={inp} aria-label="위치" /> : r.loc}</td>
-                  <td style={cell}>{editable ? <input value={r.note || ''} onChange={(e) => ch({ note: e.target.value })} style={inp} aria-label="비고" /> : r.note}</td>
-                  {editable && <td style={{ ...cell, padding: 2 }}><button type="button" aria-label={`${r.name || '행'} 지우기`} onClick={(e) => { e.stopPropagation(); put(rows.filter((_, k) => k !== i)); }} style={{ width: 36, height: 36, border: 'none', background: 'transparent', color: '#8A1420', fontSize: 15, cursor: 'pointer' }}>✕</button></td>}
+                <tr key={i}>
+                  <td style={{ ...cell, paddingLeft: 8, paddingTop: 16, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</td>
+                  <td style={cell}>{editable
+                    ? <select value={r.cat || ''} onChange={(e) => ch({ cat: e.target.value })} style={sel} aria-label={`${i + 1} 범주`}><option value="">—</option>{CAT.map((c) => <option key={c}>{c}</option>)}</select>
+                    : <div style={txt}>{r.cat}</div>}</td>
+                  <td style={cell}>{editable
+                    ? <textarea rows={1} value={r.name || ''} onChange={(e) => ch({ name: e.target.value })} style={area} aria-label={`${i + 1} 표적명칭`} />
+                    : <div style={{ ...txt, fontWeight: 600 }}>{r.name}</div>}</td>
+                  <td style={cell}>
+                    {editable
+                      ? <select value={u ? u.id : ''} onChange={(e) => ch({ unit: e.target.value, loc: '' })} style={sel} aria-label={`${i + 1} 위치 — 지도의 적 부대`}>
+                          <option value="">지도에 없음</option>{placed.map((x) => <option key={x.id} value={x.id}>{x.unit}</option>)}
+                        </select>
+                      : <div style={txt}>{u ? u.unit : filled(r.loc) ? '' : '지도에 없음'}</div>}
+                    {(at || (!u && filled(r.loc))) && <span style={sub}>{at || r.loc}</span>}
+                  </td>
+                  <td style={cell}>{editable
+                    ? <textarea rows={1} value={r.note || ''} onChange={(e) => ch({ note: e.target.value })} style={area} aria-label={`${i + 1} 비고`} />
+                    : <div style={txt}>{r.note}</div>}</td>
+                  {editable && <td style={{ ...cell, padding: '6px 2px' }}><button type="button" aria-label={`${r.name || '행'} 지우기`} onClick={() => put(rows.filter((_, k) => k !== i))} style={{ width: 40, height: 40, border: 'none', borderRadius: 8, background: 'transparent', color: '#8A1420', fontSize: 15, cursor: 'pointer' }}>✕</button></td>}
                 </tr>
               );
             })}</tbody>
           </table>
         )}
-        {editable && <button type="button" onClick={() => put([...rows, { cat: '', name: '', loc: '', note: '' }])} style={{ ...lineBtn, alignSelf: 'flex-start' }}>+ 표적 추가</button>}
+        {editable && <button type="button" onClick={() => put([...rows, { cat: '', name: '', unit: '', note: '' }])} style={{ ...lineBtn, alignSelf: 'flex-start' }}>+ 표적 추가</button>}
       </div>
     </Shell>
   );

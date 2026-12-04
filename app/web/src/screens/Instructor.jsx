@@ -108,7 +108,8 @@ function instructorOf(Gen, def) {
     // grade — 기본값은 AI 등급 (사용자 2026-11-16 「디폴트 자체가 AI 자동 평가된 결과」): 교관이 고르지 않은 영역은 AI 등급으로 보이고 계산되며,
     //   「저장 · 다음」 때 그 등급이 교관 확인으로 저장된다. 열어 보기만 하면 저장하지 않는다 (미채점 그대로). 2차 채점은 AI 기본값 없음 (일치도 확인용)
     const okG = (x) => x !== undefined && x !== null && !!GRADES[x];
-    const aiDef = (i) => (!second && !okG(g.scores[i]) && aiArea(i) ? aiArea(i).gradeIndex : null);
+    //   이전 판 지시문 (모범답안과 견주기 등) 으로 낸 판정은 기본값으로 쓰지 않는다 — 보이기만 하고, 「AI 다시 평가」 뒤에 기본값이 된다 (사용자 2026-12-03 「타당한가가 맞아」 · 검수 2026-12-03). 시연용 표본은 전처럼
+    const aiDef = (i) => (!second && !aiOld && !okG(g.scores[i]) && aiArea(i) ? aiArea(i).gradeIndex : null);
     const effScores = Object.fromEntries(areas.map((_, i) => [i, okG(g.scores[i]) ? g.scores[i] : aiDef(i)]).filter(([, v]) => v !== null));
     const res = computeGrade(effScores, g.tags, areas);
     const pass = res.pass;
@@ -688,7 +689,7 @@ function instructorOf(Gen, def) {
               <Fragment>
                 {!st.aiBusy && !ai && aiJobText && <span role="status" style={{ fontSize: 12, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={d.aiJob?.error || ''}>{aiJobText}</span>}
                 {ai && !st.aiBusy && (
-                  <span role="status" style={{ fontSize: 12, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={`AI 평가 ${hhmm(ai.at)} · ${ai.model || ''}${aiOld ? ' · 모범답안과 견주던 이전 방식의 판정입니다. 「AI 다시 평가」 를 누르면 채점 기준 · 문제지에 비추어 다시 판정합니다' : ''}`}>
+                  <span role="status" style={{ fontSize: 12, color: C.sub, flex: 'none', whiteSpace: 'nowrap' }} title={`AI 평가 ${hhmm(ai.at)} · ${ai.model || ''}${aiOld ? ' · 이전 방식의 판정입니다 (기본 등급으로 쓰지 않음). 「AI 다시 평가」 를 누르면 지금의 채점 기준 · 문제지에 비추어 다시 판정합니다' : ' · AI 판정은 다시 평가하면 항목 한둘이 달라질 수 있습니다'}`}>
                     AI {hhmm(ai.at)} · {VERDICTS.map((v) => <span key={v} style={{ color: VERDICT[v][1], fontWeight: 600 }}>{v} {aiCount(v)} </span>)}{aiOld ? <span>· 이전 방식 판정</span> : null}
                   </span>
                 )}

@@ -2,7 +2,7 @@
 //   숫자를 지어내지 않는다 · 우리에게 없는 자료 (적 관측소 · 이동장애물) 에 기대는 줄은 뺀다 · 저장은 정해진 칸 · 크기만
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { thin, lineKm, factsOf, peakNames, ktRows, bnRows, routeRows, routeFacts, terrainSave } from '../src/map/terrainShape.js';
+import { thin, lineKm, factsOf, peakNames, ktRows, bnRows, terrainSave } from '../src/map/terrainShape.js';
 
 test('thin: 처음 · 끝을 남기고 n 점으로', () => {
   const c = Array.from({ length: 1000 }, (_, i) => [128 + i / 1e4, 37.5]);
@@ -37,23 +37,15 @@ test('peakNames · ktRows: 지명 → 봉우리 이름 → 752고지 (이름 없
     { geometry: { type: 'Point', coordinates: [128.378, 37.5917] }, properties: { kt_id: 2, grade: 3, reason: '관측우세, 사격우세', name: '691고지' } },
     { geometry: { type: 'LineString', coordinates: [] }, properties: {} }];
   const rows = ktRows(fc, peakNames(FACTS, 2));
-  assert.deepEqual(rows, [{ id: 'kt1', name: '752고지', note: '관측우세', grade: 4, ll: [128.41752, 37.61067], src: 'auto' }, { id: 'kt2', name: '691고지', note: '관측우세, 사격우세', grade: 3, ll: [128.378, 37.5917], src: 'auto' }]);
+  assert.deepEqual(rows, [{ id: 'kt1', name: '752고지', note: '관측우세', grade: 4, ll: [128.41752, 37.61067], src: 'auto' }, { id: 'kt2', name: '691고지 부근', note: '관측우세, 사격우세', grade: 3, ll: [128.378, 37.5917], src: 'auto' }]); // aetem 이 붙인 이름 「691고지」 + 그 점의 해발 669 m → 봉우리가 아니라 그 부근 (검수 2026-12-03)
   assert.equal(ktRows(fc)[0].name, ''); // 이름도 해발도 모르면 지어내지 않는다
 });
-test('bnRows · routeRows · routeFacts: 병목 까닭 · 접근로 길이 (작전지역 안 / 전체)', () => {
+test('bnRows: 병목 까닭 (aetem 이 지역에 미리 계산해 둔 고정 경로 — features.approach — 는 더 쓰지 않는다 · 사용자 2026-12-03 「접근로가 저게 맞냐?」)', () => {
   assert.deepEqual(bnRows([{ geometry: { type: 'Point', coordinates: [128.35, 37.6] }, properties: { candidat_1: 'road', reason_tex: '양측 압박 협소 도로(폭 10.0m)' } }]), [{ ll: [128.35, 37.6], kind: '도로', why: '양측 압박 협소 도로(폭 10.0m)' }]);
-  const r = routeRows([{ geometry: { type: 'LineString', coordinates: [[128, 37.5], [128, 37.6]] }, properties: { route_clas: 'primary', path_lengt: 14.529 } },
-    { geometry: { type: 'LineString', coordinates: [[128.1, 37.5], [128.1, 37.55]] }, properties: { route_clas: 'secondary' } }]);
-  assert.equal(r[0].km, 11.1); assert.equal(r[0].main, true); assert.equal(r[1].name, '접근로 2');
-  const f = routeFacts(r);
-  assert.deepEqual(f.sum, ['접근로 2개 (주 접근로 1개 · 보조 1개).']);
-  assert.deepEqual(f.rows[0], { label: '접근로 1 (주)', value: '작전지역 안 11.1 km / 전체 14.5 km' });
-  assert.deepEqual(f.rows[1], { label: '접근로 2 (보조)', value: '작전지역 안 5.6 km' });
-  assert.deepEqual(routeFacts([]), { sum: [], rows: [] });
 });
 test('terrainSave: 정해진 칸 · 크기만 (히트맵 그림 · 모르는 칸은 저장하지 않는다) · 다시 넣어도 같다', () => {
   const v = { kt: [{ id: 'kt1', name: 'ㄱ'.repeat(99), note: 'n', grade: 9, ll: [128.123456789, 37.5], mgrs: '52S DG 12345 67890', src: 'auto', ed: true, x: 1 }, ...Array.from({ length: 60 }, () => ({}))], ktGone: ['kt3', '<b>'],
-    an: { at: '2026-12-03T00:00:00.000Z', ring: 'abc', v: 5, png: 'data:…', heat: { O: { title: '관측소 후보 가시권', b: [128, 37, 129, 38], png: 'x', legend: [{ color: 'rgb(1,2,3)', label: '완전가시' }, { color: 'url(x)"', label: 'x' }] }, Z: { b: [1, 2, 3, 4] }, C: { b: [3, 2, 1, 0] } },
+    an: { at: '2026-12-03T00:00:00.000Z', ring: 'abc', v: 5, rt: 'trk:1a2b<x>', png: 'data:…', heat: { O: { title: '관측소 후보 가시권', b: [128, 37, 129, 38], r: [1, 2, 3, 4], png: 'x', legend: [{ color: 'rgb(1,2,3)', label: '완전가시' }, { color: 'url(x)"', label: 'x' }] }, Z: { b: [1, 2, 3, 4] }, C: { b: [3, 2, 1, 0] } },
       facts: { O: { sum: ['s'], rows: [{ label: 'l', value: 'v', note: 'n' }] } }, ops: [{ ll: [128, 37], name: 'a' }, { ll: null }], bn: [{ ll: [128, 37], kind: '도로', why: 'w' }],
       routes: [{ name: '접근로 1', main: 1, km: 2.2, pts: Array.from({ length: 400 }, (_, i) => [128 + i / 1e4, 37]) }, { pts: [[1, 2]] }] } };
   const o = terrainSave(v);
@@ -62,10 +54,12 @@ test('terrainSave: 정해진 칸 · 크기만 (히트맵 그림 · 모르는 칸
   assert.equal(o.kt[1].src, 'hand');
   assert.deepEqual(o.ktGone, ['kt3', 'b']);
   assert.deepEqual(Object.keys(o.an.heat), ['O']);
-  assert.deepEqual(o.an.heat.O, { title: '관측소 후보 가시권', b: [128, 37, 129, 38], legend: [{ color: 'rgb(1,2,3)', label: '완전가시' }] });
+  assert.deepEqual(o.an.heat.O, { title: '관측소 후보 가시권', b: [128, 37, 129, 38], r: [1, 2, 3, 4], legend: [{ color: 'rgb(1,2,3)', label: '완전가시' }] }); // r = 그림의 5186 사각형
   assert.deepEqual(o.an.facts.O, { sum: ['s'], rows: [{ label: 'l', value: 'v' }] });
-  assert.deepEqual(o.an.facts.A, { sum: [], rows: [] });
-  assert.equal(o.an.ops.length, 1); assert.equal(o.an.routes.length, 1); assert.equal(o.an.routes[0].pts.length, 150);
+  assert.equal(o.an.facts.A, undefined);   // 접근로 줄은 접근로 표에서 센다
+  assert.equal(o.an.routes, undefined);    // 옛 고정 경로는 저장하지 않는다
+  assert.equal(o.an.rt, 'trk:1a2bx');      // 접근로 행을 맞춘 지문
+  assert.equal(o.an.ops.length, 1);
   assert.equal(o.an.png, undefined);
   assert.deepEqual(terrainSave(o), o); // 저장한 것을 그대로 다시 보내면 같다 (진행 중 과제의 「문제지 바뀜」 검사가 이것에 기댄다)
   assert.deepEqual(terrainSave({}), {});

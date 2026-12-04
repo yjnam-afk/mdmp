@@ -2,7 +2,7 @@
 import express from 'express';
 import { one, all, run, tx, now, J, P } from '../db.js';
 import { HttpError } from '../http.js';
-import { RUBRIC_DEFAULT, ORDER_RUBRIC_OLD, RUBRIC_LEVELS_OLD, rubricFor, rubricToDefault, cleanRubric, splitRubric56, splitScores56, splitTab56, freezeRubric } from '../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, ORDER_RUBRIC_OLD, RUBRIC_LEVELS_OLD, rubricFor, rubricToDefault, cleanRubric, splitRubric56, splitScores56, splitTab56, freezeRubric, VERDICT_SCORE, VERDICT_CORE_CAP } from '../../../shared/mdmp.js';
 import { echelonOf } from '../../../shared/echelon.js';
 import { gradingStarted } from '../tasks/model.js';
 import { need } from '../accounts/session.js';
@@ -30,7 +30,9 @@ export function setupRubricTemplates() {
 export function freezePublished() {
   for (const t of all("SELECT id, type, rubric FROM tasks WHERE status != 'draft' AND rubric IS NOT NULL")) {
     const rb = P(t.rubric, null);
-    if (!rb || !Array.isArray(rb.areas) || rb.pub) continue;
+    if (!rb || !Array.isArray(rb.areas)) continue;
+    // ③ 굳힌 것에 판정 → 점수 환산 (pub.score) 이 없으면 지금 값으로 한 번 채운다 (2026-12-03 검수에서 환산을 굳히는 값에 넣기 전에 굳은 것 — 다른 값은 건드리지 않는다)
+    if (rb.pub) { if (!rb.pub.score) run('UPDATE tasks SET rubric = ? WHERE id = ?', J({ ...rb, pub: { ...rb.pub, score: { v: { ...VERDICT_SCORE }, coreCap: VERDICT_CORE_CAP } } }), t.id); continue; }
     const fz = freezeRubric(rb, t.type, now());
     run('UPDATE tasks SET rubric = ? WHERE id = ?', J({ ...fz, pub: { ...fz.pub, late: true } }), t.id);
   }

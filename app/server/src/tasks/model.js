@@ -15,14 +15,38 @@ export const needOf = (c) => ({ outputs: null, // 요구 산출물은 모두 (�
 export const gradingStarted = (taskId) => !!one(`SELECT 1 x FROM grades g JOIN submissions s ON s.id = g.submission_id WHERE s.task_id = ? AND s.is_key = 0 AND g.kind = 'first'
   AND (g.done = 1 OR COALESCE(g.scores, '{}') NOT IN ('{}', 'null', '') OR TRIM(COALESCE(g.comment, '')) != '' OR COALESCE(g.area_notes, '{}') NOT IN ('{}', 'null', '')) LIMIT 1`, taskId);
 // 화면으로 보내는 루브릭: 과제의 사본 그대로 · 배포할 때 굳힌 것 (pub) 은 시각과 항목 가중치만 (항목 종류 표 · 평가표 줄은 서버 AI 채점만 쓴다 — 과제 목록마다 싣기엔 크다)
-const rubricOut = (t) => { const rb = P(t.rubric, null) || RUBRIC_DEFAULT[t.type]; return rb?.pub ? { ...rb, pub: { at: rb.pub.at, itemW: rb.pub.itemW, ...(rb.pub.late ? { late: true } : {}) } } : rb; };
+//   학생에게 가는 루브릭 (full 아님) 에는 굳힌 것을 아예 싣지 않는다 — 항목 가중치 (어느 항목이 핵심인지 · 0 인지) · 항목 판정 기준 · 평가표의 배점 · 감점 규칙이 학생 응답에 실려 나갔다 (검수 2026-12-03). 학생 화면은 영역만 쓴다
+export const rubricOut = (t, full = false) => { const rb = P(t.rubric, null) || RUBRIC_DEFAULT[t.type]; if (!rb?.pub) return rb; const { pub, ...rest } = rb; return full ? { ...rest, pub: { at: pub.at, itemW: pub.itemW, ...(pub.score ? { score: pub.score } : {}), ...(pub.late ? { late: true } : {}) } } : rest; };
+// 학생에게 가는 문제지 자료 (brief): 교관이 「문제지에 넣기」 하지 않은 IPB 탭의 내용은 싣지 않는다 — 전에는 화면에서만 숨겨 과제 자료에는 그대로 내려갔다 (인수인계 2026-12-03 「서버에서 걸러야 한다」).
+//   켠 탭도 교관만 쓰는 것 (지운 자동 행 목록 · 고친 칸 표시) 은 뺀다. 작전지역 · 적 상황 (내용이 brief.ipb 밖에 있는 탭) 은 켜고 끔만 그대로 간다. 히트맵 그림 · 접근로 도형은 그 경로가 따로 막는다 (map/terrain.js · map/avenues.js)
+const IPB_DEFAULT_ON = new Set(['area', 'enemy']); // web pages/problem/IpbTabs.jsx ipbOn 과 같은 규칙
+const noEd = (r) => { if (!r || typeof r !== 'object') return r; const { ed, ...x } = r; return x; };
+export function studentBrief(brief) {
+  const ipb = brief?.ipb;
+  if (!ipb || typeof ipb !== 'object') return brief || {};
+  const out = {};
+  for (const [k, v] of Object.entries(ipb)) {
+    if (!v || typeof v !== 'object') continue;
+    const on = v.on == null ? IPB_DEFAULT_ON.has(k) : !!v.on;
+    if (!on) { out[k] = { on: false }; continue; }
+    if (k !== 'terrain') { out[k] = v; continue; }
+    const { ktGone, tb, av, kt, ...rest } = v, t2 = { ...rest };
+    // 표로 옮긴 뒤 화면에서 숨기는 옛 메모 원문 (obs · cover · obst · key · avenue · sum) 은 싣지 않는다 — 교관이 표에서 지운 행의 글이 화면에 안 보이는 채로 학생에게 내려갔다 (검수 2026-12-03). 못 옮긴 서술은 tb.ord 에 따로 있다
+    if (tb && typeof tb === 'object' && tb.mig) for (const f of ['obs', 'cover', 'obst', 'key', 'avenue', 'sum']) delete t2[f];
+    if (Array.isArray(kt)) t2.kt = kt.map(noEd);
+    if (tb && typeof tb === 'object') t2.tb = Object.fromEntries(Object.entries(tb).filter(([x]) => x !== 'ai' && x !== 'mig').map(([x, y]) => [x, y && Array.isArray(y.rows) ? { rows: y.rows.map(noEd) } : x === 'S' && y && typeof y === 'object' ? Object.fromEntries(Object.entries(y).map(([a, b]) => [a, noEd(b)])) : x === 'concl' ? noEd(y) : y]));
+    if (av && typeof av === 'object') { const { gone, ned, ...a2 } = av; t2.av = { ...a2, rows: (Array.isArray(av.rows) ? av.rows : []).map(noEd) }; }
+    out[k] = t2;
+  }
+  return { ...brief, ipb: out };
+}
 export const taskRow = (t, full = false) => t && ({
   id: t.id, code: t.code, title: t.title, type: t.type, school: t.school, unit: t.unit, minutes: t.minutes,
   scenario: t.scenario, hqOrderNo: t.hq_order_no, area: t.area, hqOrder: t.hq_order, enemyInfo: t.enemy_info, currentEval: t.current_eval,
-  rubric: rubricOut(t), openAt: t.open_at,
+  rubric: rubricOut(t, full), openAt: t.open_at,
   status: t.status, closeAt: t.close_at, targets: P(t.targets, []), targetClasses: P(t.target_classes, []), release: P(t.release, {}), releasedAt: t.released_at,
   hq: t.hq_meta ? { ...P(t.hq_meta, {}), show: P(t.hq_show, []) } : null,
-  brief: P(t.brief, {}),
+  brief: full ? P(t.brief, {}) : studentBrief(P(t.brief, {})),
   // 요구 산출물 · 요구 도/서식 (what the steps count) — the one part of the 출제 설정 students get
   need: needOf(P(t.config, {})),
   ...(full ? { gradingStarted: gradingStarted(t.id), rubricLocked: t.status !== 'draft', // 배포한 과제 = 채점 기준이 굳음 (grading/model.js rubricLocked 와 같은 규칙 · 사용자 2026-12-03)

@@ -206,7 +206,7 @@ function decisionOf(Gen, def, approveMode = false) { // approveMode: 6단계 화
           }
           case 'textarea:추천 방책과 비교 결과 근거': return { ...field(d.recommend, (x) => save({ recommend: x }), readOnly), ...(keyOne ? { placeholder: '이 방책을 택하는 근거' } : {}) };
           case 'textarea:승인 방책 · 결심 사항': return field(d.decision, (x) => save({ decision: x }), readOnly);
-          case 'textarea:지휘관 조정 · 보완 사항': return field(d.adjust, (x) => save({ adjust: x }), readOnly);
+          case 'textarea:지휘관 조정 · 보완 사항': return { ...field(d.adjust, (x) => save({ adjust: x }), readOnly), ...(readOnly ? {} : { placeholder: '지휘관이 조정 · 보완한 사항 — 없으면 「없음」 과 까닭' }) }; // 빈 칸은 누락으로 채점 (사용자 2026-12-04 「넣어야 할거 같은데」)
           default: return undefined;
         }
       },

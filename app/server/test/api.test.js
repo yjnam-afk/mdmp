@@ -298,6 +298,10 @@ test('배포한 과제의 채점 기준: 배포할 때 굳고 (pub) · 고치기
   const r = await call('PUT', `/tasks/${t.id}/rubric`, I, { ...rub, fatal: ['다른 기준'] });
   assert.equal(r.status, 409); assert.match(r.body.error, /배포한 과제의 채점 기준은 바꿀 수 없습니다.*배포를 되돌리면/);
   assert.equal((await call('PUT', `/tasks/${t.id}`, I, { type: 'atk' })).status, 409, '유형을 바꿔 기준을 통째로 갈지 못한다');
+  // 공개 예정 과제의 작전 부대도 바꾸지 못한다 — 굳힌 기준 (대대 문장) 과 제목 · AI 지시문의 제대가 어긋났다 (검수 2026-12-03)
+  const ru = await call('PUT', `/tasks/${t.id}`, I, { unit: '연대' });
+  assert.equal(ru.status, 409); assert.match(ru.body.error, /작전 부대를 바꿀 수 없습니다.*배포를 되돌린 뒤/);
+  assert.equal((await call('GET', `/tasks/${t.id}`, I)).body.unit, t.unit);
   assert.deepEqual((await call('GET', `/tasks/${t.id}`, I)).body.rubric.fatal, t.rubric.fatal);
   // 배포 되돌리기 → 굳힌 것이 풀린다
   const d = (await call('POST', `/tasks/${t.id}/unpublish`, I)).body;

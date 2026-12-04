@@ -8,10 +8,10 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { GeoEditorMap, boundsArea } from '../../map/geo.jsx';
 import { C, BIG_BTN } from '../ui.jsx';
 import { useTerrainMap, TerrainLegend, TerrainMapTabs, Spin } from './TerrainAnalysis.jsx';
-import { useAvenueMap, AvenueLegend, AvenueTypes } from './AvenueTab.jsx';
+import { useAvenueMap, AvenueLegend, AvenueTypeSelect } from './AvenueTab.jsx';
 
 const GeoEditor = lazy(() => import('@geo/GeoEditor'));
-const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1957c2' : 'transparent', color: on ? '#FFFFFF' : '#E5E8EB' });
+const seg = (on) => ({ height: 40, padding: '0 12px', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: 'inherit', cursor: 'pointer', background: on ? '#1957c2' : 'transparent', color: on ? '#FFFFFF' : '#E5E8EB' });
 
 // images: 지도에 맞춘 별지 그림 [{ key, url, corners, opacity }] (bundle.sheetGeo) — 적 상황 탭에 적 상황판 그림을 도형 아래 깐다
 // student: 학생 문제지의 지도 — 부호를 골라도 세부 속성 창이 안 뜬다 (styles.css .pb-student)
@@ -19,8 +19,9 @@ const seg = (on) => ({ height: 32, padding: '0 12px', border: 'none', borderRadi
 //   「작전지역 그리기는 지도 위에서 해야 하는 거 아냐?」). 넘기지 않으면 예전 그대로 「크게 보기」 하나
 // analysis: { taskId, v, ta } — 문제지 지형분석 탭의 지도 (TerrainAnalysis.jsx): 패널에서 고른 탭의 히트맵 · 범례 · 핵심지형 표식 · 접근로를 이 지도에 얹는다.
 //   v = brief.ipb.terrain (저장된 분석) · ta = useTerrain 상태 (탭 · 고른 행). 단추 없음 — 분석은 자동 (사용자 2026-12-03). 학생 문제지도 같은 지도 (읽기 전용). 넘기지 않으면 없다
-// avenue: { av, area } — 문제지 접근로 탭의 지도 (AvenueTab.jsx): 보고 있는 부대 유형의 통합장애물도 밑그림 · 접근로 넓은 화살표 · 번호 조각을 이 지도에 얹는다 (사용자 2026-12-03 「접근로는 보병 기계병 등등등 따로 해야지」). 넘기지 않으면 없다
-export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images, student = false, actions = null, extra = null, analysis = null, avenue = null }) {
+// avenue: { av, area, kt } — 지형분석 › 접근로 하위 탭의 지도 (AvenueTab.jsx): 보고 있는 이동 수단의 접근로 선 (작전지역 안 구간은 굵게) · 번호 조각 · 목표 · 출발 부대 · 하차 지점을 이 지도에 얹는다 (사용자 2026-12-03 「접근로는 보병 기계병 등등등 따로 해야지」). 넘기지 않으면 없다
+// subtabs: 큰 지도에서 지형분석의 하위 탭 단추 묶음을 보일 때의 지형 상태 (analysis 와 같은 것 — 접근로 하위 탭에서는 analysis 가 없어 따로 받는다)
+export default function TacMap({ bundle, layers, docKey, label, onBig, editing, full, pick, images, student = false, actions = null, extra = null, analysis = null, avenue = null, subtabs = null }) {
   const [hidden, setHidden] = useState({});
   const [d3, setD3] = useState(false);
   const mapRef = useRef(null);
@@ -61,9 +62,9 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
   // 편집: 고칠 고리 하나 (작전지역 · 관심지역) · 나머지는 참고 (잠금)
   const ring = editing ? { id: 'edit-ring', type: 'polygon', layer: 'edit', points: editing.points, style: { stroke: editing.color || '#0891b2', stroke_width: 3, fill: editing.color || '#22d3ee', fill_opacity: 0.12 }, label: { text: editing.label, color: '#0e7490', font: 'bold 12px system-ui' } } : null;
   // 지형분석 지도 (작은 지도): 범례는 지도 위가 아니라 지도 아래 한 줄 띠 (사용자 2026-12-03 가독 — 범례가 작전지역을 가렸다) → 지도 상자 + 띠를 한 묶음으로
-  const strip = !full && ta && !pick ? <TerrainLegend a={ta} strip /> : !full && avn ? <AvenueLegend a={avn} /> : null;
+  const strip = !full && ta ? <TerrainLegend a={ta} strip /> : !full && avn ? <AvenueLegend a={avn} /> : null;
   const box = (
-    <div style={{ flex: 1, minHeight: 240, borderRadius: full ? 0 : 10, overflow: 'hidden', border: full ? 'none' : `1px solid ${editing ? '#1957c2' : C.line}`, position: 'relative' }}>
+    <div className={'tac-box' + (pick ? ' picking' : '')} style={{ flex: 1, minHeight: 240, borderRadius: full ? 0 : 10, overflow: 'hidden', border: full ? 'none' : `1px solid ${editing ? '#1957c2' : C.line}`, position: 'relative' }}>
       {editing ? (
         <Suspense fallback={null}>
           <GeoEditor key={docKey + ':edit'} className="pb-mini" docKey={docKey + ':edit'} height="100%" hideSave toolFilter={['select']}
@@ -84,15 +85,15 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
           <button type="button" aria-pressed={d3} onClick={() => set3d(true)} style={seg(d3)}>3D</button>
         </div>
       </div>}
-      {/* 큰 지도: 오른쪽 패널이 없어 같은 탭을 지도 위에 (범례 바로 위) */}
-      {full && ta && !pick && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 6, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
-        <div style={{ position: 'relative', alignSelf: 'stretch', minHeight: 0 }}><TerrainLegend a={ta} rel /></div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><TerrainMapTabs a={ta} />{ta.ta.busy && <span style={{ display: 'flex', padding: 5, borderRadius: 10, background: 'rgba(25,31,40,0.85)' }}><Spin track="#4E5968" /></span>}</div>
-      </div>}
-      {/* 큰 지도의 접근로: 부대 유형 나눔 단추 + 범례 (오른쪽 패널이 없다) */}
-      {full && avn && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 6, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
-        <AvenueLegend a={avn} dark />
-        <AvenueTypes av={avn.av} dark />
+      {/* 큰 지도: 오른쪽 패널이 없다 — 왼쪽 아래에 선택 상자 (하위 탭 · 접근로면 이동 수단 · 관측·사계면 보기) 와 범례를 한 묶음으로.
+          팝업 안에 탭 줄을 두지 않는다 (사용자 결정) — 전에는 범례 · 이동 수단 · 하위 탭의 어두운 띠 석 줄이 지도 아래 220 px 를 덮어 작전지역 남쪽 끝을 가렸다 (검수 2026-12-03) */}
+      {full && (ta || avn) && !pick && <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 6, maxWidth: 'calc(100% - 16px)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+          <TerrainMapTabs a={subtabs || ta} tabs={subtabs?.tabs} />
+          {avn && <AvenueTypeSelect av={avn.av} editable={!student} />}
+          {(ta?.ta.busy || avn?.av.busyKind) && <span style={{ display: 'flex', padding: 9, borderRadius: 10, background: 'rgba(25,31,40,0.9)' }}><Spin track="#4E5968" /></span>}
+        </div>
+        {ta ? <TerrainLegend a={ta} rel /> : <AvenueLegend a={avn} dark />}
       </div>}
       {editing && (
         <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,31,40,0.9)', color: '#E5E8EB', fontSize: 13 }}>
@@ -101,9 +102,9 @@ export default function TacMap({ bundle, layers, docKey, label, onBig, editing, 
         </div>
       )}
       {pick && (
-        <div role="status" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,87,194,0.95)', color: '#FFFFFF', fontSize: 14 }}>
+        <div role="status" style={{ position: 'absolute', left: 8, right: 8, top: full ? 8 : 56, zIndex: 6, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(25,87,194,0.95)', color: '#FFFFFF', fontSize: 14 }}>
           <span style={{ flex: 1 }}>{pick.label} 위치 찍기</span>
-          <button type="button" onClick={pick.onCancel} style={{ height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
+          <button type="button" onClick={pick.onCancel} style={{ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #FFFFFF', background: 'transparent', color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', flex: 'none' }}>취소</button>
         </div>
       )}
       {/* 오른쪽 아래 단추 줄: actions (있으면) · 「크게 보기」 — 한 줄에 나란히, 좁으면 위로 접힌다 (겹치지 않게 · 사용자 2026-12-03) */}

@@ -7,7 +7,7 @@ import { backupInfo, dayOf } from './backup.js';
 import { secondBlocks } from '../grading/model.js';
 import { mainCoaOf, answerItems, COMMON, computeGrade, pubOpt, STEPS } from '../../../shared/mdmp.js';
 import { drawingItems, toMgrs } from '../grading/drawText.js';
-import { problemText, coasOf, rubricHash } from '../grading/ai.js';
+import { problemText, coasOf, rubricHash, RUBRIC_HASH_V } from '../grading/ai.js';
 import { verdictNew, verdictReason } from '../../../shared/mdmp.js';
 // 판정 낱말 (2026-12-03): 내보내는 값은 충족 · 부분 충족 · 미흡 · 누락 — 옛 낱말 (일치 · 부분 · 상이) 로 저장된 판정은 같은 뜻의 새 낱말로 옮겨 적는다 (DB 는 그대로 · 판정 방식은 run.prompt 로 가른다)
 const vNew = (v) => verdictNew(v) || v || null;
@@ -152,7 +152,7 @@ function taskCtx(id) {
   const t = one('SELECT * FROM tasks WHERE id = ?', id); if (!t) return null;
   const rb = P(t.rubric, {}), key = one('SELECT * FROM submissions WHERE task_id = ? AND is_key = 1', id), kb = P(t.key_bundle, null);
   return { title: t.title, op: t.type, unit: t.unit, problem: problemText(t),
-    rubric: { hash: rubricHash(rb), areas: (rb.areas || []).map((a) => ({ name: a.name, weight: a.w, desc: a.desc || '', levels: a.levels || null })), fatal: rb.fatal || [] }, // hash = AI 판정 run.rubric 과 견준다
+    rubric: { hash: rubricHash(rb), hashV: RUBRIC_HASH_V, areas: (rb.areas || []).map((a) => ({ name: a.name, weight: a.w, desc: a.desc || '', levels: a.levels || null })), fatal: rb.fatal || [] }, // hash = AI 판정 run.rubric 과 견준다 — run.rubricV 가 hashV 와 같을 때만 (판이 없는 옛 결과의 지문은 식이 달라 견줄 수 없다)
     key: key ? { approvedCoa: String(mainCoaOf(P(key.steps, {})) || '1'), items: itemsOf(P(key.steps, {}), overlaysOf(key.id), orgsOf(key.id), t.type === 'def') } : null,
     keyOrder: kb?.manual_opord?.nodes?.length ? orderText(kb) : null };
 }

@@ -8,7 +8,7 @@ import { computeGrade, RUBRIC_DEFAULT, GRADES } from '../../../shared/mdmp.js';
 import { need } from '../accounts/session.js';
 import { overlaysOf, orgsOf, subRow } from '../answers/model.js';
 import { gradeOf, sampledOf, secondOf, statusOf, rubricOf } from '../grading/model.js';
-import { taskRow, taskOf, changed, forStudent, targetStudents, toTask } from './model.js';
+import { taskRow, taskOf, changed, forStudent, targetStudents, toTask, rubricOut } from './model.js';
 import { liveBook, studentHasLearn, myAnswerOf } from '../grading/learn.js';
 
 export const release = express.Router();
@@ -117,7 +117,7 @@ release.get('/tasks/:id/learn/public', need('student'), (req, res) => {
   const { book, scope } = liveBook(t, true); // 교관이 보낸 것
   if (!book.length || scope < 1) throw new HttpError(404, '공개된 학습자료가 없습니다');
   const mineRow = one('SELECT id, status FROM submissions WHERE task_id = ? AND student_id = ? AND is_key = 0', t.id, req.user.id), mine = mineRow?.id;
-  res.json({ task: { ...taskRow(t), submitted: mineRow?.status === 'submitted' }, registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: rubricOf(t) }); // task.submitted: 머리줄 「평가 결과」 를 보일지
+  res.json({ task: { ...taskRow(t), submitted: mineRow?.status === 'submitted' }, registeredAt: t.released_at, scope, book: book.map((x) => ({ ...x, mine: x.id === mine })), me: myAnswerOf(t, req.user.id, items), rubric: rubricOut(t) }); // task.submitted: 머리줄 「평가 결과」 를 보일지 · rubric: 굳힌 표 (pub — 항목 기준 · 평가표 배점) 는 학생에게 싣지 않는다 (검수 2026-12-03)
 });
 // 학습자료의 답안 하나를 학생 화면 그대로 (읽기 전용 · 이름 가림) — 사용자 2026-11-16 「학습 자료에서는 실제 답안지를 봐야하는거 아녀?」
 //   공개된 학습자료에 든 답안만 (위와 같은 확인)

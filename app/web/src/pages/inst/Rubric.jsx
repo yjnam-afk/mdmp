@@ -8,7 +8,7 @@
 import { ask } from '../Dialog.jsx';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RUBRIC_DEFAULT, LEVELS, COMMON, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT } from '../../../../shared/mdmp.js';
+import { RUBRIC_DEFAULT, LEVELS, COMMON, weightItems, itemWeight, ITEM_WEIGHT_DEFAULT, verdictScoring, rubricScore, SCORE_CAPS } from '../../../../shared/mdmp.js';
 import { api } from '../../data/api.js';
 import { C, font, btn, smallBtn, Notice, Loading, TYPE, FrameTitle, S2 } from '../ui.jsx';
 
@@ -43,6 +43,8 @@ const Grade = ({ k }) => <span aria-label={`${k} 등급`} style={{ flex: 'none',
 const GradeLegend = () => LEVELS.map(([k, g, n]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><Grade k={k} />{n} <span style={{ color: '#8B95A1' }}>{g}</span></span>);
 const W_NAME = ['제외', '보통', '중요', '핵심'];
 const W_DESC = [3, 2, 1, 0].map((v) => [v, W_NAME[v]]), W_ASC = [0, 1, 2, 3].map((v) => [v, W_NAME[v]]);
+// AI 등급 환산 (사용자 2026-12-04 「이것도 채점 기준에 적어야 해? 그럼 적도록 하면 안되나?」): 판정 → 점수 · 핵심 항목 상한 — 배포한 과제는 굳힌 값 (verdictScoring 이 pub.score 를 먼저 읽는다)
+const ScoreTags = ({ rubric }) => { const s = verdictScoring(rubric), p = Math.round((s.v['부분 충족'] || 0) * 100); return <><Tag>충족 100점</Tag><Tag>부분 충족 {p}점</Tag><Tag>미흡 · 누락 0점</Tag><Tag>{s.coreCap ? `핵심 항목 미흡 · 누락 → 영역 최고 ${s.coreCap}` : '핵심 항목 상한 없음'}</Tag></>; };
 
 // ── 읽기 전용 표
 export function RubricMatrix({ rubric, type }) {
@@ -86,13 +88,16 @@ export function RubricMatrix({ rubric, type }) {
       </div>
       {/* 치명적 오류 · 공통 지표 · AI 비교 가중치 (사용자 2026-11-13 「눈에 안 들어와」 — 한 줄에 「·」 로 이은 글이었다): 카드 셋 (가로 나란히 · 세로 위아래)
            — 카드 = 제목 · 한 줄 설명 / 항목은 하나씩 떨어진 이름표. AI 가중치는 점수별 개수 넷 · 「항목 보기」 는 영역마다 이름표 (진할수록 무겁다) */}
-      <div className="rb-extra" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+      <div className="rb-extra" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <ExtraCard title="치명적 오류" note="해당하면 최고 B-" tone={C.red}>
           {(rubric?.fatal || []).length ? rubric.fatal.map((f) => <Tag key={f} kind="fatal">{f}</Tag>) : <span style={{ color: C.sub }}>없음</span>}
         </ExtraCard>
         {/* 공통 지표 — 원본 답안 평가 화면의 「공통 지표」 (답안마다 양호 / 보완) */}
         <ExtraCard title="공통 지표" note="점수 미반영, 답안마다 양호 / 보완">
           {COMMON.map((x) => <Tag key={x}>{x}</Tag>)}
+        </ExtraCard>
+        <ExtraCard title="AI 등급 환산" note="항목 판정을 영역 등급으로 바꿀 때의 점수">
+          <ScoreTags rubric={rubric} />
         </ExtraCard>
         {/* 무엇인지 카드에서 바로 읽히게 (사용자 2026-11-16 「가려놓으니 뭔지 몰겠네」): 제목 · 한 줄 설명을 풀어 쓴다 — 숫자 넷만 보여서는 뜻을 알 수 없었다 */}
         <ExtraCard title="AI 평가 항목의 무게" note={`무거울수록 AI 등급 제안에 크게 반영${changed ? ` · ${changed}개 바꿈` : ''}`}
@@ -161,6 +166,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
   const setArea = (i, patch) => setD({ ...d, areas: d.areas.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
   const setLevel = (i, k, v) => setArea(i, { levels: { ...(d.areas[i].levels || {}), [k]: v } });
   const addTag = () => { const t = newTag.trim(); if (!t) return; if (!d.fatal.includes(t)) setD({ ...d, fatal: [...d.fatal, t].slice(0, 12) }); setNewTag(''); };
+  const sc = rubricScore(d), setSc = (patch) => setD({ ...d, score: { ...sc, ...patch } });
   const setIw = (b, v) => { const o = { ...(d.itemW || {}) }; if (v === (ITEM_WEIGHT_DEFAULT[b] ?? 1)) delete o[b]; else o[b] = v; setD({ ...d, itemW: o }); };
   const save = async () => {
     if (nameField && !name.trim()) return setErr('루브릭 이름을 입력하세요');
@@ -233,6 +239,7 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
               <button type="button" onClick={addTag} style={smallBtn(false)}>추가</button>
             </div>
           </ExtraCard>
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <ExtraCard title="AI 평가 가중치" note={Object.keys(d.itemW || {}).length ? `기본값에서 ${Object.keys(d.itemW).length}개 바꿈` : '기본값'}
             action={<button type="button" aria-expanded={iwOpen} onClick={() => setIwOpen(!iwOpen)} style={{ ...smallBtn(iwOpen), height: 32 }}>{iwOpen ? '접기' : '고치기'}</button>}>
             {!iwOpen && W_DESC.map(([v, nm]) => <Tag key={v} kind={'w' + v}>{nm} {list.filter((x) => itemWeight(d, x.base) === v).length}</Tag>)}
@@ -257,6 +264,23 @@ export function RubricEditor({ title, sub, rubric, type, onSave, onClose, nameFi
               </div>
             ))}
           </ExtraCard>
+          <ExtraCard title="AI 등급 환산" note="충족 100점 · 미흡 · 누락 0점 · 배포하면 이 값으로 굳습니다">
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, minHeight: 44 }}>
+                <span style={{ flex: 1, minWidth: 0 }}>부분 충족 점수</span>
+                <input aria-label="부분 충족 점수" inputMode="numeric" value={String(sc.partial)} onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); setSc({ partial: t === '' ? 0 : Math.min(100, Number(t)) }); }}
+                  style={{ ...inp, width: 64, textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} />점
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, minHeight: 44, flexWrap: 'wrap' }}>
+                <span style={{ flex: 1, minWidth: 160 }}>핵심 항목이 미흡 · 누락이면 영역 최고</span>
+                <span role="group" aria-label="핵심 항목 상한" style={{ display: 'inline-flex', flex: 'none', padding: 2, borderRadius: 8, background: '#F2F4F6' }}>
+                  {SCORE_CAPS.map((k) => <button key={k || 'none'} type="button" aria-pressed={sc.coreCap === k} onClick={() => setSc({ coreCap: k })}
+                    style={{ minWidth: 44, height: 36, padding: '0 8px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: sc.coreCap === k ? 700 : 500, fontFamily: font, cursor: 'pointer', background: sc.coreCap === k ? '#191F28' : 'transparent', color: sc.coreCap === k ? '#FFFFFF' : '#6B7684' }}>{k || '없음'}</button>)}
+                </span>
+              </div>
+            </div>
+          </ExtraCard>
+          </div>
         </div>
       </div>
       <footer style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', background: '#FFFFFF', borderTop: `1px solid ${C.line}` }}>

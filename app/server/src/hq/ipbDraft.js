@@ -31,8 +31,9 @@ const KINDS = {
   hvt: {
     rows: true,
     ask: '적 편제 · 적 부대 목록에서 고가치표적 (HVT) 을 고른다 — 적 지휘관이 임무 수행에 꼭 필요한 자산 (지휘소 · 포병 · 방공 · 정찰 · 공병 · 예비대 · 군수 등).\n'
-      + '범주는 지휘통제 · 정보 · 기동 · 화력 · 방호 · 작전지속지원 중 하나. 위치 (loc) 는 「적 부대 목록」 의 그 부대 줄 끝 「@ 좌표」 를 그대로 옮긴다 (목록에 좌표가 없는 표적은 빈 문자열 — 지어내지 않는다). 5~12개.\n'
-      + '출력 (JSON만): {"rows":[{"cat":"화력","name":"…","loc":"","note":"까닭 한 줄"}]}',
+      // 위치는 표에 적지 않는다 — 줄을 지도의 적 부대에 잇고 (unit) 화면이 그 부대의 좌표를 보여 준다 (사용자 2026-12-04 「진짜 좌표 필요없어?」 → 지도와 한 곳에서)
+      + '범주는 지휘통제 · 정보 · 기동 · 화력 · 방호 · 작전지속지원 중 하나. 적에게 중요한 차례대로 쓴다. unit 은 그 표적에 해당하는 「적 부대 목록」 줄의 번호 (U1 …) — 목록에 해당 부대가 없으면 빈 문자열 (지어내지 않는다). 5~12개.\n'
+      + '출력 (JSON만): {"rows":[{"cat":"화력","name":"…","unit":"U3","note":"까닭 한 줄"}]}',
   },
 };
 // ⑥ 민간요소 (2026-12-03 「상급 작전명령서 기준으로 전체가 자동 작성」): 명령서에 적힌 것만 — 명령서에 없는 인구 · 시설 · 기관은 쓰지 않는다 (없으면 빈 칸)
@@ -50,8 +51,9 @@ export function source(t) { // 지형분석 표의 AI 칸 (hq/terrainDraft.js) �
   const oob = (br.enemyOob || []).slice(0, 60).map((u) => `${'  '.repeat(Math.min(Number(u.depth) || 0, 5))}${u.unit}${u.count > 1 ? ` ×${u.count}` : ''}${u.echelon ? ` (${u.echelon})` : ''}${u.note ? ` — ${u.note}` : ''}`).join('\n');
   // 지도에 놓인 적 부대는 좌표 (MGRS) 도 함께 — 고가치표적의 위치 칸이 모두 비어 나왔다 (사용자 2026-12-03 「위치가 다 비어있네」)
   const mg = (u) => (Array.isArray(u.lnglat) && Number.isFinite(Number(u.lnglat[0])) ? toMgrs(Number(u.lnglat[0]), Number(u.lnglat[1])) : '');
-  const units = (br.enemyUnits || []).slice(0, 60).map((u) => `${u.unit}${u.echelon ? ` (${u.echelon})` : ''}${u.estimated ? ' 추정' : ''}${mg(u) ? ` @ ${mg(u)}` : ''}`).join('\n');
-  const placed = (br.enemyUnits || []).map((u) => ({ name: String(u.unit || ''), mgrs: mg(u) })).filter((u) => u.mgrs);
+  const list = (br.enemyUnits || []).slice(0, 60);
+  const units = list.map((u, i) => `U${i + 1} ${u.unit}${u.echelon ? ` (${u.echelon})` : ''}${u.estimated ? ' 추정' : ''}${mg(u) ? ` @ ${mg(u)}` : ''}`).join('\n');
+  const placed = list.map((u, i) => ({ n: 'U' + (i + 1), id: u.id, name: String(u.unit || ''), mgrs: mg(u) })).filter((u) => u.mgrs && u.id);
   return { placed, order, oob, units, enemy: String(t.enemy_info || br.enemy || '').slice(0, 4000), area: t.area || '', type: t.type === 'def' ? '방어' : '공격', ours: br.oursUnit || t.unit || '' };
 }
 
@@ -70,15 +72,16 @@ export async function ipbDraft(id, kind) {
   const j = parseJSON(await chat(ipbSystem(t.unit), prompt, 2000));
   if (!j || typeof j !== 'object') throw new HttpError(502, '자동 작성에 실패했습니다. 다시 시도하세요.');
   if (K.rows) {
-    const rows = (Array.isArray(j.rows) ? j.rows : []).slice(0, 20).map((r) => ({ cat: CATS.includes(r?.cat) ? r.cat : '', name: String(r?.name || '').slice(0, 200), loc: String(r?.loc || '').slice(0, 200), note: String(r?.note || '').slice(0, 200) })).filter((r) => r.name.trim());
+    const byN = new Map(s.placed.map((u) => [u.n, u.id]));
+    const rows = (Array.isArray(j.rows) ? j.rows : []).slice(0, 20).map((r) => ({ cat: CATS.includes(r?.cat) ? r.cat : '', name: String(r?.name || '').slice(0, 200), unit: byN.get(String(r?.unit || '').trim().toUpperCase()) || '', note: String(r?.note || '').slice(0, 200) })).filter((r) => r.name.trim());
     if (!rows.length) throw new HttpError(502, '자동 작성에 실패했습니다. 다시 시도하세요.');
-    // 모델이 위치를 비워도: 표적 이름이 지도의 적 부대 이름을 품고 있으면 그 좌표 (「적 122mm 포병대대」 ↔ 「122mm」)
+    // 모델이 부대를 고르지 않아도: 표적 이름이 지도의 적 부대 이름을 품고 있으면 그 부대 (「적 122mm 포병대대」 ↔ 「122mm」)
     const key = (x) => String(x || '').replace(/^적\s*/, '').replace(/\s+/g, '').toLowerCase();
     for (const r of rows) {
-      if (r.loc.trim()) continue;
+      if (r.unit) continue;
       const n = key(r.name);
       const hit = s.placed.find((u) => key(u.name) === n) || s.placed.find((u) => key(u.name).length >= 3 && (n.includes(key(u.name)) || key(u.name).includes(n)));
-      if (hit) r.loc = hit.mgrs;
+      if (hit) r.unit = hit.id;
     }
     return { rows };
   }

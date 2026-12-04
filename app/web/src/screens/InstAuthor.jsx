@@ -59,7 +59,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
   const w = s.wEdit || rub.areas.map((a) => a.w);
   const wSum = w.reduce((a, b) => a + b, 0);
   const allTags = [...new Set([...RUBRIC_DEFAULT[t.type].fatal, ...(rub.fatal || []), ...(s.extraTags || [])])];
-  const putRubric = (areas, fatal, itemW = rub.itemW) => c.saveRubric({ areas, fatal, ...(itemW ? { itemW } : {}) });
+  const putRubric = (areas, fatal, itemW = rub.itemW, score = itemW === null ? null : rub.score) => c.saveRubric({ areas, fatal, ...(itemW ? { itemW } : {}), ...(score ? { score } : {}) }); // 환산 (score) 도 함께 — 비중만 고쳐도 지워지지 않게
   const setW = (i, d) => {
     const a = w.slice(); a[i] = Math.max(0, Math.min(60, a[i] + d));
     self.setState({ wEdit: a });
@@ -182,7 +182,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       'span#7': { hidden: true }, // 머리줄 시계 없음 — 문제를 내는 교관에게 시각은 필요 없다 (교관 2026-10-30 「교관이 문제 내는데 위에 타이머 머니」)
       // 띠 줄이기 (사용자 2026-12-03 「상단 탭 영역들의 높이가 너무 높아서 콘텐츠 영역이 너무 좁더라」) — style 덮어쓰기는 시안 style 을 통째로 바꾸니 속성을 다 적는다:
       //   문제지 단계의 본문 위 여백 10 → 6 · 꼬리줄 72 → 56 (단추 48 → 40)
-      'main#13': { className: 'ia-scroll', ...(step === 1 ? { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '6px 20px 12px', display: 'flex', flexDirection: 'column', gap: '10px', overflow: 'hidden' } } : {}) }, // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다)
+      'main#13': { className: 'ia-scroll', ...(step === 1 ? { style: { flex: '1', minHeight: '0', boxSizing: 'border-box', padding: '6px 20px 6px', display: 'flex', flexDirection: 'column', gap: '10px', overflow: 'hidden' } } : {}) }, // 문제지 카드 아래 여백 12 → 6 · 카드 안 아래 12 → 8 (2026-12-04) // 넘치면 스크롤 (채점 기준 「치명적 오류」 줄이 잘렸다)
       'footer#142': { style: { height: '56px', flex: 'none', boxSizing: 'border-box', padding: '0 20px', display: 'flex', alignItems: 'center', gap: '10px', background: '#FFFFFF', borderTop: '1px solid #E5E8EB' } },
       'button:이전': { style: { height: '40px', padding: '0 16px', borderRadius: '10px', border: '1px solid #D1D6DB', background: '#FFFFFF', fontSize: '15px', color: step === 0 ? '#B0B8C1' : '#191F28' } },
       // 「다음」 = 학생 단계 화면의 다음 단추와 같은 초록
@@ -198,7 +198,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 공개 · 마감 두 칸은 같은 폭 (공개 칸의 「지우기」 때문에 넓어지지 않게)
       'label#119': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } }, 'div#121': { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: '#4E5968' } },
       // one section per step · the shown one fills the screen (styles.css .ia-*)
-      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill', /* 카드 위 여백 10 → 6 (2026-12-03 — 시안 style 을 다 적음) */ style: { flex: 'none', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '6px 16px 12px', display: 'flex', flexDirection: 'column', gap: '8px', overflow: 'hidden' } }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
+      'section:기본 정보': { hidden: !at(0), className: 'ia-fill' }, /* 카드가 화면 높이를 채운다 (아래 공백 — 교관 2026-10-30) */ 'span#17': { hidden: true }, /* 기본 정보 카드는 내용 높이 · 「과제 코드는 …」 설명 없음 (모바일 검수 2026-10-30) */ 'div#31': { className: 'ia-col' }, 'div#34': { hidden: true }, 'span#33': { hidden: true }, 'section:시나리오 자료': { hidden: !at(1), className: 'ia-fill', /* 카드 위 여백 10 → 6 (2026-12-03 — 시안 style 을 다 적음) */ style: { flex: 'none', background: '#FFFFFF', border: '1px solid #E5E8EB', borderRadius: '16px', padding: '6px 16px 8px', display: 'flex', flexDirection: 'column', gap: '8px', overflow: 'hidden' } }, 'section:교관 전용 메모': { hidden: true } /* 출제 의도 메모 칸 없앰 (사용자 2026-11-13 「아예 없는게 나은거 아냐?」) */,
       'section:평가 루브릭': { hidden: true }, // 시안의 「평가 루브릭」 칸 — 숨김: 채점 기준은 출제 3단계 (TaskRubric, $after) 에서
       // 시안은 「평가 · 배포」 한 단계 — 지금은 채점 기준 · 배포가 따로라 채점 기준에는 배포 설정 · 출제 점검을 숨김 (교관 2026-11-01 「채점 기준 아래에 배포 설정 들어가 있다」)
       // 출제 점검은 시안의 한 줄 목록 대신 「제목 | 이름표」 줄 (아래 $after — instAuthor/PubChecks: 명령서 · 모범답안에서 빠진 것까지)
@@ -207,7 +207,7 @@ const Wired = wire(GenInstAuthor, (self, v) => {
       // 세로 화면 (폭 900 아래) 은 배포 설정 위 · 출제 점검 아래 (styles.css .ia-pub) — 나란히 두면 점검 글이 서너 줄로 접혔다
       'div#114': { className: 'ia-pub', style: { flex: '1 0 auto', display: 'flex', gap: '10px', alignItems: 'stretch' } },
       // 문제지: ProblemSheet replaces the prototype's 첨부 row and 지도 · 적 상황 row
-      'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'label#41': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
+      'div#43': { hidden: true }, 'div#50': { hidden: true }, 'div#37': { hidden: true }, 'div#71': { className: 'ia-grid' }, 'div#93': { className: 'ia-layers' },
       'a:템플릿 불러오기': { href: '#', onClick: async (e) => { e.preventDefault(); if (!(await ask('루브릭을 기본값으로 되돌릴까요?', { ok: '되돌리기' }))) return; self.setState({ wEdit: null }); { const rb = rubricFor(t.type, t.unit); putRubric(rb.areas, rb.fatal, null); } /* 그 작전 부대의 기본값 (중대 · 연대 과제가 대대 문장으로 돌아갔다 — 검토 2026-12-03) */ } },
       'button:+ 추가': { onClick: () => { const n = window.prompt('치명적 오류 이름'); if (n && n.trim()) { self.setState({ extraTags: [...(s.extraTags || []), n.trim()] }); putRubric(rub.areas.map((r, k) => ({ ...r, w: w[k] })), [...(rub.fatal || []), n.trim()]); } } },
       // the prototype's section numbers (1~6) do not match the 5 steps
@@ -315,19 +315,31 @@ export default function InstAuthorPage({ user }) {
     const i = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(i);
   }, [taskId]);
-  useLive((d) => { if (id && String(d?.taskId) === String(id) && !timer.current && !Object.keys(pending.current).length) api.get(`/tasks/${id}`).then(setTask).catch(() => {}); });
+  // 다른 곳 (서버 판독 · 다른 화면) 이 과제를 바꿨다는 알림 → 다시 읽는다. 응답이 올 때 이 화면의 저장이 기다리거나 도는 중이면 버린다 —
+  //   전에는 요청을 보낼 때만 봐서, 그 사이 나간 저장보다 옛 내용이 화면을 덮고 뒤의 자동 저장이 그 옛 brief 로 새 값 (적 상황 자동 글 기록 enemyAuto) 을 되돌렸다 (2026-12-04)
+  const idle = () => !timer.current && !Object.keys(pending.current).length && !inflight.current;
+  useLive((d) => { if (id && String(d?.taskId) === String(id) && idle()) api.get(`/tasks/${id}`).then((t) => { if (idle()) setTask(t); }).catch(() => {}); });
+  // 저장은 한 번에 하나 (앞의 것이 끝난 뒤에 이어서) · 응답을 화면에 넣을 때는 그 사이에 쌓인 변경 (pending) 을 다시 얹는다.
+  //   전에는 응답이 화면 상태를 통째로 덮어, 요청이 떠 있는 동안 고친 칸이 화면에서 사라지고 그 낡은 값 위에 다음 변경이 지어져 영영 빠졌다
+  //   (검수 2026-12-03 — 문제지 지형분석은 첫 열람 때 자동 저장이 20회 넘게 나가 걸리기 쉽다 · 사용자 2026-12-03 「지형분석 내 값들은 수정 …」 고친 값이 남아야 한다)
+  const inflight = useRef(null);
   const flush = useCallback(async () => {
     clearTimeout(timer.current); timer.current = 0;
+    while (inflight.current) await inflight.current;
     const patch = pending.current;
     if (!id || !Object.keys(patch).length) return;
     pending.current = {};
     setSave('saving');
-    try { const t = await api.put(`/tasks/${id}`, patch); setTask(t); setSave(''); setSavedAt(new Date().toISOString()); loadChecks(id); }
-    catch (e) {
-      setSave('error'); setMsg(e.message);
-      // 잠긴 항목 (진행 중 과제 — F2 2026-11-20) 은 다시 보내도 409 — 버리고 서버 값으로 되돌린다 · 그 밖 (연결 끊김 등) 은 다음에 다시 보낸다
-      if (e.status === 409) api.get(`/tasks/${id}`).then(setTask).catch(() => {}); else pending.current = { ...patch, ...pending.current };
-    }
+    const run = (async () => {
+      try { const t = await api.put(`/tasks/${id}`, patch); setTask({ ...t, ...pending.current }); setSave(''); setSavedAt(new Date().toISOString()); loadChecks(id); }
+      catch (e) {
+        setSave('error'); setMsg(e.message);
+        // 잠긴 항목 (진행 중 과제 — F2 2026-11-20) 은 다시 보내도 409 — 버리고 서버 값으로 되돌린다 · 그 밖 (연결 끊김 등) 은 다음에 다시 보낸다
+        if (e.status === 409) api.get(`/tasks/${id}`).then(setTask).catch(() => {}); else pending.current = { ...patch, ...pending.current };
+      }
+    })();
+    inflight.current = run;
+    try { await run; } finally { inflight.current = null; }
   }, [id]);
   useEffect(() => () => {
     // 화면을 떠날 때 남은 입력 저장
